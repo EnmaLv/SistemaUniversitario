@@ -27,6 +27,8 @@
                 lista: '',
                 enviando: false,
                 error: '',
+                confirmarQuitarAbierto: false,
+                personaPorQuitar: null,
                 async enviar(texto) {
                     texto = (texto || '').trim();
                     if (!texto || this.enviando) {
@@ -57,9 +59,14 @@
                     }
                 },
                 async quitar(id, nombre) {
-                    if (!confirm('¿Quitar a ' + nombre + ' de los presentes?')) {
+                    this.personaPorQuitar = { id, nombre };
+                    this.confirmarQuitarAbierto = true;
+                },
+                async confirmarQuitar() {
+                    if (!this.personaPorQuitar) {
                         return;
                     }
+                    const { id } = this.personaPorQuitar;
                     try {
                         const respuesta = await fetch(config.urlQuitar, {
                             method: 'POST',
@@ -74,7 +81,14 @@
                         this.estado = datos.estado;
                     } catch (e) {
                         this.error = 'No hay conexión con el servidor.';
+                    } finally {
+                        this.confirmarQuitarAbierto = false;
+                        this.personaPorQuitar = null;
                     }
+                },
+                cancelarQuitar() {
+                    this.confirmarQuitarAbierto = false;
+                    this.personaPorQuitar = null;
                 },
                 clase(resultado) {
                     return {
@@ -92,7 +106,9 @@
 
     <div class="pt-6 pb-12 min-h-[calc(100vh-4rem)]" x-data="asistenciaDeportiva(@js($config))">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <a href="{{ route('admin.deportes.asistencia.index') }}" class="inline-flex items-center gap-2 text-sm font-semibold" style="color:var(--text-muted);">
+            <a href="{{ route('admin.deportes.asistencia.index') }}"
+                class="inline-flex items-center gap-2 text-sm font-semibold transition-colors hover:opacity-80"
+                style="color:var(--text-muted);">
                 <i class="fas fa-arrow-left text-xs"></i> Volver a la lista de eventos
             </a>
 
@@ -249,7 +265,37 @@
                     </noscript>
                 </div>
             </div>
+
+            <div x-show="confirmarQuitarAbierto" x-cloak
+                class="fixed inset-0 z-[100] flex items-center justify-center p-4"
+                role="dialog" aria-modal="true" aria-labelledby="titulo-confirmar-quitar"
+                @keydown.escape.window="cancelarQuitar()">
+                <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="cancelarQuitar()"></div>
+                <div class="relative z-10 w-full max-w-md overflow-hidden rounded-2xl border shadow-2xl"
+                    style="background-color:var(--bg-card);border-color:var(--border-color);">
+                    <div class="border-b px-5 py-4" style="border-color:var(--border-color);">
+                        <h2 id="titulo-confirmar-quitar" class="text-lg font-extrabold" style="color:var(--text-main);">Quitar de presentes</h2>
+                    </div>
+                    <div class="px-5 py-5">
+                        <p class="text-sm" style="color:var(--text-main);">
+                            ¿Deseas quitar a <strong x-text="personaPorQuitar?.nombre"></strong> de la lista de presentes?
+                        </p>
+                        <p class="mt-2 text-xs" style="color:var(--text-muted);" x-show="personaPorQuitar?.id">
+                            Cédula: <span class="font-mono font-bold" x-text="estado.presentes.find(p => p.id === personaPorQuitar?.id)?.cedula || ''"></span>
+                        </p>
+                    </div>
+                    <div class="flex flex-col-reverse gap-3 border-t px-5 py-4 sm:flex-row sm:justify-end" style="border-color:var(--border-color);">
+                        <button type="button" @click="cancelarQuitar()" class="inline-flex items-center justify-center rounded-xl border px-4 py-2.5 text-sm font-bold" style="border-color:var(--border-color);color:var(--text-main);">Cancelar</button>
+                        <button type="button" @click="confirmarQuitar()" class="inline-flex items-center justify-center gap-2 rounded-xl bg-red-800 px-4 py-2.5 text-sm font-extrabold text-white shadow-lg hover:bg-red-900">
+                            <i class="fas fa-user-minus text-xs"></i> Confirmar
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            @include('admin.deportes.partials.confirmar')
+
+            <style>[x-cloak] { display: none !important; }</style>
         </div>
     </div>
-    @include('admin.deportes.partials.confirmar')
 </x-app-layout>

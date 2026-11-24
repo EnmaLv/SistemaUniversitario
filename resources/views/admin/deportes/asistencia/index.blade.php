@@ -19,7 +19,9 @@
     <div class="pt-6 pb-12 min-h-[calc(100vh-4rem)]">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="mb-6">
-                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color:var(--text-main);">Tomar asistencia</h1>
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color:var(--text-main);">
+                    Tomar asistencia
+                </h1>
                 <p class="mt-1 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
                     <i class="fas fa-clipboard-check mr-1" style="color:var(--color-primary)"></i>
                     Elige el evento de la lista y marca a los presentes por cédula. Puedes registrarla el mismo día o días después.
@@ -28,23 +30,31 @@
 
             @include('admin.deportes.partials.errores')
 
-            <form method="GET" action="{{ route('admin.deportes.asistencia.index') }}" class="mb-6 flex flex-col gap-2 rounded-2xl border p-3 shadow-sm sm:flex-row sm:items-end" style="background-color:var(--bg-card);border-color:var(--border-color);">
+            <form method="GET" action="{{ route('admin.deportes.asistencia.index') }}"
+                class="mb-6 flex flex-col gap-3 rounded-2xl border p-3 shadow-sm sm:flex-row sm:items-end"
+                style="background-color:var(--bg-card);border-color:var(--border-color);">
                 <div class="flex-1">
-                    <label for="q" class="mb-1 block text-xs font-black uppercase tracking-wider" style="color:var(--text-muted);">Buscar</label>
-                    <div class="flex items-center gap-2 rounded-xl border px-3 py-2.5" style="background-color:var(--input-bg);border-color:var(--input-border);">
+                    <label for="q" class="mb-2 ml-1 block text-[13px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">Buscar</label>
+                    <div class="flex items-center gap-2 rounded-xl border px-3 py-2.5"
+                        style="background-color:var(--input-bg);border-color:var(--border-color);">
                         <i class="fas fa-search text-gray-400"></i>
                         <input id="q" type="text" name="q" value="{{ $buscar }}" class="w-full border-0 bg-transparent text-sm outline-none" style="color:var(--text-main);" placeholder="Nombre de la actividad, deporte, cancha o sección">
                     </div>
                 </div>
                 <div>
-                    <label for="fecha" class="mb-1 block text-xs font-black uppercase tracking-wider" style="color:var(--text-muted);">¿Fue en otra fecha?</label>
-                    <input id="fecha" type="date" name="fecha" max="{{ $hoy->format('Y-m-d') }}" value="{{ $fecha?->format('Y-m-d') }}" class="w-full rounded-xl border px-3 py-2.5 text-sm sm:w-48" style="{{ $estiloCampo }}">
+                    <label for="fecha" class="mb-2 ml-1 block text-[13px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">¿Fue en otra fecha?</label>
+                    <input id="fecha" type="date" name="fecha" max="{{ $hoy->format('Y-m-d') }}" value="{{ $fecha?->format('Y-m-d') }}"
+                        class="w-full rounded-xl border px-3 py-2.5 text-sm sm:w-48"
+                        style="{{ $estiloCampo }}">
                 </div>
-                <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-xl bg-red-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-800">
+                <button type="submit"
+                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-red-700 px-4 py-2.5 text-sm font-bold text-white shadow-md transition-all hover:bg-red-800 active:scale-95">
                     <i class="fas fa-search text-xs"></i> Buscar
                 </button>
                 @if ($buscar !== '' || $fecha)
-                    <a href="{{ route('admin.deportes.asistencia.index') }}" class="inline-flex items-center justify-center rounded-xl border px-4 py-2.5 text-sm font-bold" style="border-color:var(--border-color);color:var(--text-main);">Limpiar</a>
+                    <a href="{{ route('admin.deportes.asistencia.index') }}"
+                        class="inline-flex items-center justify-center rounded-xl border px-4 py-2.5 text-sm font-bold"
+                        style="border-color:var(--border-color);color:var(--text-main);">Limpiar</a>
                 @endif
             </form>
 
@@ -77,21 +87,27 @@
                                 </div>
                                 <div class="flex shrink-0 items-center gap-3">
                                     @if ($estadoEvento === 'cerrada')
-                                        <span class="rounded-lg bg-emerald-100 px-2 py-1 text-[11px] font-extrabold uppercase text-emerald-700">Cerrada · {{ $evento->sesion->presentes_count }} presentes</span>
+                                        <span class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                            <i class="fas fa-lock text-[9px]"></i> Cerrada · {{ $evento->sesion->presentes_count }} presentes
+                                        </span>
                                         @canRoute('admin.deportes.asistencia.reporte')
                                         <a href="{{ route('admin.deportes.asistencia.reporte', $evento->sesion->id_sad) }}" class="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold" style="border-color:var(--border-color);color:var(--text-main);">
                                             <i class="fas fa-list text-[10px]"></i> Ver reporte
                                         </a>
                                         @endcanRoute
                                     @elseif ($estadoEvento === 'abierta')
-                                        <span class="rounded-lg bg-amber-100 px-2 py-1 text-[11px] font-extrabold uppercase text-amber-700">En curso · {{ $evento->sesion->presentes_count }} presentes</span>
+                                        <span class="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+                                            <i class="fas fa-pen text-[9px]"></i> En curso · {{ $evento->sesion->presentes_count }} presentes
+                                        </span>
                                         @canRoute('admin.deportes.asistencia.show')
                                         <a href="{{ route('admin.deportes.asistencia.show', $evento->sesion->id_sad) }}" class="inline-flex items-center gap-2 rounded-xl bg-red-800 px-3 py-2 text-xs font-extrabold text-white hover:bg-red-900">
                                             <i class="fas fa-pen text-[10px]"></i> Continuar
                                         </a>
                                         @endcanRoute
                                     @else
-                                        <span class="rounded-lg bg-gray-100 px-2 py-1 text-[11px] font-extrabold uppercase text-gray-600 dark:bg-gray-800 dark:text-gray-300">Sin tomar</span>
+                                        <span class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-100 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                                            <i class="fas fa-circle text-[8px]"></i> Sin tomar
+                                        </span>
                                         @canRoute('admin.deportes.asistencia.store')
                                         <form method="POST" action="{{ route('admin.deportes.asistencia.store') }}">
                                             @csrf
