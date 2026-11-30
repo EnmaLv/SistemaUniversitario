@@ -384,7 +384,7 @@
                                     <button
                                         type="submit"
                                         @disabled($errorReparto || $motivoSinCompra)
-                                        onclick="if (!confirm('¿Recibir la compra y repartirla entre las sedes como muestra la vista previa? Esto no se puede deshacer.')) { event.preventDefault(); }"
+                                        onclick="event.preventDefault(); const form = this.closest('form'); Swal.fire({ title: '¿Recibir y repartir compra?', text: '¿Recibir la compra y repartirla entre las sedes como muestra la vista previa? Esto no se puede deshacer.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#991b1b', cancelButtonColor: '#4b5563', confirmButtonText: 'Sí, recibir y repartir', cancelButtonText: 'Cancelar' }).then((result) => { if (result.isConfirmed) form.submit(); });"
                                         class="rd-submit-btn inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-extrabold text-sm shadow-md shadow-red-800/20 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
 
                                         <i class="fas fa-check text-xs"></i>

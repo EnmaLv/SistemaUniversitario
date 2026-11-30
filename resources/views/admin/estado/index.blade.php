@@ -24,14 +24,9 @@
         <script src="{{ asset('js/validations/estado.js') }}"></script>
         <script>
             window.abrirCrearEstado = function () {
-                const modal = document.getElementById('modalCrearEstado');
-                if (!modal) {
-                    return;
+                if (window.Livewire) {
+                    Livewire.dispatch('preparar-crear-estado');
                 }
-
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-                document.getElementById('nombre_estado_crear')?.focus();
             };
         </script>
     @endpush

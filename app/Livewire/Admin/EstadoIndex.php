@@ -50,6 +50,14 @@ class EstadoIndex extends Component
         $this->resetPage();
     }
 
+    #[On('preparar-crear-estado')]
+    public function prepararCrear()
+    {
+        $this->resetInputFields();
+        $this->resetValidation();
+        $this->dispatch('abrir-modal-crear-estado');
+    }
+
     public function resetInputFields()
     {
         $this->nombre_esd = '';
@@ -98,18 +106,22 @@ class EstadoIndex extends Component
 
     public function edit($id)
     {
+        $this->resetValidation();
         $estado = Estado::findOrFail($id);
         $this->esd_id = $id;
         $this->nombre_esd = $estado->nombre_esd;
         $this->updateMode = true;
+        $this->dispatch('abrir-modal-editar-estado');
     }
 
     public function update()
     {
         $this->validate();
 
-        Estado::find($this->esd_id)
+        Estado::findOrFail($this->esd_id)
             ->update(['nombre_esd' => $this->nombre_esd]);
+
+        $this->resetInputFields();
 
         $this->dispatch(
             'swal',

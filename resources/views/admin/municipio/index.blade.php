@@ -24,14 +24,9 @@
         <script src="{{ asset('js/validations/municipio.js') }}"></script>
         <script>
             window.abrirCrearMunicipio = function () {
-                const modal = document.getElementById('modalCrearMunicipio');
-                if (!modal) {
-                    return;
+                if (window.Livewire) {
+                    Livewire.dispatch('preparar-crear-municipio');
                 }
-
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-                document.getElementById('nombre_municipio_crear')?.focus();
             };
         </script>
     @endpush

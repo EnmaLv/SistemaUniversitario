@@ -74,16 +74,6 @@
                             <span class="text-[10px] text-gray-400">Reporte completo</span>
                         </div>
                     </button>
-                    <button @click="openExport = false; window.comedorApp.exportar('word');"
-                        class="flex items-center gap-3 p-2.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors text-left w-full">
-                        <div class="w-7 h-7 rounded-lg bg-red-50 dark:bg-red-950/50 text-red-600 flex items-center justify-center shrink-0">
-                            <i class="fas fa-file-word text-xs"></i>
-                        </div>
-                        <div class="flex flex-col">
-                            <span class="text-xs font-bold" style="color: var(--text-main);">Descargar Word</span>
-                            <span class="text-[10px] text-gray-400">Reporte completo</span>
-                        </div>
-                    </button>
                 </div>
             </div>
         @endcanAction

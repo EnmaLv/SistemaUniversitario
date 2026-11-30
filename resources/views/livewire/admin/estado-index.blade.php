@@ -5,10 +5,30 @@
     <script>
         (() => {
             const registerEstadoListeners = () => {
+                Livewire.on('abrir-modal-crear-estado', () => {
+                    const modal = document.getElementById('modalCrearEstado');
+                    if (modal) {
+                        modal.classList.remove('hidden');
+                        modal.classList.add('flex');
+                        document.getElementById('nombre_estado_crear')?.focus();
+                    }
+                });
+                Livewire.on('abrir-modal-editar-estado', () => {
+                    const modal = document.getElementById('modalEditarEstado');
+                    if (modal) {
+                        modal.classList.remove('hidden');
+                        modal.classList.add('flex');
+                        document.getElementById('nombre_estado_editar')?.focus();
+                    }
+                });
                 Livewire.on('swal', data => {
                     if (data.title === '¡Éxito!') {
                         document.getElementById('modalCrearEstado')?.classList.add('hidden');
                         document.getElementById('modalCrearEstado')?.classList.remove('flex');
+                    }
+                    if (data.title === 'Actualizado') {
+                        document.getElementById('modalEditarEstado')?.classList.add('hidden');
+                        document.getElementById('modalEditarEstado')?.classList.remove('flex');
                     }
                     Swal.fire({
                         icon: data.icon, title: data.title, text: data.text,
@@ -92,7 +112,7 @@
                             </td>
                             <x-table-actions :id="$datos->id_esd" baseUrl="admin/estado" :status="(int) $datos->status_id === 1" :show="false" :edit="false" :toggle="false">
                                 @canAction('ubicaciones_estados', 'editar')
-                                    <button wire:click="edit({{ $datos->id_esd }})" @click="abrirEditar = true" class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-amber-500 hover:bg-amber-100 dark:hover:bg-amber-950/50 transition-colors" title="Editar"><i class="fas fa-edit text-xs"></i></button>
+                                    <button type="button" wire:click="edit({{ $datos->id_esd }})" class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-amber-500 hover:bg-amber-100 dark:hover:bg-amber-950/50 transition-colors" title="Editar"><i class="fas fa-edit text-xs"></i></button>
                                 @endcanAction
                                 @if((int) $datos->status_id === 1)
                                     @canAction('ubicaciones_estados', 'eliminar')
