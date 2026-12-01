@@ -1,5 +1,5 @@
 @php
-    $transporteKeys = ['bus_marcas', 'bus_modelos', 'bus_tipo_combustibles', 'bus_vehiculos', 'bus_rutas', 'bus_paradas', 'bus_viajes'];
+    $transporteKeys = ['bus_marcas', 'bus_modelos', 'bus_tipo_combustibles', 'bus_vehiculos', 'bus_rutas', 'bus_paradas', 'bus_viajes', 'bus_mantenimientos', 'bus_carga_combustibles'];
 @endphp
 
 @canMenu($transporteKeys)
@@ -163,6 +163,65 @@
                     <polyline points="12 6 12 12 16 14"/>
                 </svg>
                 <span class="truncate">Viajes</span>
+            </a>
+            @endcanMenu
+        </div>
+    </div>
+    @endcanMenu
+
+    {{-- ==========================================
+            GRUPO 3: MANTENIMIENTO Y COMBUSTIBLE
+        ========================================== --}}
+    @canMenu(['bus_mantenimientos', 'bus_carga_combustibles'])
+    <div x-data="{ open: {{ request()->is('admin/transporte/maestros/bus_mantenimientos*')
+                            || request()->is('admin/transporte/maestros/bus_carga_combustibles*') ? 'true' : 'false' }} }"
+        class="w-full space-y-1">
+
+        <button @click="open = !open"
+            class="w-full flex items-center justify-between h-10 rounded-xl px-3 text-gray-600 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/40 hover:text-blue-600 transition-all min-w-0"
+            :class="sidebarOpen ? 'px-3' : 'justify-center px-0'" title="Mantenimiento y Combustible">
+
+            <div class="flex items-center gap-3 min-w-0">
+                <svg class="h-5 w-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                </svg>
+                <span class="text-sm font-medium whitespace-nowrap" :class="sidebarOpen ? 'block' : 'hidden'">
+                    Mantenimiento y Combustible
+                </span>
+            </div>
+
+            <svg class="h-4 w-4 flex-shrink-0 transition-transform duration-200"
+                :class="[open ? 'rotate-180' : '', sidebarOpen ? 'block' : 'hidden']"
+                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+            </svg>
+        </button>
+
+        <div x-show="open && sidebarOpen" x-collapse class="pl-7 space-y-1">
+
+            @canMenu('bus_mantenimientos')
+            <a href="{{ url('admin/transporte/maestros/bus_mantenimientos') }}"
+                class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->is('admin/transporte/maestros/bus_mantenimientos*') ? 'bg-blue-50 text-blue-600 font-semibold dark:bg-blue-900/50 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400 hover:bg-blue-50 dark:hover:bg-blue-900/40 hover:text-blue-600' }}">
+                <svg class="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                </svg>
+                <span class="truncate">Mantenimiento</span>
+            </a>
+            @endcanMenu
+
+            @canMenu('bus_carga_combustibles')
+            <a href="{{ url('admin/transporte/maestros/bus_carga_combustibles') }}"
+                class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->is('admin/transporte/maestros/bus_carga_combustibles*') ? 'bg-blue-50 text-blue-600 font-semibold dark:bg-blue-900/50 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400 hover:bg-blue-50 dark:hover:bg-blue-900/40 hover:text-blue-600' }}">
+                <svg class="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 22V4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v18"/>
+                    <path d="M13 10h4l2 2v6a2 2 0 0 1-2 2h-1"/>
+                    <path d="M2 22h12"/>
+                    <path d="M6 7h4"/>
+                </svg>
+                <span class="truncate">Carga de Combustible</span>
             </a>
             @endcanMenu
         </div>
