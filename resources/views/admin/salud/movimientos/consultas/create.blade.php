@@ -1,6 +1,11 @@
 <x-app-layout>
     @php
         $esEdicion = $consulta->exists;
+        $usuarioActual = auth()->user();
+        $esDoctor = $usuarioActual->esDoctorSalud() && !$usuarioActual->esAdminSalud();
+        $medicoIdInicial = $esDoctor
+            ? (string) $usuarioActual->per_id
+            : (string) old('medico_id', $consulta->medico_per_id ?? '');
 
         // ── Paciente ────────────────────────────────────────────
         $pacienteNombreInicial = old('paciente_nombre');
@@ -31,7 +36,13 @@
                 $lista = $enfermedades ?? ($todasEnfermedades ?? collect());
                 $enfermedadesSeleccionadas = collect($lista)
                     ->whereIn('id_efm', $oldIds)
-                    ->map(fn($enf) => ['id' => $enf->id_efm, 'nombre' => $enf->nombre_efm, 'codigo' => $enf->codigo_efm ?? ''])
+                    ->map(
+                        fn($enf) => [
+                            'id' => $enf->id_efm,
+                            'nombre' => $enf->nombre_efm,
+                            'codigo' => $enf->codigo_efm ?? '',
+                        ],
+                    )
                     ->values();
 
                 if ($enfermedadesSeleccionadas->isEmpty()) {
@@ -57,7 +68,7 @@
         $configForm = [
             'pacienteId' => (string) old('per_id', $consulta->paciente_per_id ?? ''),
             'pacienteNombre' => (string) $pacienteNombreInicial,
-            'medicoId' => (string) old('medico_id', $consulta->medico_per_id ?? ''),
+            'medicoId' => $medicoIdInicial,
             'motivo' => (string) old('motivo', $consulta->motivo_cme ?? ''),
             'fecha' => (string) $fechaValue,
             'fechaRegistro' => $fechaRegistro,
@@ -255,17 +266,39 @@
                                 <label for="medico_id" class="cx-label">
                                     Médico tratante<span class="cx-req" aria-hidden="true">*</span>
                                 </label>
-                                <select name="medico_id" id="medico_id" x-model="medicoId"
-                                    @change="sincronizarConsultorio()"
-                                    class="cx-input @error('medico_id') is-invalid @enderror">
-                                    <option value="" disabled>Selecciona un médico</option>
-                                    @foreach ($medicos as $medico)
-                                        <option value="{{ $medico->per_id }}"
-                                            {{ old('medico_id', $consulta->medico_per_id ?? null) == $medico->per_id ? 'selected' : '' }}>
-                                            {{ $medico->nombre_completo }} ({{ $medico->nombre_rol }})
-                                        </option>
-                                    @endforeach
-                                </select>
+
+                                @if ($esDoctor)
+                                    <input type="hidden" name="medico_id" id="medico_id" :value="medicoId">
+                                    <div
+                                        class="flex items-center gap-2.5 p-2 rounded-lg border border-gray-200 dark:border-gray-800 cx-soft">
+                                        <span
+                                            class="w-8 h-8 rounded-full bg-sky-600/15 text-sky-700 dark:text-sky-300 flex items-center justify-center text-xs font-bold shrink-0"
+                                            aria-hidden="true">
+                                            <i class="fas fa-user-doctor"></i>
+                                        </span>
+                                        <div class="min-w-0 flex-1">
+                                            <p class="text-sm font-semibold cx-text truncate leading-tight">
+                                                {{ $usuarioActual->nombre_completo }}
+                                            </p>
+                                            <p class="text-[11px] cx-muted leading-tight"
+                                                x-text="consultorioNombre ? `Consultorio: ${consultorioNombre}` : 'Médico asignado automáticamente'">
+                                            </p>
+                                        </div>
+                                    </div>
+                                @else
+                                    <select name="medico_id" id="medico_id" x-model="medicoId"
+                                        @change="sincronizarConsultorio()"
+                                        class="cx-input @error('medico_id') is-invalid @enderror">
+                                        <option value="" disabled>Selecciona un médico</option>
+                                        @foreach ($medicos as $medico)
+                                            <option value="{{ $medico->per_id }}"
+                                                {{ old('medico_id', $consulta->medico_per_id ?? null) == $medico->per_id ? 'selected' : '' }}>
+                                                {{ $medico->nombre_completo }} ({{ $medico->nombre_rol }})
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                @endif
+
                                 @error('medico_id')
                                     <p class="cx-error"><i class="fas fa-circle-exclamation mt-0.5"
                                             aria-hidden="true"></i>{{ $message }}</p>
@@ -293,7 +326,8 @@
                                 <input type="date" id="fecha" name="fecha" x-model="fecha" required
                                     max="{{ now()->toDateString() }}"
                                     class="cx-input @error('fecha') is-invalid @enderror">
-                                <p x-show="esTardio" x-cloak class="cx-hint !opacity-100 text-amber-600 dark:text-amber-400">
+                                <p x-show="esTardio" x-cloak
+                                    class="cx-hint !opacity-100 text-amber-600 dark:text-amber-400">
                                     <i class="fas fa-clock-rotate-left text-[10px] mr-1" aria-hidden="true"></i>
                                     Distinta a la fecha de registro: indica el motivo.
                                 </p>
@@ -473,7 +507,8 @@
                         <p class="hidden md:block text-xs cx-muted" x-show="completos < checklist.length">
                             Faltan <span x-text="checklist.length - completos"></span> datos obligatorios.
                         </p>
-                        @canRoute($esEdicion ? 'admin.salud.movimientos.consultas.update' : 'admin.salud.movimientos.consultas.store')
+                        @canRoute($esEdicion ? 'admin.salud.movimientos.consultas.update' :
+                        'admin.salud.movimientos.consultas.store')
                         <button type="submit" class="rd-submit-btn cx-btn cx-btn-primary">
                             {{ $esEdicion ? 'Guardar cambios y continuar' : 'Guardar y continuar a la receta' }}
                             <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>

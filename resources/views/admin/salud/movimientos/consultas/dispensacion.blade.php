@@ -73,15 +73,7 @@
                             <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                                 <div>
                                     <h2 class="cx-title">Por entregar</h2>
-                                    <p class="text-sm cx-muted mt-0.5">
-                                        Desmarca lo que no se entregue hoy: quedará pendiente para otra visita.
-                                    </p>
                                 </div>
-                                <p class="text-xs cx-muted flex items-center gap-1.5 shrink-0"
-                                    title="Se usan primero los lotes que vencen antes">
-                                    <i class="fas fa-layer-group text-[10px]" aria-hidden="true"></i>
-                                    Lotes asignados por vencimiento
-                                </p>
                             </div>
 
                             @foreach ($detallesPendientes as $detalle)
@@ -164,7 +156,7 @@
                                                 @endif
                                             </span>
 
-                                            <span class="block text-sm cx-muted mt-1">
+                                            <span class="block text-xs cx-muted mt-1">
                                                 {{ $detalle->frecuencia_drm }}
                                                 @if ($detalle->instrucciones_drm)
                                                     <span class="cx-faint">—</span> {{ $detalle->instrucciones_drm }}
@@ -172,17 +164,9 @@
                                             </span>
 
                                             <span
-                                                class="block text-xs mt-2 font-medium text-amber-700 dark:text-amber-400">
+                                                class="block text-xs mt-1 font-medium cx-muted">
                                                 Falta entregar {{ $fmt($pendiente) }} {{ $unidadNombre }}
-                                                @if ($factor)
-                                                    <span
-                                                        class="cx-muted font-normal">({{ $fmt($pendiente * $factor) }}
-                                                        {{ $unidadBase }} de inventario)</span>
-                                                @endif
-                                                @if ($prescrita && (float) $prescrita > $pendiente)
-                                                    <span class="cx-muted font-normal">de {{ $fmt($prescrita) }}
-                                                        recetadas</span>
-                                                @endif
+                                                
                                             </span>
                                         </span>
                                     </label>
@@ -242,51 +226,6 @@
                                                                 aria-hidden="true"></i>{{ $message }}</p>
                                                     @enderror
 
-                                                    <div class="mt-4">
-                                                        <label for="inventario_{{ $detalle->id_drm }}"
-                                                            class="cx-label">
-                                                            Se descuenta del inventario
-                                                            @unless ($factor)
-                                                                <span class="cx-req" aria-hidden="true">*</span>
-                                                            @endunless
-                                                        </label>
-                                                        @if ($factor)
-                                                            <p
-                                                                class="text-sm font-bold tabular-nums cx-text px-3.5 py-2.5 rounded-xl cx-soft">
-                                                                <span x-text="fmt(baseADescontar)"></span>
-                                                                {{ $unidadBase }}
-                                                            </p>
-                                                            <p class="cx-hint">Conversión automática: 1
-                                                                {{ $unidadNombre }} =
-                                                                {{ rtrim(rtrim(number_format((float) $factor, 4, '.', ''), '0'), '.') }}
-                                                                {{ $unidadBase }}.</p>
-                                                        @else
-                                                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500/30 focus-within:border-sky-600"
-                                                                style="border-color: var(--border-color);"
-                                                                :style="dispensar && !(cantidadInventario > 0) ?
-                                                                    'border-color:#e11d48' : ''">
-                                                                <input type="number"
-                                                                    id="inventario_{{ $detalle->id_drm }}"
-                                                                    name="items[{{ $detalle->id_drm }}][cantidad_inventario]"
-                                                                    x-model.number="cantidadInventario"
-                                                                    :disabled="!dispensar" :required="dispensar"
-                                                                    min="0.01" :max="stock"
-                                                                    step="0.01" inputmode="decimal"
-                                                                    class="w-full min-w-0 px-3.5 py-2.5 text-base font-bold tabular-nums bg-transparent border-0 focus:ring-0 cx-text">
-                                                                <span
-                                                                    class="px-3 flex items-center text-xs font-semibold cx-muted cx-soft">{{ $unidadBase }}</span>
-                                                            </div>
-                                                            <p class="cx-hint">
-                                                                "{{ ucfirst($unidadNombre) }}" no se convierte sola:
-                                                                indica cuánto sale del inventario.
-                                                            </p>
-                                                        @endif
-                                                        @error("items.{$detalle->id_drm}.cantidad_inventario")
-                                                            <p class="cx-error"><i
-                                                                    class="fas fa-circle-exclamation mt-0.5"
-                                                                    aria-hidden="true"></i>{{ $message }}</p>
-                                                        @enderror
-                                                    </div>
                                                 </div>
 
                                                 {{-- Lotes + observación --}}

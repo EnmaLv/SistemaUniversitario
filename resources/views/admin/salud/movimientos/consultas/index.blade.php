@@ -250,7 +250,7 @@
                                                 </span>
                                             @elseif ($paso === 'dispensacion')
                                                 <span
-                                                    class="inline-flex items-center gap-1 px-3 py-1 text-[10px] font-black rounded-lg bg-amber-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-900">
+                                                    class="inline-flex items-center gap-1 px-3 py-1 text-[10px] font-black rounded-lg bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-900">
                                                     <i class="fas fa-prescription"></i> Falta dispensar
                                                 </span>
                                             @else

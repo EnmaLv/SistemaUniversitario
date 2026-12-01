@@ -18,6 +18,17 @@ class ConsultaRequest extends FormRequest
         return auth()->check() && auth()->user()->puedeGestionarConsultaYReceta();
     }
 
+    protected function prepareForValidation(): void
+    {
+        $usuario = auth()->user();
+
+        if ($usuario && $usuario->esDoctorSalud() && !$usuario->esAdminSalud()) {
+            $this->merge([
+                'medico_id' => $usuario->per_id,
+            ]);
+        }
+    }
+
     public function rules(): array
     {
         return [
