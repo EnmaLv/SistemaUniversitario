@@ -52,7 +52,7 @@
                             style="border-color: var(--border-color);">
                             <i class="fas fa-tag text-sm"></i>
                         </span>
-                        <input type="text" id="{{ $modalId }}Nombre" name="nombre" maxlength="100" autofocus placeholder="Ej: Analgésicos"
+                        <input type="text" id="{{ $modalId }}Nombre" name="nombre" maxlength="100" autofocus placeholder="Ej: Granos y cereales"
                             value="{{ old('nombre') }}"
                             style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
                             class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all" required>
@@ -74,7 +74,7 @@
                             <i class="fas fa-align-left text-sm"></i>
                         </span>
                         <input type="text" id="{{ $modalId }}Descripcion" name="descripcion" maxlength="255"
-                            placeholder="Ej: Medicamentos para el dolor" value="{{ old('descripcion') }}"
+                            placeholder="Ej: Arroz, pasta, harinas y granos" value="{{ old('descripcion') }}"
                             style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
                             class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
                     </div>

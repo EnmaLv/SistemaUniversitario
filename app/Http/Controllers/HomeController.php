@@ -17,6 +17,7 @@ use App\Services\Transporte\TransporteHomeService;
 use App\Services\Comedor\ComedorHomeService;
 use App\Services\becas\BecasHomeService;
 use App\Models\salud\Cita;
+use App\Utilities\PdfGeneratorUtil;
 
 class HomeController extends Controller
 {
@@ -113,6 +114,28 @@ class HomeController extends Controller
             'lapso_id'       => $request->query('lapso_id'),
         ]);
 
+        if ($request->query('format') === 'pdf') {
+            $r = $data['resumen'] ?? [];
+            return PdfGeneratorUtil::ShowPdf('pdf.estadisticas_modulo', [
+                'titulo'      => 'Estadísticas de Becas',
+                'modulo'      => 'Becas Estudiantiles',
+                'fechaInicio' => $request->query('start_date'),
+                'fechaFin'    => $request->query('end_date'),
+                'indicadores' => [
+                    'Total de Solicitudes' => $r['total_solicitudes'] ?? 0,
+                    'Aprobadas'            => $r['aprobadas'] ?? 0,
+                    'Pendientes'           => $r['pendientes'] ?? 0,
+                    'Rechazadas'           => $r['rechazadas'] ?? 0,
+                    'Tasa de Aprobación'   => ($r['tasa_aprobacion'] ?? 0) . '%',
+                    'Jornadas Activas'     => $r['jornadas_activas'] ?? 0,
+                ],
+                'tablas' => [
+                    ['titulo' => 'Por Beneficio', 'col1' => 'Beneficio', 'col2' => 'Solicitudes', 'filas' => $r['por_beneficio'] ?? []],
+                    ['titulo' => 'Por Estado', 'col1' => 'Estado', 'col2' => 'Cantidad', 'filas' => $r['por_estado'] ?? []],
+                ],
+            ], 'Estadisticas_Becas');
+        }
+
         return response()->json(['resumen' => $data['resumen']]);
     }
 
@@ -123,6 +146,32 @@ class HomeController extends Controller
             'end_date'   => $request->query('end_date'),
             'pnf_id'     => $request->query('pnf_id'),
         ]);
+
+        if ($request->query('format') === 'pdf') {
+            $r = $data['resumen'] ?? [];
+            return PdfGeneratorUtil::ShowPdf('pdf.estadisticas_modulo', [
+                'titulo'      => 'Estadísticas de Comedor',
+                'modulo'      => 'Comedor Universitario',
+                'fechaInicio' => $request->query('start_date'),
+                'fechaFin'    => $request->query('end_date'),
+                'indicadores' => [
+                    'Total de Servicios'  => $r['total_servicios'] ?? 0,
+                    'Total de Personas'   => $r['total_personas'] ?? 0,
+                    'Total de Porciones'  => $r['total_porciones'] ?? 0,
+                    'Total de Sobrantes'  => $r['total_sobrantes'] ?? 0,
+                    'Recetas Activas'     => $r['total_recetas'] ?? 0,
+                    'Productos en Stock'  => $r['total_productos'] ?? 0,
+                    'Lotes Vigentes'      => $r['lotes_vigentes'] ?? 0,
+                    'Lotes Por Vencer'    => $r['lotes_por_vencer'] ?? 0,
+                    'Lotes Vencidos'      => $r['lotes_vencidos'] ?? 0,
+                ],
+                'tablas' => [
+                    ['titulo' => 'Top Productos', 'col1' => 'Producto', 'col2' => 'Cantidad', 'filas' => $r['top_productos'] ?? []],
+                    ['titulo' => 'Top Recetas', 'col1' => 'Receta', 'col2' => 'Servicios', 'filas' => $r['top_recetas'] ?? []],
+                    ['titulo' => 'Por PNF', 'col1' => 'PNF', 'col2' => 'Cantidad', 'filas' => $r['por_pnf'] ?? []],
+                ],
+            ], 'Estadisticas_Comedor');
+        }
 
         return response()->json(['resumen' => $data['resumen']]);
     }
@@ -138,6 +187,29 @@ class HomeController extends Controller
             'turno'        => $request->query('turno'),
             'estado'       => $request->query('estado'),
         ]);
+
+        if ($request->query('format') === 'pdf') {
+            $r = $data['resumen'] ?? [];
+            return PdfGeneratorUtil::ShowPdf('pdf.estadisticas_modulo', [
+                'titulo'      => 'Estadísticas de Transporte',
+                'modulo'      => 'Transporte Universitario',
+                'fechaInicio' => $request->query('start_date'),
+                'fechaFin'    => $request->query('end_date'),
+                'indicadores' => [
+                    'Total de Viajes'        => $r['total_viajes'] ?? 0,
+                    'Pasajeros Transportados'=> $r['total_pasajeros'] ?? 0,
+                    'Vehículos Activos'      => $r['vehiculos_activos'] ?? 0,
+                    'Rutas Activas'          => $r['rutas_activas'] ?? 0,
+                    'Conductores Activos'    => $r['conductores_activos'] ?? 0,
+                    'Mantenimientos'         => $r['total_mantenimientos'] ?? 0,
+                ],
+                'tablas' => [
+                    ['titulo' => 'Viajes por Ruta', 'col1' => 'Ruta', 'col2' => 'Viajes', 'filas' => $r['por_ruta'] ?? []],
+                    ['titulo' => 'Viajes por Turno', 'col1' => 'Turno', 'col2' => 'Viajes', 'filas' => $r['por_turno'] ?? []],
+                    ['titulo' => 'Viajes por Estado', 'col1' => 'Estado', 'col2' => 'Viajes', 'filas' => $r['por_estado'] ?? []],
+                ],
+            ], 'Estadisticas_Transporte');
+        }
 
         return response()->json(['resumen' => $data['resumen']]);
     }
@@ -193,6 +265,23 @@ class HomeController extends Controller
 
         $porPsicologo = Cita::obtenerEstadisticasPorPsicologo($fechaInicio, $fechaFin);
         $resumen['total_psicologos_activos'] = count($porPsicologo);
+
+        if ($request->query('format') === 'pdf') {
+            return PdfGeneratorUtil::ShowPdf('pdf.estadisticas_modulo', [
+                'titulo'      => 'Estadísticas de Psicología',
+                'modulo'      => 'Atención Psicológica',
+                'fechaInicio' => $fechaInicio,
+                'fechaFin'    => $fechaFin,
+                'indicadores' => [
+                    'Total de Citas'       => $resumen['total_citas'] ?? $citas->count(),
+                    'Pacientes Atendidos'  => $resumen['total_pacientes'] ?? 0,
+                    'Psicólogos Activos'   => $resumen['total_psicologos_activos'] ?? 0,
+                ],
+                'tablas' => [
+                    ['titulo' => 'Citas por Estado', 'col1' => 'Estado', 'col2' => 'Cantidad', 'filas' => $resumen['por_estado'] ?? []],
+                ],
+            ], 'Estadisticas_Psicologia');
+        }
 
         return response()->json([
             'resumen'       => $resumen,

@@ -24,14 +24,9 @@
         <script src="{{ asset('js/localidad.js') }}"></script>
         <script>
             window.abrirCrearLocalidad = function () {
-                const modal = document.getElementById('modalCrearLocalidad');
-                if (!modal) {
-                    return;
+                if (window.Livewire) {
+                    Livewire.dispatch('preparar-crear-localidad');
                 }
-
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-                document.getElementById('nombre_localidad_crear')?.focus();
             };
         </script>
     @endpush

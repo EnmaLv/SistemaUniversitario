@@ -61,6 +61,14 @@ class MunicipioIndex extends Component
         $this->resetPage();
     }
 
+    #[On('preparar-crear-municipio')]
+    public function prepararCrear()
+    {
+        $this->resetInputFields();
+        $this->resetValidation();
+        $this->dispatch('abrir-modal-crear-municipio');
+    }
+
     public function resetInputFields()
     {
         $this->nombre_mun = '';
@@ -110,25 +118,29 @@ class MunicipioIndex extends Component
 
     public function edit($id)
     {
+        $this->resetValidation();
         $municipio = Municipio::findOrFail($id);
         $this->mun_id = $id;
         $this->nombre_mun = $municipio->nombre_mun;
         $this->esd_id = $municipio->esd_id;
         $this->updateMode = true;
+        $this->dispatch('abrir-modal-editar-municipio');
     }
 
     public function update()
     {
         $this->validate();
 
-        $municipio = Municipio::find($this->mun_id);
+        $municipio = Municipio::findOrFail($this->mun_id);
         $municipio->update(['nombre_mun' => $this->nombre_mun, 'esd_id' => $this->esd_id]);
+
+        $this->resetInputFields();
 
         $this->dispatch(
             'swal',
             icon: 'success',
             title: 'Actualizado',
-            text: 'Estado actualizado Exitosamente.'
+            text: 'Municipio actualizado Exitosamente.'
         );
     }
 
