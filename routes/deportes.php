@@ -62,6 +62,9 @@ Route::prefix('/deportes')->name('admin.deportes.')->group(function () {
     Route::post('/asistencia/{sesion}/reabrir', [\App\Http\Controllers\Deporte\AsistenciaDeportivaController::class, 'reabrir'])->whereNumber('sesion')->name('asistencia.reabrir');
     Route::get('/asistencia/{sesion}/reporte', [\App\Http\Controllers\Deporte\AsistenciaDeportivaController::class, 'reporte'])->whereNumber('sesion')->name('asistencia.reporte');
     Route::get('/asistencia/{sesion}/reporte-pdf', [\App\Http\Controllers\Deporte\AsistenciaDeportivaController::class, 'reportePdf'])->whereNumber('sesion')->name('asistencia.reporte_pdf');
+
+    Route::get('/reportes/exportar', [\App\Http\Controllers\HomeController::class, 'deportesExportar'])
+        ->name('reportes.exportar');
 });
 
 Route::prefix('/deportes')->name('admin.deportes.')->group(function () {
