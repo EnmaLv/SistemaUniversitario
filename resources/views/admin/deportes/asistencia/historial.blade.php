@@ -4,7 +4,9 @@
 
     <div class="pt-6 pb-12 min-h-[calc(100vh-4rem)]">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <a href="{{ route('admin.deportes.calendarios.show', $actividad->id_cld) }}" class="inline-flex items-center gap-2 text-sm font-semibold" style="color:var(--text-muted);">
+            <a href="{{ route('admin.deportes.calendarios.show', $actividad->id_cld) }}"
+                class="inline-flex items-center gap-2 text-sm font-semibold transition-colors hover:opacity-80"
+                style="color:var(--text-muted);">
                 <i class="fas fa-arrow-left text-xs"></i> Volver a la actividad
             </a>
 
@@ -38,28 +40,28 @@
 
             <div class="rounded-2xl border shadow-sm overflow-hidden" style="background-color:var(--bg-card);border-color:var(--border-color);">
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
+                    <table class="w-full table-fixed border-collapse text-left">
                         <thead>
                             <tr class="border-b text-[12px] font-black uppercase tracking-wider" style="border-color:var(--border-color);color:var(--text-main);">
-                                <th class="px-4 py-3 text-center">#</th>
-                                <th class="px-4 py-3">Cédula</th>
-                                <th class="px-4 py-3">Nombre</th>
-                                <th class="px-4 py-3 text-center">Asistió</th>
-                                <th class="px-4 py-3 text-center">Faltó</th>
-                                <th class="px-4 py-3">Resumen</th>
+                                <th class="w-14 px-3 py-3 text-center">#</th>
+                                <th class="w-[120px] px-3 py-3">Cédula</th>
+                                <th class="w-[22%] px-3 py-3">Nombre</th>
+                                <th class="w-[100px] px-3 py-3 text-center">Asistió</th>
+                                <th class="w-[100px] px-3 py-3 text-center">Faltó</th>
+                                <th class="px-3 py-3">Resumen</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse ($historial['filas'] as $fila)
                                 <tr class="border-b text-sm" style="border-color:var(--border-color);color:var(--text-main);">
-                                    <td class="px-4 py-3 text-center font-bold" style="color:var(--text-muted);">{{ $loop->iteration }}</td>
-                                    <td class="px-4 py-3 font-mono text-xs">{{ $fila->cedula_per }}</td>
-                                    <td class="px-4 py-3 font-semibold">{{ $fila->nombres_per }} {{ $fila->apellidos_per }}</td>
-                                    <td class="px-4 py-3 text-center font-bold text-emerald-700">{{ $fila->presentes }}</td>
-                                    <td class="px-4 py-3 text-center font-bold text-red-700">{{ $fila->inasistentes }}</td>
-                                    <td class="px-4 py-3">
+                                    <td class="px-3 py-3 text-center font-bold" style="color:var(--text-muted);">{{ $loop->iteration }}</td>
+                                    <td class="whitespace-nowrap px-3 py-3 font-mono text-xs">{{ $fila->cedula_per }}</td>
+                                    <td class="px-3 py-3 font-semibold">{{ $fila->nombres_per }} {{ $fila->apellidos_per }}</td>
+                                    <td class="whitespace-nowrap px-3 py-3 text-center font-bold text-emerald-700">{{ $fila->presentes }}</td>
+                                    <td class="whitespace-nowrap px-3 py-3 text-center font-bold text-red-700">{{ $fila->inasistentes }}</td>
+                                    <td class="px-3 py-3">
                                         <p class="text-xs font-semibold">Asistió {{ $fila->presentes }} de {{ $fila->sesiones }} sesiones ({{ $fila->porcentaje }}%)</p>
-                                        <div class="mt-1 h-2 w-40 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
+                                        <div class="mt-1 h-2 max-w-40 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
                                             <div class="h-2 rounded-full {{ $fila->porcentaje >= 75 ? 'bg-emerald-500' : ($fila->porcentaje >= 50 ? 'bg-amber-500' : 'bg-red-600') }}" style="width: {{ $fila->porcentaje }}%"></div>
                                         </div>
                                     </td>

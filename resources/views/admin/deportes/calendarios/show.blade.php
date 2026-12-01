@@ -8,14 +8,21 @@
 
     <div class="pt-6 pb-12 min-h-[calc(100vh-4rem)]">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <a href="{{ route('admin.deportes.calendarios.index') }}" class="inline-flex items-center gap-2 text-sm font-semibold" style="color:var(--text-muted);">
-                <i class="fas fa-arrow-left text-xs"></i> Volver a actividades
+            <a href="{{ route('admin.deportes.calendarios.index') }}"
+                class="inline-flex items-center gap-2 text-sm font-semibold transition-colors hover:opacity-80"
+                style="color:var(--text-muted);">
+                <i class="fas fa-arrow-left text-xs"></i>
+                Volver a actividades
             </a>
 
             <div class="mt-2 mb-6 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                 <div>
-                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color:var(--text-main);">{{ $actividad->nombre_cld }}</h1>
-                    <p class="mt-1 text-sm" style="color:var(--text-muted);">Aquí ves los bloques de la actividad, sus fechas y el estado de la asistencia de cada evento.</p>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color:var(--text-main);">
+                        {{ $actividad->nombre_cld }}
+                    </h1>
+                    <p class="mt-1 text-sm" style="color:var(--text-muted);">
+                        Aquí ves los bloques de la actividad, sus fechas y el estado de la asistencia de cada evento.
+                    </p>
                     <div class="mt-2 flex flex-wrap items-center gap-2">
                         <span class="rounded-lg px-2.5 py-1 text-[11px] font-extrabold uppercase {{ $actividad->esRecurrente() ? 'bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300' }}">{{ $actividad->tipoLegible() }}</span>
                         @if (! $actividad->estaActiva())
