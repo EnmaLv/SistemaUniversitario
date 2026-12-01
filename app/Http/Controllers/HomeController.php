@@ -41,7 +41,7 @@ class HomeController extends Controller
         $this->becasService      = $becasService;
     }
 
-    public function index()
+    public function index(Request $request)
     {
         $user = Usuario::query()->findOrFail(Auth::id());
         $user->load(['persona', 'roles']);
@@ -97,7 +97,14 @@ class HomeController extends Controller
             'jornadasRenovables' => $jornadasRenovables,
             'psicologiaAdminData' => $psicologiaAdminData,
             'administracionData' => $administracionData,
-            'deportesData'       => session('modulo_activo') === 'deporte' ? app(\App\Services\Deporte\DeporteHomeService::class)->datos() : null,
+            'deportesData'       => session('modulo_activo') === 'deporte' ? app(\App\Services\Deporte\DeporteHomeService::class)->datos([
+                'periodo' => $request->query('periodo'),
+                'fecha_inicio' => $request->query('fecha_inicio'),
+                'fecha_fin' => $request->query('fecha_fin'),
+                'tipo_reporte' => $request->query('tipo_reporte'),
+                'estado' => $request->query('estado'),
+                'buscar' => $request->query('buscar'),
+            ]) : null,
         ], $psicologiaData));
     }
 
@@ -552,5 +559,52 @@ class HomeController extends Controller
             'modulos'      => $visibles,
             'totalModulos' => count($visibles),
         ];
+    }
+
+    public function deportesExportar(Request $request)
+    {
+        $datos = app(\App\Services\Deporte\DeporteHomeService::class)->datos([
+            'periodo' => $request->query('periodo'),
+            'fecha_inicio' => $request->query('fecha_inicio'),
+            'fecha_fin' => $request->query('fecha_fin'),
+            'tipo_reporte' => $request->query('tipo_reporte'),
+            'estado' => $request->query('estado'),
+            'buscar' => $request->query('buscar'),
+        ]);
+
+        $formato = $request->query('formato') === 'csv' ? 'csv' : 'pdf';
+
+        if ($formato === 'csv') {
+            $filas = [];
+            $filas[] = ['Reporte', 'Persona', 'Cedula', 'Descripcion', 'Estado', 'Fecha'];
+
+            if (in_array($datos['tipoReporte'], ['todos', 'prestamos'], true)) {
+                foreach ($datos['prestamosAnteriores'] as $prestamo) {
+                    $filas[] = ['Préstamo', $prestamo->persona ? trim($prestamo->persona->nombres_per . ' ' . $prestamo->persona->apellidos_per) : '-', $prestamo->persona?->cedula_per ?? '-', $prestamo->resumenProductos(), \App\Models\Deporte\PrestamoDeportivo::etiquetaEstado($prestamo->estado_prd), $prestamo->fecha_prestamo_prd?->format('d/m/Y')];
+                }
+            }
+
+            if (in_array($datos['tipoReporte'], ['todos', 'sanciones'], true)) {
+                foreach ($datos['sanciones'] as $sancion) {
+                    $filas[] = ['Sanción', $sancion->persona ? trim($sancion->persona->nombres_per . ' ' . $sancion->persona->apellidos_per) : '-', $sancion->persona?->cedula_per ?? '-', $sancion->motivo_snd, $sancion->estaActiva() ? 'Activa' : 'Levantada', $sancion->fecha_sancion_snd?->format('d/m/Y')];
+                }
+            }
+
+            $nombre = 'reportes-deportes-' . $datos['fechaInicio']->format('Ymd') . '-' . $datos['fechaFin']->format('Ymd') . '.csv';
+
+            return response()->streamDownload(function () use ($filas) {
+                $salida = fopen('php://output', 'w');
+                fprintf($salida, chr(0xEF) . chr(0xBB) . chr(0xBF));
+                foreach ($filas as $fila) {
+                    fputcsv($salida, $fila);
+                }
+                fclose($salida);
+            }, $nombre, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('admin.deportes.reportes_pdf', compact('datos'))
+            ->setPaper('a4', 'portrait');
+
+        return $pdf->download('reportes-deportes-' . $datos['fechaInicio']->format('Ymd') . '-' . $datos['fechaFin']->format('Ymd') . '.pdf');
     }
 }

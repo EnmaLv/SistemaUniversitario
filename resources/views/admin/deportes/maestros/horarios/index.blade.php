@@ -44,7 +44,9 @@
                     <select name="epd_id" onchange="this.form.submit()" class="rounded-xl border px-3 py-2 text-sm" style="{{ $estiloCampo }}">
                         <option value="">Todos los espacios</option>
                         @foreach ($espacios as $espacio)
-                            <option value="{{ $espacio->id_epd }}" @selected((int) $espacioId === (int) $espacio->id_epd)>{{ $espacio->nombre_epd }}</option>
+                            <option value="{{ $espacio->id_epd }}" @selected((int) $espacioId === (int) $espacio->id_epd)>
+                                {{ $espacio->nombre_epd }}@if ($espacio->sede?->nombre_sed) — {{ $espacio->sede->nombre_sed }}@endif
+                            </option>
                         @endforeach
                     </select>
                     <noscript><button type="submit" class="rounded-xl bg-red-700 px-4 py-2 text-sm font-bold text-white">Ver</button></noscript>
@@ -101,7 +103,7 @@
 
                 <div class="space-y-4 lg:hidden">
                     @foreach ($dias as $dia)
-                        @php $delDia = $eventos->filter(fn ($evento) => $evento->fecha->toDateString() === $dia['clave'])->sortBy('inicio'); @endphp
+                        @php $delDia = $eventosMovil->filter(fn ($evento) => $evento->fecha->toDateString() === $dia['clave'])->sortBy('inicio'); @endphp
                         <div class="rounded-2xl border shadow-sm" style="background-color:var(--bg-card);border-color:var(--border-color);">
                             <div class="flex items-center justify-between border-b px-4 py-2" style="border-color:var(--border-color);">
                                 <p class="text-sm font-extrabold" style="color:var(--text-main);">{{ $dia['nombre'] }} {{ $dia['fecha']->format('d/m') }}</p>
@@ -126,6 +128,13 @@
                     <span><span class="mr-1 inline-block h-3 w-3 rounded-sm bg-sky-500 align-middle"></span> Se repite cada semana</span>
                     <span><span class="mr-1 inline-block h-3 w-3 rounded-sm bg-amber-500 align-middle"></span> Torneo</span>
                 </div>
+
+                @if ($filas instanceof \Illuminate\Pagination\LengthAwarePaginator)
+                    <div class="mt-3 flex flex-col items-center gap-2 text-xs" style="color:var(--text-muted);">
+                        <p>Página {{ $filas->currentPage() }} de {{ $filas->lastPage() }} · {{ $filas->total() }} resultados</p>
+                        {{ $filas->onEachSide(1)->links('partials.pagination') }}
+                    </div>
+                @endif
             @endif
         </div>
     </div>

@@ -25,7 +25,7 @@
                 @endcanRoute
             </div>
 
-            <div x-data="{ filtrosAbiertos: {{ $tipo !== '' || $estado !== '' ? 'true' : 'false' }} }">
+            <div x-data="{ filtrosAbiertos: false }">
                 <div class="mb-3 flex flex-col gap-4 rounded-2xl border p-2.5 shadow-sm lg:flex-row lg:items-center"
                     style="background-color:var(--bg-card);border-color:var(--border-color);">
                     <form action="{{ route('admin.deportes.prestamos.index') }}" method="GET" class="relative w-full">
@@ -41,13 +41,14 @@
                     </form>
 
                     <button type="button" @click="filtrosAbiertos = !filtrosAbiertos"
+                        :aria-expanded="filtrosAbiertos.toString()" aria-controls="panel-filtros-prestamos"
                         class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border text-gray-600 shadow-sm transition-all hover:border-red-300 hover:bg-red-50 hover:text-red-600 active:scale-95 dark:border-gray-800/50 dark:text-gray-300 dark:hover:border-red-800 dark:hover:bg-red-950/50"
                         style="border-color:var(--border-color);" title="Filtros">
                         <i class="fas fa-filter text-sm"></i>
                     </button>
                 </div>
 
-                <div x-show="filtrosAbiertos" x-transition class="mb-3 rounded-2xl border p-3 shadow-sm"
+                <div id="panel-filtros-prestamos" x-show="filtrosAbiertos" x-cloak x-transition class="mb-3 rounded-2xl border p-3 shadow-sm"
                     style="background-color:var(--bg-card);border-color:var(--border-color);">
                     <form action="{{ route('admin.deportes.prestamos.index') }}" method="GET"
                         class="flex flex-col gap-4 sm:flex-row sm:items-end">
