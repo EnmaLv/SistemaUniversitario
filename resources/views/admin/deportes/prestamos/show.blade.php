@@ -33,12 +33,16 @@
 
     <div class="pt-6 pb-12 min-h-[calc(100vh-4rem)]">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+            <div class="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-6">
                 <div>
-                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color:var(--text-main);">Préstamo #{{ $prestamo->id_prd }}</h1>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color:var(--text-main);">
+                        Préstamo #{{ $prestamo->id_prd }}
+                    </h1>
                     <div class="mt-2">@include('admin.deportes.prestamos._estado', ['estado' => $prestamo->estado_prd])</div>
                 </div>
-                <a href="{{ route('admin.deportes.prestamos.index') }}" class="inline-flex items-center justify-center gap-2 rounded-xl border px-5 py-2.5 text-sm font-bold" style="border-color:var(--border-color);color:var(--text-main);">
+                <a href="{{ route('admin.deportes.prestamos.index') }}"
+                    class="inline-flex items-center justify-center gap-2 rounded-xl border px-5 py-2.5 text-sm font-bold transition-all hover:opacity-80"
+                    style="border-color:var(--border-color);color:var(--text-main);">
                     <i class="fas fa-arrow-left text-xs"></i> Volver
                 </a>
             </div>

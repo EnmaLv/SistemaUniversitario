@@ -28,14 +28,25 @@
 
     <div class="pt-6 pb-12 min-h-[calc(100vh-4rem)]">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+            <div class="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-6">
                 <div>
-                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color:var(--text-main);">Sanción #{{ $sancion->id_snd }}</h1>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color:var(--text-main);">
+                        Sanción #{{ $sancion->id_snd }}
+                    </h1>
                     @if ($sancion->estaActiva())
-                        <p class="mt-1 text-sm font-bold text-rose-600"><i class="fas fa-ban mr-1"></i> Activa: la persona no puede recibir préstamos ni firmar la solvencia.</p>
+                        <span class="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-black uppercase tracking-wide text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">
+                            <i class="fas fa-ban text-[10px]"></i> Activa
+                        </span>
+                        <p class="mt-2 text-sm font-semibold text-rose-600">La persona no puede recibir préstamos ni firmar la solvencia.</p>
+                    @else
+                        <span class="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-black uppercase tracking-wide text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+                            <i class="fas fa-check-circle text-[10px]"></i> Levantada
+                        </span>
                     @endif
                 </div>
-                <a href="{{ route('admin.deportes.sanciones.index') }}" class="inline-flex items-center justify-center gap-2 rounded-xl border px-5 py-2.5 text-sm font-bold" style="border-color:var(--border-color);color:var(--text-main);">
+                <a href="{{ route('admin.deportes.sanciones.index') }}"
+                    class="inline-flex items-center justify-center gap-2 rounded-xl border px-5 py-2.5 text-sm font-bold transition-all hover:opacity-80"
+                    style="border-color:var(--border-color);color:var(--text-main);">
                     <i class="fas fa-arrow-left text-xs"></i> Volver
                 </a>
             </div>
@@ -74,13 +85,18 @@
                 @endif
 
                 @canRoute('admin.deportes.sanciones.update_reposicion')
-                <form action="{{ route('admin.deportes.sanciones.update_reposicion', $sancion->id_snd) }}" method="POST" id="form-reposicion" class="rounded-2xl border p-5 shadow-sm" style="background-color:var(--bg-card);border-color:var(--border-color);">
+                <form action="{{ route('admin.deportes.sanciones.update_reposicion', $sancion->id_snd) }}" method="POST" id="form-reposicion"
+                    class="rounded-2xl border p-5 shadow-sm"
+                    style="background-color:var(--bg-card);border-color:var(--border-color);">
                     @csrf
                     @method('PUT')
-                    <h3 class="text-lg font-extrabold" style="color:var(--text-main);">Registrar reposición</h3>
-                    <p class="mb-2 text-xs" style="color:var(--text-muted);">
-                        La persona entrega productos nuevos iguales a lo dañado o perdido. Entran al inventario de la sede {{ $prestamo->sede?->nombre_sed }} y la sanción queda levantada.
-                    </p>
+
+                    <div class="mb-4 border-b pb-4" style="border-color:var(--border-color);">
+                        <h3 class="text-lg font-extrabold" style="color:var(--text-main);">Registrar reposición</h3>
+                        <p class="mt-1 text-xs" style="color:var(--text-muted);">
+                            La persona entrega productos nuevos iguales a lo dañado o perdido. Entran al inventario de la sede {{ $prestamo->sede?->nombre_sed }} y la sanción queda levantada.
+                        </p>
+                    </div>
                     <ul class="mb-4 list-disc pl-5 text-sm" style="color:var(--text-main);">
                         @foreach ($porReponer as $linea)
                             <li>{{ \App\Models\Deporte\DetallePrestamoDeportivo::numero($linea['cantidad']) }} × {{ $linea['nombre'] }}</li>

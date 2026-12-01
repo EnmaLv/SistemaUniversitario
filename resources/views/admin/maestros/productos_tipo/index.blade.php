@@ -7,6 +7,7 @@
         $activos = (int) request('activo', 1) === 1;
         $etiquetaTipo = collect($tipos)->mapWithKeys(fn ($tipo) => [$tipo['id'] => $tipo]);
         $filtrosTipo = ['' => 'Todos'] + collect($tipos)->map(fn ($tipo) => $tipo['filtro'])->all();
+        $esImplementos = $config['ruta'] === 'admin.deportes.implementos';
     @endphp
 
     <div class="pt-6 pb-12 min-h-[calc(100vh-4rem)]">
@@ -74,16 +75,16 @@
                 </div>
 
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
+                    <table class="{{ $esImplementos ? 'w-full table-fixed' : 'w-full' }} border-collapse text-left">
                         <thead>
                             <tr class="border-b text-[13px] font-black uppercase tracking-wider" style="background-color:var(--bg-card);border-color:var(--border-color);color:var(--text-main);">
-                                <th class="px-6 py-4 text-center">Código</th>
-                                <th class="px-6 py-4">Nombre</th>
-                                <th class="px-6 py-4">Tipo y categoría</th>
-                                <th class="px-6 py-4 text-center">Se compra por</th>
-                                <th class="px-6 py-4 text-center">Precio vigente</th>
-                                <th class="px-6 py-4 text-center">Existencia en {{ $sedeNombre }}</th>
-                                <th class="px-6 py-4 text-center">Acciones</th>
+                                <th class="{{ $esImplementos ? 'w-[100px] px-4 py-3' : 'px-6 py-4' }} text-center">Código</th>
+                                <th class="{{ $esImplementos ? 'w-[22%] px-4 py-3' : 'px-6 py-4' }}">Nombre</th>
+                                <th class="{{ $esImplementos ? 'w-[18%] px-4 py-3' : 'px-6 py-4' }}">Tipo y categoría</th>
+                                <th class="{{ $esImplementos ? 'w-[155px] px-3 py-3' : 'px-6 py-4' }} text-center">Se compra por</th>
+                                <th class="{{ $esImplementos ? 'w-[155px] px-3 py-3' : 'px-6 py-4' }} text-center">Precio vigente</th>
+                                <th class="{{ $esImplementos ? 'w-[170px] px-3 py-3' : 'px-6 py-4' }} text-center">Existencia en {{ $sedeNombre }}</th>
+                                <th class="{{ $esImplementos ? 'w-[100px] px-3 py-3' : 'px-6 py-4' }} text-center">Acciones</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -100,26 +101,26 @@
                                     ][$estado];
                                 @endphp
                                 <x-table-row :id="$producto->id_pdt" class="border-b" style="border-color:var(--border-color);">
-                                    <td class="px-6 py-4 text-center whitespace-nowrap">
+                                    <td class="{{ $esImplementos ? 'px-4 py-3' : 'px-6 py-4' }} text-center whitespace-nowrap">
                                         <span class="inline-flex items-center px-3 py-1 text-[12px] font-black rounded-lg border" style="border-color:var(--border-color);color:var(--text-muted);">
                                             {{ $producto->codigo_pdt }}
                                         </span>
                                     </td>
-                                    <td class="px-6 py-4 font-bold text-sm" style="color:var(--text-main);">{{ $producto->nombre_pdt }}</td>
-                                    <td class="px-6 py-4 text-xs" style="color:var(--text-muted);">
+                                    <td class="{{ $esImplementos ? 'px-4 py-3' : 'px-6 py-4' }} font-bold text-sm" style="color:var(--text-main);">{{ $producto->nombre_pdt }}</td>
+                                    <td class="{{ $esImplementos ? 'px-4 py-3' : 'px-6 py-4' }} text-xs" style="color:var(--text-muted);">
                                         @php $tipoFila = $etiquetaTipo[(int) ($producto->categoria->tpr_id ?? 0)] ?? null; @endphp
                                         @if ($tipoFila)
                                             <span class="inline-flex items-center gap-1 font-bold" style="color:var(--text-main);"><i class="fas {{ $tipoFila['icono'] }} text-[10px]"></i> {{ $tipoFila['etiqueta'] }}</span>
                                         @endif
                                         <span class="block">{{ $producto->categoria->nombre_cap ?? '—' }}</span>
                                     </td>
-                                    <td class="px-6 py-4 text-center text-xs whitespace-nowrap" style="color:var(--text-main);">
+                                    <td class="{{ $esImplementos ? 'px-3 py-3' : 'px-6 py-4' }} text-center text-xs whitespace-nowrap" style="color:var(--text-main);">
                                         {{ $unidadCompra->unidad }}
                                         @if ($unidadCompra->modo === \App\Support\Inventario\UnidadCompra::MODO_ENVASE)
                                             <span class="block text-[10px]" style="color:var(--text-muted);">trae {{ $formato($unidadCompra->factor) }} {{ $unidadCompra->unidadBase }}</span>
                                         @endif
                                     </td>
-                                    <td class="px-6 py-4 text-center text-xs whitespace-nowrap" style="color:var(--text-main);">
+                                    <td class="{{ $esImplementos ? 'px-3 py-3' : 'px-6 py-4' }} text-center text-xs whitespace-nowrap" style="color:var(--text-main);">
                                         @if ($costo !== null)
                                             <span class="font-bold">{{ number_format((float) $costo, 2, ',', '.') }} USD</span>
                                             <span class="block text-[10px]" style="color:var(--text-muted);">
@@ -129,7 +130,7 @@
                                             <span style="color:var(--text-muted);">Sin precio</span>
                                         @endif
                                     </td>
-                                    <td class="px-6 py-4 text-center whitespace-nowrap">
+                                    <td class="{{ $esImplementos ? 'px-3 py-3' : 'px-6 py-4' }} text-center whitespace-nowrap">
                                         <span class="font-bold text-xs" style="color:var(--text-main);">{{ $formato($producto->existencia_convertida ?? 0) }} {{ $unidadCompra->unidadBase }}</span>
                                         <span class="mt-1 flex justify-center">
                                             <span class="inline-flex items-center px-2 py-0.5 text-[10px] font-black rounded-lg border {{ $estilo[0] }}"

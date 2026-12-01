@@ -4,7 +4,33 @@
     <script>
         (() => {
             const registerLocalidadListeners = () => {
-                Livewire.on('swal', data => Swal.fire({ icon:data.icon,title:data.title,text:data.text,confirmButtonColor:'#991b1b',timer:3000,timerProgressBar:true }));
+                Livewire.on('abrir-modal-crear-localidad', () => {
+                    const modal = document.getElementById('modalCrearLocalidad');
+                    if (modal) {
+                        modal.classList.remove('hidden');
+                        modal.classList.add('flex');
+                        document.getElementById('nombre_localidad_crear')?.focus();
+                    }
+                });
+                Livewire.on('abrir-modal-editar-localidad', () => {
+                    const modal = document.getElementById('modalEditarLocalidad');
+                    if (modal) {
+                        modal.classList.remove('hidden');
+                        modal.classList.add('flex');
+                        document.getElementById('nombre_localidad_editar')?.focus();
+                    }
+                });
+                Livewire.on('swal', data => {
+                    if (data.title === '¡Éxito!') {
+                        document.getElementById('modalCrearLocalidad')?.classList.add('hidden');
+                        document.getElementById('modalCrearLocalidad')?.classList.remove('flex');
+                    }
+                    if (data.title === 'Actualizado') {
+                        document.getElementById('modalEditarLocalidad')?.classList.add('hidden');
+                        document.getElementById('modalEditarLocalidad')?.classList.remove('flex');
+                    }
+                    Swal.fire({ icon:data.icon,title:data.title,text:data.text,confirmButtonColor:'#991b1b',timer:3000,timerProgressBar:true });
+                });
                 Livewire.on('confirm-delete', data => Swal.fire({ title:'¿Estás seguro?',text:'¿Desea inactivar la localidad?',icon:'warning',showCancelButton:true,confirmButtonText:'Sí, inactivar',cancelButtonText:'Cancelar',confirmButtonColor:'#991b1b',cancelButtonColor:'#4b5563' }).then(result => { if(result.isConfirmed) Livewire.dispatch('destroy-localidad',{id:data.id}); }));
                 Livewire.on('confirm-activate', data => Swal.fire({ title:'¿Reactivar localidad?',text:'La localidad volverá a estar disponible en el sistema.',icon:'question',showCancelButton:true,confirmButtonText:'Sí, reactivar',cancelButtonText:'Cancelar',confirmButtonColor:'#991b1b',cancelButtonColor:'#4b5563' }).then(result => { if(result.isConfirmed) Livewire.dispatch('activate-localidad',{id:data.id}); }));
             };
@@ -35,7 +61,7 @@
                         <td class="px-6 py-4 text-center whitespace-nowrap">@if((int) $datos->status_id === 1)<span class="inline-flex items-center gap-1 px-3 py-1 text-[10px] font-black rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900"><i class="fas fa-check-circle"></i> Activo</span>@else<span class="inline-flex items-center gap-1 px-3 py-1 text-[10px] font-black rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900"><i class="fas fa-times-circle"></i> Inactivo</span>@endif</td>
                         <x-table-actions :id="$datos->id_par" baseUrl="admin/localidad" :status="(int) $datos->status_id === 1" :show="false" :edit="false" :toggle="false">
                             @canAction('ubicaciones_localidades', 'editar')
-                                <button wire:click="edit({{ $datos->id_par }})" @click="abrirEditar=true" class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-amber-500 hover:bg-amber-100 dark:hover:bg-amber-950/50" title="Editar"><i class="fas fa-edit text-xs"></i></button>
+                                <button type="button" wire:click="edit({{ $datos->id_par }})" class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-amber-500 hover:bg-amber-100 dark:hover:bg-amber-950/50" title="Editar"><i class="fas fa-edit text-xs"></i></button>
                             @endcanAction
                             @if((int) $datos->status_id === 1)
                                 @canAction('ubicaciones_localidades', 'eliminar')

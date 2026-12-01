@@ -18,7 +18,9 @@
 
     <div class="pt-6 pb-12 min-h-[calc(100vh-4rem)]">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <a href="{{ route('admin.deportes.asistencia.index') }}" class="inline-flex items-center gap-2 text-sm font-semibold" style="color:var(--text-muted);">
+            <a href="{{ route('admin.deportes.asistencia.index') }}"
+                class="inline-flex items-center gap-2 text-sm font-semibold transition-colors hover:opacity-80"
+                style="color:var(--text-muted);">
                 <i class="fas fa-arrow-left text-xs"></i> Volver a la lista de eventos
             </a>
 

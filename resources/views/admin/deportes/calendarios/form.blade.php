@@ -21,16 +21,22 @@
 
     <div class="pt-6 pb-12 min-h-[calc(100vh-4rem)]">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-            <a href="{{ $editando ? route('admin.deportes.calendarios.show', $actividad->id_cld) : route('admin.deportes.calendarios.index') }}" class="inline-flex items-center gap-2 text-sm font-semibold" style="color:var(--text-muted);">
-                <i class="fas fa-arrow-left text-xs"></i> Volver
+            <a href="{{ $editando ? route('admin.deportes.calendarios.show', $actividad->id_cld) : route('admin.deportes.calendarios.index') }}"
+                class="inline-flex items-center gap-2 text-sm font-semibold transition-colors hover:opacity-80"
+                style="color:var(--text-muted);">
+                <i class="fas fa-arrow-left text-xs"></i>
+                Volver
             </a>
-            <h1 class="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight" style="color:var(--text-main);">
-                {{ $editando ? 'Editar actividad' : 'Crear actividad o jornada' }}
-            </h1>
-            <p class="mt-1 mb-6 text-sm" style="color:var(--text-muted);">
-                Escribe el nombre, elige si es de un solo día o si se repite cada semana, y agrega uno o más bloques (qué deporte, en qué espacio y a qué hora).
-                El sistema no te dejará ocupar un espacio que ya está tomado a esa hora.
-            </p>
+
+            <div class="mt-2 mb-6">
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color:var(--text-main);">
+                    {{ $editando ? 'Editar actividad' : 'Crear actividad o jornada' }}
+                </h1>
+                <p class="mt-1 text-sm" style="color:var(--text-muted);">
+                    Escribe el nombre, elige si es de un solo día o si se repite cada semana, y agrega uno o más bloques (qué deporte, en qué espacio y a qué hora).
+                    El sistema no te dejará ocupar un espacio que ya está tomado a esa hora.
+                </p>
+            </div>
 
             @include('admin.deportes.partials.errores')
 
@@ -222,12 +228,19 @@
                     </button>
                 </section>
 
-                <div class="flex justify-end gap-3">
-                    <a href="{{ $editando ? route('admin.deportes.calendarios.show', $actividad->id_cld) : route('admin.deportes.calendarios.index') }}" class="rounded-xl border px-4 py-2.5 text-sm font-bold" style="border-color:var(--border-color);color:var(--text-main);">Cancelar</a>
+                <div class="flex flex-col-reverse gap-3 border-t pt-5 sm:flex-row sm:justify-end"
+                    style="border-color:var(--border-color);">
+                    <a href="{{ $editando ? route('admin.deportes.calendarios.show', $actividad->id_cld) : route('admin.deportes.calendarios.index') }}"
+                        class="inline-flex items-center justify-center rounded-xl border px-4 py-2.5 text-sm font-bold transition-all hover:opacity-80"
+                        style="border-color:var(--border-color);color:var(--text-main);">
+                        Cancelar
+                    </a>
                     @canRoute($editando ? 'admin.deportes.calendarios.update' : 'admin.deportes.calendarios.store')
-                    <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-red-800 px-5 py-2.5 text-sm font-extrabold text-white shadow-lg hover:bg-red-900">
-                        <i class="fas fa-save text-xs"></i> Guardar actividad
-                    </button>
+                        <button type="submit"
+                            class="inline-flex items-center justify-center gap-2 rounded-xl bg-red-800 px-5 py-2.5 text-sm font-extrabold text-white shadow-lg transition-all hover:bg-red-900 active:scale-95">
+                            <i class="fas fa-save text-xs"></i>
+                            Guardar actividad
+                        </button>
                     @endcanRoute
                 </div>
             </form>

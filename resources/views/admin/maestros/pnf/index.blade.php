@@ -111,8 +111,6 @@
         </div>
     </div>
     </div>
-</x-app-layout>
-
 @push('js')
     <script>
         function openModal(id) { document.getElementById(id)?.classList.replace('hidden', 'flex'); }
@@ -123,3 +121,4 @@
         }
     </script>
 @endpush
+</x-app-layout>

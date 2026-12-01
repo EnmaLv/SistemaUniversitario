@@ -4,10 +4,30 @@
     <script>
         (() => {
             const registerMunicipioListeners = () => {
+                Livewire.on('abrir-modal-crear-municipio', () => {
+                    const modal = document.getElementById('modalCrearMunicipio');
+                    if (modal) {
+                        modal.classList.remove('hidden');
+                        modal.classList.add('flex');
+                        document.getElementById('nombre_municipio_crear')?.focus();
+                    }
+                });
+                Livewire.on('abrir-modal-editar-municipio', () => {
+                    const modal = document.getElementById('modalEditarMunicipio');
+                    if (modal) {
+                        modal.classList.remove('hidden');
+                        modal.classList.add('flex');
+                        document.getElementById('nombre_municipio_editar')?.focus();
+                    }
+                });
                 Livewire.on('swal', data => {
                     if (data.title === '¡Éxito!') {
                         document.getElementById('modalCrearMunicipio')?.classList.add('hidden');
                         document.getElementById('modalCrearMunicipio')?.classList.remove('flex');
+                    }
+                    if (data.title === 'Actualizado') {
+                        document.getElementById('modalEditarMunicipio')?.classList.add('hidden');
+                        document.getElementById('modalEditarMunicipio')?.classList.remove('flex');
                     }
                     Swal.fire({ icon:data.icon,title:data.title,text:data.text,confirmButtonColor:'#991b1b',timer:3000,timerProgressBar:true });
                 });
@@ -40,7 +60,7 @@
                         <td class="px-6 py-4 text-center whitespace-nowrap">@if((int) $datos->status_id === 1)<span class="inline-flex items-center gap-1 px-3 py-1 text-[10px] font-black rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900"><i class="fas fa-check-circle"></i> Activo</span>@else<span class="inline-flex items-center gap-1 px-3 py-1 text-[10px] font-black rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900"><i class="fas fa-times-circle"></i> Inactivo</span>@endif</td>
                         <x-table-actions :id="$datos->id_mun" baseUrl="admin/municipio" :status="(int) $datos->status_id === 1" :show="false" :edit="false" :toggle="false">
                             @canAction('ubicaciones_municipios', 'editar')
-                                <button wire:click="edit({{ $datos->id_mun }})" @click="abrirEditar=true" class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-amber-500 hover:bg-amber-100 dark:hover:bg-amber-950/50" title="Editar"><i class="fas fa-edit text-xs"></i></button>
+                                <button type="button" wire:click="edit({{ $datos->id_mun }})" class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-amber-500 hover:bg-amber-100 dark:hover:bg-amber-950/50" title="Editar"><i class="fas fa-edit text-xs"></i></button>
                             @endcanAction
                             @if((int) $datos->status_id === 1)
                                 @canAction('ubicaciones_municipios', 'eliminar')

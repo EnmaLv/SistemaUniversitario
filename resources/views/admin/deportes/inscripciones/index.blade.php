@@ -21,7 +21,9 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
                 <div>
-                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color:var(--text-main);">Inscripciones</h1>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color:var(--text-main);">
+                        Inscripciones
+                    </h1>
                     <p class="mt-1 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
                         <i class="fas fa-user-plus mr-1" style="color:var(--color-primary)"></i>
                         Anota a una persona en una actividad que pide inscripción previa, usando su cédula.
@@ -42,21 +44,33 @@
                 </ol>
             </div>
 
-            <div class="mb-6 rounded-2xl border p-4 shadow-sm" style="background-color:var(--bg-card);border-color:var(--border-color);">
+            <div class="mb-6 rounded-2xl border p-3 shadow-sm"
+                style="background-color:var(--bg-card);border-color:var(--border-color);">
                 <form method="GET" action="{{ route('admin.deportes.inscripciones.index') }}">
-                    <label for="filtro_hde_id" class="mb-1 block text-xs font-black uppercase tracking-wider" style="color:var(--text-muted);">Actividad y bloque</label>
-                    <select id="filtro_hde_id" name="hde_id" onchange="this.form.submit()" class="w-full rounded-xl border px-3 py-2.5 text-sm" style="{{ $estiloCampo }}">
-                        <option value="">Elige una actividad...</option>
-                        @foreach ($actividades as $opcionActividad)
-                            <optgroup label="{{ $opcionActividad->nombre_cld }} · {{ $opcionActividad->descripcionCuando() }}">
-                                @foreach ($opcionActividad->horarios as $opcion)
-                                    <option value="{{ $opcion->id_hde }}" @selected($bloque && (int) $bloque->id_hde === (int) $opcion->id_hde)>
-                                        {{ $opcion->actividad?->nombre_acd }} · {{ $opcion->espacio?->nombre_epd }} · {{ $opcion->horas() }} ({{ $opcion->inscritos_count }}{{ $opcion->cupo_maximo_hde ? ' de ' . $opcion->cupo_maximo_hde : '' }} inscritos)
-                                    </option>
-                                @endforeach
-                            </optgroup>
-                        @endforeach
-                    </select>
+                    <label for="filtro_hde_id" class="mb-2 ml-1 block text-[13px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                        Actividad y bloque
+                    </label>
+                    <div class="flex items-stretch overflow-hidden rounded-xl border focus-within:ring-2 focus-within:ring-red-500"
+                        style="border-color:var(--border-color);">
+                        <span class="flex items-center justify-center border-r px-3.5 text-gray-400"
+                            style="border-color:var(--border-color);background-color:var(--input-bg);">
+                            <i class="fas fa-calendar-check text-xs"></i>
+                        </span>
+                        <select id="filtro_hde_id" name="hde_id" onchange="this.form.submit()"
+                            class="w-full border-0 px-3 py-2.5 text-sm font-medium outline-none"
+                            style="background-color:var(--input-bg);color:var(--text-main);">
+                            <option value="">Elige una actividad...</option>
+                            @foreach ($actividades as $opcionActividad)
+                                <optgroup label="{{ $opcionActividad->nombre_cld }} · {{ $opcionActividad->descripcionCuando() }}">
+                                    @foreach ($opcionActividad->horarios as $opcion)
+                                        <option value="{{ $opcion->id_hde }}" @selected($bloque && (int) $bloque->id_hde === (int) $opcion->id_hde)>
+                                            {{ $opcion->actividad?->nombre_acd }} · {{ $opcion->espacio?->nombre_epd }} · {{ $opcion->horas() }} ({{ $opcion->inscritos_count }}{{ $opcion->cupo_maximo_hde ? ' de ' . $opcion->cupo_maximo_hde : '' }} inscritos)
+                                        </option>
+                                    @endforeach
+                                </optgroup>
+                            @endforeach
+                        </select>
+                    </div>
                     <noscript><button type="submit" class="mt-2 rounded-xl bg-red-700 px-4 py-2 text-sm font-bold text-white">Ver</button></noscript>
                 </form>
             </div>
@@ -86,16 +100,27 @@
                     <div class="space-y-6">
                         <div class="rounded-2xl border p-5 shadow-sm space-y-3" style="background-color:var(--bg-card);border-color:var(--border-color);color:var(--text-main);">
                             <p class="text-lg font-extrabold">{{ $actividadBloque?->nombre_cld }}</p>
-                            <div><p class="text-xs font-bold uppercase" style="color:var(--text-muted);">Disciplina</p><p class="font-semibold">{{ $bloque->actividad?->nombre_acd }}</p></div>
-                            <div><p class="text-xs font-bold uppercase" style="color:var(--text-muted);">Espacio</p><p class="font-semibold">{{ $bloque->espacio?->nombre_epd }}</p></div>
-                            <div><p class="text-xs font-bold uppercase" style="color:var(--text-muted);">Cuándo</p><p class="font-semibold">{{ $bloque->descripcionCuando() }}</p></div>
-                            <div>
-                                <p class="text-xs font-bold uppercase" style="color:var(--text-muted);">Cupos</p>
+                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                                <div>
+                                    <p class="text-[11px] font-extrabold uppercase tracking-wider" style="color:var(--text-muted);">Disciplina</p>
+                                    <p class="mt-0.5 text-sm font-semibold">{{ $bloque->actividad?->nombre_acd }}</p>
+                                </div>
+                                <div>
+                                    <p class="text-[11px] font-extrabold uppercase tracking-wider" style="color:var(--text-muted);">Espacio</p>
+                                    <p class="mt-0.5 text-sm font-semibold">{{ $bloque->espacio?->nombre_epd }}</p>
+                                </div>
+                                <div>
+                                    <p class="text-[11px] font-extrabold uppercase tracking-wider" style="color:var(--text-muted);">Cuándo</p>
+                                    <p class="mt-0.5 text-sm font-semibold">{{ $bloque->descripcionCuando() }}</p>
+                                </div>
+                            </div>
+                            <div class="border-t pt-3" style="border-color:var(--border-color);">
+                                <p class="text-[11px] font-extrabold uppercase tracking-wider" style="color:var(--text-muted);">Cupos</p>
                                 @if ($cupo === null)
-                                    <p class="font-semibold">{{ $vigentes }} inscritos · sin límite</p>
+                                    <p class="mt-1 text-sm font-semibold">{{ $vigentes }} inscritos · sin límite</p>
                                 @else
-                                    <p class="font-semibold {{ $lleno ? 'text-red-700' : '' }}">{{ $vigentes }} de {{ $cupo }} ({{ max(0, $cupo - $vigentes) }} libres)</p>
-                                    <div class="mt-1 h-2 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
+                                    <p class="mt-1 text-sm font-semibold {{ $lleno ? 'text-red-700' : '' }}">{{ $vigentes }} de {{ $cupo }} ({{ max(0, $cupo - $vigentes) }} libres)</p>
+                                    <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
                                         <div class="h-2 rounded-full {{ $lleno ? 'bg-red-700' : 'bg-emerald-500' }}" style="width: {{ $porcentaje }}%"></div>
                                     </div>
                                 @endif
@@ -148,32 +173,41 @@
                             @endcanRoute
                         </div>
                         <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse">
+                            <table class="w-full table-fixed border-collapse text-left">
                                 <thead>
                                     <tr class="border-b text-[12px] font-black uppercase tracking-wider" style="border-color:var(--border-color);color:var(--text-main);">
-                                        <th class="px-4 py-3">Cédula</th>
-                                        <th class="px-4 py-3">Nombre</th>
-                                        <th class="px-4 py-3">Perfil</th>
-                                        <th class="px-4 py-3">Inscrito</th>
-                                        <th class="px-4 py-3 text-center">Estado</th>
-                                        <th class="px-4 py-3 text-center">Acciones</th>
+                                        <th class="w-[115px] px-3 py-3">Cédula</th>
+                                        <th class="w-[25%] px-3 py-3">Nombre</th>
+                                        <th class="w-[18%] px-3 py-3">Perfil</th>
+                                        <th class="w-[95px] px-3 py-3 text-center">Inscrito</th>
+                                        <th class="w-[110px] px-3 py-3 text-center">Estado</th>
+                                        <th class="w-[90px] px-3 py-3 text-center">Acciones</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @forelse ($inscripciones as $inscripcion)
-                                        @php [$etiquetaEstado, $claseEstado] = $estados[$inscripcion->estado_ide] ?? [$inscripcion->estado_ide, 'bg-gray-100 text-gray-600']; @endphp
+                                        @php
+                                            [$etiquetaEstado, $claseEstado] = $estados[$inscripcion->estado_ide] ?? [$inscripcion->estado_ide, 'bg-gray-100 text-gray-600'];
+                                            $claseEstado = match ($inscripcion->estado_ide) {
+                                                'inscrito' => 'border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300',
+                                                'asistio' => 'border border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-300',
+                                                'no_asistio' => 'border border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300',
+                                                'retirado' => 'border border-gray-200 bg-gray-100 text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400',
+                                                default => 'border border-gray-200 bg-gray-100 text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400',
+                                            };
+                                        @endphp
                                         <tr class="border-b text-sm {{ $inscripcion->estaVigente() ? '' : 'opacity-60' }}" style="border-color:var(--border-color);color:var(--text-main);">
-                                            <td class="px-4 py-3 font-mono text-xs">{{ $inscripcion->persona?->cedula_per }}</td>
-                                            <td class="px-4 py-3 font-semibold">
+                                            <td class="whitespace-nowrap px-3 py-3 font-mono text-xs">{{ $inscripcion->persona?->cedula_per }}</td>
+                                            <td class="px-3 py-3 font-semibold">
                                                 {{ trim(($inscripcion->persona?->nombres_per ?? '') . ' ' . ($inscripcion->persona?->apellidos_per ?? '')) }}
                                                 @if ($inscripcion->observaciones_ide)
                                                     <span class="block text-xs font-normal" style="color:var(--text-muted);">{{ \Illuminate\Support\Str::limit($inscripcion->observaciones_ide, 60) }}</span>
                                                 @endif
                                             </td>
-                                            <td class="px-4 py-3 text-xs" style="color:var(--text-muted);">{{ $inscripcion->persona?->perfil?->nombre_perfil ?? '-' }}</td>
-                                            <td class="px-4 py-3 text-xs whitespace-nowrap" style="color:var(--text-muted);">{{ $inscripcion->fecha_registro_ide?->format('d/m/Y') }}</td>
-                                            <td class="px-4 py-3 text-center"><span class="rounded-lg px-2 py-1 text-[11px] font-bold uppercase {{ $claseEstado }}">{{ $etiquetaEstado }}</span></td>
-                                            <td class="px-4 py-3 text-center">
+                                            <td class="px-3 py-3 text-xs" style="color:var(--text-muted);">{{ $inscripcion->persona?->perfil?->nombre_perfil ?? '-' }}</td>
+                                            <td class="whitespace-nowrap px-3 py-3 text-center text-xs" style="color:var(--text-muted);">{{ $inscripcion->fecha_registro_ide?->format('d/m/Y') }}</td>
+                                            <td class="px-3 py-3 text-center"><span class="inline-flex rounded-lg px-2 py-1 text-[10px] font-black uppercase {{ $claseEstado }}">{{ $etiquetaEstado }}</span></td>
+                                            <td class="px-3 py-3 text-center">
                                                 @if ($inscripcion->estaVigente())
                                                     @canRoute('admin.deportes.inscripciones.destroy')
                                                     <form method="POST" action="{{ route('admin.deportes.inscripciones.destroy', $inscripcion->id_ide) }}" class="inline"
