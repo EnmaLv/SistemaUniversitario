@@ -104,6 +104,32 @@
         .cx-btn-primary { background-color: #0284c7; color: #fff; }
         .cx-btn-primary:hover { background-color: #0369a1; }
 
+        .cx-btn-emerald { background-color: #059669; color: #fff; }
+        .cx-btn-emerald:hover { background-color: #047857; }
+
+        .cx-btn-amber { background-color: #d97706; color: #fff; }
+        .cx-btn-amber:hover { background-color: #b45309; }
+
+        .cx-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: .375rem;
+            padding: .25rem .625rem;
+            border-radius: .5rem;
+            font-size: .75rem;
+            font-weight: 700;
+            line-height: 1.25;
+            border: 1px solid transparent;
+        }
+        .cx-badge-sky { background-color: rgba(2, 132, 199, .1); color: #0369a1; border-color: rgba(2, 132, 199, .25); }
+        .cx-badge-emerald { background-color: rgba(5, 150, 105, .1); color: #047857; border-color: rgba(5, 150, 105, .25); }
+        .cx-badge-rose { background-color: rgba(225, 29, 72, .1); color: #be123c; border-color: rgba(225, 29, 72, .25); }
+        .cx-badge-amber { background-color: rgba(217, 119, 6, .1); color: #b45309; border-color: rgba(217, 119, 6, .25); }
+        html.dark .cx-badge-sky { color: #7dd3fc; border-color: rgba(56, 189, 248, .3); }
+        html.dark .cx-badge-emerald { color: #6ee7b7; border-color: rgba(52, 211, 153, .3); }
+        html.dark .cx-badge-rose { color: #fda4af; border-color: rgba(251, 113, 133, .3); }
+        html.dark .cx-badge-amber { color: #fcd34d; border-color: rgba(251, 191, 36, .3); }
+
         .cx-btn-ghost {
             color: var(--text-main);
             border: 1px solid var(--border-color);

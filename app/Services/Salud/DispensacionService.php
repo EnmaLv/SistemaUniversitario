@@ -5,11 +5,13 @@ namespace App\Services\Salud;
 use App\Exceptions\Salud\StockInsuficienteException;
 use App\Models\InventarioSedeLote;
 use App\Models\Lote;
+use App\Models\Producto;
 use App\Models\salud\Consulta;
 use App\Models\salud\DetalleRecetasMedica;
 use App\Models\salud\Dispensacion;
 use App\Models\salud\RecetasMedica;
 use App\Support\Inventario\ServicioInventario;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -63,6 +65,10 @@ class DispensacionService
      */
     public function lotesPorDetalle(Consulta $consulta, int $sedeId): array
     {
+        if (!$consulta->receta) {
+            return [];
+        }
+
         $lotesPorDetalle = [];
 
         foreach ($consulta->receta->detalles as $detalle) {
@@ -85,9 +91,79 @@ class DispensacionService
      */
     public function factoresPorDetalle(Consulta $consulta): array
     {
+        if (!$consulta->receta) {
+            return [];
+        }
+
         return $consulta->receta->detalles
             ->mapWithKeys(fn($detalle) => [$detalle->id_drm => $this->conversor->factorDetalle($detalle)])
             ->all();
+    }
+
+    /**
+     * Productos de salud activos con lotes vigentes y stock disponible en la sede (para emergencias).
+     */
+    public function productosConStockEnSede(int $sedeId): array
+    {
+        $hoy = now()->toDateString();
+
+        $productos = Producto::with('unidad')
+            ->where('status_id', Producto::STATUS_ACTIVO)
+            ->whereHas('categoria', fn($q) => $q->where('tpr_id', RecetaService::TIPO_PRODUCTO_SALUD))
+            ->whereHas('lotes', function ($q) use ($sedeId, $hoy) {
+                $q->where(function ($fecha) use ($hoy) {
+                    $fecha->whereNull('fecha_vencimiento_lot')
+                        ->orWhere('fecha_vencimiento_lot', '>=', $hoy);
+                })->whereHas('inventarioSedeLotes', function ($isl) use ($sedeId) {
+                    $isl->where('sed_id', $sedeId)
+                        ->where('cantidad_convertida_isl', '>', 0);
+                });
+            })
+            ->orderBy('nombre_pdt')
+            ->get();
+
+        return $productos->map(function (Producto $producto) use ($sedeId) {
+            $lotes = $this->lotesDisponiblesQuery($producto->id_pdt, $sedeId)
+                ->with(['inventarioSedeLotes' => fn($q) => $q->where('sed_id', $sedeId)])
+                ->get();
+
+            $lotesJs = $lotes->map(function (Lote $lote) {
+                $vence = $lote->fecha_vencimiento_lot
+                    ? Carbon::parse($lote->fecha_vencimiento_lot)
+                    : null;
+
+                return [
+                    'codigo'  => $lote->codigo_lote_lot,
+                    'vence'   => $vence?->format('d/m/Y'),
+                    'proximo' => $vence ? $vence->lte(now()->addDays(30)) : false,
+                    'stock'   => (float) ($lote->inventarioSedeLotes->first()->cantidad_convertida_isl ?? 0),
+                ];
+            })->values();
+
+            $stock = round((float) $lotesJs->sum('stock'), 2);
+
+            return [
+                'id'          => (int) $producto->id_pdt,
+                'codigo'      => $producto->codigo_pdt,
+                'nombre'      => $producto->nombre_pdt,
+                'unidad_base' => $producto->unidad?->abreviatura_unm ?: ($producto->unidad?->nombre_unm ?? ''),
+                'stock'       => $stock,
+                'lotes'       => $lotesJs->all(),
+            ];
+        })->filter(fn($item) => $item['stock'] > 0)->values()->all();
+    }
+
+    public function stockDisponibleEnSede(int $productoId, int $sedeId): float
+    {
+        $loteIds = $this->lotesDisponiblesQuery($productoId, $sedeId)->pluck('id_lot');
+
+        if ($loteIds->isEmpty()) {
+            return 0.0;
+        }
+
+        return round((float) InventarioSedeLote::whereIn('lot_id', $loteIds)
+            ->where('sed_id', $sedeId)
+            ->sum('cantidad_convertida_isl'), 2);
     }
 
     public function cantidadInventario(DetalleRecetasMedica $detalle, float $cantidadDosis, $cantidadIndicada = null): ?float
@@ -161,6 +237,89 @@ class DispensacionService
         $estado = $this->actualizarEstadoReceta($receta, $creados);
 
         return ['creados' => $creados, 'estado' => $estado];
+    }
+
+    /**
+     * Registra entregas directas para una atención de emergencia (sin receta previa),
+     * descontando lotes FIFO en la sede y cerrando la orden interna.
+     *
+     * @param array<int, array{producto_id:int|string, cantidad:float|int|string, observaciones?:string|null}> $items
+     * @return array{creados:int, estado:int}
+     *
+     * @throws StockInsuficienteException
+     */
+    public function dispensarEmergencia(Consulta $consulta, array $items, int $sedeId, int $usuarioId): array
+    {
+        $orden   = $consulta->obtenerOCrearOrdenEmergencia($consulta->medico_per_id ?? $usuarioId);
+        $creados = 0;
+
+        DB::transaction(function () use ($consulta, $orden, $items, $sedeId, $usuarioId, &$creados) {
+            $ordenBloqueada = RecetasMedica::where('id_rme', $orden->id_rme)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ((int) $ordenBloqueada->estado_rme === Consulta::RECETA_CERRADA) {
+                return;
+            }
+
+            $productoIds = collect($items)
+                ->pluck('producto_id')
+                ->map(fn($id) => (int) $id)
+                ->filter()
+                ->unique()
+                ->all();
+
+            $productos = Producto::with('unidad')
+                ->whereIn('id_pdt', $productoIds)
+                ->get()
+                ->keyBy('id_pdt');
+
+            foreach ($items as $item) {
+                $productoId = (int) ($item['producto_id'] ?? 0);
+                $cantidad   = round((float) ($item['cantidad'] ?? 0), 2);
+                $producto   = $productos->get($productoId);
+
+                if (!$producto || $cantidad <= 0) {
+                    continue;
+                }
+
+                $unidadTexto = $producto->unidad?->abreviatura_unm ?: ($producto->unidad?->nombre_unm ?? null);
+
+                $detalle = $ordenBloqueada->detalles()->create([
+                    'pdt_id'                 => $producto->id_pdt,
+                    'unm_id'                 => $producto->unm_id,
+                    'cantidad_drm'           => 0,
+                    'cantidad_prescrita_drm' => $cantidad,
+                    'unidad_prescrita_drm'   => $unidadTexto,
+                    'equivalencia_ml_drm'    => 0,
+                    'frecuencia_drm'         => 'Emergencia / Urgencia',
+                    'fecha_inicio_drm'       => $consulta->fecha_cme?->toDateString() ?? now()->toDateString(),
+                    'fecha_fin_drm'          => $consulta->fecha_cme?->toDateString() ?? now()->toDateString(),
+                    'instrucciones_drm'      => $item['observaciones'] ?? null,
+                ]);
+
+                $detalle->setRelation('producto', $producto);
+
+                $this->dispensarDetalle(
+                    $consulta,
+                    $ordenBloqueada,
+                    $detalle,
+                    $cantidad,
+                    $cantidad,
+                    $item['observaciones'] ?? null,
+                    $sedeId,
+                    $usuarioId
+                );
+
+                $creados++;
+            }
+
+            $ordenBloqueada->update(['estado_rme' => Consulta::RECETA_CERRADA]);
+        });
+
+        $orden->refresh();
+
+        return ['creados' => $creados, 'estado' => (int) $orden->estado_rme];
     }
 
     /**
@@ -258,14 +417,21 @@ class DispensacionService
             'observaciones_dsm'      => $observaciones,
         ]);
 
+        $cantidadTexto = rtrim(rtrim(number_format((float) $detalle->cantidad_prescrita_drm, 2, '.', ''), '0'), '.');
+        $unidadTexto   = mb_strtolower((string) $detalle->unidad_prescrita_drm);
+
+        $observacionMovimiento = $receta->esOrdenEmergencia()
+            ? 'Dispensación de emergencia #' . $consulta->id_cme . ' · Lote ' . $lote->codigo_lote_lot
+                . ' · ' . $cantidadTexto . ($unidadTexto !== '' ? ' ' . $unidadTexto : '')
+            : 'Dispensación en consulta #' . $consulta->id_cme . ' · Lote ' . $lote->codigo_lote_lot
+                . ' · ' . $cantidadTexto . ' ' . $unidadTexto . ' recetadas';
+
         $this->inventario->salidaPorConvertida($lote->id_lot, $sedeId, $cantidad, [
             'unm_id'              => $unidadInventario,
             'referencia_type_moi' => 'Dispensacion',
             'referencia_id_moi'   => $dispensacion->id_dsm,
             'use_id'              => $usuarioId,
-            'observacion_moi'     => 'Dispensación en consulta #' . $consulta->id_cme . ' · Lote ' . $lote->codigo_lote_lot
-                . ' · ' . rtrim(rtrim(number_format((float) $detalle->cantidad_prescrita_drm, 2, '.', ''), '0'), '.')
-                . ' ' . mb_strtolower((string) $detalle->unidad_prescrita_drm) . ' recetadas',
+            'observacion_moi'     => $observacionMovimiento,
         ]);
 
         return $cantidad;

@@ -9,6 +9,7 @@
     'consulta' => null,
     'volverUrl' => null,
     'volverTexto' => 'Volver',
+    'soloEnfermera' => false,
 ])
 
 <header class="mb-6">
@@ -35,7 +36,7 @@
                 @endif
             </div>
 
-            <x-consulta-stepper :step="$step" :consulta="$consulta" class="flex-1 min-w-0" />
+            <x-consulta-stepper :step="$step" :consulta="$consulta" :solo-enfermera="$soloEnfermera" class="flex-1 min-w-0" />
         </div>
     </div>
 </header>

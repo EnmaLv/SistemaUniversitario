@@ -120,12 +120,13 @@ class RecetaService
         return $consulta->receta()->updateOrCreate(
             ['cme_id' => $consulta->id_cme],
             [
-                'paciente_per_id'    => $consulta->pacienteIdParaReceta(),
-                'medico_per_id'      => $consulta->medicoIdParaReceta($usuarioId),
-                'fecha_emision_rme'  => $datos['fecha'],
-                'fecha_vigencia_rme' => $datos['vigencia'] ?? null,
-                'descripcion_rme'    => $datos['descripcion'] ?? null,
-                'estado_rme'         => Consulta::RECETA_ABIERTA,
+                'paciente_per_id'         => $consulta->pacienteIdParaReceta(),
+                'medico_per_id'           => $consulta->medicoIdParaReceta($usuarioId),
+                'fecha_emision_rme'       => $datos['fecha'],
+                'fecha_vigencia_rme'      => $datos['vigencia'] ?? null,
+                'descripcion_rme'         => $datos['descripcion'] ?? null,
+                'estado_rme'              => Consulta::RECETA_ABIERTA,
+                'es_orden_emergencia_rme' => false,
             ]
         );
     }

@@ -305,7 +305,14 @@
                 @if ($programa)
                     , estudiante del
                     <strong>{{ $programa }}</strong>
-                @endif, asistió a consulta en este servicio el día
+                @endif,
+                @if ($consulta->esEmergencia())
+                    asistió por atención de emergencia en este servicio el día
+                @elseif ($consulta->esAtencionEnfermeria())
+                    asistió a atención de enfermería en este servicio el día
+                @else
+                    asistió a consulta en este servicio el día
+                @endif
                 <strong>{{ $momentoConsulta }}</strong>
                 @if ($medicoNombre)
                     , donde recibió atención de
@@ -323,8 +330,8 @@
 
         <div class="nota">
             <strong>Nota de confidencialidad:</strong> conforme al artículo 46 de la Ley del Ejercicio de la
-            Medicina, lo conocido durante la atención constituye secreto médico. Esta constancia certifica
-            únicamente la asistencia a la consulta y no incluye diagnósticos, tratamientos ni otros datos clínicos.
+            Medicina, lo conocido durante la atención constituye secreto profesional. Esta constancia certifica
+            únicamente la asistencia y no incluye diagnósticos, tratamientos ni otros datos clínicos.
         </div>
 
         {{-- Firma --}}

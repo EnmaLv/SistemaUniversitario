@@ -11,9 +11,11 @@ return new class extends Migration
         Schema::create('consulta_medica', function (Blueprint $table) {
             $table->id('id_cme');
             $table->date('fecha_cme')->nullable();
+            $table->enum('tipo_atencion_cme', ['consulta', 'enfermeria', 'emergencia'])->default('consulta');
             $table->text('motivo_cme');
-            $table->text('observaciones_cme');
-            $table->text('diagnostico_cme');
+            $table->text('motivo_emergencia_cme')->nullable();
+            $table->text('observaciones_cme')->nullable();
+            $table->text('diagnostico_cme')->nullable();
             $table->text('motivo_registro_tardio_cme')->nullable();
             $table->foreignId('paciente_per_id')->constrained('persona', 'id_per')->cascadeOnDelete();
             $table->foreignId('medico_per_id')->constrained('persona', 'id_per')->cascadeOnDelete();

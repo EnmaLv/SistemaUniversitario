@@ -16,7 +16,13 @@ class RecetaRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return auth()->check() && auth()->user()->puedeGestionarConsultaYReceta();
+        if (!auth()->check() || !auth()->user()->puedeGestionarConsultaYReceta()) {
+            return false;
+        }
+
+        $consulta = $this->route('consulta');
+
+        return !$consulta instanceof Consulta || $consulta->requiereRecetacion();
     }
 
     public function rules(): array
