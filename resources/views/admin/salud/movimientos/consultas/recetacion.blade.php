@@ -2,9 +2,7 @@
     @php
         $paciente = $consulta->paciente;
         $pacienteNombre = trim(($paciente->nombres_per ?? '') . ' ' . ($paciente->apellidos_per ?? ''));
-        $medicoNombre = trim(
-            ($consulta->medico->nombres_per ?? '') . ' ' . ($consulta->medico->apellidos_per ?? ''),
-        );
+        $medicoNombre = trim(($consulta->medico->nombres_per ?? '') . ' ' . ($consulta->medico->apellidos_per ?? ''));
 
         $productosJs = $productos;
         $unidadesJs = $unidadesDosis
@@ -193,10 +191,14 @@
                                     tecla(e) {
                                         const n = this.opciones.length;
                                         if (e.key === 'Enter') e.preventDefault();
-                                        if (e.key === 'ArrowDown') { e.preventDefault();
+                                        if (e.key === 'ArrowDown') {
+                                            e.preventDefault();
                                             this.abierto = true;
-                                            this.activo = n ? (this.activo + 1) % n : 0; } else if (e.key === 'ArrowUp') { e.preventDefault();
-                                            this.activo = n ? (this.activo - 1 + n) % n : 0; } else if (e.key === 'Enter' && this.abierto && n) { this.elegir(this.opciones[this.activo]); } else if (e.key === 'Escape') { this.salir(); }
+                                            this.activo = n ? (this.activo + 1) % n : 0;
+                                        } else if (e.key === 'ArrowUp') {
+                                            e.preventDefault();
+                                            this.activo = n ? (this.activo - 1 + n) % n : 0;
+                                        } else if (e.key === 'Enter' && this.abierto && n) { this.elegir(this.opciones[this.activo]); } else if (e.key === 'Escape') { this.salir(); }
                                     }
                                 }"
                                     x-effect="if (!abierto) texto = item.producto_nombre || ''"
@@ -209,9 +211,9 @@
                                     <div class="relative">
                                         <i class="fas fa-capsules absolute left-3.5 top-1/2 -translate-y-1/2 text-xs cx-faint pointer-events-none"
                                             aria-hidden="true"></i>
-                                        <input type="text" :id="`producto_${index}`" autocomplete="off"
-                                            required role="combobox" aria-autocomplete="list"
-                                            :aria-expanded="abierto" x-model="texto"
+                                        <input type="text" :id="`producto_${index}`" autocomplete="off" required
+                                            role="combobox" aria-autocomplete="list" :aria-expanded="abierto"
+                                            x-model="texto"
                                             x-effect="$el.setCustomValidity(item.producto_id ? '' : 'Selecciona un medicamento de la lista.')"
                                             @focus="abierto = true; activo = 0; $el.select()"
                                             @input="abierto = true; activo = 0; if (texto !== item.producto_nombre) { item.producto_id = ''; item.producto_nombre = ''; }"
@@ -222,8 +224,7 @@
                                     <div x-show="abierto" x-cloak class="cx-dropdown" role="listbox">
                                         <template x-for="(p, i) in opciones" :key="p.id">
                                             <button type="button" class="cx-option" role="option"
-                                                :data-activo="i === activo"
-                                                :aria-selected="item.producto_id === p.id"
+                                                :data-activo="i === activo" :aria-selected="item.producto_id === p.id"
                                                 @mouseenter="activo = i" @mousedown.prevent="elegir(p)">
                                                 <span class="truncate" x-text="p.nombre"></span>
                                                 <i x-show="item.producto_id === p.id"
@@ -244,8 +245,7 @@
                                     </p>
                                 </div>
 
-                                <button type="button" @click="eliminarItem(index)"
-                                    :disabled="detalles.length === 1"
+                                <button type="button" @click="eliminarItem(index)" :disabled="detalles.length === 1"
                                     :aria-label="`Quitar medicamento ${index + 1}`"
                                     :title="detalles.length === 1 ? 'La receta necesita al menos un medicamento' :
                                         'Quitar medicamento'"
@@ -265,9 +265,8 @@
                                             Cantidad<span class="cx-req" aria-hidden="true">*</span>
                                         </label>
                                         <input type="number" step="0.01" min="0.01" inputmode="decimal"
-                                            required :id="`cantidad_${index}`"
-                                            :name="`detalles[${index}][cantidad]`" x-model="item.cantidad"
-                                            placeholder="1"
+                                            required :id="`cantidad_${index}`" :name="`detalles[${index}][cantidad]`"
+                                            x-model="item.cantidad" placeholder="1"
                                             class="cx-input text-center font-semibold tabular-nums">
                                     </div>
 
@@ -294,10 +293,10 @@
                                         <label :for="`frecuencia_${index}`" class="cx-label">
                                             Frecuencia<span class="cx-req" aria-hidden="true">*</span>
                                         </label>
-                                        <input type="text" list="frecuencias-sugeridas" required
-                                            maxlength="255" :id="`frecuencia_${index}`"
-                                            :name="`detalles[${index}][frecuencia]`" x-model="item.frecuencia"
-                                            placeholder="Ej.: cada 8 horas" class="cx-input">
+                                        <input type="text" list="frecuencias-sugeridas" required maxlength="255"
+                                            :id="`frecuencia_${index}`" :name="`detalles[${index}][frecuencia]`"
+                                            x-model="item.frecuencia" placeholder="Ej.: cada 8 horas"
+                                            class="cx-input">
                                     </div>
                                 </div>
 
@@ -306,10 +305,9 @@
                                         <span class="cx-label">Tratamiento<span class="cx-req"
                                                 aria-hidden="true">*</span></span>
                                         <div class="flex items-center gap-2">
-                                            <input type="date" required
-                                                :name="`detalles[${index}][fecha_inicio]`" :min="fecha"
-                                                x-model="item.fecha_inicio" aria-label="Fecha de inicio"
-                                                class="cx-input !px-3">
+                                            <input type="date" required :name="`detalles[${index}][fecha_inicio]`"
+                                                :min="fecha" x-model="item.fecha_inicio"
+                                                aria-label="Fecha de inicio" class="cx-input !px-3">
                                             <span class="text-xs cx-faint shrink-0">al</span>
                                             <input type="date" required :name="`detalles[${index}][fecha_fin]`"
                                                 :min="item.fecha_inicio || fecha" x-model="item.fecha_fin"
@@ -338,9 +336,8 @@
                                             Nota para el paciente<span class="cx-opt">(opcional)</span>
                                         </label>
                                         <input type="text" maxlength="255" :id="`nota_${index}`"
-                                            :name="`detalles[${index}][observaciones]`"
-                                            x-model="item.observaciones" placeholder="Ej.: tomar con alimentos"
-                                            class="cx-input">
+                                            :name="`detalles[${index}][observaciones]`" x-model="item.observaciones"
+                                            placeholder="Ej.: tomar con alimentos" class="cx-input">
                                     </div>
                                 </div>
 
@@ -372,8 +369,8 @@
                             <label for="vigencia" class="cx-label">
                                 Válida hasta<span class="cx-opt">(opcional)</span>
                             </label>
-                            <input type="date" id="vigencia" name="vigencia" x-model="vigencia" :min="fecha"
-                                class="cx-input @error('vigencia') is-invalid @enderror">
+                            <input type="date" id="vigencia" name="vigencia" x-model="vigencia"
+                                :min="fecha" class="cx-input @error('vigencia') is-invalid @enderror">
                             @error('vigencia')
                                 <p class="cx-error"><i class="fas fa-circle-exclamation mt-0.5"
                                         aria-hidden="true"></i>{{ $message }}</p>
@@ -402,13 +399,43 @@
                 {{-- ═══════════════ ACCIONES ═══════════════ --}}
                 <div
                     class="cx-actionbar px-4 py-3 sm:px-5 mt-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <a href="{{ route('admin.salud.movimientos.consultas.index') }}" class="cx-btn cx-btn-ghost">
-                        Cancelar
-                    </a>
-                    <button type="submit" class="rd-submit-btn cx-btn cx-btn-primary">
-                        Guardar receta y continuar a la entrega
-                        <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
-                    </button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <a href="{{ route('admin.salud.movimientos.consultas.index') }}" class="cx-btn cx-btn-ghost">
+                            {{ $consulta->receta ? 'Volver al listado' : 'Cancelar' }}
+                        </a>
+
+                        {{-- Constancia siempre disponible desde que existe la consulta --}}
+                        <a href="{{ route('admin.salud.movimientos.consultas.constancia', $consulta) }}"
+                            target="_blank" class="cx-btn cx-btn-ghost !text-teal-600 dark:!text-teal-400">
+                            <i class="fas fa-file-pdf text-xs mr-1.5" aria-hidden="true"></i>
+                            Imprimir Constancia
+                        </a>
+
+                        {{-- Récipe disponible en cuanto la receta esté guardada --}}
+                        @if ($consulta->receta)
+                            <a href="{{ route('admin.salud.movimientos.consultas.recipe_pdf', $consulta) }}"
+                                target="_blank" class="cx-btn cx-btn-ghost !text-rose-600 dark:!text-rose-400">
+                                <i class="fas fa-file-pdf text-xs mr-1.5" aria-hidden="true"></i>
+                                Imprimir Récipe
+                            </a>
+                        @endif
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                        @if (auth()->user()->puedeDispensar())
+                            {{-- Administrador: continúa al Paso 3 --}}
+                            <button type="submit" class="rd-submit-btn cx-btn cx-btn-primary">
+                                Guardar receta y continuar a la entrega
+                                <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
+                            </button>
+                        @else
+                            {{-- Doctor(a): guarda y termina aquí --}}
+                            <button type="submit" class="rd-submit-btn cx-btn cx-btn-primary">
+                                <i class="fas fa-check text-xs mr-1.5" aria-hidden="true"></i>
+                                {{ $consulta->receta ? 'Actualizar receta' : 'Guardar receta y finalizar' }}
+                            </button>
+                        @endif
+                    </div>
                 </div>
             </form>
         </div>

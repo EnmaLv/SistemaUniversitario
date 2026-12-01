@@ -55,6 +55,12 @@ class ConsultaController extends Controller
 
     public function create(?Consulta $consulta = null)
     {
+        if (!auth()->user()->puedeGestionarConsultaYReceta()) {
+            return $consulta?->exists
+                ? redirect()->route(self::RUTA . '.dispensacion', $consulta)
+                : redirect()->route(self::RUTA . '.index')->with('error', 'Solo el médico puede registrar o editar consultas.');
+        }
+
         if ($consulta?->exists && !$consulta->esEditable()) {
             return $this->bloqueadaPorEntregas($consulta);
         }
@@ -116,6 +122,12 @@ class ConsultaController extends Controller
 
     public function recetacion(Consulta $consulta)
     {
+        if (!auth()->user()->puedeGestionarConsultaYReceta()) {
+            return redirect()
+                ->route(self::RUTA . '.dispensacion', $consulta)
+                ->with('error', 'Su rol solo tiene acceso al paso de dispensación.');
+        }
+
         $consulta->load(Consulta::CARGA_RECETACION);
         $unidadesDosis = $this->recetas->unidadesDosis();
         $permitidas = $this->recetas->unidadesDosisPermitidas($consulta);
@@ -142,6 +154,13 @@ class ConsultaController extends Controller
                 ->with('error', 'Ocurrió un error al guardar la receta. Intente nuevamente.');
         }
 
+        // El doctor finaliza aquí (Paso 2): permanece en recetación o va al detalle para imprimir récipe y constancia
+        if (!auth()->user()->puedeDispensar()) {
+            return redirect()
+                ->route(self::RUTA . '.index', $consulta)
+                ->with('success', 'Receta guardada correctamente. Consulta finalizada; ya puede imprimir el récipe y la constancia.');
+        }
+
         return redirect()
             ->route(self::RUTA . '.dispensacion', $consulta)
             ->with('success', 'Receta guardada correctamente. Proceda con la dispensación.');
@@ -149,10 +168,16 @@ class ConsultaController extends Controller
 
     public function dispensacion(Consulta $consulta)
     {
-        if (!$consulta->receta) {
+        if (!auth()->user()->puedeDispensar()) {
             return redirect()
                 ->route(self::RUTA . '.recetacion', $consulta)
-                ->with('error', 'Debe registrar la receta médica antes de acceder a la dispensación.');
+                ->with('error', 'Su rol no tiene permisos para dispensar medicamentos.');
+        }
+
+        if (!$consulta->receta) {
+            return redirect()
+                ->route(self::RUTA . '.index')
+                ->with('error', 'Esta consulta aún no tiene una receta médica registrada por el doctor.');
         }
 
         $consulta->load(Consulta::CARGA_DISPENSACION);

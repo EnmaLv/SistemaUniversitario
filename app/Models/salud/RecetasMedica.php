@@ -16,7 +16,7 @@ class RecetasMedica extends Model
 
     protected $relacionSede = 'consulta';
 
-    protected $table = 'receta_medica';
+    protected $table = 'receta_medica'; 
 
     protected $primaryKey = 'id_rme';
 

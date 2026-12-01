@@ -16,7 +16,7 @@ class RecetaRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return auth()->check();
+        return auth()->check() && auth()->user()->puedeGestionarConsultaYReceta();
     }
 
     public function rules(): array
@@ -82,8 +82,10 @@ class RecetaRequest extends FormRequest
                 }
 
                 // 2. fecha_fin >= fecha_inicio dentro del mismo ítem
-                if (!empty($item['fecha_inicio']) && !empty($item['fecha_fin'])
-                    && Carbon::parse($item['fecha_fin'])->lt(Carbon::parse($item['fecha_inicio']))) {
+                if (
+                    !empty($item['fecha_inicio']) && !empty($item['fecha_fin'])
+                    && Carbon::parse($item['fecha_fin'])->lt(Carbon::parse($item['fecha_inicio']))
+                ) {
                     $validator->errors()->add(
                         "detalles.{$i}.fecha_fin",
                         "Medicamento #{$n}: la fecha fin no puede ser anterior a la fecha de inicio."

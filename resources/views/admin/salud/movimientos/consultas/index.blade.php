@@ -11,7 +11,13 @@
                             Consultas
                         </h1>
                         <p class="mt-1 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
-                            Consulta → Recetación → Dispensación
+                            @if (auth()->user()->esDoctorSalud() && !auth()->user()->puedeDispensar())
+                                Consulta → Recetación
+                            @elseif (auth()->user()->esEnfermeraSalud() && !auth()->user()->puedeGestionarConsultaYReceta())
+                                Dispensación de medicamentos
+                            @else
+                                Consulta → Recetación → Dispensación
+                            @endif
                         </p>
                     </div>
 
@@ -255,15 +261,42 @@
                                             @endif
                                         </td>
 
-                                        <x-table-actions :id="$data->id_cme" :base-url="route('admin.salud.movimientos.consultas.index')" :show="!in_array($paso, ['receta', 'dispensacion'])"
-                                            :edit="false" :toggle="false" :pending-url="in_array($paso, ['receta', 'dispensacion'])
-                                                ? route('admin.salud.movimientos.consultas.dispensacion', $data)
-                                                : null" :pdf-url="!in_array($paso, ['receta', 'dispensacion'])
-                                                ? route('admin.salud.movimientos.consultas.recipe_pdf', $data)
-                                                : null"
-                                            pdf-title="Imprimir Récipe">
+                                        @php
+                                            $paso = $data->paso_actual;
+                                            $user = auth()->user();
+                                            $puedeRecetar = $user->puedeGestionarConsultaYReceta();
+                                            $puedeDispensar = $user->puedeDispensar();
 
-                                            {{-- Botón de Constancia dentro del slot --}}
+                                            // URL y título del botón de continuación (flecha verde) según rol y estado
+                                            $pendingUrl = null;
+                                            $pendingTitle = 'Continuar';
+
+                                            if ($paso === 'receta' && $puedeRecetar) {
+                                                $pendingUrl = route(
+                                                    'admin.salud.movimientos.consultas.recetacion',
+                                                    $data,
+                                                );
+                                                $pendingTitle = 'Ir a recetación (Paso 2)';
+                                            } elseif ($paso === 'dispensacion' && $puedeDispensar) {
+                                                $pendingUrl = route(
+                                                    'admin.salud.movimientos.consultas.dispensacion',
+                                                    $data,
+                                                );
+                                                $pendingTitle = 'Ir a dispensación (Paso 3)';
+                                            }
+
+                                            // Mostrar "Ver Más" si ya tiene receta (para el doctor ya finalizó) o si ya está completa
+                                            $mostrarShow =
+                                                $paso === 'completa' || ($data->receta !== null && !$puedeDispensar);
+                                        @endphp
+
+                                        <x-table-actions :id="$data->id_cme" :base-url="route('admin.salud.movimientos.consultas.index')" :show="$mostrarShow"
+                                            :edit="false" :toggle="false" :pending-url="$pendingUrl" :pending-title="$pendingTitle"
+                                            :pdf-url="$data->receta
+                                                ? route('admin.salud.movimientos.consultas.recipe_pdf', $data)
+                                                : null" pdf-title="Imprimir Récipe">
+
+                                            {{-- Botón de Constancia dentro del slot (siempre disponible para ambos roles) --}}
                                             <x-table-actions-pdf :url="route('admin.salud.movimientos.consultas.constancia', $data)" title="Constancia de asistencia"
                                                 color="teal" />
 

@@ -15,7 +15,7 @@ class ConsultaRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return auth()->check();
+        return auth()->check() && auth()->user()->puedeGestionarConsultaYReceta();
     }
 
     public function rules(): array

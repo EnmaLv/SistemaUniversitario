@@ -86,7 +86,7 @@ class DispensacionService
     public function factoresPorDetalle(Consulta $consulta): array
     {
         return $consulta->receta->detalles
-            ->mapWithKeys(fn ($detalle) => [$detalle->id_drm => $this->conversor->factorDetalle($detalle)])
+            ->mapWithKeys(fn($detalle) => [$detalle->id_drm => $this->conversor->factorDetalle($detalle)])
             ->all();
     }
 
@@ -271,25 +271,16 @@ class DispensacionService
         return $cantidad;
     }
 
+    
     /**
-     * Reglas:
-     *   1) Dispensó algo + quedan pendientes    → ABIERTA (se puede completar después)
-     *   2) Dispensó algo + no quedan pendientes → CERRADA (todo entregado)
-     *   3) No dispensó nada                     → CERRADA (cerrada sin entregas)
+     * Una vez procesada la dispensación en consultorio (total, parcial o sin entregas),
+     * la receta se cierra siempre y la consulta pasa a estado completado/finalizado.
      */
     private function actualizarEstadoReceta(RecetasMedica $receta, int $creados): int
     {
-        $quedanPendientes = DetalleRecetasMedica::where('rme_id', $receta->id_rme)
-            ->get()
-            ->contains(fn($d) => $d->cantidad_pendiente > 0);
+        $receta->update(['estado_rme' => Consulta::RECETA_CERRADA]);
 
-        $estado = ($creados > 0 && $quedanPendientes)
-            ? Consulta::RECETA_ABIERTA
-            : Consulta::RECETA_CERRADA;
-
-        $receta->update(['estado_rme' => $estado]);
-
-        return $estado;
+        return Consulta::RECETA_CERRADA;
     }
 
     public function mensajeResultado(array $resultado): string
@@ -298,10 +289,6 @@ class DispensacionService
             return 'Atención finalizada sin entregas. La consulta ha sido cerrada.';
         }
 
-        $mensaje = "Se registraron {$resultado['creados']} dispensación(es) y se descontó el inventario.";
-
-        return $mensaje . ($resultado['estado'] === Consulta::RECETA_ABIERTA
-            ? ' Quedan medicamentos pendientes por entregar.'
-            : ' La atención ha sido finalizada.');
+        return "Se registraron {$resultado['creados']} dispensación(es) y se descontó el inventario. La atención ha sido finalizada.";
     }
 }
