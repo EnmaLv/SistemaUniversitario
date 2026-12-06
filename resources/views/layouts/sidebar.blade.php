@@ -30,8 +30,20 @@
         ->get();
 @endphp
 
-<aside id="main-sidebar" :class="sidebarOpen ? 'w-64' : 'w-20'"
-    class="hidden lg:flex lg:flex-col h-full border-r shadow-sm py-3 flex-shrink-0 transition-all duration-300 ease-in-out overflow-y-auto invisible-scrollbar z-20 relative"
+<div x-show="mobileSidebarOpen" x-cloak @click="mobileSidebarOpen = false"
+    x-transition:enter="transition-opacity ease-out duration-200"
+    x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+    x-transition:leave="transition-opacity ease-in duration-150"
+    x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+    class="fixed inset-0 bg-black/60 backdrop-blur-[1px] z-40 lg:hidden"></div>
+
+<aside id="main-sidebar"
+    :class="[
+        sidebarOpen ? 'lg:w-64' : 'lg:w-20',
+        mobileSidebarOpen ? 'flex translate-x-0' : 'hidden lg:flex lg:translate-x-0'
+    ]"
+    @click="if ($event.target.closest('a') && window.innerWidth < 1024) mobileSidebarOpen = false"
+    class="fixed inset-y-0 left-0 z-50 w-64 lg:static lg:inset-auto lg:z-20 flex-col h-full border-r shadow-2xl lg:shadow-sm py-3 flex-shrink-0 transition-all duration-300 ease-in-out overflow-y-auto invisible-scrollbar"
     x-data="{ activeSection: '{{ request()->segment(2) ?? request()->segment(1) }}' }">
 
     <div class="flex items-center px-3 h-12 mb-2" :class="sidebarOpen ? 'justify-between' : 'justify-center'">
@@ -47,13 +59,18 @@
             <span class="font-bold text-sm text-white whitespace-nowrap">Inicio</span>
         </a>
 
-        <button @click="sidebarOpen = !sidebarOpen"
-            class="h-8 w-8 flex items-center justify-center rounded-lg text-white/80 hover:text-white {{ $sidebarHover }} transition-colors flex-shrink-0">
+        <button type="button" @click="window.innerWidth < 1024 ? (mobileSidebarOpen = false) : (sidebarOpen = !sidebarOpen)"
+            class="h-8 w-8 flex items-center justify-center rounded-lg text-white/80 hover:text-white {{ $sidebarHover }} transition-colors flex-shrink-0"
+            title="Alternar menú">
             <svg class="h-4 w-4 transition-transform duration-300" :class="sidebarOpen ? 'rotate-180' : ''"
                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polyline points="9 18 15 12 9 6"></polyline>
             </svg>
         </button>
+    </div>
+
+    <div class="px-3 mb-3 md:hidden" x-show="sidebarOpen">
+        <x-selector-sede />
     </div>
 
     <div class="mx-3 mb-3 border-t border-white/15"></div>

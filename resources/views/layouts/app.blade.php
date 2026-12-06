@@ -264,13 +264,15 @@
             opacity: 0.75 !important;
         }
 
-        /* Sidebar Colapsable */
-        html.sidebar-collapsed #main-sidebar {
-            width: 4rem !important;
-        }
+        /* Sidebar Colapsable (solo escritorio lg+) */
+        @media (min-width: 1024px) {
+            html.sidebar-collapsed #main-sidebar {
+                width: 4rem !important;
+            }
 
-        html.sidebar-expanded #main-sidebar {
-            width: 16rem !important;
+            html.sidebar-expanded #main-sidebar {
+                width: 16rem !important;
+            }
         }
 
         .swal2-toast-custom {
@@ -459,9 +461,12 @@
 <body
     class="preload font-sans antialiased overflow-hidden bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200">
     <div class="w-full flex flex-col overflow-hidden" style="height: 100dvh;"
-        @toggle-chat.window="isChatOpen = !isChatOpen" x-data="{
+        @toggle-chat.window="isChatOpen = !isChatOpen"
+        @keydown.escape.window="mobileSidebarOpen = false"
+        x-data="{
             isChatOpen: false,
             open: false,
+            mobileSidebarOpen: false,
             sidebarOpen: localStorage.getItem('sidebarOpen') !== 'false'
         }" x-init="$watch('sidebarOpen', val => {
             localStorage.setItem('sidebarOpen', val);

@@ -1,6 +1,6 @@
 <x-app-layout>
-    <div class="pt-6 pb-12 min-h-[calc(100vh-4rem)]">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="pb-12 min-h-[calc(100vh-4rem)]">
+        <div class="w-full mx-auto">
             @include('components.alert')
 
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
