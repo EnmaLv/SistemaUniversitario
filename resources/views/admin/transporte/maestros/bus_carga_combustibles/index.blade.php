@@ -1,38 +1,44 @@
 <x-app-layout>
+    <div class="pt-6 pb-12 min-h-[calc(100vh-4rem)]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            @include('components.alert')
 
-
-    <div class="mb-6 flex flex-col gap-4 rounded-2xl border p-5 shadow-sm md:flex-row md:items-center md:justify-between"
-        style="background-color:var(--bg-card);border-color:var(--border-color);">
-        <div>
-            <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl" style="color:var(--text-main);">Cargas de Combustible</h1>
-            <p class="mt-1 text-xs font-medium text-gray-500 dark:text-gray-400">
-                Bienvenido <strong>{{ auth()->user()->persona->nombres_per }}</strong>.
-            </p>
-        </div>
-        <div>
-            @canRoute('admin.transporte.maestros.bus_carga_combustibles.create')
-            <a href="{{ route('admin.transporte.maestros.bus_carga_combustibles.create') }}" class="inline-flex items-center justify-center gap-2 rounded-xl bg-red-800 px-5 py-2.5 text-sm font-extrabold text-white shadow-lg transition-all hover:bg-red-900 active:scale-95">
-                <i class="fas fa-plus"></i> Nueva Carga
-            </a>
-            @endcanRoute
-        </div>
-    </div>
-
-
-
-    @include('components.alert')
-
-    <div class="rd-card rd-card-full">
-        <div class="rd-card-body">
-            <div class="rd-card-header rd-header-space">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
                 <div>
-                    <h3 class="rd-title-sm">Historial de Recargas</h3>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
+                        Cargas de Combustible
+                    </h1>
+                    <p class="mt-1 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
+                        Bienvenido <span class="font-bold">{{ auth()->user()->persona->nombres_per ?? auth()->user()->name }}</span> ·
+                        {{ \Carbon\Carbon::now()->format('d/m/Y') }}
+                    </p>
                 </div>
-                <div class="rd-actions">
+
+                @canRoute('admin.transporte.maestros.bus_carga_combustibles.create')
+                    <a href="{{ route('admin.transporte.maestros.bus_carga_combustibles.create') }}"
+                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-extrabold text-sm shadow-lg active:scale-95 transition-all">
+                        <i class="fas fa-plus text-xs"></i>
+                        <span>Nueva Carga</span>
+                    </a>
+                @endcanRoute
+            </div>
+
+            <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                class="rounded-2xl border shadow-sm overflow-hidden">
+                <div class="p-3 border-b" style="border-color: var(--border-color);">
                     <form action="{{ route('admin.transporte.maestros.bus_carga_combustibles.index') }}" method="GET"
-                        class="d-flex gap-3 align-items-center">
-                        <select name="vehiculo_id" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-red-500 focus:ring-2 focus:ring-red-500/20 rd-filter-input" style="width:180px;"
-                            onchange="this.form.submit()">
+                        class="flex flex-col lg:flex-row lg:items-center gap-3">
+                        <div class="relative flex-1">
+                            <i class="fas fa-search absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-400 pointer-events-none"></i>
+                            <input type="text" name="buscar" value="{{ request('buscar') }}"
+                                placeholder="Buscar placa, tipo o nota..."
+                                style="background-color: var(--input-bg); border-color: var(--border-color); color: var(--text-main);"
+                                class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500 transition-all">
+                        </div>
+
+                        <select name="vehiculo_id" onchange="this.form.submit()"
+                            style="background-color: var(--input-bg); border-color: var(--border-color); color: var(--text-main);"
+                            class="w-full lg:w-52 px-3.5 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500 transition-all">
                             <option value="">Todos los vehículos</option>
                             @foreach($vehiculos as $v)
                                 <option value="{{ $v->id_vtr }}" {{ request('vehiculo_id') == $v->id_vtr ? 'selected' : '' }}>
@@ -40,101 +46,121 @@
                                 </option>
                             @endforeach
                         </select>
-                        <div class="rd-search-inline">
-                            <input type="text" name="buscar" value="{{ request('buscar') }}"
-                                class="rd-search-input" placeholder="Buscar placa, tipo o nota..." />
-                            <button class="rd-icon-btn" type="submit"><i class="fas fa-search"></i></button>
-                        </div>
+
+                        <button type="submit"
+                            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm transition-all shrink-0">
+                            <i class="fas fa-search text-xs"></i>
+                            <span>Buscar</span>
+                        </button>
                     </form>
                 </div>
-            </div>
 
-            <div class="overflow-x-auto rounded-2xl border" style="border-color:var(--border-color);"><table class="w-full text-left border-collapse">
-                <thead>
-                    <tr>
-                        <th style="width:60px">#</th>
-                        <th class="text-center">Fecha</th>
-                        <th class="text-center">Vehículo</th>
-                        <th class="text-center">Tipo Combustible</th>
-                        <th class="text-center">Boca #</th>
-                        <th class="text-center">Litros</th>
-                        <th class="text-center">Precio / L</th>
-                        <th class="text-center">Total</th>
-                        <th class="text-center">KM Odómetro</th>
-                        <th style="width:140px" class="text-center">Acciones</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($cargas as $c)
-                        <x-table-row :id="$c->id_ccb">
-                            <td class="text-center">
-                                {{ ($cargas->currentPage() - 1) * $cargas->perPage() + $loop->iteration }}
-                            </td>
-                            <td class="text-center">{{ $c->fecha_ccb ? $c->fecha_ccb->format('d/m/Y') : '-' }}</td>
-                            <td class="text-center"><strong>{{ $c->vehiculo->placa_vtr ?? '-' }}</strong></td>
-                            <td class="text-center">
-                                <span class="rd-badge rd-badge-info">{{ $c->tipoCombustible->nombre_tcb ?? '-' }}</span>
-                            </td>
-                            <td class="text-center">{{ $c->boca_numero }}</td>
-                            <td class="text-center"><strong>{{ number_format($c->litros_ccb, 2) }} L</strong></td>
-                            <td class="text-center">${{ number_format($c->precio_litro_ccb, 2) }}</td>
-                            <td class="text-center" style="color:var(--color-primary);font-weight:700;">
-                                ${{ number_format($c->total_ccb, 2) }}
-                            </td>
-                            <td class="text-center">{{ number_format($c->km_al_cargar_ccb, 1) }} km</td>
-                            <td class="text-center">
-                                <div class="rd-action-group">
-                                    @canRoute('admin.transporte.maestros.bus_carga_combustibles.edit')
-                                    <a href="{{ route('admin.transporte.maestros.bus_carga_combustibles.edit', $c) }}"
-                                        class="rd-action" title="Editar">
-                                        <i class="fas fa-edit"></i>
-                                    </a>
-                                    @endcanRoute
-                                    @canRoute('admin.transporte.maestros.bus_carga_combustibles.destroy')
-                                    <form action="{{ route('admin.transporte.maestros.bus_carga_combustibles.destroy', $c) }}"
-                                        method="POST" style="display:inline;">
-                                        @csrf @method('DELETE')
-                                        <button type="submit" class="rd-action rd-btn-danger"
-                                            onclick="confirmEliminar(event, this)">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
-                                    </form>
-                                    @endcanRoute
-                                </div>
-                            </td>
-                        </x-table-row>
-                    @empty
-                        <tr>
-                            <td colspan="10" class="text-center py-4">No hay cargas de combustible registradas.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table></div></div>
+                <div class="overflow-x-auto" id="printArea">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-50/50 dark:bg-black/20 border-b border-gray-100 dark:border-gray-800 text-[13px] font-black uppercase tracking-wider">
+                                <th class="px-6 py-4 text-center" style="width:80px;">#</th>
+                                <th class="px-6 py-4 text-center">Fecha</th>
+                                <th class="px-6 py-4 text-center">Vehículo</th>
+                                <th class="px-6 py-4 text-center">Tipo Combustible</th>
+                                <th class="px-6 py-4 text-center">Boca #</th>
+                                <th class="px-6 py-4 text-center">Litros</th>
+                                <th class="px-6 py-4 text-center">Precio / L</th>
+                                <th class="px-6 py-4 text-center">Total</th>
+                                <th class="px-6 py-4 text-center">KM Odómetro</th>
+                                <th class="px-6 py-4 text-center" style="width:120px;">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-xs font-medium">
+                            @forelse($cargas as $c)
+                                <x-table-row :id="$c->id_ccb" class="border-b" style="border-color: var(--border-color);">
+                                    <td class="px-6 py-4 text-center whitespace-nowrap">
+                                        <span class="inline-flex items-center px-3 py-1 text-[12px] font-black rounded-lg text-gray-600 dark:text-gray-300 border border-gray-300 dark:border-gray-800">
+                                            {{ ($cargas->currentPage() - 1) * $cargas->perPage() + $loop->iteration }}
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 text-center whitespace-nowrap text-gray-500 dark:text-gray-400">
+                                        {{ $c->fecha_ccb ? $c->fecha_ccb->format('d/m/Y') : '-' }}
+                                    </td>
+                                    <td class="px-6 py-4 text-center whitespace-nowrap font-bold" style="color: var(--text-main);">
+                                        {{ $c->vehiculo->placa_vtr ?? '-' }}
+                                    </td>
+                                    <td class="px-6 py-4 text-center whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1 px-3 py-1 text-[10px] font-black rounded-lg bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-900">
+                                            {{ $c->tipoCombustible->nombre_tcb ?? '-' }}
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 text-center whitespace-nowrap" style="color: var(--text-main);">
+                                        {{ $c->boca_numero }}
+                                    </td>
+                                    <td class="px-6 py-4 text-center whitespace-nowrap font-bold" style="color: var(--text-main);">
+                                        {{ number_format($c->litros_ccb, 2) }} L
+                                    </td>
+                                    <td class="px-6 py-4 text-center whitespace-nowrap text-gray-500 dark:text-gray-400">
+                                        ${{ number_format($c->precio_litro_ccb, 2) }}
+                                    </td>
+                                    <td class="px-6 py-4 text-center whitespace-nowrap font-extrabold text-red-700 dark:text-red-400">
+                                        ${{ number_format($c->total_ccb, 2) }}
+                                    </td>
+                                    <td class="px-6 py-4 text-center whitespace-nowrap text-gray-500 dark:text-gray-400">
+                                        {{ number_format($c->km_al_cargar_ccb, 1) }} km
+                                    </td>
+                                    <x-table-actions :id="$c->id_ccb" baseUrl="admin/transporte/maestros/bus_carga_combustibles" :show="false" :edit="false" :toggle="false">
+                                        @canRoute('admin.transporte.maestros.bus_carga_combustibles.edit')
+                                            <a href="{{ route('admin.transporte.maestros.bus_carga_combustibles.edit', $c) }}"
+                                                class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-amber-500 hover:bg-amber-100 dark:hover:bg-amber-950/50 transition-colors"
+                                                title="Editar">
+                                                <i class="fas fa-edit text-xs"></i>
+                                            </a>
+                                        @endcanRoute
+                                        @canRoute('admin.transporte.maestros.bus_carga_combustibles.destroy')
+                                            <form action="{{ route('admin.transporte.maestros.bus_carga_combustibles.destroy', $c) }}" method="POST" class="inline">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" onclick="confirmEliminar(event, this)"
+                                                    class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-950/50 transition-colors"
+                                                    title="Eliminar">
+                                                    <i class="fas fa-trash-alt text-xs"></i>
+                                                </button>
+                                            </form>
+                                        @endcanRoute
+                                    </x-table-actions>
+                                </x-table-row>
+                            @empty
+                                <tr>
+                                    <td colspan="10" class="px-6 py-12 text-center text-xs font-bold uppercase tracking-wider text-gray-400">
+                                        No hay cargas de combustible registradas
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
 
-            <div class="mt-3 d-flex justify-content-center">
-                {{ $cargas->onEachSide(1)->links('components.pagination') }}
+                <div class="flex justify-center border-t p-4" style="border-color: var(--border-color);">
+                    {{ $cargas->onEachSide(1)->links('components.pagination') }}
+                </div>
             </div>
         </div>
     </div>
 
-
-@push('js')
-<script>
-function confirmEliminar(event, button) {
-    event.preventDefault();
-    Swal.fire({
-        title: '¿Estás seguro?',
-        text: '¿Desea eliminar este registro de carga? Esta acción no se puede deshacer.',
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#d33',
-        cancelButtonColor: '#3085d6',
-        confirmButtonText: 'Sí, eliminar',
-        cancelButtonText: 'Cancelar'
-    }).then((result) => {
-        if (result.isConfirmed) button.closest('form').submit();
-    });
-}
-</script>
-@endpush
+    @push('js')
+        <script>
+            function confirmEliminar(event, button) {
+                event.preventDefault();
+                Swal.fire({
+                    title: '¿Estás seguro?',
+                    text: '¿Desea eliminar esta carga de combustible? Esta acción no se puede deshacer.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#991b1b',
+                    cancelButtonColor: '#4b5563',
+                    confirmButtonText: 'Sí, eliminar',
+                    cancelButtonText: 'Cancelar'
+                }).then((result) => {
+                    if (result.isConfirmed) button.closest('form').submit();
+                });
+            }
+        </script>
+    @endpush
 </x-app-layout>
