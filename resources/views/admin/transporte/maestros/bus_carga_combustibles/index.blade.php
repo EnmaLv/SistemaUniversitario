@@ -63,11 +63,10 @@
                                 <th class="px-6 py-4 text-center">Fecha</th>
                                 <th class="px-6 py-4 text-center">Vehículo</th>
                                 <th class="px-6 py-4 text-center">Tipo Combustible</th>
-                                <th class="px-6 py-4 text-center">Boca #</th>
                                 <th class="px-6 py-4 text-center">Litros</th>
                                 <th class="px-6 py-4 text-center">Precio / L</th>
                                 <th class="px-6 py-4 text-center">Total</th>
-                                <th class="px-6 py-4 text-center">KM Odómetro</th>
+                                <th class="px-6 py-4 text-center">KM al Llegar</th>
                                 <th class="px-6 py-4 text-center" style="width:120px;">Acciones</th>
                             </tr>
                         </thead>
@@ -89,9 +88,6 @@
                                         <span class="inline-flex items-center gap-1 px-3 py-1 text-[10px] font-black rounded-lg bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-900">
                                             {{ $c->tipoCombustible->nombre_tcb ?? '-' }}
                                         </span>
-                                    </td>
-                                    <td class="px-6 py-4 text-center whitespace-nowrap" style="color: var(--text-main);">
-                                        {{ $c->boca_numero }}
                                     </td>
                                     <td class="px-6 py-4 text-center whitespace-nowrap font-bold" style="color: var(--text-main);">
                                         {{ number_format($c->litros_ccb, 2) }} L
@@ -128,7 +124,7 @@
                                 </x-table-row>
                             @empty
                                 <tr>
-                                    <td colspan="10" class="px-6 py-12 text-center text-xs font-bold uppercase tracking-wider text-gray-400">
+                                    <td colspan="9" class="px-6 py-12 text-center text-xs font-bold uppercase tracking-wider text-gray-400">
                                         No hay cargas de combustible registradas
                                     </td>
                                 </tr>

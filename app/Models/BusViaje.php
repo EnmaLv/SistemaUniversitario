@@ -95,11 +95,6 @@ class BusViaje extends Model
         return $this->belongsTo(Usuario::class, 'conductor_use_id', 'id_use');
     }
 
-    public function cargasCombustible()
-    {
-        return $this->hasMany(BusCargaCombustible::class, 'vjt_id', 'id_vjt');
-    }
-
     public function pasajerosRegistrados()
     {
         return $this->hasMany(ViajePasajero::class, 'vjt_id', 'id_vjt');

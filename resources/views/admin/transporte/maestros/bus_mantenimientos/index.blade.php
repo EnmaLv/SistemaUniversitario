@@ -103,6 +103,29 @@
                                     </td>
                                     <x-table-actions :id="$m->id_mnv" baseUrl="admin/transporte/maestros/bus_mantenimientos" :show="false" :edit="false" :toggle="false">
                                         @canRoute('admin.transporte.maestros.bus_mantenimientos.edit')
+                                            @if($m->estado_mnv === 'pendiente')
+                                                <form action="{{ route('admin.transporte.maestros.bus_mantenimientos.cambiar_estado', $m) }}" method="POST" class="inline">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <input type="hidden" name="estado" value="en_proceso">
+                                                    <button type="submit"
+                                                        class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-sky-600 hover:bg-sky-100 dark:hover:bg-sky-950/50 transition-colors"
+                                                        title="Pasar a En Proceso">
+                                                        <i class="fas fa-play text-xs"></i>
+                                                    </button>
+                                                </form>
+                                            @elseif($m->estado_mnv === 'en_proceso')
+                                                <form action="{{ route('admin.transporte.maestros.bus_mantenimientos.cambiar_estado', $m) }}" method="POST" class="inline">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <input type="hidden" name="estado" value="completado">
+                                                    <button type="submit"
+                                                        class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-emerald-600 hover:bg-emerald-100 dark:hover:bg-emerald-950/50 transition-colors"
+                                                        title="Completar mantenimiento">
+                                                        <i class="fas fa-check text-xs"></i>
+                                                    </button>
+                                                </form>
+                                            @endif
                                             <a href="{{ route('admin.transporte.maestros.bus_mantenimientos.edit', $m) }}"
                                                 class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-amber-500 hover:bg-amber-100 dark:hover:bg-amber-950/50 transition-colors"
                                                 title="Editar">
