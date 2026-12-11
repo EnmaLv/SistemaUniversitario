@@ -27,6 +27,7 @@ class BusViaje extends Model
         'turno_vjt',
         'firebase_id_vjt',
         'fecha_inicio_vjt',
+        'fecha_fin_vjt',
         'km_inicio_vjt',
         'km_fin_vjt',
         'distancia_km_vjt',
@@ -34,6 +35,7 @@ class BusViaje extends Model
         'total_pasajeros_vjt',
         'hubo_desvio_vjt',
         'motivo_desvio_vjt',
+        'motivo_cancelacion_vjt',
         'estado_viaje_vjt',
         'ultima_lat_vjt',
         'ultima_lng_vjt',
@@ -54,6 +56,7 @@ class BusViaje extends Model
 
     protected $casts = [
         'fecha_inicio_vjt'    => 'datetime',
+        'fecha_fin_vjt'       => 'datetime',
         'hubo_desvio_vjt'     => 'boolean',
         'km_inicio_vjt'       => 'decimal:2',
         'km_fin_vjt'          => 'decimal:2',

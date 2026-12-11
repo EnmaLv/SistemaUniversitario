@@ -79,10 +79,11 @@ class CalculoCombustibleService
 
     private function calcularConRutaPlanificada(BusViaje $viaje, $vehiculo): array
     {
+        $viaje->loadMissing('busRuta');
         $distanciaReferencia = $this->trazado->longitudReferenciaKm((int) $viaje->rtr_id);
         $distanciaPlanificada = $distanciaReferencia > 0
             ? $distanciaReferencia
-            : (float) ($viaje->ruta->distancia_km_rtr ?? 0);
+            : (float) ($viaje->busRuta->distancia_km_rtr ?? 0);
 
         $factorCarga = $this->calcularFactorCarga($vehiculo, (int) $viaje->total_pasajeros_vjt);
 

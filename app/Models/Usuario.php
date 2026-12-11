@@ -139,6 +139,9 @@ class Usuario extends Authenticatable
             ->join('permiso', 'permiso.id_pmi', '=', 'rol_permiso.pmi_id')
             ->join('vista', 'vista.id_vis', '=', 'permiso.vis_id')
             ->where('usuario_rol.use_id', $this->id_use)
+            ->where('usuario_rol.status_id', 1)
+            ->whereNull('usuario_rol.deleted_at')
+            ->where('rol.status_id', 1)
             ->whereNull('rol.deleted_at')
             ->where('permiso.status_id', true)
             ->where('vista.status_id', true)
@@ -149,6 +152,8 @@ class Usuario extends Authenticatable
             ->join('permiso', 'permiso.id_pmi', '=', 'usuario_permiso.pmi_id')
             ->join('vista', 'vista.id_vis', '=', 'permiso.vis_id')
             ->where('usuario_permiso.use_id', $this->id_use)
+            ->where('usuario_permiso.status_id', 1)
+            ->whereNull('usuario_permiso.deleted_at')
             ->where('permiso.status_id', true)
             ->where('vista.status_id', true)
             ->where(fn($q) => $q->whereNull('usuario_permiso.fecha_inicio_usp')->orWhere('usuario_permiso.fecha_inicio_usp', '<=', $hoy))
@@ -273,7 +278,9 @@ class Usuario extends Authenticatable
 
     public function roles()
     {
-        return $this->belongsToMany(Rol::class, 'usuario_rol', 'use_id', 'rol_id');
+        return $this->belongsToMany(Rol::class, 'usuario_rol', 'use_id', 'rol_id')
+            ->wherePivot('status_id', 1)
+            ->wherePivotNull('deleted_at');
     }
 
     public function getAuthPasswordName()

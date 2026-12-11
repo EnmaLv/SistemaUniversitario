@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Api\BusViajeApiController;
 use App\Models\BusRuta;
 use App\Models\BusVehiculo;
 use App\Models\BusViaje;
@@ -9,6 +10,7 @@ use App\Models\Usuario;
 use App\Services\Transporte\TrazadoRutaService;
 use App\Support\Auditoria\Bitacora;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class BusViajeController extends Controller
@@ -264,11 +266,22 @@ class BusViajeController extends Controller
 
     public function destroy(BusViaje $busViaje)
     {
-        $busViaje->update([
-            'estado_viaje_vjt' => 'inactivo',
-        ]);
+        if ($busViaje->estado_viaje_vjt === 'en_curso') {
+            return redirect()->route('admin.transporte.maestros.bus_viajes.index')
+                ->with('error', 'No se puede eliminar un viaje que está en curso. Cancélalo primero.');
+        }
 
-        return redirect()->route('admin.transporte.maestros.bus_viajes.index')->with('success', 'El viaje ha sido desactivado correctamente.');
+        DB::transaction(function () use ($busViaje) {
+            if ($busViaje->vehiculo) {
+                $busViaje->vehiculo->update(['estado_operativo_vtr' => 'disponible']);
+            }
+            $busViaje->delete();
+        });
+
+        BusViajeApiController::eliminarBusDeFirebase((string) $busViaje->id_vjt);
+
+        return redirect()->route('admin.transporte.maestros.bus_viajes.index')
+            ->with('success', 'El viaje ha sido eliminado correctamente.');
     }
 
     public function cancelar(Request $request, BusViaje $busViaje)
@@ -280,11 +293,43 @@ class BusViajeController extends Controller
             'motivo_cancelacion.min'      => 'La razón debe contener al menos 5 caracteres.',
         ]);
 
-        $busViaje->update([
-            'estado_viaje_vjt' => 'cancelado',
-        ]);
+        if (! in_array($busViaje->estado_viaje_vjt, ['programado', 'en_curso'], true)) {
+            return redirect()->route('admin.transporte.maestros.bus_viajes.index')
+                ->with('error', "No se puede cancelar el viaje porque su estado es '{$busViaje->estado_viaje_vjt}'.");
+        }
 
-        return redirect()->route('admin.transporte.maestros.bus_viajes.index')->with('success', 'El viaje ha sido cancelado exitosamente.');
+        $motivo = trim((string) $request->motivo_cancelacion);
+
+        DB::transaction(function () use ($busViaje, $motivo) {
+            $estadoAnterior = $busViaje->estado_viaje_vjt;
+
+            $busViaje->update([
+                'estado_viaje_vjt'       => 'cancelado',
+                'motivo_cancelacion_vjt' => $motivo,
+                'fecha_fin_vjt'          => now(),
+            ]);
+
+            if ($busViaje->vehiculo) {
+                $busViaje->vehiculo->update(['estado_operativo_vtr' => 'disponible']);
+            }
+
+            Bitacora::registrar(
+                accion: 'viaje_cancelado',
+                modulo: 'transporte',
+                tablaAfectada: 'viaje_transporte',
+                registroId: (int) $busViaje->id_vjt,
+                datosAnteriores: ['estado_viaje_vjt' => $estadoAnterior],
+                datosModificados: [
+                    'estado_viaje_vjt'       => 'cancelado',
+                    'motivo_cancelacion_vjt' => $motivo,
+                ],
+            );
+        });
+
+        BusViajeApiController::eliminarBusDeFirebase((string) $busViaje->id_vjt);
+
+        return redirect()->route('admin.transporte.maestros.bus_viajes.index')
+            ->with('success', 'El viaje ha sido cancelado exitosamente.');
     }
 
     public function gpsLogs(BusViaje $busViaje)
