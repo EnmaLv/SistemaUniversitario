@@ -17,8 +17,7 @@ return new class extends Migration
             $table->decimal('km_al_cargar_ccb', 10, 2);
             $table->text('observaciones_ccb')->nullable();
             $table->foreignId('vtr_id')->constrained('vehiculo_transporte', 'id_vtr')->cascadeOnDelete();
-            $table->foreignId('tcb_id')->nullable()->constrained('tipo_combustible', 'id_tcb')->nullOnDelete();
-            $table->foreignId('vjt_id')->nullable()->constrained('viaje_transporte', 'id_vjt')->cascadeOnDelete();
+            $table->foreignId('tcb_id')->constrained('tipo_combustible', 'id_tcb')->restrictOnDelete();
             $table->timestamps();
             $table->auditoria();
         });

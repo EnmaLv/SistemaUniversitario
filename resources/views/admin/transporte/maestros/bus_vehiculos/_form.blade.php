@@ -734,7 +734,6 @@
         cantidad_pasajeros:         { min: 1, max: 150, msg: 'Entre 1 y 150 pasajeros.' },
         cantidad_cilindros:         { min: 1, max: 10, msg: 'Entre 1 y 10 Cilindros.' },
         capacidad_tanque_litros:    { min: 1, max: 1000, msg: 'Entre 1 y 1000 litros.' },
-        nivel_combustible_actual:   { min: 0, max: 1000, msg: 'No puede superar la capacidad del tanque.' },
         consumo_urbano:             { min: 0.001, max: 5, msg: 'Entre 0.001 y 5 L/km.' },
         consumo_carretera:          { min: 0.001, max: 5, msg: 'Entre 0.001 y 5 L/km.' },
         consumo_relenti:            { min: 0.001, max: 50, msg: 'Entre 0.001 y 50 L/h.' },
@@ -744,17 +743,59 @@
 
     function mostrarErrorInline(input, msg) {
         limpiarErrorInline(input);
-        input.classList.add('border-red-300');
+        input.classList.add('border-red-300', 'is-invalid');
+        const container = input.parentElement.parentElement;
         const div = document.createElement('div');
         div.className = 'text-rose-500 text-xs font-semibold mt-1 error-inline';
         div.innerHTML = `<b>${msg}</b>`;
-        input.parentElement.appendChild(div);
+        container.appendChild(div);
     }
     function limpiarErrorInline(input) {
-        input.classList.remove('is-invalid');
-        const prev = input.parentElement.querySelector('.error-inline');
+        input.classList.remove('border-red-300', 'is-invalid');
+        const container = input.parentElement.parentElement;
+        const prev = container.querySelector('.error-inline');
         if (prev) prev.remove();
     }
+
+    function validarNivelTanque() {
+        const inputCap = document.getElementById('capacidad_tanque');
+        const inputNivel = document.getElementById('nivel_combustible');
+        if (!inputNivel) return true;
+
+        const valNivel = inputNivel.value.trim();
+        if (!valNivel) {
+            limpiarErrorInline(inputNivel);
+            return true;
+        }
+
+        const cap = parseFloat(inputCap?.value);
+        const nivel = parseFloat(valNivel);
+
+        if (isNaN(nivel) || nivel < 0) {
+            mostrarErrorInline(inputNivel, 'El nivel de combustible no puede ser negativo.');
+            return false;
+        }
+        if (!isNaN(cap) && cap > 0 && nivel > cap) {
+            mostrarErrorInline(inputNivel, `No puede superar la capacidad del tanque (${cap.toFixed(2)} L).`);
+            return false;
+        }
+        if (nivel > 1000) {
+            mostrarErrorInline(inputNivel, 'No puede superar 1000 litros.');
+            return false;
+        }
+        limpiarErrorInline(inputNivel);
+        return true;
+    }
+
+    document.getElementById('capacidad_tanque')?.addEventListener('input', validarNivelTanque);
+    document.getElementById('nivel_combustible')?.addEventListener('input', validarNivelTanque);
+    document.getElementById('nivel_combustible')?.closest('form')?.addEventListener('submit', function(e) {
+        if (!validarNivelTanque()) {
+            e.preventDefault();
+            document.getElementById('nivel_combustible')?.focus();
+        }
+    });
+    document.addEventListener('DOMContentLoaded', validarNivelTanque);
 
     Object.keys(reglasInput).forEach(function(name) {
         const input = document.querySelector(`[name="${name}"]`);

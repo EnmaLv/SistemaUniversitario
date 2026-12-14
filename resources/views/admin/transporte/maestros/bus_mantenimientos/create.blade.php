@@ -47,7 +47,11 @@
                                     class="w-full border-0 bg-transparent pr-3 py-2.5 text-sm font-medium outline-none">
                                     <option value="">-- Seleccione --</option>
                                     @foreach($vehiculos as $vehiculo)
-                                        <option value="{{ $vehiculo->id_vtr }}" {{ old('bus_vehiculo_id') == $vehiculo->id_vtr ? 'selected' : '' }}>
+                                        <option value="{{ $vehiculo->id_vtr }}"
+                                            data-km-actual="{{ (float) ($vehiculo->km_actual_vtr ?? 0) }}"
+                                            data-km-proximo="{{ $vehiculo->km_proximo_mantenimiento_vtr !== null ? (float) $vehiculo->km_proximo_mantenimiento_vtr : '' }}"
+                                            data-estado="{{ $vehiculo->estado_operativo_vtr }}"
+                                            {{ old('bus_vehiculo_id') == $vehiculo->id_vtr ? 'selected' : '' }}>
                                             {{ $vehiculo->placa_vtr }} — {{ $vehiculo->modelo->nombre_mov ?? '' }}
                                         </option>
                                     @endforeach
@@ -117,7 +121,7 @@
                         @enderror
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
                         <div>
                             <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
                                 Fecha del Servicio
@@ -128,8 +132,9 @@
                                 <input type="date" name="fecha"
                                     style="color: var(--text-main);"
                                     class="w-full border-0 bg-transparent pr-3 py-2.5 text-sm font-medium outline-none"
-                                    value="{{ old('fecha', date('Y-m-d')) }}" max="{{ date('Y-m-d') }}">
+                                    value="{{ old('fecha', date('Y-m-d')) }}">
                             </div>
+                            <p class="mt-1 text-[11px] text-gray-400">Permite fechas futuras para mantenimientos programados.</p>
                             @error('fecha')
                                 <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
                             @enderror
@@ -154,7 +159,7 @@
                             @enderror
                         </div>
 
-                        <div>
+                        <div class="form-group">
                             <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
                                 KM al momento del servicio <span class="normal-case font-medium text-gray-400">(opcional)</span>
                             </label>
@@ -172,10 +177,30 @@
                                 <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
                             @enderror
                         </div>
+
+                        <div class="form-group">
+                            <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                                KM al llegar <span class="normal-case font-medium text-gray-400">(opcional)</span>
+                            </label>
+                            <div class="flex items-center rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                                style="background-color: var(--input-bg); border-color: var(--border-color);">
+                                <span class="px-3.5 text-gray-400"><i class="fas fa-flag-checkered text-sm"></i></span>
+                                <input type="number" name="km_al_llegar" step="0.01"
+                                    style="color: var(--text-main);"
+                                    class="w-full border-0 bg-transparent pr-3 py-2.5 text-sm font-medium outline-none"
+                                    placeholder="Ej: 50015.00" value="{{ old('km_al_llegar') }}"
+                                    min="0" max="9999999"
+                                    oninput="this.value=this.value.replace(/[^0-9.]/g,'').slice(0,10)">
+                            </div>
+                            <p class="mt-1 text-[11px] text-gray-400">Odómetro al regresar a la universidad.</p>
+                            @error('km_al_llegar')
+                                <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                            @enderror
+                        </div>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        <div>
+                        <div class="form-group">
                             <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
                                 Próximo KM de mantenimiento <span class="normal-case font-medium text-gray-400">(opcional)</span>
                             </label>
@@ -189,6 +214,7 @@
                                     min="0" max="9999999"
                                     oninput="this.value=this.value.replace(/[^0-9.]/g,'').slice(0,10)">
                             </div>
+                            <p id="infoKmVehiculo" class="mt-1.5 text-xs font-medium text-amber-600 dark:text-amber-400 hidden"></p>
                             @error('proximo_km')
                                 <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
                             @enderror
@@ -204,8 +230,7 @@
                                 <input type="date" name="proxima_fecha"
                                     style="color: var(--text-main);"
                                     class="w-full border-0 bg-transparent pr-3 py-2.5 text-sm font-medium outline-none"
-                                    value="{{ old('proxima_fecha') }}"
-                                    min="{{ date('Y-m-d', strtotime('+1 day')) }}">
+                                    value="{{ old('proxima_fecha') }}">
                             </div>
                             @error('proxima_fecha')
                                 <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
@@ -248,22 +273,115 @@
 
     @push('js')
         <script>
-            document.querySelector('[name="proxima_fecha"]')?.addEventListener('change', function () {
-                const fecha = document.querySelector('[name="fecha"]')?.value;
-                const proximaFecha = this.value;
-                const group = this.closest('.form-group');
-                if (fecha && proximaFecha && proximaFecha <= fecha) {
+            (function () {
+                const selectVehiculo = document.querySelector('[name="bus_vehiculo_id"]');
+                const inputFecha = document.querySelector('[name="fecha"]');
+                const inputProximaFecha = document.querySelector('[name="proxima_fecha"]');
+                const inputKmServicio = document.querySelector('[name="km_al_servicio"]');
+                const inputKmLlegar = document.querySelector('[name="km_al_llegar"]');
+                const inputProximoKm = document.querySelector('[name="proximo_km"]');
+                const infoKm = document.getElementById('infoKmVehiculo');
+                let ultimoAutoProximo = '';
+
+                function setInlineError(input, msg) {
+                    const group = input?.closest('.form-group');
+                    if (!group) return;
                     let err = group.querySelector('.error-inline');
-                    if (!err) {
-                        err = document.createElement('p');
-                        err.className = 'mt-1.5 text-xs font-semibold text-rose-500 error-inline';
-                        group.appendChild(err);
+                    if (msg) {
+                        if (!err) {
+                            err = document.createElement('p');
+                            err.className = 'mt-1.5 text-xs font-semibold text-rose-500 error-inline';
+                            group.appendChild(err);
+                        }
+                        err.textContent = msg;
+                    } else if (err) {
+                        err.remove();
                     }
-                    err.textContent = 'La próxima fecha debe ser posterior a la fecha del servicio.';
-                } else {
-                    group?.querySelector('.error-inline')?.remove();
                 }
-            });
+
+                function actualizarInfoVehiculo(autoCompletar) {
+                    const opt = selectVehiculo?.selectedOptions?.[0];
+                    if (!opt || !opt.value) {
+                        infoKm?.classList.add('hidden');
+                        return;
+                    }
+                    const kmActual = parseFloat(opt.dataset.kmActual || '0');
+                    const kmProximo = opt.dataset.kmProximo !== '' ? parseFloat(opt.dataset.kmProximo) : null;
+
+                    if (infoKm) {
+                        const txtProximo = kmProximo !== null ? `${kmProximo.toFixed(2)} km` : 'Sin definir';
+                        infoKm.textContent = `Vehículo → KM actual: ${kmActual.toFixed(2)} km · Próximo mantenimiento registrado: ${txtProximo} (al guardar actualizará el vehículo).`;
+                        infoKm.classList.remove('hidden');
+                    }
+
+                    if (autoCompletar && inputProximoKm && (inputProximoKm.value === '' || inputProximoKm.value === ultimoAutoProximo)) {
+                        if (kmProximo !== null && kmProximo > kmActual) {
+                            inputProximoKm.value = kmProximo.toFixed(2);
+                            ultimoAutoProximo = inputProximoKm.value;
+                        } else {
+                            ultimoAutoProximo = '';
+                        }
+                    }
+
+                    validarKilometrajes();
+                }
+
+                function validarKilometrajes() {
+                    const opt = selectVehiculo?.selectedOptions?.[0];
+                    const kmActual = opt && opt.value ? parseFloat(opt.dataset.kmActual || '0') : 0;
+                    const kmServicio = inputKmServicio?.value !== '' ? parseFloat(inputKmServicio.value) : null;
+                    const kmLlegar = inputKmLlegar?.value !== '' ? parseFloat(inputKmLlegar.value) : null;
+                    const proximoKm = inputProximoKm?.value !== '' ? parseFloat(inputProximoKm.value) : null;
+
+                    if (kmServicio !== null && opt && opt.value && kmServicio < kmActual) {
+                        setInlineError(inputKmServicio, `El KM al servicio no puede ser menor al kilometraje actual del vehículo (${kmActual.toFixed(2)} km).`);
+                    } else {
+                        setInlineError(inputKmServicio, '');
+                    }
+
+                    const minLlegar = Math.max(opt && opt.value ? kmActual : 0, kmServicio ?? 0);
+                    if (kmLlegar !== null && kmLlegar < minLlegar) {
+                        const msg = (kmServicio !== null && kmLlegar < kmServicio)
+                            ? `El KM al llegar no puede ser menor al KM al servicio (${kmServicio.toFixed(2)} km).`
+                            : `El KM al llegar no puede ser menor al kilometraje actual del vehículo (${kmActual.toFixed(2)} km).`;
+                        setInlineError(inputKmLlegar, msg);
+                    } else {
+                        setInlineError(inputKmLlegar, '');
+                    }
+
+                    const kmRef = Math.max(kmActual, kmServicio ?? 0, kmLlegar ?? 0);
+                    if (proximoKm !== null && proximoKm <= kmRef) {
+                        setInlineError(inputProximoKm, `El próximo KM debe ser mayor al kilometraje actual (${kmRef.toFixed(2)} km).`);
+                    } else {
+                        setInlineError(inputProximoKm, '');
+                    }
+                }
+
+                function validarFechas() {
+                    const fecha = inputFecha?.value;
+                    const proximaFecha = inputProximaFecha?.value;
+                    if (fecha && inputProximaFecha) {
+                        const d = new Date(fecha + 'T00:00:00');
+                        d.setDate(d.getDate() + 1);
+                        inputProximaFecha.min = d.toISOString().split('T')[0];
+                    }
+                    if (fecha && proximaFecha && proximaFecha <= fecha) {
+                        setInlineError(inputProximaFecha, 'La próxima fecha debe ser posterior a la fecha del servicio.');
+                    } else {
+                        setInlineError(inputProximaFecha, '');
+                    }
+                }
+
+                selectVehiculo?.addEventListener('change', () => actualizarInfoVehiculo(true));
+                inputKmServicio?.addEventListener('input', validarKilometrajes);
+                inputKmLlegar?.addEventListener('input', validarKilometrajes);
+                inputProximoKm?.addEventListener('input', validarKilometrajes);
+                inputFecha?.addEventListener('change', validarFechas);
+                inputProximaFecha?.addEventListener('change', validarFechas);
+
+                actualizarInfoVehiculo(false);
+                validarFechas();
+            })();
         </script>
     @endpush
 </x-app-layout>

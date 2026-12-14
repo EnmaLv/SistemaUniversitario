@@ -23,6 +23,7 @@ class BusMantenimiento extends Model
         'costo'           => 'costo_mnv',
         'fecha'           => 'fecha_mnv',
         'km_al_servicio'  => 'km_al_servicio_mnv',
+        'km_al_llegar'    => 'km_al_llegar_mnv',
         'proximo_km'      => 'proximo_km_mnv',
         'proxima_fecha'   => 'proxima_fecha_mnv',
         'estado'          => 'estado_mnv',
@@ -42,6 +43,7 @@ class BusMantenimiento extends Model
         'costo_mnv',
         'fecha_mnv',
         'km_al_servicio_mnv',
+        'km_al_llegar_mnv',
         'proximo_km_mnv',
         'proxima_fecha_mnv',
         'estado_mnv',
@@ -97,14 +99,87 @@ class BusMantenimiento extends Model
 
     public static function crearMantenimiento(array $datos, int $usuarioId): self
     {
-        return self::create(array_merge(self::columnasDesdeFormulario($datos), ['use_id' => $usuarioId]));
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($datos, $usuarioId) {
+            $mantenimiento = self::create(array_merge(self::columnasDesdeFormulario($datos), ['use_id' => $usuarioId]));
+            self::sincronizarVehiculo((int) $mantenimiento->vtr_id, $datos);
+
+            return $mantenimiento;
+        });
     }
 
     public static function actualizarMantenimiento(self $mantenimiento, array $datos): self
     {
-        $mantenimiento->update(self::columnasDesdeFormulario($datos));
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($mantenimiento, $datos) {
+            $vehiculoAnteriorId = (int) $mantenimiento->vtr_id;
+            $mantenimiento->update(self::columnasDesdeFormulario($datos));
+            $vehiculoNuevoId = (int) $mantenimiento->vtr_id;
 
-        return $mantenimiento;
+            self::sincronizarVehiculo($vehiculoNuevoId, $datos);
+
+            if ($vehiculoAnteriorId !== $vehiculoNuevoId) {
+                self::sincronizarEstadoVehiculo($vehiculoAnteriorId);
+            }
+
+            return $mantenimiento;
+        });
+    }
+
+    public static function eliminarMantenimiento(self $mantenimiento): void
+    {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($mantenimiento) {
+            $vehiculoId = (int) $mantenimiento->vtr_id;
+            $mantenimiento->delete();
+            self::sincronizarEstadoVehiculo($vehiculoId);
+        });
+    }
+
+    public static function sincronizarVehiculo(int $vehiculoId, array $datos = []): void
+    {
+        $vehiculo = BusVehiculo::todasLasSedes()->whereKey($vehiculoId)->lockForUpdate()->first();
+        if (! $vehiculo) {
+            return;
+        }
+
+        $actualizaciones = [];
+
+        $kmActual = (float) ($vehiculo->km_actual_vtr ?? 0);
+        $kmLlegar = isset($datos['km_al_llegar']) && $datos['km_al_llegar'] !== '' && $datos['km_al_llegar'] !== null
+            ? (float) $datos['km_al_llegar']
+            : null;
+        $kmServicio = isset($datos['km_al_servicio']) && $datos['km_al_servicio'] !== '' && $datos['km_al_servicio'] !== null
+            ? (float) $datos['km_al_servicio']
+            : null;
+
+        $kmMayorReportado = max($kmLlegar ?? 0, $kmServicio ?? 0);
+        if ($kmMayorReportado > $kmActual) {
+            $actualizaciones['km_actual_vtr'] = $kmMayorReportado;
+        }
+
+        if (isset($datos['proximo_km']) && $datos['proximo_km'] !== '' && $datos['proximo_km'] !== null) {
+            $actualizaciones['km_proximo_mantenimiento_vtr'] = (float) $datos['proximo_km'];
+        }
+
+        $tieneEnProceso = self::todasLasSedes()
+            ->where('vtr_id', $vehiculoId)
+            ->where('estado_mnv', 'en_proceso')
+            ->exists();
+
+        if ($tieneEnProceso) {
+            if ($vehiculo->estado_operativo_vtr !== 'mantenimiento') {
+                $actualizaciones['estado_operativo_vtr'] = 'mantenimiento';
+            }
+        } elseif ($vehiculo->estado_operativo_vtr === 'mantenimiento') {
+            $actualizaciones['estado_operativo_vtr'] = 'disponible';
+        }
+
+        if ($actualizaciones !== []) {
+            $vehiculo->update($actualizaciones);
+        }
+    }
+
+    public static function sincronizarEstadoVehiculo(int $vehiculoId): void
+    {
+        self::sincronizarVehiculo($vehiculoId, []);
     }
 
     public function getEstadoBadgeAttribute(): string

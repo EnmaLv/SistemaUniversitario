@@ -69,6 +69,7 @@ Route::get('/transporte/maestros/bus_mantenimientos/create', [BusMantenimientoCo
 Route::post('/transporte/maestros/bus_mantenimientos/store', [BusMantenimientoController::class, 'store'])->name('admin.transporte.maestros.bus_mantenimientos.store');
 Route::get('/transporte/maestros/bus_mantenimientos/{busMantenimiento}/edit', [BusMantenimientoController::class, 'edit'])->name('admin.transporte.maestros.bus_mantenimientos.edit');
 Route::put('/transporte/maestros/bus_mantenimientos/{busMantenimiento}', [BusMantenimientoController::class, 'update'])->name('admin.transporte.maestros.bus_mantenimientos.update');
+Route::patch('/transporte/maestros/bus_mantenimientos/{busMantenimiento}/estado', [BusMantenimientoController::class, 'cambiarEstado'])->name('admin.transporte.maestros.bus_mantenimientos.cambiar_estado');
 Route::delete('/transporte/maestros/bus_mantenimientos/{busMantenimiento}', [BusMantenimientoController::class, 'destroy'])->name('admin.transporte.maestros.bus_mantenimientos.destroy');
 
 /* Viajes */

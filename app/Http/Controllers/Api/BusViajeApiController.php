@@ -270,6 +270,13 @@ class BusViajeApiController extends Controller
                 ], 422);
             }
 
+            if (in_array($vehiculo->estado_operativo_vtr, ['mantenimiento', 'inactivo'], true)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "No se puede iniciar el viaje porque el vehículo se encuentra en estado '{$vehiculo->estado_operativo_vtr}'.",
+                ], 422);
+            }
+
             $kmInicio = (float) ($vehiculo->km_actual_vtr ?? 0);
 
             $viajeBloqueado->update([

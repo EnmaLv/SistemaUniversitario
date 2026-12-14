@@ -89,6 +89,14 @@ class BusViajeController extends Controller
             'turno.required'        => 'Debe especificar el turno del viaje.',
         ]);
 
+        $vehiculo = BusVehiculo::find($request->vehiculo_id);
+        if (! $vehiculo || $vehiculo->estado_operativo_vtr !== 'disponible') {
+            $estadoLabel = $vehiculo ? str_replace('_', ' ', $vehiculo->estado_operativo_vtr) : 'no disponible';
+            return redirect()->back()
+                ->withInput()
+                ->with('error', "El vehículo seleccionado no está disponible para viajes (estado actual: {$estadoLabel}).");
+        }
+
         $vehiculoEnUso = BusViaje::where('vtr_id', $request->vehiculo_id)
             ->whereIn('estado_viaje_vjt', ['programado', 'en_curso'])
             ->exists();
@@ -170,6 +178,19 @@ class BusViajeController extends Controller
             'conductor_id.required' => 'Debe asignar un conductor al viaje.',
             'turno.required'        => 'Debe especificar el turno del viaje.',
         ]);
+
+        $vehiculo = BusVehiculo::find($request->vehiculo_id);
+        $esMismoVehiculoEnCurso = $vehiculo
+            && (int) $vehiculo->id_vtr === (int) $busViaje->vtr_id
+            && $vehiculo->estado_operativo_vtr === 'en_ruta'
+            && $busViaje->estado_viaje_vjt === 'en_curso';
+
+        if (! $vehiculo || ($vehiculo->estado_operativo_vtr !== 'disponible' && ! $esMismoVehiculoEnCurso)) {
+            $estadoLabel = $vehiculo ? str_replace('_', ' ', $vehiculo->estado_operativo_vtr) : 'no disponible';
+            return redirect()->back()
+                ->withInput()
+                ->with('error', "El vehículo seleccionado no está disponible para viajes (estado actual: {$estadoLabel}).");
+        }
 
         $vehiculoEnUso = BusViaje::where('id_vjt', '!=', $busViaje->id_vjt)
             ->where('vtr_id', $request->vehiculo_id)
