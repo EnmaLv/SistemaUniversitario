@@ -38,12 +38,14 @@ class HorarioDeporteController extends Controller
         $espacioId = $request->integer('epd_id') ?: null;
 
         $eventos = ServicioEventos::listar($lunes, $domingo, null, false)
-            ->when($espacioId, fn ($lista) => $lista->filter(fn ($evento) => (int) $evento->bloque->epd_id === $espacioId))
+            ->when($espacioId, fn ($lista) => $lista->filter(fn ($evento) => (int) ($evento->bloque->detalleDeporte?->epd_id ?? $evento->bloque->epd_id) === $espacioId))
             ->values();
 
         $espacios = DeporteEspacio::query()->where('status_id', 1)->orderBy('nombre_epd')->get(['id_epd', 'nombre_epd', 'ubicacion_epd']);
 
-        $espaciosConEventos = $eventos->pluck('bloque.espacio')->filter()->unique('id_epd');
+        $espaciosConEventos = $eventos->map(fn ($evento) => $evento->bloque->detalleDeporte?->espacioDeportivo ?? $evento->bloque->espacio)
+            ->filter()
+            ->unique('id_epd');
 
         $filas = $espacios->concat($espaciosConEventos->reject(fn ($espacio) => $espacios->contains('id_epd', $espacio->id_epd)))
             ->when($espacioId, fn ($lista) => $lista->filter(fn ($espacio) => (int) $espacio->id_epd === $espacioId))
@@ -62,7 +64,7 @@ class HorarioDeporteController extends Controller
             ];
         }
 
-        $celdas = $eventos->groupBy(fn ($evento) => $evento->bloque->epd_id . '|' . $evento->fecha->toDateString());
+        $celdas = $eventos->groupBy(fn ($evento) => ($evento->bloque->detalleDeporte?->epd_id ?? $evento->bloque->epd_id) . '|' . $evento->fecha->toDateString());
 
         return [
             'lunes'     => $lunes,

@@ -2,12 +2,16 @@
 
 namespace App\Support\Deportes;
 
+use App\Models\Becas\Lapso;
+use App\Models\Bienestar\BloqueActividadDeporte;
+use App\Models\Bienestar\TipoActividadBienestar;
 use App\Models\Deporte\DeporteActividad;
 use App\Models\Deporte\DeporteCalendario;
 use App\Models\Deporte\DeporteEspacio;
 use App\Models\Deporte\DeporteHorario;
 use App\Support\Auditoria\Bitacora;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -16,9 +20,43 @@ class ServicioActividades
 {
     public const MAX_BLOQUES = 12;
 
+    public static function lapsosActivos(): Collection
+    {
+        return Lapso::query()
+            ->where('status_id', 1)
+            ->orderByDesc('es_actual_laa')
+            ->orderByDesc('fecha_inicio_laa')
+            ->get();
+    }
+
+    public static function lapsoActivo(?int $lapsoId = null): ?Lapso
+    {
+        $consulta = Lapso::query()->where('status_id', 1);
+
+        if ($lapsoId !== null) {
+            return $consulta->whereKey($lapsoId)->first();
+        }
+
+        $hoy = Carbon::today()->toDateString();
+        $actual = (clone $consulta)->where('es_actual_laa', true)->orderByDesc('id_laa')->first();
+
+        if ($actual && ($actual->fecha_fin_laa === null || $actual->fecha_fin_laa->toDateString() >= $hoy)) {
+            return $actual;
+        }
+
+        return (clone $consulta)
+            ->where('fecha_inicio_laa', '<=', $hoy)
+            ->where(function ($q) use ($hoy) {
+                $q->whereNull('fecha_fin_laa')
+                    ->orWhere('fecha_fin_laa', '>=', $hoy);
+            })
+            ->orderByDesc('fecha_inicio_laa')
+            ->first();
+    }
+
     public static function guardar(array $datos, array $bloques, ?DeporteCalendario $actividad = null): DeporteCalendario
     {
-        $tipo = $datos['tipo_cld'] ?? DeporteCalendario::TIPO_ESPORADICA;
+        $tipo = $datos['tipo_acb'] ?? $datos['tipo_cld'] ?? DeporteCalendario::TIPO_ESPORADICA;
 
         if (! array_key_exists($tipo, DeporteCalendario::TIPOS)) {
             throw ValidationException::withMessages(['tipo_cld' => 'Elige si la actividad ocurre una sola vez o se repite cada semana.']);
@@ -26,17 +64,64 @@ class ServicioActividades
 
         [$inicio, $fin, $dias] = static::fechasDeCabecera($tipo, $datos);
 
+        $lapsoSolicitado = isset($datos['laa_id']) && $datos['laa_id'] !== '' ? (int) $datos['laa_id'] : null;
+        $lapso = static::lapsoActivo($lapsoSolicitado);
+
+        if ($lapsoSolicitado !== null && ! $lapso) {
+            throw ValidationException::withMessages(['laa_id' => 'El lapso académico elegido no está activo.']);
+        }
+
+        if ($lapsoSolicitado !== null && $lapso !== null) {
+            static::validarFechasEnLapso($lapso, $inicio, $fin, $tipo);
+        } elseif ($lapso !== null) {
+            $inicioLapso = $lapso->fecha_inicio_laa->copy()->startOfDay();
+            $finLapso = $lapso->fecha_fin_laa?->copy()->startOfDay();
+
+            if ($inicio->lt($inicioLapso) || ($finLapso !== null && $fin->gt($finLapso))) {
+                $coincidente = Lapso::query()
+                    ->where('status_id', 1)
+                    ->where('fecha_inicio_laa', '<=', $inicio->toDateString())
+                    ->where(function ($q) use ($fin) {
+                        $q->whereNull('fecha_fin_laa')
+                            ->orWhere('fecha_fin_laa', '>=', $fin->toDateString());
+                    })
+                    ->orderByDesc('es_actual_laa')
+                    ->orderByDesc('fecha_inicio_laa')
+                    ->first();
+
+                $lapso = $coincidente;
+            }
+        }
+
+        $tabId = static::resolverTipoActividad($datos['tab_id'] ?? null, $tipo);
+        $alcance = $datos['alcance_acb'] ?? DeporteCalendario::ALCANCE_TODOS;
+
+        if (! array_key_exists($alcance, DeporteCalendario::ALCANCES)) {
+            $alcance = DeporteCalendario::ALCANCE_TODOS;
+        }
+
+        $nombre = trim((string) ($datos['nombre_acb'] ?? $datos['nombre_cld'] ?? ''));
+        $descripcion = $datos['descripcion_acb'] ?? $datos['descripcion_cld'] ?? null;
+        $seccion = trim((string) ($datos['seccion_acb'] ?? $datos['seccion_cld'] ?? '')) ?: null;
+        $conInscripcion = $tipo === DeporteCalendario::TIPO_TORNEO
+            ? false
+            : (bool) ($datos['con_inscripcion_acb'] ?? $datos['con_inscripcion_cld'] ?? false);
+
         $cabecera = [
-            'nombre_cld'          => trim((string) $datos['nombre_cld']),
-            'descripcion_cld'     => $datos['descripcion_cld'] ?? null,
-            'tipo_cld'            => $tipo,
-            'fecha_inicio_cld'    => $inicio->toDateString(),
-            'fecha_fin_cld'       => $fin->toDateString(),
-            'dias_semana_cld'     => $dias === [] ? null : implode(',', $dias),
-            'seccion_cld'         => trim((string) ($datos['seccion_cld'] ?? '')) ?: null,
-            'prg_id'              => $datos['prg_id'] ?? null,
-            'con_inscripcion_cld' => $tipo === DeporteCalendario::TIPO_TORNEO ? false : (bool) ($datos['con_inscripcion_cld'] ?? false),
-            'sed_id'              => (int) $datos['sed_id'],
+            'tab_id'                => $tabId,
+            'laa_id'                => $lapso?->id_laa,
+            'nombre_acb'            => $nombre,
+            'descripcion_acb'       => $descripcion,
+            'tipo_acb'              => $tipo,
+            'fecha_inicio_acb'      => $inicio->toDateString(),
+            'fecha_fin_acb'         => $fin->toDateString(),
+            'dias_semana_acb'       => $dias === [] ? null : implode(',', $dias),
+            'seccion_acb'           => $seccion,
+            'prg_id'                => $datos['prg_id'] ?? null,
+            'con_inscripcion_acb'   => $conInscripcion,
+            'publicar_homepage_acb' => (bool) ($datos['publicar_homepage_acb'] ?? false),
+            'alcance_acb'           => $alcance,
+            'sed_id'                => (int) $datos['sed_id'],
         ];
 
         $modelo = $actividad ? $actividad->replicate() : new DeporteCalendario();
@@ -48,14 +133,14 @@ class ServicioActividades
         }
 
         $existentes = $actividad
-            ? DeporteHorario::query()->todasLasSedes()->where('cld_id', $actividad->id_cld)->get()->keyBy('id_hde')
+            ? DeporteHorario::query()->todasLasSedes()->with('detalleDeporte')->where('acb_id', $actividad->id_acb)->get()->keyBy('id_bab')
             : collect();
 
         $normalizados = static::validarBloques($bloques, $cabecera['sed_id'], $existentes, $fechas);
         $conservados = array_filter(array_column($normalizados, 'id'));
 
         foreach ($existentes as $id => $existente) {
-            if (in_array((int) $id, $conservados, true) || $existente->estado_hde === DeporteHorario::ESTADO_CANCELADO) {
+            if (in_array((int) $id, $conservados, true) || $existente->estado_bab === DeporteHorario::ESTADO_CANCELADO) {
                 continue;
             }
 
@@ -69,68 +154,83 @@ class ServicioActividades
                 $actividad->update($cabecera);
             } else {
                 $actividad = DeporteCalendario::create($cabecera + [
+                    'mod_id'    => DeporteCalendario::moduloIdPorClave('deporte'),
                     'use_id'    => Auth::id(),
                     'status_id' => 1,
                 ]);
             }
 
             foreach ($existentes as $id => $existente) {
-                if (! in_array((int) $id, $conservados, true) && $existente->estado_hde !== DeporteHorario::ESTADO_CANCELADO) {
+                if (! in_array((int) $id, $conservados, true) && $existente->estado_bab !== DeporteHorario::ESTADO_CANCELADO) {
                     $existente->delete();
                 }
             }
 
             foreach ($normalizados as $bloque) {
-                $valores = [
-                    'acd_id'               => $bloque['acd_id'],
-                    'epd_id'               => $bloque['epd_id'],
-                    'hora_inicio_hde'      => $bloque['hora_inicio'] . ':00',
-                    'hora_fin_hde'         => $bloque['hora_fin'] . ':00',
-                    'cupo_maximo_hde'      => $bloque['cupo'],
-                    'dia_semana_hde'       => null,
-                    'fecha_especifica_hde' => $tipo === DeporteCalendario::TIPO_ESPORADICA ? $inicio->toDateString() : null,
+                $valoresBloque = [
+                    'hora_inicio_bab'      => $bloque['hora_inicio'] . ':00',
+                    'hora_fin_bab'         => $bloque['hora_fin'] . ':00',
+                    'cupo_maximo_bab'      => $bloque['cupo'],
+                    'dia_semana_bab'       => null,
+                    'fecha_especifica_bab' => $tipo === DeporteCalendario::TIPO_ESPORADICA ? $inicio->toDateString() : null,
+                ];
+
+                $valoresDeporte = [
+                    'acd_id' => $bloque['acd_id'],
+                    'epd_id' => $bloque['epd_id'],
                 ];
 
                 if ($bloque['id']) {
-                    $existentes[$bloque['id']]->update($valores);
+                    $bloqueModelo = $existentes[$bloque['id']];
+                    $bloqueModelo->update($valoresBloque);
+
+                    BloqueActividadDeporte::withTrashed()->updateOrCreate(
+                        ['bab_id' => $bloqueModelo->id_bab],
+                        $valoresDeporte + ['status_id' => 1, 'deleted_at' => null]
+                    );
 
                     continue;
                 }
 
-                DeporteHorario::create($valores + [
-                    'cld_id'     => $actividad->id_cld,
+                $nuevoBloque = DeporteHorario::create($valoresBloque + [
+                    'acb_id'     => $actividad->id_acb,
                     'use_id'     => Auth::id() ?? $actividad->use_id,
-                    'estado_hde' => DeporteHorario::ESTADO_ACTIVO,
+                    'estado_bab' => DeporteHorario::ESTADO_ACTIVO,
                     'status_id'  => 1,
+                ]);
+
+                BloqueActividadDeporte::create($valoresDeporte + [
+                    'bab_id'    => $nuevoBloque->id_bab,
+                    'status_id' => 1,
                 ]);
             }
 
-            return $actividad->fresh(['horarios']);
+            return $actividad->fresh(['horarios.detalleDeporte']);
         });
     }
 
     public static function cancelar(DeporteCalendario $actividad, ?string $motivo = null): void
     {
-        $motivo = trim((string) $motivo) ?: 'Cancelada por la coordinación de deportes.';
+        $motivo = mb_substr(trim((string) $motivo) ?: 'Cancelada por la coordinación de deportes.', 0, 255);
 
         DB::transaction(function () use ($actividad, $motivo) {
             $actividad->update(['status_id' => 2]);
 
             DeporteHorario::query()->todasLasSedes()
-                ->where('cld_id', $actividad->id_cld)
-                ->where('estado_hde', DeporteHorario::ESTADO_ACTIVO)
+                ->where('acb_id', $actividad->id_acb)
+                ->where('estado_bab', DeporteHorario::ESTADO_ACTIVO)
                 ->get()
                 ->each(fn (DeporteHorario $bloque) => $bloque->update([
-                    'estado_hde'             => DeporteHorario::ESTADO_CANCELADO,
-                    'motivo_cancelacion_hde' => $motivo,
+                    'estado_bab'             => DeporteHorario::ESTADO_CANCELADO,
+                    'motivo_cancelacion_bab' => $motivo,
                 ]));
         });
 
         Bitacora::registrar(
             accion: 'cancelacion_actividad_deportiva',
             modulo: 'deporte',
-            tablaAfectada: 'calendario_deportivo',
-            registroId: $actividad->id_cld,
+            tablaAfectada: 'actividad_bienestar',
+            registroId: $actividad->id_acb,
             datosModificados: ['status_id' => 2, 'motivo' => $motivo],
         );
     }
@@ -138,15 +238,21 @@ class ServicioActividades
     public static function activar(DeporteCalendario $actividad): void
     {
         $bloques = DeporteHorario::query()->todasLasSedes()
-            ->with('espacio')
-            ->where('cld_id', $actividad->id_cld)
-            ->where('estado_hde', DeporteHorario::ESTADO_CANCELADO)
+            ->with(['espacio', 'detalleDeporte'])
+            ->where('acb_id', $actividad->id_acb)
+            ->where('estado_bab', DeporteHorario::ESTADO_CANCELADO)
             ->get();
 
         $fechas = $actividad->fechas();
 
         foreach ($bloques as $bloque) {
-            $choque = DeporteHorario::buscarChoque((int) $bloque->epd_id, $fechas, $bloque->hora_inicio_hde, $bloque->hora_fin_hde, $bloques->pluck('id_hde')->all());
+            $choque = DeporteHorario::buscarChoque(
+                (int) $bloque->epd_id,
+                $fechas,
+                $bloque->hora_inicio_bab,
+                $bloque->hora_fin_bab,
+                $bloques->pluck('id_bab')->all()
+            );
 
             if ($choque) {
                 throw ValidationException::withMessages(['actividad' => 'No se puede reactivar. ' . DeporteHorario::mensajeChoque($choque, $bloque->espacio?->nombre_epd)]);
@@ -157,8 +263,8 @@ class ServicioActividades
             $actividad->update(['status_id' => 1]);
 
             $bloques->each(fn (DeporteHorario $bloque) => $bloque->update([
-                'estado_hde'             => DeporteHorario::ESTADO_ACTIVO,
-                'motivo_cancelacion_hde' => null,
+                'estado_bab'             => DeporteHorario::ESTADO_ACTIVO,
+                'motivo_cancelacion_bab' => null,
             ]));
         });
     }
@@ -191,6 +297,55 @@ class ServicioActividades
         return $bloques;
     }
 
+    private static function validarFechasEnLapso(Lapso $lapso, Carbon $inicio, Carbon $fin, string $tipo): void
+    {
+        $inicioLapso = $lapso->fecha_inicio_laa->copy()->startOfDay();
+        $finLapso = $lapso->fecha_fin_laa?->copy()->startOfDay();
+
+        $fueraInicio = $inicio->lt($inicioLapso);
+        $fueraFin = $finLapso !== null && $fin->gt($finLapso);
+
+        if ($fueraInicio || $fueraFin) {
+            $rango = $inicioLapso->format('d/m/Y') . ($finLapso ? ' al ' . $finLapso->format('d/m/Y') : ' en adelante');
+            $campo = $tipo === DeporteCalendario::TIPO_ESPORADICA ? 'fecha' : 'fecha_inicio_cld';
+
+            throw ValidationException::withMessages([
+                $campo => "Las fechas deben estar dentro del lapso académico {$lapso->codigo_laa} ({$rango}).",
+            ]);
+        }
+    }
+
+    private static function resolverTipoActividad(mixed $tabId, string $tipo): ?int
+    {
+        $modId = DeporteCalendario::moduloIdPorClave('deporte');
+
+        if ($modId === null) {
+            return null;
+        }
+
+        TipoActividadBienestar::asegurarPorModulo($modId, 'deporte');
+
+        if ($tabId !== null && $tabId !== '' && is_numeric($tabId)) {
+            $encontrado = TipoActividadBienestar::query()
+                ->where('mod_id', $modId)
+                ->where('id_tab', (int) $tabId)
+                ->where('status_id', 1)
+                ->value('id_tab');
+
+            if ($encontrado) {
+                return (int) $encontrado;
+            }
+        }
+
+        $codigo = match ($tipo) {
+            DeporteCalendario::TIPO_TORNEO     => 'torneo',
+            DeporteCalendario::TIPO_RECURRENTE => 'entrenamiento',
+            default                            => 'evento_deportivo',
+        };
+
+        return TipoActividadBienestar::idPorModuloYCodigo('deporte', $codigo);
+    }
+
     private static function fechasDeCabecera(string $tipo, array $datos): array
     {
         try {
@@ -204,12 +359,15 @@ class ServicioActividades
                 return [$fecha, $fecha->copy(), []];
             }
 
-            if (empty($datos['fecha_inicio_cld']) || empty($datos['fecha_fin_cld'])) {
+            $rawInicio = $datos['fecha_inicio_acb'] ?? $datos['fecha_inicio_cld'] ?? null;
+            $rawFin = $datos['fecha_fin_acb'] ?? $datos['fecha_fin_cld'] ?? null;
+
+            if (empty($rawInicio) || empty($rawFin)) {
                 throw ValidationException::withMessages(['fecha_inicio_cld' => 'Indica desde qué fecha y hasta qué fecha se realiza.']);
             }
 
-            $inicio = Carbon::parse($datos['fecha_inicio_cld'])->startOfDay();
-            $fin = Carbon::parse($datos['fecha_fin_cld'])->startOfDay();
+            $inicio = Carbon::parse($rawInicio)->startOfDay();
+            $fin = Carbon::parse($rawFin)->startOfDay();
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Throwable $e) {

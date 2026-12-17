@@ -113,8 +113,8 @@
                 @canMenu('implementos_materiales')
                 <a href="{{ route('admin.deportes.implementos.index') }}"
                     class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->routeIs('admin.deportes.implementos.*') ? 'bg-[#623739] text-white font-semibold' : 'text-white/80 hover:bg-[#623739]/60 hover:text-white' }}">
-                    <i class="fas fa-boxes text-xs w-4 text-center flex-shrink-0"></i>
-                    <span class="truncate">Implementos y materiales</span>
+                    <i class="fas fa-futbol text-xs w-4 text-center flex-shrink-0"></i>
+                    <span class="truncate">Implementos deportivos</span>
                 </a>
                 @endcanMenu
             </div>

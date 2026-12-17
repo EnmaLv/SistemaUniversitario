@@ -4,6 +4,8 @@
     $modalidadActual = old('modalidad_tde', $torneo?->modalidad_tde);
     $sedeActual = old('sed_id', $actividad?->sed_id ?? \App\Support\Sedes\SedeActiva::idParaCrear());
     $diasMarcados = (array) old('dias', $actividad?->dias() ?? []);
+    $lapsoActual = old('laa_id', $actividad?->laa_id ?? $lapsoActivo?->id_laa);
+    $publicarHomepage = (bool) old('publicar_homepage_acb', $actividad ? $actividad->publicar_homepage_acb : false);
 @endphp
 <x-app-layout>
 
@@ -18,10 +20,20 @@
                 {{ $editando ? 'Editar torneo' : 'Crear torneo' }}
             </h1>
             <p class="mt-1 mb-6 text-sm" style="color:var(--text-muted);">
-                Indica el deporte, dónde y cuándo se juega. Después de guardar, agrega los equipos y sus integrantes por cédula. En los torneos nadie se inscribe solo: participa dentro de un equipo.
+                Indica el deporte, dónde y cuándo se juega. Después de guardar, agrega los equipos y sus integrantes por cédula o importa delegaciones de otras universidades.
             </p>
 
             @include('admin.deportes.partials.errores')
+
+            @if ($lapsos->isEmpty())
+                <div class="mb-5 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+                    <i class="fas fa-exclamation-triangle mt-0.5"></i>
+                    <div>
+                        <p class="font-bold">No hay un lapso académico activo configurado.</p>
+                        <p class="text-xs mt-0.5">El torneo se guardará sin lapso asociado hasta que se configure un lapso académico activo.</p>
+                    </div>
+                </div>
+            @endif
 
             <form method="POST" action="{{ $editando ? route('admin.deportes.torneos.update', $torneo->id_tde) : route('admin.deportes.torneos.store') }}"
                 class="space-y-5 rounded-2xl border p-6 shadow-sm" style="background-color:var(--bg-card);border-color:var(--border-color);">
@@ -35,6 +47,20 @@
                     <input id="nombre_tde" type="text" name="nombre_tde" maxlength="255" required value="{{ old('nombre_tde', $torneo?->nombre_tde) }}"
                         class="w-full rounded-xl border px-3 py-2.5 text-sm" style="{{ $estiloCampo }}" placeholder="Ej. Copa Aniversario de Baloncesto">
                 </div>
+
+                @if ($lapsos->isNotEmpty())
+                    <div>
+                        <label for="laa_id" class="mb-1 block text-sm font-bold" style="color:var(--text-main);">Lapso académico <span class="text-red-600">*</span></label>
+                        <select id="laa_id" name="laa_id" class="w-full rounded-xl border px-3 py-2.5 text-sm" style="{{ $estiloCampo }}">
+                            @foreach ($lapsos as $lapso)
+                                <option value="{{ $lapso->id_laa }}" @selected((string) $lapsoActual === (string) $lapso->id_laa)>
+                                    {{ $lapso->codigo_laa }} ({{ $lapso->fecha_inicio_laa->format('d/m/Y') }}{{ $lapso->fecha_fin_laa ? ' al ' . $lapso->fecha_fin_laa->format('d/m/Y') : ' en adelante' }}){{ $lapso->es_actual_laa ? ' · Actual' : '' }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <p class="mt-1 text-xs" style="color:var(--text-muted);">Las fechas del torneo deben estar dentro del lapso académico seleccionado.</p>
+                    </div>
+                @endif
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
@@ -60,12 +86,12 @@
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <label for="fecha_inicio_cld" class="mb-1 block text-sm font-bold" style="color:var(--text-main);">Primer día <span class="text-red-600">*</span></label>
-                        <input id="fecha_inicio_cld" type="date" name="fecha_inicio_cld" required value="{{ old('fecha_inicio_cld', $actividad?->fecha_inicio_cld?->format('Y-m-d')) }}"
+                        <input id="fecha_inicio_cld" type="date" name="fecha_inicio_cld" required value="{{ old('fecha_inicio_cld', $actividad?->fecha_inicio_acb?->format('Y-m-d')) }}"
                             class="w-full rounded-xl border px-3 py-2.5 text-sm" style="{{ $estiloCampo }}">
                     </div>
                     <div>
                         <label for="fecha_fin_cld" class="mb-1 block text-sm font-bold" style="color:var(--text-main);">Último día <span class="text-red-600">*</span></label>
-                        <input id="fecha_fin_cld" type="date" name="fecha_fin_cld" required value="{{ old('fecha_fin_cld', $actividad?->fecha_fin_cld?->format('Y-m-d')) }}"
+                        <input id="fecha_fin_cld" type="date" name="fecha_fin_cld" required value="{{ old('fecha_fin_cld', $actividad?->fecha_fin_acb?->format('Y-m-d')) }}"
                             class="w-full rounded-xl border px-3 py-2.5 text-sm" style="{{ $estiloCampo }}">
                         <p class="mt-1 text-xs" style="color:var(--text-muted);">Si el torneo es de un solo día, pon la misma fecha.</p>
                     </div>
@@ -119,6 +145,15 @@
                         @endif
                     </div>
                 </div>
+
+                <label class="flex cursor-pointer items-start gap-3 rounded-xl border p-3" style="border-color:var(--border-color);">
+                    <input type="hidden" name="publicar_homepage_acb" value="0">
+                    <input type="checkbox" name="publicar_homepage_acb" value="1" class="mt-1" @checked($publicarHomepage)>
+                    <span>
+                        <span class="block text-sm font-bold" style="color:var(--text-main);">Publicar este evento en la página principal de la universidad</span>
+                        <span class="block text-xs" style="color:var(--text-muted);">Muestra este torneo en el Homepage de Bienestar Estudiantil para información de la comunidad.</span>
+                    </span>
+                </label>
 
                 <div>
                     <label for="descripcion_tde" class="mb-1 block text-sm font-bold" style="color:var(--text-main);">Formato y reglas (opcional)</label>

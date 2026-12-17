@@ -1,3 +1,14 @@
+@php
+    use App\Http\Controllers\ActividadPublicaController;
+    use App\Models\Bienestar\ActividadBienestar;
+    use App\Models\Bienestar\InscripcionActividadBienestar;
+    use Illuminate\Support\Facades\Route;
+    use Illuminate\Support\Str;
+
+    $datosLanding = ActividadPublicaController::datosLanding();
+    $actividadesPublicas = $datosLanding['actividadesPublicas'] ?? collect();
+    $anunciosPublicos = $datosLanding['anunciosPublicos'] ?? collect();
+@endphp
 <!DOCTYPE html>
 <html lang="es">
 
@@ -721,6 +732,333 @@
                 font-size: 16px;
             }
         }
+
+        .uptp-vivo-section {
+            padding: 72px 0;
+            background: var(--color-bg-light);
+            border-top: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .uptp-vivo-subtitulo {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--color-text);
+            margin: 36px 0 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .uptp-vivo-subtitulo i {
+            color: var(--color-primary);
+        }
+
+        .uptp-vivo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 22px;
+        }
+
+        .uptp-vivo-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-top: 4px solid var(--color-primary);
+            border-radius: 14px;
+            padding: 22px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .uptp-vivo-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .uptp-vivo-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            background: #f1f5f9;
+            color: #334155;
+        }
+
+        .uptp-vivo-pill-red {
+            background: #fef2f2;
+            color: #991b1b;
+        }
+
+        .uptp-vivo-pill-green {
+            background: #ecfdf5;
+            color: #065f46;
+        }
+
+        .uptp-vivo-pill-amber {
+            background: #fffbeb;
+            color: #92400e;
+        }
+
+        .uptp-vivo-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--color-text);
+            margin-bottom: 8px;
+            line-height: 1.3;
+        }
+
+        .uptp-vivo-desc {
+            font-size: 14px;
+            color: var(--color-text-light);
+            margin-bottom: 12px;
+        }
+
+        .uptp-vivo-meta {
+            display: grid;
+            gap: 6px;
+            font-size: 13px;
+            color: #475569;
+            padding-top: 10px;
+            border-top: 1px dashed #e2e8f0;
+        }
+
+        .uptp-vivo-meta span {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .uptp-vivo-meta i {
+            color: var(--color-primary);
+            margin-top: 3px;
+            width: 14px;
+            text-align: center;
+        }
+
+        .uptp-vivo-actions {
+            display: grid;
+            gap: 8px;
+            padding-top: 8px;
+        }
+
+        .uptp-action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            border: 1px solid transparent;
+            cursor: pointer;
+            text-decoration: none;
+            font-family: inherit;
+            transition: all 0.2s ease;
+        }
+
+        .uptp-action-primary {
+            background: var(--color-primary);
+            color: #ffffff;
+        }
+
+        .uptp-action-primary:hover {
+            background: var(--color-primary-dark);
+        }
+
+        .uptp-action-soft {
+            background: #fef2f2;
+            border-color: #fecaca;
+            color: #991b1b;
+        }
+
+        .uptp-action-soft:hover {
+            background: #fee2e2;
+        }
+
+        .uptp-action-ghost {
+            background: #ffffff;
+            border-color: #cbd5e1;
+            color: #334155;
+        }
+
+        .uptp-action-ghost:hover {
+            border-color: var(--color-primary);
+            color: var(--color-primary);
+        }
+
+        .uptp-vivo-empty {
+            background: #ffffff;
+            border: 1px dashed #cbd5e1;
+            border-radius: 14px;
+            padding: 28px;
+            text-align: center;
+            color: var(--color-text-light);
+            font-size: 14px;
+        }
+
+        .uptp-anuncio-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .uptp-anuncio-media {
+            width: 100%;
+            height: 190px;
+            object-fit: cover;
+            display: block;
+            background: #f1f5f9;
+        }
+
+        .uptp-anuncio-banner {
+            padding: 24px 20px;
+            color: #ffffff;
+            min-height: 130px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .uptp-anuncio-body {
+            padding: 20px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .uptp-anuncio-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #64748b;
+            padding-top: 10px;
+            border-top: 1px solid #f1f5f9;
+        }
+
+        .uptp-alerta {
+            padding: 14px 18px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .uptp-alerta-exito {
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            color: #065f46;
+        }
+
+        .uptp-alerta-error {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+        }
+
+        .uptp-alerta ul {
+            margin: 6px 0 0 18px;
+        }
+
+        .uptp-modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.65);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .uptp-modal-backdrop.abierto {
+            display: flex;
+        }
+
+        .uptp-modal-panel {
+            background: #ffffff;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 560px;
+            max-height: 92vh;
+            overflow-y: auto;
+            box-shadow: 0 24px 50px rgba(0, 0, 0, 0.25);
+            padding: 24px;
+            position: relative;
+        }
+
+        .uptp-modal-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid #e2e8f0;
+            margin-bottom: 16px;
+        }
+
+        .uptp-modal-close {
+            background: #f1f5f9;
+            border: none;
+            width: 34px;
+            height: 34px;
+            border-radius: 999px;
+            cursor: pointer;
+            font-size: 16px;
+            color: #334155;
+        }
+
+        .uptp-modal-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .uptp-modal-field {
+            margin-bottom: 12px;
+        }
+
+        .uptp-modal-field label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 5px;
+        }
+
+        .uptp-modal-input,
+        .uptp-modal-select {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        @media (max-width: 560px) {
+            .uptp-modal-grid {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </head>
 
@@ -742,15 +1080,20 @@
                     <li><a href="#programas">Programas</a></li>
                     <li><a href="#sobre-nosotros">Sobre nosotros</a></li>
                     <li><a href="#actividades">Actividades</a></li>
+                    <li><a href="#bienestar-vivo">Agenda y Anuncios</a></li>
                     <li><a href="#contactos">Contactos</a></li>
                 </ul>
             </nav>
 
             <div class="header-ctas">
-                <a href="/login" class="btn btn-primary">Iniciar Sesión</a>
-                @if (!(isset($hasEmployees) && $hasEmployees))
-                    <a href="/register" class="btn btn-outline">Registrarse</a>
-                @endif
+                @auth
+                    <a href="{{ url('/home') }}" class="btn btn-primary">Ir al Panel</a>
+                @else
+                    <a href="/login" class="btn btn-primary">Iniciar Sesión</a>
+                    @if (!(isset($hasEmployees) && $hasEmployees))
+                        <a href="/register" class="btn btn-outline">Registrarse</a>
+                    @endif
+                @endauth
                 <button class="mobile-menu" id="mobileMenuBtn"><i class="fas fa-bars"></i></button>
             </div>
         </div>
@@ -865,6 +1208,321 @@
             </div>
         </div>
     </section>
+
+    <!-- ACTIVIDADES Y ANUNCIOS EN VIVO -->
+    <section id="bienestar-vivo" class="uptp-vivo-section">
+        <div class="container">
+            <div class="section-header" data-aos="fade-up">
+                <h3>Agenda Abierta</h3>
+                <h2>Próximas Actividades, Talleres y Anuncios de Bienestar</h2>
+            </div>
+
+            @if (session('success'))
+                <div class="uptp-alerta uptp-alerta-exito">
+                    <i class="fas fa-check-circle" style="margin-top:2px;"></i>
+                    <div>{{ session('success') }}</div>
+                </div>
+            @endif
+
+            @if (session('error'))
+                <div class="uptp-alerta uptp-alerta-error">
+                    <i class="fas fa-exclamation-triangle" style="margin-top:2px;"></i>
+                    <div>{{ session('error') }}</div>
+                </div>
+            @endif
+
+            @if ($errors->any())
+                <div class="uptp-alerta uptp-alerta-error">
+                    <i class="fas fa-exclamation-circle" style="margin-top:2px;"></i>
+                    <div>
+                        <strong>No se pudo completar la solicitud:</strong>
+                        <ul>
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </div>
+            @endif
+
+            <h3 class="uptp-vivo-subtitulo">
+                <i class="fas fa-calendar-check"></i> Eventos, Talleres y Jornadas Publicadas
+            </h3>
+
+            @if ($actividadesPublicas->isEmpty())
+                <div class="uptp-vivo-empty">
+                    <i class="fas fa-calendar-alt" style="font-size:24px; color:var(--color-primary); margin-bottom:8px; display:block;"></i>
+                    No hay actividades publicadas para el público en este momento. Consulta periódicamente o ingresa con tu cuenta universitaria.
+                </div>
+            @else
+                <div class="uptp-vivo-grid">
+                    @foreach ($actividadesPublicas as $act)
+                        @php
+                            $primerBloque = $act->bloques->first();
+                            $espacioLabel = $act->lugar_acb ?: $primerBloque?->detalleDeporte?->espacioDeportivo?->nombre_epd;
+                            $bloquesParaJs = $act->bloques->map(function ($b) {
+                                $disp = $b->cuposDisponibles();
+                                $etiqueta = $b->horas();
+                                if ($b->detalleDeporte?->espacioDeportivo) {
+                                    $etiqueta .= ' · ' . $b->detalleDeporte->espacioDeportivo->nombre_epd;
+                                }
+                                if ($disp !== null) {
+                                    $etiqueta .= ' (' . $disp . ' cupos)';
+                                }
+                                return [
+                                    'id' => $b->id_bab,
+                                    'etiqueta' => $etiqueta,
+                                    'disponible' => $disp === null || $disp > 0,
+                                ];
+                            })->values();
+                            $yaInscritoEnAlguno = $act->bloques->contains(fn ($b) => (bool) $b->getAttribute('usuario_ya_inscrito'));
+                            $urlPreinscribir = Route::has('actividades.publicas.preinscribir')
+                                ? route('actividades.publicas.preinscribir', $act->id_acb)
+                                : '#';
+                        @endphp
+
+                        <article class="uptp-vivo-card">
+                            <div>
+                                <div class="uptp-vivo-pills">
+                                    <span class="uptp-vivo-pill uptp-vivo-pill-red">
+                                        <i class="fas fa-layer-group"></i> {{ $act->modulo?->nombre_mod ?? 'Bienestar' }}
+                                    </span>
+                                    <span class="uptp-vivo-pill">
+                                        {{ $act->tipoActividad?->nombre_tab ?? $act->tipoLegible() }}
+                                    </span>
+                                    @if ($act->alcance_acb === ActividadBienestar::ALCANCE_INTERNO)
+                                        <span class="uptp-vivo-pill uptp-vivo-pill-amber">Solo UPTP</span>
+                                    @else
+                                        <span class="uptp-vivo-pill uptp-vivo-pill-green">Comunidad y Externos</span>
+                                    @endif
+                                </div>
+
+                                <h4 class="uptp-vivo-title">{{ $act->nombre_acb }}</h4>
+
+                                @if ($act->descripcion_acb)
+                                    <p class="uptp-vivo-desc">{{ Str::limit($act->descripcion_acb, 120) }}</p>
+                                @endif
+
+                                <div class="uptp-vivo-meta">
+                                    <span><i class="fas fa-calendar-day"></i> {{ $act->descripcionCuando() }}</span>
+                                    @if ($primerBloque)
+                                        <span>
+                                            <i class="fas fa-clock"></i>
+                                            {{ $primerBloque->horas() }}
+                                            @if ($act->bloques->count() > 1)
+                                                (+{{ $act->bloques->count() - 1 }} horario(s))
+                                            @endif
+                                        </span>
+                                    @endif
+                                    <span>
+                                        <i class="fas fa-map-marker-alt"></i>
+                                        {{ $act->sede?->nombre_sed ?? 'UPTP' }}{{ $espacioLabel ? ' — ' . $espacioLabel : '' }}
+                                    </span>
+                                    @if ($primerBloque)
+                                        @php $disp = $primerBloque->cuposDisponibles(); @endphp
+                                        <span>
+                                            <i class="fas fa-users"></i>
+                                            @if ($disp === null)
+                                                Cupo abierto
+                                            @elseif ($disp > 0)
+                                                {{ $disp }} cupo(s) disponible(s)
+                                            @else
+                                                Cupos agotados en el primer horario
+                                            @endif
+                                        </span>
+                                    @endif
+                                </div>
+                            </div>
+
+                            <div class="uptp-vivo-actions">
+                                @if ($act->con_inscripcion_acb && !$act->esTorneo())
+                                    @auth
+                                        @if ($yaInscritoEnAlguno)
+                                            <div class="uptp-vivo-pill uptp-vivo-pill-green" style="justify-content:center; padding:10px 12px; border-radius:10px;">
+                                                <i class="fas fa-check-circle"></i> Ya estás inscrito(a)
+                                            </div>
+                                        @elseif (Route::has('actividades.publicas.autoinscribir'))
+                                            <form method="POST" action="{{ route('actividades.publicas.autoinscribir', $act->id_acb) }}" style="display:grid; gap:6px;">
+                                                @csrf
+                                                <input type="hidden" name="origen" value="{{ InscripcionActividadBienestar::ORIGEN_HOMEPAGE_LOGIN }}">
+                                                @if ($act->bloques->count() === 1)
+                                                    <input type="hidden" name="bab_id" value="{{ $primerBloque->id_bab }}">
+                                                @else
+                                                    <select name="bab_id" class="uptp-modal-select" required>
+                                                        @foreach ($act->bloques as $b)
+                                                            <option value="{{ $b->id_bab }}">{{ $b->horas() }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                @endif
+                                                <button type="submit" class="uptp-action-btn uptp-action-primary">
+                                                    <i class="fas fa-check"></i> Inscribirme (Estudiante UPTP)
+                                                </button>
+                                            </form>
+                                        @endif
+                                    @else
+                                        <a href="{{ Route::has('actividades.publicas.acceso_uptp') ? route('actividades.publicas.acceso_uptp', $act->id_acb) : url('/login') }}" class="uptp-action-btn uptp-action-primary">
+                                            <i class="fas fa-user-graduate"></i> Soy estudiante / comunidad UPTP (Iniciar sesión e inscribirme)
+                                        </a>
+                                    @endauth
+
+                                    @if ($act->alcance_acb !== ActividadBienestar::ALCANCE_INTERNO && Route::has('actividades.publicas.preinscribir'))
+                                        <button type="button"
+                                            class="uptp-action-btn uptp-action-soft js-abrir-preinscripcion"
+                                            data-actividad-id="{{ $act->id_acb }}"
+                                            data-actividad-nombre="{{ $act->nombre_acb }}"
+                                            data-preinscribir-url="{{ $urlPreinscribir }}"
+                                            data-bloques='@json($bloquesParaJs)'>
+                                            <i class="fas fa-id-card"></i> Soy participante externo (Preinscribirme)
+                                        </button>
+                                    @endif
+                                @endif
+
+                                @if (Route::has('actividades.publicas.show'))
+                                    <a href="{{ route('actividades.publicas.show', $act->id_acb) }}" class="uptp-action-btn uptp-action-ghost">
+                                        <i class="fas fa-eye"></i> Ver detalles y horarios
+                                    </a>
+                                @endif
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+            @endif
+
+            <h3 class="uptp-vivo-subtitulo">
+                <i class="fas fa-bullhorn"></i> Anuncios de Psicología y Bienestar
+            </h3>
+
+            @if ($anunciosPublicos->isEmpty())
+                <div class="uptp-vivo-empty">
+                    <i class="fas fa-bullhorn" style="font-size:24px; color:var(--color-primary); margin-bottom:8px; display:block;"></i>
+                    No hay anuncios públicos activos en este momento.
+                </div>
+            @else
+                <div class="uptp-vivo-grid">
+                    @foreach ($anunciosPublicos as $pub)
+                        @php
+                            $autorNombre = $pub->psicologo?->persona
+                                ? trim(($pub->psicologo->persona->nombre_per ?? '') . ' ' . ($pub->psicologo->persona->apellido_per ?? ''))
+                                : 'Equipo de Psicología';
+                            $mediaUrl = Route::has('actividades.publicas.anuncio_media')
+                                ? route('actividades.publicas.anuncio_media', $pub->id)
+                                : null;
+                        @endphp
+
+                        <article class="uptp-anuncio-card">
+                            @if ($pub->tipo === 'imagen' && !empty($pub->media_path) && $mediaUrl)
+                                <img src="{{ $mediaUrl }}" alt="{{ $pub->titulo ?? 'Anuncio de Bienestar' }}" class="uptp-anuncio-media">
+                            @elseif ($pub->tipo === 'color')
+                                <div class="uptp-anuncio-banner" style="background: {{ e($pub->color_fondo ?: '#b71c1c') }};">
+                                    <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.06em; opacity:0.9; margin-bottom:4px;">Comunicado</div>
+                                    <h4 style="font-size:18px; font-weight:800; line-height:1.3;">{{ $pub->titulo ?: 'Anuncio de Bienestar' }}</h4>
+                                </div>
+                            @endif
+
+                            <div class="uptp-anuncio-body">
+                                <div>
+                                    @if ($pub->tipo !== 'color' && !empty($pub->titulo))
+                                        <h4 class="uptp-vivo-title" style="margin-bottom:8px;">{{ $pub->titulo }}</h4>
+                                    @endif
+
+                                    @if (!empty($pub->contenido))
+                                        <p class="uptp-vivo-desc" style="margin-bottom:0; white-space:pre-line;">{{ Str::limit($pub->contenido, 240) }}</p>
+                                    @endif
+                                </div>
+
+                                <div class="uptp-anuncio-footer">
+                                    <span><i class="fas fa-user-md" style="color:var(--color-primary);"></i> {{ $autorNombre }}</span>
+                                    <span>{{ $pub->created_at?->format('d/m/Y') }}</span>
+                                </div>
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+    </section>
+
+    <div id="modalPreinscripcionExterna" class="uptp-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalPreinscripcionTitulo">
+        <div class="uptp-modal-panel">
+            <div class="uptp-modal-header">
+                <div>
+                    <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:var(--color-primary); letter-spacing:0.05em;">Preinscripción Externa</div>
+                    <h3 id="modalPreinscripcionTitulo" style="font-size:20px; font-weight:800; margin-top:2px;">Participante Externo</h3>
+                    <p id="modalPreinscripcionSub" style="font-size:13px; color:#64748b; margin-top:2px;"></p>
+                </div>
+                <button type="button" id="btnCerrarModalPreinscripcion" class="uptp-modal-close" aria-label="Cerrar">&times;</button>
+            </div>
+
+            <form id="formPreinscripcionExterna" method="POST" action="{{ old('preinscripcion_action_url', '#') }}">
+                @csrf
+                <input type="hidden" name="acb_id_modal" id="modal_acb_id_modal" value="{{ old('acb_id_modal') }}">
+                <input type="hidden" name="preinscripcion_action_url" id="modal_preinscripcion_action_url" value="{{ old('preinscripcion_action_url') }}">
+
+                <div class="uptp-modal-field">
+                    <label for="modal_bab_id">Horario de preferencia *</label>
+                    <select name="bab_id" id="modal_bab_id" class="uptp-modal-select" required></select>
+                </div>
+
+                <div class="uptp-modal-grid">
+                    <div class="uptp-modal-field">
+                        <label for="modal_nacionalidad_pea">Nacionalidad *</label>
+                        <select name="nacionalidad_pea" id="modal_nacionalidad_pea" class="uptp-modal-select" required>
+                            <option value="V" @selected(old('nacionalidad_pea', 'V') === 'V')>V</option>
+                            <option value="E" @selected(old('nacionalidad_pea') === 'E')>E</option>
+                        </select>
+                    </div>
+                    <div class="uptp-modal-field">
+                        <label for="modal_cedula_pea">Cédula *</label>
+                        <input type="text" name="cedula_pea" id="modal_cedula_pea" class="uptp-modal-input" value="{{ old('cedula_pea') }}" placeholder="Ej. 28123456" required maxlength="15">
+                    </div>
+                </div>
+
+                <div class="uptp-modal-grid">
+                    <div class="uptp-modal-field">
+                        <label for="modal_nombres_pea">Nombres *</label>
+                        <input type="text" name="nombres_pea" id="modal_nombres_pea" class="uptp-modal-input" value="{{ old('nombres_pea') }}" required maxlength="150">
+                    </div>
+                    <div class="uptp-modal-field">
+                        <label for="modal_apellidos_pea">Apellidos *</label>
+                        <input type="text" name="apellidos_pea" id="modal_apellidos_pea" class="uptp-modal-input" value="{{ old('apellidos_pea') }}" required maxlength="150">
+                    </div>
+                </div>
+
+                <div class="uptp-modal-grid">
+                    <div class="uptp-modal-field">
+                        <label for="modal_genero_pea">Género *</label>
+                        <select name="genero_pea" id="modal_genero_pea" class="uptp-modal-select" required>
+                            <option value="MASCULINO" @selected(old('genero_pea') === 'MASCULINO')>Masculino</option>
+                            <option value="FEMENINO" @selected(old('genero_pea') === 'FEMENINO')>Femenino</option>
+                            <option value="NO DEFINIDO" @selected(old('genero_pea', 'NO DEFINIDO') === 'NO DEFINIDO')>Prefiero no indicar</option>
+                        </select>
+                    </div>
+                    <div class="uptp-modal-field">
+                        <label for="modal_telefono_pea">Teléfono *</label>
+                        <input type="text" name="telefono_pea" id="modal_telefono_pea" class="uptp-modal-input" value="{{ old('telefono_pea') }}" placeholder="0414-0000000" required maxlength="40">
+                    </div>
+                </div>
+
+                <div class="uptp-modal-grid">
+                    <div class="uptp-modal-field">
+                        <label for="modal_correo_pea">Correo electrónico</label>
+                        <input type="email" name="correo_pea" id="modal_correo_pea" class="uptp-modal-input" value="{{ old('correo_pea') }}" maxlength="190">
+                    </div>
+                    <div class="uptp-modal-field">
+                        <label for="modal_institucion_pea">Institución / Comunidad</label>
+                        <input type="text" name="institucion_procedencia_pea" id="modal_institucion_pea" class="uptp-modal-input" value="{{ old('institucion_procedencia_pea') }}" maxlength="190" placeholder="Opcional">
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:8px;">
+                    <button type="button" id="btnCancelarModalPreinscripcion" class="uptp-action-btn uptp-action-ghost" style="width:auto;">Cancelar</button>
+                    <button type="submit" class="uptp-action-btn uptp-action-primary" style="width:auto;">
+                        <i class="fas fa-paper-plane"></i> Enviar preinscripción
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <!-- TESTIMONIOS -->
     <section class="testimonials" data-aos="fade-up">
@@ -1068,6 +1726,105 @@
                 }
             });
         });
+
+        (function () {
+            const modal = document.getElementById('modalPreinscripcionExterna');
+            const form = document.getElementById('formPreinscripcionExterna');
+            const tituloEl = document.getElementById('modalPreinscripcionSub');
+            const selectBloque = document.getElementById('modal_bab_id');
+            const inputActId = document.getElementById('modal_acb_id_modal');
+            const inputUrl = document.getElementById('modal_preinscripcion_action_url');
+            const btnCerrar = document.getElementById('btnCerrarModalPreinscripcion');
+            const btnCancelar = document.getElementById('btnCancelarModalPreinscripcion');
+
+            function abrirModal(actId, nombre, actionUrl, bloques, selectedBabId) {
+                if (!modal || !form || !selectBloque) {
+                    return;
+                }
+                form.action = actionUrl;
+                tituloEl.textContent = nombre;
+                if (inputActId) inputActId.value = actId;
+                if (inputUrl) inputUrl.value = actionUrl;
+
+                selectBloque.innerHTML = '';
+                (bloques || []).forEach(function (b) {
+                    const opt = document.createElement('option');
+                    opt.value = b.id;
+                    opt.textContent = b.etiqueta;
+                    if (!b.disponible) {
+                        opt.disabled = true;
+                        opt.textContent += ' - Sin cupo';
+                    }
+                    if (selectedBabId && String(selectedBabId) === String(b.id)) {
+                        opt.selected = true;
+                    }
+                    selectBloque.appendChild(opt);
+                });
+
+                modal.classList.add('abierto');
+            }
+
+            function cerrarModal() {
+                if (modal) {
+                    modal.classList.remove('abierto');
+                }
+            }
+
+            document.querySelectorAll('.js-abrir-preinscripcion').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    let bloques = [];
+                    try {
+                        bloques = JSON.parse(btn.dataset.bloques || '[]');
+                    } catch (e) {
+                        bloques = [];
+                    }
+                    abrirModal(
+                        btn.dataset.actividadId,
+                        btn.dataset.actividadNombre,
+                        btn.dataset.preinscribirUrl,
+                        bloques,
+                        null
+                    );
+                });
+            });
+
+            if (btnCerrar) btnCerrar.addEventListener('click', cerrarModal);
+            if (btnCancelar) btnCancelar.addEventListener('click', cerrarModal);
+            if (modal) {
+                modal.addEventListener('click', function (e) {
+                    if (e.target === modal) cerrarModal();
+                });
+            }
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') cerrarModal();
+            });
+
+            @if (session('success') || session('error') || $errors->any())
+                const secVivo = document.getElementById('bienestar-vivo');
+                if (secVivo) {
+                    secVivo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            @endif
+
+            @if ($errors->any() && old('acb_id_modal'))
+                const btnPrevio = document.querySelector('.js-abrir-preinscripcion[data-actividad-id="{{ (int) old('acb_id_modal') }}"]');
+                if (btnPrevio) {
+                    let bloquesPrevios = [];
+                    try {
+                        bloquesPrevios = JSON.parse(btnPrevio.dataset.bloques || '[]');
+                    } catch (e) {
+                        bloquesPrevios = [];
+                    }
+                    abrirModal(
+                        btnPrevio.dataset.actividadId,
+                        btnPrevio.dataset.actividadNombre,
+                        btnPrevio.dataset.preinscribirUrl,
+                        bloquesPrevios,
+                        @json(old('bab_id'))
+                    );
+                }
+            @endif
+        })();
     </script>
 </body>
 

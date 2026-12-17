@@ -2,9 +2,13 @@
     $editando = $actividad !== null;
     $estiloCampo = 'background-color:var(--input-bg);border-color:var(--input-border);color:var(--text-main);';
     $sedeActual = old('sed_id', $actividad?->sed_id ?? \App\Support\Sedes\SedeActiva::idParaCrear());
-    $tipoInicial = old('tipo_cld', $actividad?->tipo_cld ?? 'esporadica');
+    $tipoInicial = old('tipo_cld', $actividad?->tipo_acb ?? 'esporadica');
     $diasMarcados = old('dias', $actividad?->dias() ?? []);
-    $conInscripcion = (bool) old('con_inscripcion_cld', $actividad ? $actividad->con_inscripcion_cld : false);
+    $conInscripcion = (bool) old('con_inscripcion_cld', $actividad ? $actividad->con_inscripcion_acb : false);
+    $publicarHomepage = (bool) old('publicar_homepage_acb', $actividad ? $actividad->publicar_homepage_acb : false);
+    $alcanceActual = old('alcance_acb', $actividad?->alcance_acb ?? \App\Models\Deporte\DeporteCalendario::ALCANCE_TODOS);
+    $lapsoActual = old('laa_id', $actividad?->laa_id ?? $lapsoActivo?->id_laa);
+    $tabActual = old('tab_id', $actividad?->tab_id);
     $bloquesJs = collect($bloquesIniciales)->values()->map(fn ($b, $i) => [
         'clave'       => 'b' . $i,
         'id'          => $b['id'] ?? null,
@@ -21,7 +25,7 @@
 
     <div class="pt-6 pb-12 min-h-[calc(100vh-4rem)]">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-            <a href="{{ $editando ? route('admin.deportes.calendarios.show', $actividad->id_cld) : route('admin.deportes.calendarios.index') }}"
+            <a href="{{ $editando ? route('admin.deportes.calendarios.show', $actividad->id_acb) : route('admin.deportes.calendarios.index') }}"
                 class="inline-flex items-center gap-2 text-sm font-semibold transition-colors hover:opacity-80"
                 style="color:var(--text-muted);">
                 <i class="fas fa-arrow-left text-xs"></i>
@@ -40,7 +44,17 @@
 
             @include('admin.deportes.partials.errores')
 
-            <form method="POST" action="{{ $editando ? route('admin.deportes.calendarios.update', $actividad->id_cld) : route('admin.deportes.calendarios.store') }}"
+            @if ($lapsos->isEmpty())
+                <div class="mb-5 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+                    <i class="fas fa-exclamation-triangle mt-0.5"></i>
+                    <div>
+                        <p class="font-bold">No hay un lapso académico activo configurado.</p>
+                        <p class="text-xs mt-0.5">La actividad se guardará sin lapso asociado hasta que se configure un lapso académico activo.</p>
+                    </div>
+                </div>
+            @endif
+
+            <form method="POST" action="{{ $editando ? route('admin.deportes.calendarios.update', $actividad->id_acb) : route('admin.deportes.calendarios.store') }}"
                 x-data="{
                     tipo: @js($tipoInicial),
                     bloques: @js($bloquesJs),
@@ -64,8 +78,34 @@
 
                     <div>
                         <label for="nombre_cld" class="mb-1 block text-sm font-bold" style="color:var(--text-main);">Nombre <span class="text-red-600">*</span></label>
-                        <input id="nombre_cld" type="text" name="nombre_cld" maxlength="255" required value="{{ old('nombre_cld', $actividad?->nombre_cld) }}"
+                        <input id="nombre_cld" type="text" name="nombre_cld" maxlength="255" required value="{{ old('nombre_cld', $actividad?->nombre_acb) }}"
                             class="w-full rounded-xl border px-3 py-2.5 text-sm" style="{{ $estiloCampo }}" placeholder="Ej. Jornada deportiva de Informática 631, Entrenamiento de la selección de fútbol">
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        @if ($lapsos->isNotEmpty())
+                            <div>
+                                <label for="laa_id" class="mb-1 block text-sm font-bold" style="color:var(--text-main);">Lapso académico <span class="text-red-600">*</span></label>
+                                <select id="laa_id" name="laa_id" class="w-full rounded-xl border px-3 py-2.5 text-sm" style="{{ $estiloCampo }}">
+                                    @foreach ($lapsos as $lapso)
+                                        <option value="{{ $lapso->id_laa }}" @selected((string) $lapsoActual === (string) $lapso->id_laa)>
+                                            {{ $lapso->codigo_laa }} ({{ $lapso->fecha_inicio_laa->format('d/m/Y') }}{{ $lapso->fecha_fin_laa ? ' al ' . $lapso->fecha_fin_laa->format('d/m/Y') : ' en adelante' }}){{ $lapso->es_actual_laa ? ' · Actual' : '' }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <p class="mt-1 text-xs" style="color:var(--text-muted);">Las fechas de la actividad deben estar dentro del rango del lapso elegido.</p>
+                            </div>
+                        @endif
+
+                        <div>
+                            <label for="tab_id" class="mb-1 block text-sm font-bold" style="color:var(--text-main);">Categoría de actividad</label>
+                            <select id="tab_id" name="tab_id" class="w-full rounded-xl border px-3 py-2.5 text-sm" style="{{ $estiloCampo }}">
+                                <option value="">Automática según frecuencia</option>
+                                @foreach ($tiposActividad as $tipoTab)
+                                    <option value="{{ $tipoTab->id_tab }}" @selected((string) $tabActual === (string) $tipoTab->id_tab)>{{ $tipoTab->nombre_tab }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                     </div>
 
                     <div>
@@ -90,7 +130,7 @@
 
                     <div x-show="tipo === 'esporadica'">
                         <label for="fecha" class="mb-1 block text-sm font-bold" style="color:var(--text-main);">Fecha del evento <span class="text-red-600">*</span></label>
-                        <input id="fecha" type="date" name="fecha" value="{{ old('fecha', $actividad?->esEsporadica() ? $actividad->fecha_inicio_cld->format('Y-m-d') : '') }}"
+                        <input id="fecha" type="date" name="fecha" value="{{ old('fecha', $actividad?->esEsporadica() ? $actividad->fecha_inicio_acb->format('Y-m-d') : '') }}"
                             class="w-full rounded-xl border px-3 py-2.5 text-sm sm:w-64" style="{{ $estiloCampo }}">
                     </div>
 
@@ -109,12 +149,12 @@
                         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div>
                                 <label for="fecha_inicio_cld" class="mb-1 block text-sm font-bold" style="color:var(--text-main);">Desde <span class="text-red-600">*</span></label>
-                                <input id="fecha_inicio_cld" type="date" name="fecha_inicio_cld" value="{{ old('fecha_inicio_cld', $actividad?->esRecurrente() ? $actividad->fecha_inicio_cld->format('Y-m-d') : '') }}"
+                                <input id="fecha_inicio_cld" type="date" name="fecha_inicio_cld" value="{{ old('fecha_inicio_cld', $actividad?->esRecurrente() ? $actividad->fecha_inicio_acb->format('Y-m-d') : '') }}"
                                     class="w-full rounded-xl border px-3 py-2.5 text-sm" style="{{ $estiloCampo }}">
                             </div>
                             <div>
                                 <label for="fecha_fin_cld" class="mb-1 block text-sm font-bold" style="color:var(--text-main);">Hasta <span class="text-red-600">*</span></label>
-                                <input id="fecha_fin_cld" type="date" name="fecha_fin_cld" value="{{ old('fecha_fin_cld', $actividad?->esRecurrente() ? $actividad->fecha_fin_cld->format('Y-m-d') : '') }}"
+                                <input id="fecha_fin_cld" type="date" name="fecha_fin_cld" value="{{ old('fecha_fin_cld', $actividad?->esRecurrente() ? $actividad->fecha_fin_acb->format('Y-m-d') : '') }}"
                                     class="w-full rounded-xl border px-3 py-2.5 text-sm" style="{{ $estiloCampo }}">
                             </div>
                         </div>
@@ -133,7 +173,7 @@
                         </div>
                         <div>
                             <label for="seccion_cld" class="mb-1 block text-sm font-bold" style="color:var(--text-main);">Sección o grupo (opcional)</label>
-                            <input id="seccion_cld" type="text" name="seccion_cld" maxlength="50" value="{{ old('seccion_cld', $actividad?->seccion_cld) }}"
+                            <input id="seccion_cld" type="text" name="seccion_cld" maxlength="50" value="{{ old('seccion_cld', $actividad?->seccion_acb) }}"
                                 class="w-full rounded-xl border px-3 py-2.5 text-sm" style="{{ $estiloCampo }}" placeholder="Ej. 631">
                         </div>
                     </div>
@@ -150,6 +190,17 @@
                                 <input type="hidden" name="sed_id" value="{{ $sedes->first()?->id_sed ?? $sedeActual }}">
                             @endif
                         </div>
+                        <div>
+                            <label for="alcance_acb" class="mb-1 block text-sm font-bold" style="color:var(--text-main);">Alcance de participación</label>
+                            <select id="alcance_acb" name="alcance_acb" class="w-full rounded-xl border px-3 py-2.5 text-sm" style="{{ $estiloCampo }}">
+                                @foreach ($alcances as $claveAlcance => $etiquetaAlcance)
+                                    <option value="{{ $claveAlcance }}" @selected($alcanceActual === $claveAlcance)>{{ $etiquetaAlcance }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <label class="flex cursor-pointer items-start gap-3 rounded-xl border p-3" style="border-color:var(--border-color);">
                             <input type="hidden" name="con_inscripcion_cld" value="0">
                             <input type="checkbox" name="con_inscripcion_cld" value="1" class="mt-1" @checked($conInscripcion)>
@@ -158,12 +209,20 @@
                                 <span class="block text-xs" style="color:var(--text-muted);">Márcalo si la gente debe anotarse antes (con cupo). Si no, es abierta: solo se toma la asistencia.</span>
                             </span>
                         </label>
+                        <label class="flex cursor-pointer items-start gap-3 rounded-xl border p-3" style="border-color:var(--border-color);">
+                            <input type="hidden" name="publicar_homepage_acb" value="0">
+                            <input type="checkbox" name="publicar_homepage_acb" value="1" class="mt-1" @checked($publicarHomepage)>
+                            <span>
+                                <span class="block text-sm font-bold" style="color:var(--text-main);">Publicar este evento en la página principal de la universidad</span>
+                                <span class="block text-xs" style="color:var(--text-muted);">Permite que aparezca en el Homepage público para autoinscripción de estudiantes UPTP o preinscripción de externos.</span>
+                            </span>
+                        </label>
                     </div>
 
                     <div>
                         <label for="descripcion_cld" class="mb-1 block text-sm font-bold" style="color:var(--text-main);">Descripción (opcional)</label>
                         <textarea id="descripcion_cld" name="descripcion_cld" rows="3" maxlength="2000"
-                            class="w-full rounded-xl border px-3 py-2.5 text-sm" style="{{ $estiloCampo }}" placeholder="Qué deben llevar, requisitos, observaciones...">{{ old('descripcion_cld', $actividad?->descripcion_cld) }}</textarea>
+                            class="w-full rounded-xl border px-3 py-2.5 text-sm" style="{{ $estiloCampo }}" placeholder="Qué deben llevar, requisitos, observaciones...">{{ old('descripcion_cld', $actividad?->descripcion_acb) }}</textarea>
                     </div>
                 </section>
 
@@ -230,7 +289,7 @@
 
                 <div class="flex flex-col-reverse gap-3 border-t pt-5 sm:flex-row sm:justify-end"
                     style="border-color:var(--border-color);">
-                    <a href="{{ $editando ? route('admin.deportes.calendarios.show', $actividad->id_cld) : route('admin.deportes.calendarios.index') }}"
+                    <a href="{{ $editando ? route('admin.deportes.calendarios.show', $actividad->id_acb) : route('admin.deportes.calendarios.index') }}"
                         class="inline-flex items-center justify-center rounded-xl border px-4 py-2.5 text-sm font-bold transition-all hover:opacity-80"
                         style="border-color:var(--border-color);color:var(--text-main);">
                         Cancelar

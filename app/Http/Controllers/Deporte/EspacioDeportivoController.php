@@ -17,7 +17,7 @@ class EspacioDeportivoController extends Controller
 
         $espacios = DeporteEspacio::query()
             ->with('sede')
-            ->withCount(['horarios as horarios_activos_count' => fn ($q) => $q->where('estado_hde', 'activo')])
+            ->withCount(['horarios as horarios_activos_count' => fn ($q) => $q->where('estado_bab', 'activo')])
             ->when($buscar !== '', function ($q) use ($buscar) {
                 $patron = '%' . mb_strtolower($buscar) . '%';
                 $q->where(fn ($s) => $s->whereRaw('LOWER(nombre_epd) LIKE ?', [$patron])->orWhereRaw('LOWER(ubicacion_epd) LIKE ?', [$patron]));
@@ -59,7 +59,7 @@ class EspacioDeportivoController extends Controller
     {
         $datos = $this->validar($request, $espacio);
 
-        if ((int) $datos['sed_id'] !== (int) $espacio->sed_id && $espacio->horarios()->where('estado_hde', 'activo')->exists()) {
+        if ((int) $datos['sed_id'] !== (int) $espacio->sed_id && $espacio->horarios()->where('estado_bab', 'activo')->exists()) {
             throw ValidationException::withMessages(['sed_id' => 'No se puede cambiar la sede de un espacio con horarios activos.']);
         }
 

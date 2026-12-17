@@ -126,7 +126,7 @@
                             <tr class="border-b bg-gray-50/50 text-[13px] font-black uppercase tracking-wider dark:bg-black/20"
                                 style="border-color:var(--border-color);color:var(--text-main);">
                                 <th class="w-14 px-4 py-3 text-center">#</th>
-                                <th class="w-[22%] px-4 py-3">Actividad</th>
+                                <th class="w-[24%] px-4 py-3">Actividad</th>
                                 <th class="w-[21%] px-4 py-3">Cuándo</th>
                                 <th class="w-[150px] px-3 py-3 text-center">Bloques</th>
                                 <th class="w-[110px] px-3 py-3 text-center">Estado</th>
@@ -135,20 +135,28 @@
                         </thead>
                         <tbody class="divide-y divide-gray-100 text-xs font-medium dark:divide-gray-800/60">
                             @forelse ($actividades as $actividad)
-                                <x-table-row :id="$actividad->id_cld" class="align-middle">
+                                <x-table-row :id="$actividad->id_acb" class="align-middle">
                                     <td class="whitespace-nowrap px-4 py-3 text-center font-bold" style="color:var(--text-muted);">
                                         {{ ($actividades->currentPage() - 1) * $actividades->perPage() + $loop->iteration }}
                                     </td>
                                     <td class="px-4 py-3">
-                                        <div class="font-bold" style="color:var(--text-main);">{{ $actividad->nombre_cld }}</div>
+                                        <div class="font-bold" style="color:var(--text-main);">{{ $actividad->nombre_acb }}</div>
                                         <div class="mt-1 flex flex-wrap gap-1">
                                             <span class="rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase {{ $actividad->esRecurrente() ? 'bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300' }}">
                                                 {{ $actividad->tipoLegible() }}
                                             </span>
+                                            @if ($actividad->lapso)
+                                                <span class="rounded-md border px-1.5 py-0.5 text-[10px] font-bold uppercase" style="border-color:var(--border-color);color:var(--text-muted);">{{ $actividad->lapso->codigo_laa }}</span>
+                                            @endif
+                                            @if ($actividad->publicar_homepage_acb)
+                                                <span class="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                                                    <i class="fas fa-globe text-[9px] mr-0.5"></i> En Homepage
+                                                </span>
+                                            @endif
                                             @if ($actividad->seccionLegible())
                                                 <span class="rounded-md border px-1.5 py-0.5 text-[10px] font-bold uppercase" style="border-color:var(--border-color);color:var(--text-muted);">Sección {{ $actividad->seccionLegible() }}</span>
                                             @endif
-                                            @if (! $actividad->con_inscripcion_cld)
+                                            @if (! $actividad->con_inscripcion_acb)
                                                 <span class="rounded-md border px-1.5 py-0.5 text-[10px] font-bold uppercase" style="border-color:var(--border-color);color:var(--text-muted);">Sin inscripción</span>
                                             @endif
                                         </div>
@@ -158,7 +166,7 @@
                                         @keydown.escape.window="modalBloquesAbierta = false"
                                         class="w-[150px] px-3 py-3 text-center text-sm" style="color:var(--text-main);">
                                         @php
-                                            $bloquesActividad = $actividad->horarios->sortBy('hora_inicio_hde')->values();
+                                            $bloquesActividad = $actividad->horarios->sortBy('hora_inicio_bab')->values();
                                             $totalBloques = $bloquesActividad->count();
                                         @endphp
 
@@ -179,7 +187,7 @@
                                         <div x-show="modalBloquesAbierta" x-cloak
                                             class="fixed inset-0 z-[100] overflow-y-auto p-4"
                                             role="dialog" aria-modal="true"
-                                            aria-label="Bloques de {{ $actividad->nombre_cld }}">
+                                            aria-label="Bloques de {{ $actividad->nombre_acb }}">
                                             <div class="flex min-h-full items-center justify-center">
                                                 <div x-show="modalBloquesAbierta"
                                                     x-transition:enter="ease-out duration-200"
@@ -204,7 +212,7 @@
                                                         style="border-color:var(--border-color);">
                                                         <div class="pr-4">
                                                             <h2 class="text-lg font-extrabold" style="color:var(--text-main);">
-                                                                Bloques de {{ $actividad->nombre_cld }}
+                                                                Bloques de {{ $actividad->nombre_acb }}
                                                             </h2>
                                                             <p class="mt-1 text-xs" style="color:var(--text-muted);">
                                                                 {{ $totalBloques }} {{ $totalBloques === 1 ? 'bloque asignado' : 'bloques asignados' }}
@@ -225,8 +233,8 @@
                                                                     if ($actividad->esRecurrente()) {
                                                                         $diaBloque = $actividad->diasLegibles() ?: 'Sin días específicos';
                                                                     } else {
-                                                                        $diaBloque = $bloque->fecha_especifica_hde?->format('d/m/Y')
-                                                                            ?? $actividad->fecha_inicio_cld?->format('d/m/Y')
+                                                                        $diaBloque = $bloque->fecha_especifica_bab?->format('d/m/Y')
+                                                                            ?? $actividad->fecha_inicio_acb?->format('d/m/Y')
                                                                             ?? 'Sin fecha';
                                                                     }
                                                                 @endphp
@@ -289,7 +297,7 @@
                                             </span>
                                         @endif
                                     </td>
-                                    <x-table-actions :id="$actividad->id_cld" baseUrl="admin/deportes/calendarios" :status="$actividad->estaActiva()" class="px-3 py-3" />
+                                    <x-table-actions :id="$actividad->id_acb" baseUrl="admin/deportes/calendarios" :status="$actividad->estaActiva()" class="px-3 py-3" />
                                 </x-table-row>
                             @empty
                                 <tr>
