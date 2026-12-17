@@ -631,7 +631,6 @@
                                                                             'confirmada',
                                                                             'realizada',
                                                                             'no_asistio',
-                                                                            'pendiente',
                                                                         ]) &&
                                                                             $cita->fecha_cps &&
                                                                             $cita->fecha_cps->isSameDay($fechaDelDia) &&

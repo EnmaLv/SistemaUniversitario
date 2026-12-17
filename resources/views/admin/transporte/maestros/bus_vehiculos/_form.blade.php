@@ -14,22 +14,95 @@
         old($campo, optional($vehiculo)->{\App\Models\BusVehiculo::COLUMNAS_FORMULARIO[$campo] ?? $campo} ?? $default);
 
     $puedeElegirSede = \App\Support\Sedes\SedeActiva::puedeElegir(auth()->user()) && $sedes->isNotEmpty();
+
+    $vehiculoFormInit = [
+        'esEdicion'         => $esEdicion,
+        'tipoVehiculo'      => (string) $v('tipo_vehiculo', 'autobus'),
+        'cantidadEjes'      => (string) $v('cantidad_ejes', 2),
+        'cantidadCauchos'   => (string) $v('cantidad_cauchos', 6),
+        'medidaCauchos'     => (string) ($v('medida_cauchos') ?? ($esEdicion ? '' : '295/80 R22.5')),
+        'presionPsi'        => (string) ($v('presion_cauchos_psi') ?? ($esEdicion ? '' : '110')),
+        'cantidadPasajeros' => (string) ($v('cantidad_pasajeros') ?? ''),
+        'peso'              => (string) ($v('peso') ?? ''),
+        'tieneAA'           => (bool) $v('tiene_aire_acondicionado', false),
+        'recargoAA'         => (string) ($v('recargo_consumo_aa_pct') ?? '0'),
+        'capacidadTanque'   => (string) ($v('capacidad_tanque_litros') ?? ''),
+        'nivelCombustible'  => (string) ($v('nivel_combustible_actual', 0) ?? '0'),
+    ];
 @endphp
 
-<div x-data="vehiculoForm({
-        esEdicion: @json($esEdicion),
-        tipoVehiculo: @json((string) $v('tipo_vehiculo', 'autobus')),
-        cantidadEjes: @json((string) $v('cantidad_ejes', 2)),
-        cantidadCauchos: @json((string) $v('cantidad_cauchos', 6)),
-        medidaCauchos: @json((string) ($v('medida_cauchos') ?? ($esEdicion ? '' : '295/80 R22.5'))),
-        presionPsi: @json((string) ($v('presion_cauchos_psi') ?? ($esEdicion ? '' : '110'))),
-        cantidadPasajeros: @json((string) ($v('cantidad_pasajeros') ?? '')),
-        peso: @json((string) ($v('peso') ?? '')),
-        tieneAA: @json((bool) $v('tiene_aire_acondicionado', false)),
-        recargoAA: @json((string) ($v('recargo_consumo_aa_pct') ?? '0')),
-        capacidadTanque: @json((string) ($v('capacidad_tanque_litros') ?? '')),
-        nivelCombustible: @json((string) ($v('nivel_combustible_actual', 0) ?? '0')),
-    })"
+<script>
+    window.vehiculoForm = function (inicial) {
+        const sugeridosPorTipo = {
+            autobus:   { ejes: '2', cauchos: '6', medida: '295/80 R22.5', psi: '110', pasajeros: '45', peso: '9500' },
+            minibus:   { ejes: '2', cauchos: '6', medida: '215/75 R17.5', psi: '90',  pasajeros: '28', peso: '5500' },
+            van:       { ejes: '2', cauchos: '4', medida: '225/70 R15C',  psi: '65',  pasajeros: '15', peso: '2800' },
+            camioneta: { ejes: '2', cauchos: '4', medida: '265/70 R17',   psi: '38',  pasajeros: '5',  peso: '2200' },
+            sedan:     { ejes: '2', cauchos: '4', medida: '205/55 R16',   psi: '33',  pasajeros: '5',  peso: '1450' },
+        };
+
+        return {
+            esEdicion: Boolean(inicial.esEdicion),
+            tipoVehiculo: inicial.tipoVehiculo || 'autobus',
+            cantidadEjes: inicial.cantidadEjes || '2',
+            cantidadCauchos: inicial.cantidadCauchos || '6',
+            medidaCauchos: inicial.medidaCauchos || '',
+            presionPsi: inicial.presionPsi || '',
+            cantidadPasajeros: inicial.cantidadPasajeros || '',
+            peso: inicial.peso || '',
+            tieneAA: Boolean(inicial.tieneAA),
+            recargoAA: inicial.recargoAA || '0',
+            capacidadTanque: inicial.capacidadTanque || '',
+            nivelCombustible: inicial.nivelCombustible || '0',
+            touched: {
+                ejes: Boolean(inicial.esEdicion),
+                cauchos: Boolean(inicial.esEdicion),
+                medida: Boolean(inicial.esEdicion && inicial.medidaCauchos),
+                psi: Boolean(inicial.esEdicion && inicial.presionPsi),
+                pasajeros: Boolean(inicial.esEdicion && inicial.cantidadPasajeros),
+                peso: Boolean(inicial.esEdicion && inicial.peso),
+            },
+            get porcentajeCombustible() {
+                const cap = parseFloat(this.capacidadTanque) || 0;
+                const niv = parseFloat(this.nivelCombustible) || 0;
+                if (cap <= 0) return 0;
+                return Math.min(100, Math.max(0, (niv / cap) * 100));
+            },
+            get colorBarraCombustible() {
+                const pct = this.porcentajeCombustible;
+                if (pct < 20) return 'bg-rose-500';
+                if (pct < 50) return 'bg-amber-500';
+                return 'bg-emerald-500';
+            },
+            aplicarSugeridosPorTipo(forzar = false) {
+                const preset = sugeridosPorTipo[this.tipoVehiculo];
+                if (!preset) return;
+
+                if (forzar || (!this.esEdicion && !this.touched.ejes) || this.cantidadEjes === '') {
+                    this.cantidadEjes = preset.ejes;
+                }
+                if (forzar || (!this.esEdicion && !this.touched.cauchos) || this.cantidadCauchos === '') {
+                    this.cantidadCauchos = preset.cauchos;
+                }
+                if (forzar || (!this.esEdicion && !this.touched.medida) || this.medidaCauchos === '') {
+                    this.medidaCauchos = preset.medida;
+                }
+                if (forzar || (!this.esEdicion && !this.touched.psi) || this.presionPsi === '') {
+                    this.presionPsi = preset.psi;
+                }
+                if (forzar || (!this.esEdicion && !this.touched.pasajeros) || this.cantidadPasajeros === '') {
+                    this.cantidadPasajeros = preset.pasajeros;
+                }
+                if (forzar || (!this.esEdicion && !this.touched.peso) || this.peso === '') {
+                    this.peso = preset.peso;
+                }
+            },
+        };
+    };
+    window.__vehiculoFormInit = @json($vehiculoFormInit);
+</script>
+
+<div x-data="vehiculoForm(window.__vehiculoFormInit)"
     style="background-color: var(--bg-card); border-color: var(--border-color);"
     class="rounded-2xl border shadow-sm p-4 sm:p-6 mb-8">
 
@@ -194,7 +267,7 @@
                             <i class="fas fa-palette text-sm"></i>
                         </span>
                         <input type="text" name="color" placeholder="Ej: Blanco" maxlength="50"
-                            inputmode="text" pattern="[A-Za-zÁÉÍÓÚáéíóúÑñ\s-]+"
+                            inputmode="text" pattern="[A-Za-zÁÉÍÓÚáéíóúÑñ\s\-]+"
                             value="{{ $v('color') }}"
                             oninput="this.value = this.value.replace(/[0-9]/g, '').replace(/\s{2,}/g, ' ')"
                             style="color: var(--text-main);"

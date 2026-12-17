@@ -403,10 +403,10 @@ class InformePsicologicoController extends Controller
     {
         /** @var Usuario $user */
         $user = Auth::user();
-        abort_if(!$user || (! $user->esPsicologo() && ! $user->esSuperAdmin()), 403);
+        abort_if(!$user || ! $user->esPsicologo(), 403);
 
         $informe = InformePsicologico::findOrFail((int) $id);
-        abort_unless($user->esSuperAdmin() || (int) $informe->psicologo_use_id === (int) $user->id_use, 403);
+        abort_unless((int) $informe->psicologo_use_id === (int) $user->id_use, 403);
 
         $validated = $request->validate([
             'motivo_referencia_ips' => 'nullable|string|max:2000',

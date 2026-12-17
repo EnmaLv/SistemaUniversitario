@@ -12,6 +12,16 @@
             'estado'     => $v->estado_operativo_vtr,
         ],
     ]);
+
+    $mantenimientoFormInit = [
+        'vehiculos'         => $vehiculosInfo,
+        'vehiculoId'        => (string) old('bus_vehiculo_id', $busMantenimiento->vtr_id),
+        'categoriaServicio' => (string) old('categoria_servicio', $busMantenimiento->categoria_servicio_mnv ?? 'general'),
+        'cambioCauchos'     => (bool) old('cambio_cauchos', $busMantenimiento->cambio_cauchos_mnv),
+        'cantidadCauchos'   => (string) old('cantidad_cauchos_cambiados', $busMantenimiento->cantidad_cauchos_cambiados_mnv),
+        'medidaCaucho'      => (string) old('medida_caucho_colocado', $busMantenimiento->medida_caucho_colocado_mnv),
+        'posicionCauchos'   => (string) old('posicion_cauchos', $busMantenimiento->posicion_cauchos_mnv),
+    ];
 @endphp
 
 <x-app-layout>
@@ -38,15 +48,36 @@
                 </a>
             </div>
 
-            <div x-data="mantenimientoForm({
-                    vehiculos: @js($vehiculosInfo),
-                    vehiculoId: @json((string) old('bus_vehiculo_id', $busMantenimiento->vtr_id)),
-                    categoriaServicio: @json((string) old('categoria_servicio', $busMantenimiento->categoria_servicio_mnv ?? 'general')),
-                    cambioCauchos: @json((bool) old('cambio_cauchos', $busMantenimiento->cambio_cauchos_mnv)),
-                    cantidadCauchos: @json((string) old('cantidad_cauchos_cambiados', $busMantenimiento->cantidad_cauchos_cambiados_mnv)),
-                    medidaCaucho: @json((string) old('medida_caucho_colocado', $busMantenimiento->medida_caucho_colocado_mnv)),
-                    posicionCauchos: @json((string) old('posicion_cauchos', $busMantenimiento->posicion_cauchos_mnv)),
-                })"
+            <script>
+                window.mantenimientoForm = function (inicial) {
+                    return {
+                        vehiculos: inicial.vehiculos || {},
+                        vehiculoId: inicial.vehiculoId || '',
+                        categoriaServicio: inicial.categoriaServicio || 'general',
+                        cambioCauchos: Boolean(inicial.cambioCauchos),
+                        cantidadCauchos: inicial.cantidadCauchos || '',
+                        medidaCaucho: inicial.medidaCaucho || '',
+                        posicionCauchos: inicial.posicionCauchos || '',
+                        get vehiculoActual() {
+                            return this.vehiculos[this.vehiculoId] || null;
+                        },
+                        get mostrarBloqueCauchos() {
+                            return this.cambioCauchos || this.categoriaServicio === 'cauchos';
+                        },
+                        onCategoriaChange() {
+                            if (this.categoriaServicio === 'cauchos') {
+                                this.cambioCauchos = true;
+                                if (!this.medidaCaucho && this.vehiculoActual?.medida) {
+                                    this.medidaCaucho = this.vehiculoActual.medida;
+                                }
+                            }
+                        },
+                    };
+                };
+                window.__mantenimientoFormInit = @json($mantenimientoFormInit);
+            </script>
+
+            <div x-data="mantenimientoForm(window.__mantenimientoFormInit)"
                 style="background-color: var(--bg-card); border-color: var(--border-color);"
                 class="rounded-2xl border shadow-sm overflow-hidden">
                 <div class="px-6 py-4 border-b" style="border-color: var(--border-color);">

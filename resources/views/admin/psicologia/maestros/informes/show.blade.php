@@ -46,7 +46,7 @@
                 </div>
             </div>
 
-            @if ($esPsicologoDueno || auth()->user()->esSuperAdmin())
+            @if ($esPsicologoDueno)
                 @php
                     $defaultResumen = $informe->resumen_emitible_ips;
                     if ($informe->estado_ips === 'solicitado' && !empty($referenciaSegura)) {
