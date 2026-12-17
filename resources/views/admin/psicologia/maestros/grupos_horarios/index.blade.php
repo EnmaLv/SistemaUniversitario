@@ -45,6 +45,26 @@
                 </div>
             </div>
 
+            @if (!empty($lapsoActivo))
+                <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                    class="p-4 mb-6 rounded-2xl border flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span class="w-9 h-9 rounded-xl bg-{{ $themeColor }}-50 dark:bg-{{ $themeColor }}-950/50 text-{{ $themeColor }}-600 dark:text-{{ $themeColor }}-400 flex items-center justify-center">
+                            <i class="fas fa-calendar-check"></i>
+                        </span>
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Lapso Académico Activo</p>
+                            <p class="text-sm font-extrabold" style="color: var(--text-main);">
+                                {{ $lapsoActivo->codigo_laa }} · Del {{ \Carbon\Carbon::parse($lapsoActivo->fecha_inicio_laa)->format('d/m/Y') }} al {{ \Carbon\Carbon::parse($lapsoActivo->fecha_fin_laa)->format('d/m/Y') }}
+                            </p>
+                        </div>
+                    </div>
+                    <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                        Calendario sujeto a lapso vigente
+                    </span>
+                </div>
+            @endif
+
             @if (!empty($tieneCitasPendientes))
                 <div
                     class="p-4 mb-6 text-xs sm:text-sm text-amber-800 dark:text-amber-400 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-center gap-3 shadow-xs">
@@ -74,6 +94,12 @@
                                     <i class="fas fa-clock me-1 text-gray-400"></i> {{ $grupo->horarios->count() }}
                                     bloques
                                 </span>
+                                @if (!empty($grupo->laa_id) && isset($lapsosMap) && $lapsosMap->has($grupo->laa_id))
+                                    @php $lapGrupo = $lapsosMap->get($grupo->laa_id); @endphp
+                                    <span class="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold bg-{{ $themeColor }}-50 dark:bg-{{ $themeColor }}-950/40 text-{{ $themeColor }}-700 dark:text-{{ $themeColor }}-300">
+                                        <i class="fas fa-graduation-cap text-[9px]"></i> {{ $lapGrupo->codigo_laa }}
+                                    </span>
+                                @endif
                             </div>
 
                             <span
@@ -92,7 +118,27 @@
                             <div>
                                 @if (!$esActivo)
                                     @canRoute('admin.psicologia.maestros.grupos_horarios.activate')
-                                    @if (!empty($tieneCitasPendientes))
+                                    @if (!empty($lapsoActivo))
+                <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                    class="p-4 mb-6 rounded-2xl border flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span class="w-9 h-9 rounded-xl bg-{{ $themeColor }}-50 dark:bg-{{ $themeColor }}-950/50 text-{{ $themeColor }}-600 dark:text-{{ $themeColor }}-400 flex items-center justify-center">
+                            <i class="fas fa-calendar-check"></i>
+                        </span>
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Lapso Académico Activo</p>
+                            <p class="text-sm font-extrabold" style="color: var(--text-main);">
+                                {{ $lapsoActivo->codigo_laa }} · Del {{ \Carbon\Carbon::parse($lapsoActivo->fecha_inicio_laa)->format('d/m/Y') }} al {{ \Carbon\Carbon::parse($lapsoActivo->fecha_fin_laa)->format('d/m/Y') }}
+                            </p>
+                        </div>
+                    </div>
+                    <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                        Calendario sujeto a lapso vigente
+                    </span>
+                </div>
+            @endif
+
+            @if (!empty($tieneCitasPendientes))
                                         <button type="button" disabled title="Bloqueado por citas pendientes"
                                             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-600 border border-gray-200 dark:border-gray-700 cursor-not-allowed">
                                             <i class="fas fa-power-off text-[10px]"></i> Activar
@@ -112,7 +158,27 @@
                                     @endcanRoute
                                 @else
                                     @canRoute('admin.psicologia.maestros.grupos_horarios.deactivate')
-                                    @if (!empty($tieneCitasPendientes))
+                                    @if (!empty($lapsoActivo))
+                <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                    class="p-4 mb-6 rounded-2xl border flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span class="w-9 h-9 rounded-xl bg-{{ $themeColor }}-50 dark:bg-{{ $themeColor }}-950/50 text-{{ $themeColor }}-600 dark:text-{{ $themeColor }}-400 flex items-center justify-center">
+                            <i class="fas fa-calendar-check"></i>
+                        </span>
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Lapso Académico Activo</p>
+                            <p class="text-sm font-extrabold" style="color: var(--text-main);">
+                                {{ $lapsoActivo->codigo_laa }} · Del {{ \Carbon\Carbon::parse($lapsoActivo->fecha_inicio_laa)->format('d/m/Y') }} al {{ \Carbon\Carbon::parse($lapsoActivo->fecha_fin_laa)->format('d/m/Y') }}
+                            </p>
+                        </div>
+                    </div>
+                    <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                        Calendario sujeto a lapso vigente
+                    </span>
+                </div>
+            @endif
+
+            @if (!empty($tieneCitasPendientes))
                                         <button type="button" disabled title="Bloqueado por citas pendientes"
                                             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-600 border border-gray-200 dark:border-gray-700 cursor-not-allowed">
                                             <i class="fas fa-ban text-[10px]"></i> Desactivar
@@ -135,7 +201,8 @@
 
                             <div class="flex items-center gap-1.5">
                                 <!-- Ver Modal -->
-                                <button type="button" 
+                                <button type="button"
+                                    data-target="grupoModal-{{ $grupo->id_gha }}"
                                     onclick="openGrupoModal(this)"
                                     class="p-2.5 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 rounded-xl hover:bg-{{ $themeColor }}-600 hover:text-white transition-all text-xs font-bold flex items-center justify-center"
                                     title="Ver detalle del grupo">
@@ -143,7 +210,27 @@
                                 </button>
 
                                 <!-- Editar -->
-                                @if (!empty($tieneCitasPendientes))
+                                @if (!empty($lapsoActivo))
+                <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                    class="p-4 mb-6 rounded-2xl border flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span class="w-9 h-9 rounded-xl bg-{{ $themeColor }}-50 dark:bg-{{ $themeColor }}-950/50 text-{{ $themeColor }}-600 dark:text-{{ $themeColor }}-400 flex items-center justify-center">
+                            <i class="fas fa-calendar-check"></i>
+                        </span>
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Lapso Académico Activo</p>
+                            <p class="text-sm font-extrabold" style="color: var(--text-main);">
+                                {{ $lapsoActivo->codigo_laa }} · Del {{ \Carbon\Carbon::parse($lapsoActivo->fecha_inicio_laa)->format('d/m/Y') }} al {{ \Carbon\Carbon::parse($lapsoActivo->fecha_fin_laa)->format('d/m/Y') }}
+                            </p>
+                        </div>
+                    </div>
+                    <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                        Calendario sujeto a lapso vigente
+                    </span>
+                </div>
+            @endif
+
+            @if (!empty($tieneCitasPendientes))
                                     <span
                                         class="p-2.5 bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-600 rounded-xl text-xs font-bold flex items-center justify-center cursor-not-allowed"
                                         title="Bloqueado por citas pendientes">
@@ -159,7 +246,27 @@
 
                                 <!-- Eliminar -->
                                 @canRoute('admin.psicologia.maestros.grupos_horarios.destroy')
-                                @if (!empty($tieneCitasPendientes))
+                                @if (!empty($lapsoActivo))
+                <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                    class="p-4 mb-6 rounded-2xl border flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span class="w-9 h-9 rounded-xl bg-{{ $themeColor }}-50 dark:bg-{{ $themeColor }}-950/50 text-{{ $themeColor }}-600 dark:text-{{ $themeColor }}-400 flex items-center justify-center">
+                            <i class="fas fa-calendar-check"></i>
+                        </span>
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Lapso Académico Activo</p>
+                            <p class="text-sm font-extrabold" style="color: var(--text-main);">
+                                {{ $lapsoActivo->codigo_laa }} · Del {{ \Carbon\Carbon::parse($lapsoActivo->fecha_inicio_laa)->format('d/m/Y') }} al {{ \Carbon\Carbon::parse($lapsoActivo->fecha_fin_laa)->format('d/m/Y') }}
+                            </p>
+                        </div>
+                    </div>
+                    <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                        Calendario sujeto a lapso vigente
+                    </span>
+                </div>
+            @endif
+
+            @if (!empty($tieneCitasPendientes))
                                     <span
                                         class="p-2.5 bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-600 rounded-xl text-xs font-bold flex items-center justify-center cursor-not-allowed"
                                         title="Bloqueado por citas pendientes">

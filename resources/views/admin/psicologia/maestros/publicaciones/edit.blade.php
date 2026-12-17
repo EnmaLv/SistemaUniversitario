@@ -33,7 +33,8 @@
             <div style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
                 class="rounded-2xl border shadow-sm overflow-hidden p-6 sm:p-8">
 
-                <form action="{{ route('admin.psicologia.maestros.publicaciones.update', $publicacion->id) }}" method="POST">
+                <form action="{{ route('admin.psicologia.maestros.publicaciones.update', $publicacion->id) }}" method="POST"
+                    x-data="{ alcance: '{{ old('alcance', $publicacion->alcance) }}' }">
                     @csrf
                     @method('PUT')
 
@@ -76,21 +77,46 @@
                             <label for="alcance" class="block text-[10px] font-black uppercase tracking-wider text-gray-400 mb-2">
                                 Alcance y Visibilidad <span class="text-red-500">*</span>
                             </label>
-                            <select name="alcance" id="alcance"
-                                style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
+                            <select name="alcance" id="alcance" x-model="alcance"
+                                style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);"
                                 class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 {{ $focusRingClass }} text-sm font-medium transition-all">
-                                <option value="todos" {{ old('alcance', $publicacion->alcance) === 'todos' ? 'selected' : '' }}>
-                                    Público (Todos los pacientes en el sistema)
-                                </option>
-                                <option value="mis_pacientes" {{ old('alcance', $publicacion->alcance) === 'mis_pacientes' ? 'selected' : '' }}>
-                                    Segmentado (Solo mis pacientes asignados)
-                                </option>
+                                <option value="todos">Público (Todos los usuarios y pacientes)</option>
+                                <option value="programa_seccion">Segmentado por PNF / Sección</option>
+                                <option value="mis_pacientes">Privado (Solo mis pacientes asignados)</option>
                             </select>
                             @error('alcance')
                                 <p class="mt-2 text-xs text-red-500 font-bold flex items-center gap-1">
                                     <i class="fas fa-circle-exclamation"></i> {{ $message }}
                                 </p>
                             @enderror
+                        </div>
+
+                        <div x-show="alcance === 'programa_seccion'" x-transition class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl border bg-gray-50/50 dark:bg-black/20" style="border-color: var(--border-color);">
+                            <div>
+                                <label for="prg_id" class="block text-[10px] font-black uppercase tracking-wider text-gray-400 mb-1.5">Programa / PNF Destino</label>
+                                <select name="prg_id" id="prg_id"
+                                    style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);"
+                                    class="w-full h-10 px-3 border rounded-xl text-sm">
+                                    <option value="">Selecciona PNF...</option>
+                                    @foreach (($programas ?? []) as $prog)
+                                        <option value="{{ $prog->id_prg }}" {{ old('prg_id', $publicacion->prg_id) == $prog->id_prg ? 'selected' : '' }}>{{ $prog->nombre_prg }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label for="seccion_pub" class="block text-[10px] font-black uppercase tracking-wider text-gray-400 mb-1.5">Sección (Opcional)</label>
+                                <input type="text" name="seccion_pub" id="seccion_pub" value="{{ old('seccion_pub', $publicacion->seccion_pub) }}"
+                                    style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);"
+                                    class="w-full h-10 px-3 border rounded-xl text-sm">
+                            </div>
+                        </div>
+
+                        <div x-show="alcance !== 'mis_pacientes'" x-transition>
+                            <label class="flex items-center gap-2.5 text-xs font-bold cursor-pointer" style="color: var(--text-main);">
+                                <input type="checkbox" name="publicar_homepage" value="1" {{ old('publicar_homepage', $publicacion->publicar_homepage) ? 'checked' : '' }}
+                                    class="rounded border-gray-300 text-red-800 focus:ring-red-800">
+                                <span>Mostrar anuncio en el Homepage público sin iniciar sesión</span>
+                            </label>
                         </div>
 
                     </div>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\salud;
 
 use App\Http\Controllers\Controller;
+use App\Models\salud\Cita;
 use App\Models\salud\GrupoHorario;
 use App\Models\salud\Horario;
 use Illuminate\Http\Request;
@@ -16,8 +17,14 @@ class GrupoHorarioController extends Controller
         $userId = Auth::id();
         $grupos = GrupoHorario::obtenerConHorarios($userId);
         $tieneCitasPendientes = Horario::hasPendingCitas($userId);
+        $lapsoActivo = Cita::lapsoActivo();
+        $lapsosMap = DB::table('lapso_academico')
+            ->whereNull('deleted_at')
+            ->orderByDesc('fecha_inicio_laa')
+            ->get()
+            ->keyBy('id_laa');
 
-        return view('admin.psicologia.maestros.grupos_horarios.index', compact('grupos', 'tieneCitasPendientes'));
+        return view('admin.psicologia.maestros.grupos_horarios.index', compact('grupos', 'tieneCitasPendientes', 'lapsoActivo', 'lapsosMap'));
     }
 
     public function create()
@@ -26,7 +33,15 @@ class GrupoHorarioController extends Controller
             return redirect()->route('admin.psicologia.maestros.grupos_horarios.index')->with('error', 'No puedes modificar grupos de horarios mientras tengas citas pendientes o confirmadas.');
         }
 
-        return view('admin.psicologia.maestros.grupos_horarios.create');
+        $lapsoActivo = Cita::lapsoActivo();
+        $lapsos = DB::table('lapso_academico')
+            ->where('status_id', 1)
+            ->whereNull('deleted_at')
+            ->orderByDesc('es_actual_laa')
+            ->orderByDesc('fecha_inicio_laa')
+            ->get();
+
+        return view('admin.psicologia.maestros.grupos_horarios.create', compact('lapsoActivo', 'lapsos'));
     }
 
     public function store(Request $request)
@@ -39,6 +54,7 @@ class GrupoHorarioController extends Controller
 
         $request->validate([
             'nombre' => 'required|string|max:255',
+            'laa_id' => 'nullable|integer|exists:lapso_academico,id_laa',
         ]);
 
         if (GrupoHorario::existeNombre($userId, $request->nombre)) {
@@ -51,11 +67,20 @@ class GrupoHorarioController extends Controller
                 ->with('error', 'No puedes crear un grupo sin bloques. Agrega al menos un bloque de horario primero.');
         }
 
-        GrupoHorario::crear([
+        $lapsoActivo = Cita::lapsoActivo();
+        $laaId = $request->filled('laa_id') ? (int) $request->input('laa_id') : ($lapsoActivo->id_laa ?? null);
+
+        $grupoId = GrupoHorario::crear([
             'psicologo_use_id' => $userId,
             'nombre_gha' => $request->nombre,
             'status_id' => GrupoHorario::STATUS_INACTIVE,
         ]);
+
+        if ($grupoId && $laaId) {
+            DB::table('grupo_horario_atencion')
+                ->where('id_gha', $grupoId)
+                ->update(['laa_id' => $laaId]);
+        }
 
         return redirect()->route('admin.psicologia.maestros.grupos_horarios.index')
             ->with('success', 'Grupo de horario creado correctamente.');
@@ -100,7 +125,14 @@ class GrupoHorarioController extends Controller
             return redirect()->route('admin.psicologia.maestros.grupos_horarios.index')->with('error', 'No puedes modificar grupos de horarios mientras tengas citas pendientes o confirmadas.');
         }
 
-        return view('admin.psicologia.maestros.grupos_horarios.edit', compact('grupoHorario'));
+        $lapsos = DB::table('lapso_academico')
+            ->where('status_id', 1)
+            ->whereNull('deleted_at')
+            ->orderByDesc('es_actual_laa')
+            ->orderByDesc('fecha_inicio_laa')
+            ->get();
+
+        return view('admin.psicologia.maestros.grupos_horarios.edit', compact('grupoHorario', 'lapsos'));
     }
 
     public function update(Request $request, $id)
@@ -121,6 +153,7 @@ class GrupoHorarioController extends Controller
 
         $request->validate([
             'nombre' => 'required|string|max:255',
+            'laa_id' => 'nullable|integer|exists:lapso_academico,id_laa',
         ]);
 
         if (GrupoHorario::existeNombre($userId, $request->nombre, $grupoHorario->id_gha)) {
@@ -131,6 +164,12 @@ class GrupoHorarioController extends Controller
         GrupoHorario::actualizar($grupoHorario->id_gha, [
             'nombre_gha' => $request->nombre,
         ]);
+
+        if ($request->has('laa_id')) {
+            DB::table('grupo_horario_atencion')
+                ->where('id_gha', $grupoHorario->id_gha)
+                ->update(['laa_id' => $request->filled('laa_id') ? (int) $request->input('laa_id') : null]);
+        }
 
         return redirect()->route('admin.psicologia.maestros.grupos_horarios.index')
             ->with('success', 'Grupo de horario actualizado correctamente.');
@@ -175,6 +214,7 @@ class GrupoHorarioController extends Controller
     {
         $rules = [
             'action' => 'required|in:update,create',
+            'laa_id' => 'nullable|integer|exists:lapso_academico,id_laa',
         ];
 
         if ($request->input('action') === 'create') {
@@ -195,6 +235,18 @@ class GrupoHorarioController extends Controller
 
         try {
             $message = GrupoHorario::crearDesdeHorarios($userId, $action, $nombre);
+            $lapsoActivo = Cita::lapsoActivo();
+            $laaId = $request->filled('laa_id') ? (int) $request->input('laa_id') : ($lapsoActivo->id_laa ?? null);
+
+            if ($laaId) {
+                $grupoTarget = GrupoHorario::obtenerActivoPorPsicologo($userId);
+                if ($grupoTarget) {
+                    DB::table('grupo_horario_atencion')
+                        ->where('id_gha', $grupoTarget->id_gha)
+                        ->update(['laa_id' => $laaId]);
+                }
+            }
+
             return redirect()->route('admin.psicologia.maestros.horarios.index')->with('success', $message);
         } catch (\Exception $e) {
             return redirect()->route('admin.psicologia.maestros.horarios.index')->with('error', \App\Support\Seguridad\MensajeError::de($e));

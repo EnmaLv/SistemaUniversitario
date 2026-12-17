@@ -19,6 +19,88 @@
                     <x-psicologo-selector :psicologos="$psicologos" :psicologoId="$psicologoId" />
 
                     @include('components.alert')
+
+                    @if (!empty($lapsoActivo))
+                        <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                            class="mb-4 rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+                            <div class="flex items-center gap-3">
+                                <span class="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+                                    <i class="fas fa-calendar-check"></i>
+                                </span>
+                                <div>
+                                    <p class="text-[10px] font-black uppercase tracking-wider text-gray-400">Lapso Académico Activo</p>
+                                    <p class="text-sm font-extrabold" style="color: var(--text-main);">
+                                        {{ $lapsoActivo->codigo_laa }} · {{ \Carbon\Carbon::parse($lapsoActivo->fecha_inicio_laa)->format('d/m/Y') }} al {{ \Carbon\Carbon::parse($lapsoActivo->fecha_fin_laa)->format('d/m/Y') }}
+                                    </p>
+                                </div>
+                            </div>
+                            <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                Asignación directa sujeta al lapso
+                            </span>
+                        </div>
+                    @endif
+
+                    @if (!empty($posposicionesPendientes) && $posposicionesPendientes->isNotEmpty())
+                        <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                            class="mb-6 rounded-2xl border border-amber-300 dark:border-amber-800 p-5 shadow-sm">
+                            <div class="flex items-center gap-2 mb-3">
+                                <i class="fas fa-clock text-amber-600"></i>
+                                <h4 class="text-sm font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                                    Solicitudes de Posponer Citas ({{ $posposicionesPendientes->count() }})
+                                </h4>
+                            </div>
+                            <div class="space-y-3">
+                                @foreach ($posposicionesPendientes as $posp)
+                                    <div class="rounded-xl border p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-amber-50/40 dark:bg-amber-950/20"
+                                        style="border-color: var(--border-color);">
+                                        <div class="space-y-1 text-xs">
+                                            <p class="font-extrabold text-sm" style="color: var(--text-main);">
+                                                {{ $posp->paciente_nombre }}
+                                                @if (($posp->tipo_cita_cps ?? 'regular') === 'cambio_pnf')
+                                                    <span class="ml-2 px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-100 text-indigo-800">Cambio de PNF</span>
+                                                @endif
+                                            </p>
+                                            <p class="text-gray-600 dark:text-gray-300">
+                                                <strong>Actual:</strong> {{ $posp->fecha_cps ? \Carbon\Carbon::parse($posp->fecha_cps)->format('d/m/Y') : '-' }} ({{ $posp->hora_cps ? \Carbon\Carbon::parse($posp->hora_cps)->format('g:i A') : '' }})
+                                                ·
+                                                <strong class="text-amber-700 dark:text-amber-300">Propuesta paciente:</strong>
+                                                {{ $posp->fecha_propuesta_paciente_cps ? \Carbon\Carbon::parse($posp->fecha_propuesta_paciente_cps)->format('d/m/Y') : '-' }}
+                                                ({{ $posp->propuesta_bloque_seleccionado_cps ?: ($posp->hora_propuesta_paciente_cps ? \Carbon\Carbon::parse($posp->hora_propuesta_paciente_cps)->format('g:i A') : '') }})
+                                            </p>
+                                            @if (!empty($posp->motivo_posponer_cps))
+                                                <p class="italic text-gray-500 dark:text-gray-400">Motivo: "{{ $posp->motivo_posponer_cps }}"</p>
+                                            @endif
+                                        </div>
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <form method="POST" action="{{ route('admin.psicologia.maestros.citas.resolver_posponer', $posp->id_cps) }}" class="inline">
+                                                @csrf
+                                                @method('PATCH')
+                                                <input type="hidden" name="accion" value="aceptar">
+                                                <button type="submit"
+                                                    class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all">
+                                                    <i class="fas fa-check mr-1"></i> Aceptar cambio
+                                                </button>
+                                            </form>
+                                            <form method="POST" action="{{ route('admin.psicologia.maestros.citas.resolver_posponer', $posp->id_cps) }}" class="inline">
+                                                @csrf
+                                                @method('PATCH')
+                                                <input type="hidden" name="accion" value="rechazar">
+                                                <button type="submit"
+                                                    class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all">
+                                                    <i class="fas fa-times mr-1"></i> Rechazar
+                                                </button>
+                                            </form>
+                                            <button type="button"
+                                                onclick="openReasignarPosponerModal({{ $posp->id_cps }}, '{{ route('admin.psicologia.maestros.citas.resolver_posponer', $posp->id_cps) }}')"
+                                                class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition-all">
+                                                <i class="fas fa-calendar-edit mr-1"></i> Reasignar fecha
+                                            </button>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
                     @if (session('error'))
                         <div
                             class="p-4 mb-6 text-sm text-rose-800 dark:text-rose-300 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 flex items-center gap-3">
@@ -948,6 +1030,7 @@
                     pendingList: '{{ route('admin.psicologia.maestros.agenda.pending.list') }}',
                     dailyCitas: '{{ route('admin.psicologia.maestros.agenda.daily_citas') }}'
                 },
+                lapsoMaxDate: '{{ $ventanaAgenda['max_date'] ?? now()->addDays(30)->toDateString() }}',
                 csrfToken: document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
             };
 
@@ -1167,43 +1250,22 @@
                     const propList = (cita.bloques_propuestos_cps || '').split(/[;,]/).map(s => s.trim()).filter(
                         Boolean);
 
-                    if (cita.propuesta_estado_cps === 'pendiente') {
+                    if (cita.propuesta_estado_cps === 'pospuesta_por_paciente') {
                         propInfo.classList.remove('hidden');
                         propInfo.classList.add('bg-amber-50', 'dark:bg-amber-950/40', 'border-amber-200',
                             'dark:border-amber-800/60', 'text-amber-700', 'dark:text-amber-400');
                         propInfo.innerHTML =
-                            `Propuesta enviada al paciente. Esperando su respuesta.<br><strong>Bloques propuestos:</strong> ${propList.map(Utils.formatAmPm).join(', ')}`;
-                    } else if (cita.propuesta_estado_cps === 'cualquier_dia') {
+                            `El paciente solicitó posponer la cita para el <strong>${cita.fecha_propuesta_paciente_cps || ''}</strong> (${cita.hora_propuesta_paciente_cps || ''}).<br><strong>Motivo:</strong> ${Utils.escapeHtml(cita.motivo_posponer_cps || '')}`;
+                    } else if (cita.propuesta_estado_cps === 'posposicion_aceptada' || cita.propuesta_estado_cps === 'reasignada_por_psicologo') {
                         propInfo.classList.remove('hidden');
                         propInfo.classList.add('bg-emerald-50', 'dark:bg-emerald-950/40', 'border-emerald-200',
                             'dark:border-emerald-800/60', 'text-emerald-700', 'dark:text-emerald-400');
-                        propInfo.innerHTML =
-                            `El paciente respondió: <strong>"Cualquier día está bien"</strong>. Puedes agendar esta cita en cualquier bloque.`;
-                    } else if (cita.propuesta_estado_cps === 'sugerencia_aceptada') {
-                        propInfo.classList.remove('hidden');
-                        propInfo.classList.add('bg-sky-50', 'dark:bg-sky-950/40', 'border-sky-200',
-                            'dark:border-sky-800/60', 'text-sky-700', 'dark:text-sky-400');
-                        propInfo.innerHTML =
-                            `El paciente aceptó la propuesta para: <strong>${Utils.formatAmPm(cita.propuesta_bloque_seleccionado_cps || 'Sugerencia')}</strong>.`;
-                    } else if (cita.propuesta_estado_cps === 'rechazada') {
+                        propInfo.innerHTML = `Horario actualizado y confirmado directamente para el paciente.`;
+                    } else if (cita.propuesta_estado_cps === 'posposicion_rechazada') {
                         propInfo.classList.remove('hidden');
                         propInfo.classList.add('bg-rose-50', 'dark:bg-rose-950/40', 'border-rose-200',
                             'dark:border-rose-800/60', 'text-rose-700', 'dark:text-rose-400');
-                        let rejectedReason = cita.motivo_rechazo_propuesta_cps ?
-                            `<strong>Motivo:</strong> ${Utils.escapeHtml(cita.motivo_rechazo_propuesta_cps)}<br>` : '';
-                        let rejectedBlocks = propList.length > 0 ?
-                            `<strong>Bloques descartados:</strong> ${propList.map(Utils.formatAmPm).join(', ')}<br>` :
-                            '';
-                        propInfo.innerHTML =
-                            `El paciente rechazó la propuesta.<br>${rejectedReason}${rejectedBlocks}La cita permanece en cola.`;
-                    } else if (propList.length > 0) {
-                        propInfo.classList.remove('hidden');
-                        propInfo.classList.add('bg-gray-50', 'dark:bg-gray-900/40', 'border-gray-200',
-                            'dark:border-gray-700/60', 'text-gray-700', 'dark:text-gray-300');
-                        propInfo.innerHTML =
-                            `Tienes bloques propuestos: <strong>${propList.map(Utils.formatAmPm).join(', ')}</strong>. Puedes enviar la propuesta al paciente.`;
-                        propAcciones.classList.remove('hidden');
-                        if (enviarBtn) enviarBtn.onclick = () => window.enviarPropuesta(cita.id);
+                        propInfo.innerHTML = `Se rechazó la posposición y se mantiene el horario original.`;
                     }
                 }
 
@@ -1451,9 +1513,8 @@
                     const bd = new Date(blockDate + 'T00:00:00');
                     const today = new Date();
                     today.setHours(0, 0, 0, 0);
-                    const nextM = new Date(today);
-                    nextM.setMonth(today.getMonth() + 1);
-                    if (bd < today || bd > nextM) return false;
+                    const maxD = new Date(CONFIG.lapsoMaxDate + 'T23:59:59');
+                    if (bd < today || bd > maxD) return false;
                 }
 
                 return horariosStr.split(';').map(s => s.trim()).filter(Boolean).some(b => {
@@ -1642,15 +1703,8 @@
                                         'Error.');
                                 });
                             } else {
-                                if (cita.propuesta_estado_cps === 'pendiente') {
-                                    AppModal.alert('Propuesta pendiente',
-                                        'Ya se envió una contrapropuesta. Espera la respuesta del paciente.'
-                                    );
-                                    enableBtn();
-                                    return;
-                                }
-                                Utils.confirm('Contrapropuesta de horario',
-                                    'El paciente no solicitó este bloque. ¿Deseas enviarle una contrapropuesta?', {
+                                Utils.confirm('Confirmar en nueva fecha exacta',
+                                    'El paciente eligió otro horario inicialmente. Al asignar este bloque, la cita quedará confirmada directamente para esa fecha y hora exacta.', {
                                         iconColor: 'bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-800/60',
                                         icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>',
                                         btnColor: 'bg-sky-600 hover:bg-sky-700 shadow-sm'
@@ -1659,29 +1713,20 @@
                                         enableBtn();
                                         return;
                                     }
-                                    Utils.api(CONFIG.endpoints.enviarPropuesta(id), 'PATCH', {
+                                    Utils.api(CONFIG.endpoints.proponer(id), 'PATCH', {
                                             fecha: state.currentBlockDate,
                                             bloque: state.currentBlockLabel
                                         })
                                         .then(res => {
-                                            if (res.status === 'error') throw new Error(res
-                                                .message);
-                                            if (typeof showToast === 'function') showToast(res
-                                                .message ||
-                                                'Contrapropuesta enviada al paciente.',
-                                                'success');
+                                            if (res.status === 'error') throw new Error(res.message);
+                                            AppModal.alert('Éxito', res.message || 'Cita confirmada directamente en el bloque asignado.');
                                             refreshAll();
                                         })
                                         .catch(err => {
                                             console.error(err);
                                             enableBtn();
-                                            err instanceof Error ? AppModal.alert('Error', err
-                                                    .message) : err instanceof Response ? err
-                                                .json().then(d => AppModal.alert('Error', d
-                                                    .message || 'Error.')).catch(() => AppModal
-                                                    .alert('Error', 'Error.')) : AppModal.alert(
-                                                    'Error',
-                                                    'Error al enviar la contrapropuesta.');
+                                            err instanceof Error ? AppModal.alert('Error', err.message) : err instanceof Response ? err
+                                                .json().then(d => AppModal.alert('Error', d.message || 'Error.')).catch(() => AppModal.alert('Error', 'Error.')) : AppModal.alert('Error', 'Error al confirmar la cita.');
                                         });
                                 });
                             }
@@ -1733,17 +1778,18 @@
                                 bloque: state.currentBlockLabel
                             })
                             .then(res => {
-                                if (res.status === 'warning') AppModal.alert('Advertencia', res.message);
-                                else if (res.message && typeof showToast === 'function') showToast(res.message,
-                                    'success');
+                                if (res.status === 'error') {
+                                    enableBtn();
+                                    AppModal.alert('Error', res.message || 'Error al confirmar la cita.');
+                                    return;
+                                }
+                                if (res.message && typeof showToast === 'function') showToast(res.message, 'success');
                                 refreshAll();
                             })
                             .catch(err => {
                                 console.error(err);
                                 enableBtn();
-                                err instanceof Response ? err.json().then(d => AppModal.alert('Error', d
-                                        .message || 'Error.')).catch(() => AppModal.alert('Error', 'Error.')) :
-                                    AppModal.alert('Error', 'Error al procesar la acción.');
+                                err instanceof Response ? err.json().then(d => AppModal.alert('Error', d.message || 'Error.')).catch(() => AppModal.alert('Error', 'Error.')) : AppModal.alert('Error', 'Error al procesar la acción.');
                             });
                         return;
 
@@ -2622,6 +2668,73 @@
                 });
         };
     </script>
+    <div id="reasignarPosponerModal"
+        class="hidden fixed inset-0 z-[150] items-center justify-center bg-gray-900/50 backdrop-blur-sm p-4">
+        <div style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
+            class="w-full max-w-md rounded-2xl border shadow-2xl p-6 space-y-4">
+            <div class="flex justify-between items-center border-b pb-3" style="border-color: var(--border-color);">
+                <h4 class="text-base font-extrabold uppercase">Reasignar Cita Directamente</h4>
+                <button type="button" onclick="closeReasignarPosponerModal()" class="text-gray-400 hover:text-rose-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="reasignarPosponerForm" method="POST" action="" class="space-y-4">
+                @csrf
+                @method('PATCH')
+                <input type="hidden" name="accion" value="reasignar">
+                <div>
+                    <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Nueva Fecha Exacta</label>
+                    <input type="date" name="fecha" required
+                        min="{{ $ventanaAgenda['min_date'] ?? now()->toDateString() }}"
+                        max="{{ $ventanaAgenda['max_date'] ?? now()->addDays(30)->toDateString() }}"
+                        style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);"
+                        class="w-full rounded-xl border px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Nuevo Bloque Disponible</label>
+                    <select name="bloque" required
+                        style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);"
+                        class="w-full rounded-xl border px-3 py-2 text-sm">
+                        @foreach ($horarios->map(fn ($h) => \Carbon\Carbon::parse($h->hora_inicio_hpr)->format('g:i A') . ' - ' . \Carbon\Carbon::parse($h->hora_fin_hpr)->format('g:i A'))->unique() as $blk)
+                            <option value="{{ $blk }}">{{ $blk }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Observación (opcional)</label>
+                    <input type="text" name="motivo" maxlength="300"
+                        style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);"
+                        class="w-full rounded-xl border px-3 py-2 text-sm" placeholder="Motivo o nota para el paciente...">
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t" style="border-color: var(--border-color);">
+                    <button type="button" onclick="closeReasignarPosponerModal()"
+                        class="px-4 py-2 text-xs font-bold rounded-xl border" style="border-color: var(--border-color);">Cancelar</button>
+                    <button type="submit"
+                        class="px-5 py-2 text-xs font-extrabold rounded-xl bg-red-800 hover:bg-red-900 text-white">Confirmar Cita</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openReasignarPosponerModal(citaId, actionUrl) {
+            const modal = document.getElementById('reasignarPosponerModal');
+            const form = document.getElementById('reasignarPosponerForm');
+            if (form) form.action = actionUrl;
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+        function closeReasignarPosponerModal() {
+            const modal = document.getElementById('reasignarPosponerModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+    </script>
+
     <div id="dailyAgendaModal"
         class="fixed inset-0 z-[140] hidden items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4 transition-all">
         <div style="background-color: var(--bg-card); border-color: var(--border-color);"

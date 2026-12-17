@@ -3,10 +3,28 @@
         <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
 
             <div class="p-6 sm:p-8 text-gray-900 dark:text-gray-100">
+                @include('components.alert')
+
+                @if (!empty($lapsoActivo))
+                    <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                        class="mb-5 rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                        <div class="flex items-center gap-3">
+                            <span class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                                <i class="fas fa-calendar-check"></i>
+                            </span>
+                            <div>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Lapso Académico Vigente</p>
+                                <p class="text-sm font-extrabold" style="color: var(--text-main);">
+                                    {{ $lapsoActivo->codigo_laa }} · {{ \Carbon\Carbon::parse($lapsoActivo->fecha_inicio_laa)->format('d/m/Y') }} al {{ \Carbon\Carbon::parse($lapsoActivo->fecha_fin_laa)->format('d/m/Y') }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                @endif
                 <div>
 
                     <div id="activeAppointmentsView">
-                        <div class="mb-2 flex justify-between items-center gap-4 pb-6">
+                        <div class="mb-2 flex flex-wrap justify-between items-center gap-4 pb-6">
                             <div class="flex-shrink-0">
                                 <h3
                                     class="text-3xl font-black text-gray-900 dark:text-white tracking-tight whitespace-nowrap">
@@ -17,19 +35,27 @@
                             </div>
 
                             @if (!auth()->user()->tieneRol('psicologo'))
-                                <div class="flex items-center gap-2 sm:gap-3 shrink-0 ml-auto">
+                                <div class="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0 ml-auto">
                                     <button onclick="toggleHistoryView(true)"
                                         class="w-10 h-10 flex items-center justify-center rounded-2xl bg-slate-50 dark:bg-gray-700 text-slate-400 dark:text-gray-400 hover:text-blue-700 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-gray-600 transition-all"
                                         title="Ver historial de sesiones">
-                                        <svg class="w-5 h-5 group-hover:scale-110 transition-transform" fill="none"
-                                            stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                        </svg>
+                                        <i class="fas fa-history"></i>
                                     </button>
+                                    <a href="{{ route('admin.psicologia.maestros.cambio_pnf.index') }}"
+                                        class="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3.5 py-2 border rounded-xl text-xs font-bold hover:bg-gray-50 dark:hover:bg-gray-800 transition-all"
+                                        style="border-color: var(--border-color); color: var(--text-main);">
+                                        <i class="fas fa-exchange-alt text-xs text-indigo-600"></i>
+                                        <span>Cambio de PNF</span>
+                                    </a>
+                                    <a href="{{ route('admin.psicologia.maestros.informes.index') }}"
+                                        class="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3.5 py-2 border rounded-xl text-xs font-bold hover:bg-gray-50 dark:hover:bg-gray-800 transition-all"
+                                        style="border-color: var(--border-color); color: var(--text-main);">
+                                        <i class="fas fa-file-medical-alt text-xs text-emerald-600"></i>
+                                        <span>Solicitar Informe</span>
+                                    </a>
                                     @canRoute('admin.psicologia.maestros.citas.create')
                                     <a href="{{ route('admin.psicologia.maestros.citas.create') }}"
-                                        class="inline-flex shrink-0 whitespace-nowrap items-center px-4 py-2 sm:px-5 sm:py-2.5 bg-blue-800 hover:bg-blue-700 text-white text-sm font-bold rounded-2xl transition-all shadow-md shadow-blue-100 dark:shadow-blue-900/30">+
+                                        class="inline-flex shrink-0 whitespace-nowrap items-center px-4 py-2 sm:px-5 sm:py-2.5 bg-red-800 hover:bg-red-900 text-white text-sm font-extrabold rounded-xl transition-all shadow-md">+
                                         Solicitar cita</a>
                                     @endcanRoute
                                 </div>
@@ -135,23 +161,33 @@
                                                                         d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
                                                                     </path>
                                                                 </svg>
-                                                                @if ($cita->estado_cita_cps === 'confirmada' && $cita->fecha_cps)
+                                                                @if ($cita->fecha_cps)
                                                                     {{ ucfirst(\Carbon\Carbon::parse($cita->fecha_cps)->locale('es')->translatedFormat('l, d M Y')) }}
                                                                 @else
                                                                     En Espera
                                                                 @endif
                                                             </span>
-                                                            @if ($cita->estado_cita_cps === 'confirmada' && $bloqueConfirmado)
+                                                            @if ($bloqueConfirmado)
                                                                 <span
                                                                     class="text-[11px] font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1">
-                                                                    <svg class="w-3.5 h-3.5 shrink-0" fill="none"
-                                                                        stroke="currentColor" viewBox="0 0 24 24">
-                                                                        <path stroke-linecap="round"
-                                                                            stroke-linejoin="round" stroke-width="2"
-                                                                            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z">
-                                                                        </path>
-                                                                    </svg>
+                                                                    <i class="far fa-clock text-[10px]"></i>
                                                                     {{ $bloqueConfirmado }}
+                                                                </span>
+                                                            @elseif ($cita->hora_cps)
+                                                                <span
+                                                                    class="text-[11px] font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1">
+                                                                    <i class="far fa-clock text-[10px]"></i>
+                                                                    {{ \Carbon\Carbon::parse($cita->hora_cps)->format('g:i A') }}
+                                                                </span>
+                                                            @endif
+                                                            @if (($cita->tipo_cita_cps ?? 'regular') === 'cambio_pnf' || !empty($cita->ocp_id))
+                                                                <span class="inline-flex items-center gap-1 w-fit mt-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                                                                    <i class="fas fa-exchange-alt text-[9px]"></i> Cambio de PNF
+                                                                </span>
+                                                            @endif
+                                                            @if (!empty($cita->exige_exposicion_motivos_cps))
+                                                                <span class="inline-flex items-center gap-1 w-fit mt-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                                                    <i class="fas fa-exclamation-triangle text-[9px]"></i> Exige Exposición de Motivos física
                                                                 </span>
                                                             @endif
                                                         </div>
@@ -160,7 +196,7 @@
                                                     @if (auth()->user()->tieneRol('psicologo'))
                                                         <td class="px-6 py-4 whitespace-nowrap">
                                                             <span
-                                                                class="font-bold text-slate-700 dark:text-gray-300">{{ optional($cita->paciente->persona)->nombres_per ?: $cita->paciente->persona ?? 'N/A' }}</span>
+                                                                class="font-bold text-slate-700 dark:text-gray-300">{{ optional($cita->paciente->persona)->nombres_per ? trim($cita->paciente->persona->nombres_per . ' ' . ($cita->paciente->persona->apellidos_per ?? '')) : 'N/A' }}</span>
                                                         </td>
                                                     @endif
 
@@ -191,24 +227,32 @@
                                                     <td class="px-6 py-4 whitespace-nowrap text-right">
                                                         <div class="flex items-center justify-end gap-2">
                                                             @php
-                                                                $puedeCancelar = true;
-                                                                if (
-                                                                    auth()
-                                                                        ->user()
-                                                                        ->tieneRol(['paciente']) &&
-                                                                    $cita->estado_cita_cps === 'confirmada' &&
-                                                                    $cita->fecha_cps &&
-                                                                    $cita->hora_cps
-                                                                ) {
-                                                                    $fechaSolo = substr($cita->fecha_cps, 0, 10);
-                                                                    $fechaHoraCita = \Carbon\Carbon::parse(
-                                                                        $fechaSolo . ' ' . $cita->hora_cps,
-                                                                    );
+                                                                $esCambioPnf = ($cita->tipo_cita_cps === 'cambio_pnf' || !empty($cita->ocp_id));
+                                                                $esPaciente = auth()->user()->tieneRol(['paciente']) && (int) $cita->paciente_use_id === (int) auth()->id();
+                                                                $citaPasada = false;
+                                                                if ($cita->estado_cita_cps === 'confirmada' && $cita->fecha_cps && $cita->hora_cps) {
+                                                                    $fechaSolo = $cita->fecha_cps instanceof \Carbon\Carbon
+                                                                        ? $cita->fecha_cps->format('Y-m-d')
+                                                                        : substr((string) $cita->fecha_cps, 0, 10);
+                                                                    $fechaHoraCita = \Carbon\Carbon::parse($fechaSolo . ' ' . $cita->hora_cps);
                                                                     if ($fechaHoraCita->isPast()) {
-                                                                        $puedeCancelar = false;
+                                                                        $citaPasada = true;
                                                                     }
                                                                 }
+                                                                $puedePosponer = $esPaciente && $cita->estado_cita_cps === 'confirmada' && !$citaPasada;
+                                                                $puedeCancelar = !$citaPasada && (!$esPaciente || !$esCambioPnf);
                                                             @endphp
+
+                                                            @if ($puedePosponer)
+                                                                <button type="button"
+                                                                    onclick="openPatientPosponerModal('{{ route('admin.psicologia.maestros.citas.solicitar_posponer', $cita->id_cps) }}', {{ $cita->psicologo_use_id }})"
+                                                                    class="px-3 py-1.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 hover:bg-amber-100 text-[11px] font-bold inline-flex items-center gap-1.5 transition-all active:scale-95"
+                                                                    title="Solicitar posponer cita">
+                                                                    <i class="fas fa-calendar-alt text-[10px]"></i>
+                                                                    <span>Posponer</span>
+                                                                </button>
+                                                            @endif
+
                                                             @if ($puedeCancelar)
                                                                 @canRoute('admin.psicologia.maestros.citas.cancel')
                                                                 <button type="button"
@@ -218,7 +262,12 @@
                                                                     <i class="fas fa-trash"></i>
                                                                 </button>
                                                                 @endcanRoute
-                                                            @else
+                                                            @elseif ($esPaciente && $esCambioPnf)
+                                                                <span class="text-[10px] text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 px-2.5 py-1 rounded-lg font-bold border border-indigo-200 dark:border-indigo-800"
+                                                                    title="Las citas de Cambio de PNF no se pueden cancelar">
+                                                                    <i class="fas fa-lock text-[9px] mr-1"></i>No cancelable
+                                                                </span>
+                                                            @elseif ($citaPasada)
                                                                 <span
                                                                     class="text-[10px] text-slate-400 bg-slate-100 dark:bg-gray-700 px-2 py-1 rounded-lg font-bold uppercase tracking-wide whitespace-nowrap">Cita
                                                                     pasada</span>
@@ -227,278 +276,49 @@
                                                     </td>
                                                 </tr>
 
-                                                @if (auth()->user()->tieneRol(['paciente']) &&
-                                                        isset($cita->propuesta_estado_cps) &&
-                                                        $cita->propuesta_estado_cps === 'pendiente')
-                                                    <tr
-                                                        class="bg-sky-50/60 dark:bg-sky-950/20 border-b border-sky-100 dark:border-sky-900/40">
-                                                        <td colspan="{{ auth()->user()->tieneRol('psicologo') ? 6 : 5 }}"
-                                                            class="px-6 py-4">
-                                                            <div class="flex items-start gap-3">
-                                                                <div
-                                                                    class="p-2 bg-blue-700 text-white rounded-xl shadow-md shrink-0 mt-0.5">
-                                                                    <svg xmlns="http://www.w3.org/2000/svg"
-                                                                        class="h-4 w-4" fill="none"
-                                                                        viewBox="0 0 24 24" stroke="currentColor">
-                                                                        <path stroke-linecap="round"
-                                                                            stroke-linejoin="round" stroke-width="2.5"
-                                                                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                                                    </svg>
-                                                                </div>
-                                                                <div class="flex-1 min-w-0">
-                                                                    <h4
-                                                                        class="text-sm font-black text-slate-800 dark:text-white uppercase tracking-tight mb-0.5">
-                                                                        Propuesta de cambio de horario</h4>
-                                                                    <p
-                                                                        class="text-xs text-slate-600 dark:text-gray-400 font-medium italic mb-3">
-                                                                        "No puedo atenderte en los horarios que
-                                                                        sugeriste, sin embargo, quiero atenderte lo más
-                                                                        pronto posible, esta es mi propuesta para
-                                                                        atenderte"</p>
-
-                                                                    <form id="form-propuesta-{{ $cita->id_cps }}"
-                                                                        onsubmit="responderPropuestaForm(event, {{ $cita->id_cps }})"
-                                                                        class="w-full">
-                                                                        <p
-                                                                            class="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-gray-400 mb-2">
-                                                                            Opciones de horario propuestas por el
-                                                                            psicólogo:
-                                                                        </p>
-                                                                        <div
-                                                                            class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 mb-3">
-                                                                            @php
-                                                                                $bloquesArray = array_filter(
-                                                                                    array_map(
-                                                                                        'trim',
-                                                                                        explode(
-                                                                                            ';',
-                                                                                            $cita->bloques_propuestos_raw ??
-                                                                                                '',
-                                                                                        ),
-                                                                                    ),
-                                                                                );
-                                                                            @endphp
-                                                                            @foreach ($bloquesArray as $index => $bloque)
-                                                                                <label
-                                                                                    class="cursor-pointer block w-full h-full">
-                                                                                    <input type="radio"
-                                                                                        name="bloque_seleccionado"
-                                                                                        value="{{ $bloque }}"
-                                                                                        class="peer sr-only" required
-                                                                                        onchange="document.getElementById('rechazo-area-{{ $cita->id_cps }}').style.display='none'; if(typeof updateSubmitBtnState === 'function') updateSubmitBtnState({{ $cita->id_cps }});">
-                                                                                    <div
-                                                                                        class="p-2.5 bg-white dark:bg-gray-800/80 border-2 border-slate-200 dark:border-gray-700/80 rounded-xl peer-checked:border-sky-600 dark:peer-checked:border-sky-500 peer-checked:bg-sky-50 dark:peer-checked:bg-sky-950/40 transition-all h-full w-full flex items-center justify-center text-center shadow-sm">
-                                                                                        <p
-                                                                                            class="text-xs font-bold text-slate-700 dark:text-gray-200 peer-checked:text-sky-700 dark:peer-checked:text-sky-400">
-                                                                                            @php
-                                                                                                $parts = explode(
-                                                                                                    '|',
-                                                                                                    $bloque,
-                                                                                                );
-                                                                                                if (
-                                                                                                    count($parts) == 2
-                                                                                                ) {
-                                                                                                    $fechaFormateada = \Carbon\Carbon::parse(
-                                                                                                        $parts[0],
-                                                                                                    )
-                                                                                                        ->locale('es')
-                                                                                                        ->translatedFormat(
-                                                                                                            'l d M, Y',
-                                                                                                        );
-                                                                                                    $dias = [
-                                                                                                        'Lunes',
-                                                                                                        'Martes',
-                                                                                                        'Miércoles',
-                                                                                                        'Miercoles',
-                                                                                                        'Jueves',
-                                                                                                        'Viernes',
-                                                                                                        'Sábado',
-                                                                                                        'Sabado',
-                                                                                                        'Domingo',
-                                                                                                    ];
-                                                                                                    $horarioLimpio = trim(
-                                                                                                        str_ireplace(
-                                                                                                            $dias,
-                                                                                                            '',
-                                                                                                            $parts[1],
-                                                                                                        ),
-                                                                                                    );
-                                                                                                    echo ucfirst(
-                                                                                                        $fechaFormateada,
-                                                                                                    ) .
-                                                                                                        '<br><span class="text-xs font-normal opacity-75 dark:opacity-80">' .
-                                                                                                        $horarioLimpio .
-                                                                                                        '</span>';
-                                                                                                } else {
-                                                                                                    echo $bloque;
-                                                                                                }
-                                                                                            @endphp
-                                                                                        </p>
-                                                                                    </div>
-                                                                                </label>
-                                                                            @endforeach
-                                                                            <label
-                                                                                class="cursor-pointer block w-full h-full">
-                                                                                <input type="radio"
-                                                                                    id="radio-ninguno-{{ $cita->id_cps }}"
-                                                                                    name="bloque_seleccionado"
-                                                                                    value="ninguno"
-                                                                                    class="peer sr-only" required
-                                                                                    onchange="document.getElementById('rechazo-area-{{ $cita->id_cps }}').style.display='block'; if(typeof initCalendarForCita === 'function') initCalendarForCita({{ $cita->id_cps }}, {{ $cita->psicologo_use_id }}); if(typeof updateSubmitBtnState === 'function') updateSubmitBtnState({{ $cita->id_cps }});">
-                                                                                <div
-                                                                                    class="p-2.5 bg-white dark:bg-gray-800/80 border-2 border-slate-200 dark:border-gray-700/80 rounded-xl peer-checked:border-rose-500 dark:peer-checked:border-rose-500 peer-checked:bg-rose-50 dark:peer-checked:bg-rose-950/40 transition-all w-full flex items-center justify-center h-full text-center shadow-sm">
-                                                                                    <p
-                                                                                        class="text-xs font-bold text-slate-700 dark:text-gray-200 peer-checked:text-rose-700 dark:peer-checked:text-rose-400">
-                                                                                        Ninguno</p>
-                                                                                </div>
-                                                                            </label>
-                                                                        </div>
-
-                                                                        <div id="rechazo-area-{{ $cita->id_cps }}"
-                                                                            style="display: none;" class="mb-3">
-                                                                            <div
-                                                                                class="mt-3 border-t border-slate-200 dark:border-gray-700/80 pt-3">
-                                                                                <h5
-                                                                                    class="text-sm font-bold text-slate-700 dark:text-gray-200 mb-1">
-                                                                                    Proponer nuevos horarios</h5>
-                                                                                <p
-                                                                                    class="text-xs text-slate-500 dark:text-gray-400 mb-3">
-                                                                                    Selecciona los días y horarios en
-                                                                                    los que podrías asistir.</p>
-                                                                                <div
-                                                                                    class="bg-slate-50/50 dark:bg-gray-800/40 p-3 rounded-xl border border-slate-200 dark:border-gray-700/80 mb-3">
-                                                                                    <div
-                                                                                        class="grid grid-cols-7 gap-1 text-center text-[10px] font-black uppercase text-slate-400 dark:text-gray-400 mb-2">
-                                                                                        <div>Dom</div>
-                                                                                        <div>Lun</div>
-                                                                                        <div>Mar</div>
-                                                                                        <div>Mié</div>
-                                                                                        <div>Jue</div>
-                                                                                        <div>Vie</div>
-                                                                                        <div>Sáb</div>
-                                                                                    </div>
-                                                                                    <div id="calendarGrid-{{ $cita->id_cps }}"
-                                                                                        class="grid grid-cols-7 gap-1">
-                                                                                    </div>
-                                                                                </div>
-                                                                                <div id="slotsContainer-{{ $cita->id_cps }}"
-                                                                                    class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                                                                                </div>
-                                                                                <p id="minBlocksHelpText-{{ $cita->id_cps }}"
-                                                                                    class="text-xs text-rose-600 dark:text-rose-400 font-bold mt-2 hidden">
-                                                                                    Debes seleccionar al menos 2 días, y
-                                                                                    elegir mínimo un bloque de horario
-                                                                                    por cada día.
-                                                                                </p>
-                                                                                <input type="hidden"
-                                                                                    name="nuevos_bloques"
-                                                                                    id="nuevos_bloques_{{ $cita->id_cps }}">
-                                                                            </div>
-                                                                            <label
-                                                                                class="block text-xs font-black text-slate-500 dark:text-gray-400 uppercase tracking-widest mt-3 mb-1">Motivo
-                                                                                del rechazo (Breve)</label>
-                                                                            <textarea name="motivo_rechazo" maxlength="50"
-                                                                                class="w-full bg-white dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl p-3 text-sm text-slate-800 dark:text-gray-100 placeholder-slate-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-sky-600 dark:focus:ring-sky-500 outline-none resize-none shadow-sm transition-all"
-                                                                                rows="2" placeholder="Explique por qué no puede asistir en estos horarios..."></textarea>
-                                                                        </div>
-
-                                                                        @canRoute('admin.psicologia.maestros.citas.responder_propuesta')
-                                                                        <div
-                                                                            class="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-gray-700/50">
-                                                                            <button type="submit"
-                                                                                id="btn-submit-{{ $cita->id_cps }}"
-                                                                                class="px-5 py-2 text-xs font-black bg-slate-200 dark:bg-gray-700 text-slate-400 dark:text-gray-400 rounded-xl transition-all cursor-not-allowed">
-                                                                                Selecciona una opción
-                                                                            </button>
-                                                                        </div>
-                                                                        @endcanRoute
-                                                                    </form>
-                                                                </div>
-                                                            </div>
+                                                @if (isset($cita->propuesta_estado_cps) && $cita->propuesta_estado_cps === 'pospuesta_por_paciente')
+                                                    <tr class="bg-amber-50/70 dark:bg-amber-950/20 border-b border-amber-100 dark:border-amber-900/40">
+                                                        <td colspan="{{ auth()->user()->tieneRol('psicologo') ? 6 : 5 }}" class="px-6 py-3">
+                                                            <p class="text-xs font-bold text-amber-800 dark:text-amber-300 flex flex-wrap items-center gap-2">
+                                                                <i class="fas fa-clock"></i>
+                                                                <span>Solicitud de posponer en revisión por el psicólogo:</span>
+                                                                <span class="font-extrabold">
+                                                                    {{ $cita->fecha_propuesta_paciente_cps ? \Carbon\Carbon::parse($cita->fecha_propuesta_paciente_cps)->format('d/m/Y') : '' }}
+                                                                    {{ $cita->hora_propuesta_paciente_cps ? ' a las ' . \Carbon\Carbon::parse($cita->hora_propuesta_paciente_cps)->format('g:i A') : '' }}
+                                                                </span>
+                                                                @if (!empty($cita->motivo_posponer_cps))
+                                                                    <span class="italic font-normal">— "{{ $cita->motivo_posponer_cps }}"</span>
+                                                                @endif
+                                                            </p>
                                                         </td>
                                                     </tr>
-                                                @elseif(auth()->user()->tieneRol(['paciente']) &&
-                                                        isset($cita->propuesta_estado_cps) &&
-                                                        $cita->propuesta_estado_cps !== 'pendiente')
-                                                    <tr
-                                                        class="bg-slate-50/50 dark:bg-gray-700/20 border-b border-slate-100 dark:border-gray-800">
-                                                        <td colspan="{{ auth()->user()->tieneRol('psicologo') ? 6 : 5 }}"
-                                                            class="px-6 py-3">
-                                                            <p
-                                                                class="text-xs font-bold text-slate-500 dark:text-gray-400 flex items-center gap-2">
-                                                                <svg class="w-3.5 h-3.5 shrink-0" fill="none"
-                                                                    stroke="currentColor" viewBox="0 0 24 24">
-                                                                    <path stroke-linecap="round"
-                                                                        stroke-linejoin="round" stroke-width="2"
-                                                                        d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
-                                                                    </path>
-                                                                </svg>
-                                                                Has respondido a la propuesta:
-                                                                <strong
-                                                                    class="text-slate-800 dark:text-white uppercase tracking-wider">
-                                                                    @if ($cita->propuesta_estado_cps === 'aceptada')
-                                                                        Contrapropuesta aceptada
-                                                                    @elseif($cita->propuesta_estado_cps === 'cualquier_dia')
-                                                                        Cualquier día está bien
-                                                                    @elseif($cita->propuesta_estado_cps === 'sugerencia_aceptada')
-                                                                        Sugerencia aceptada
-                                                                        ({{ $cita->propuesta_bloque_seleccionado_cps }})
-                                                                    @elseif($cita->propuesta_estado_cps === 'rechazada')
-                                                                        Rechazado, vas a esperar nueva cita
-                                                                    @endif
-                                                                </strong>
+                                                @elseif (isset($cita->propuesta_estado_cps) && in_array($cita->propuesta_estado_cps, ['posposicion_aceptada', 'posposicion_rechazada', 'reasignada_por_psicologo']))
+                                                    <tr class="bg-slate-50/60 dark:bg-gray-800/30 border-b border-slate-100 dark:border-gray-800">
+                                                        <td colspan="{{ auth()->user()->tieneRol('psicologo') ? 6 : 5 }}" class="px-6 py-2.5">
+                                                            <p class="text-xs font-semibold text-gray-600 dark:text-gray-300 flex items-center gap-2">
+                                                                <i class="fas fa-info-circle text-indigo-500"></i>
+                                                                @if ($cita->propuesta_estado_cps === 'posposicion_aceptada')
+                                                                    El psicólogo aceptó el cambio de fecha y confirmó la cita en el nuevo horario.
+                                                                @elseif ($cita->propuesta_estado_cps === 'reasignada_por_psicologo')
+                                                                    El psicólogo reasignó directamente tu cita para la fecha y hora exacta mostrada arriba.
+                                                                @else
+                                                                    Solicitud de posponer rechazada; se mantiene tu horario confirmado. {{ $cita->motivo_rechazo_propuesta_cps }}
+                                                                @endif
                                                             </p>
                                                         </td>
                                                     </tr>
                                                 @endif
 
-                                                @if ($cita->estado_cita_cps !== 'confirmada')
+                                                @if ($cita->estado_cita_cps !== 'confirmada' && !empty($cita->bloques_sugeridos_cps))
                                                     <tr
                                                         class="bg-slate-50/30 dark:bg-gray-800/20 border-b border-slate-100 dark:border-gray-800">
                                                         <td colspan="{{ auth()->user()->tieneRol('psicologo') ? 6 : 5 }}"
                                                             class="px-6 py-3">
-                                                            @php
-                                                                $rawBloques = $cita->bloques_sugeridos_cps ?: '';
-                                                                $horariosDisplay = trim(
-                                                                    preg_replace(
-                                                                        '/^\s*Horarios\s*(propuestos)?\s*:\s*/i',
-                                                                        '',
-                                                                        $rawBloques,
-                                                                    ),
-                                                                );
-                                                                $excepcionesDisplay = '';
-                                                                if (str_contains($rawBloques, '|')) {
-                                                                    $partes = explode('|', $rawBloques);
-                                                                    $excepcionesDisplay = trim(
-                                                                        preg_replace(
-                                                                            '/^\s*D[íi]as exceptuados:\s*/i',
-                                                                            '',
-                                                                            $partes[0],
-                                                                        ),
-                                                                    );
-                                                                    $horariosDisplay = trim(
-                                                                        preg_replace(
-                                                                            '/^\s*Horarios\s*(propuestos)?\s*:\s*/i',
-                                                                            '',
-                                                                            $partes[1] ?? '',
-                                                                        ),
-                                                                    );
-                                                                }
-                                                            @endphp
                                                             <div class="flex flex-wrap items-center gap-2">
                                                                 <span
-                                                                    class="text-[10px] font-black text-slate-400 dark:text-gray-500 uppercase tracking-widest shrink-0">Horarios
-                                                                    sugeridos:</span>
-                                                                @if ($horariosDisplay)
-                                                                    @foreach (array_filter(array_map('trim', explode(';', $horariosDisplay))) as $bloque)
-                                                                        <span
-                                                                            class="px-2.5 py-0.5 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 border border-blue-100 dark:border-blue-800 rounded-lg text-[10px] font-bold">{{ $bloque }}</span>
-                                                                    @endforeach
-                                                                @else
-                                                                    <span
-                                                                        class="text-xs text-slate-400 dark:text-gray-500 italic">No
-                                                                        definidos</span>
-                                                                @endif
+                                                                    class="text-[10px] font-black text-slate-400 dark:text-gray-500 uppercase tracking-widest shrink-0">Fecha y bloque solicitado:</span>
+                                                                <span
+                                                                    class="px-2.5 py-0.5 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 border border-blue-100 dark:border-blue-800 rounded-lg text-[10px] font-bold">{{ $cita->bloques_sugeridos_cps }}</span>
                                                             </div>
                                                         </td>
                                                     </tr>
@@ -600,6 +420,58 @@
             </div>
         </div>
     @endif
+
+    <div id="patientPosponerModal"
+        class="fixed inset-0 z-[150] hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+        <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+            class="w-full max-w-lg rounded-2xl shadow-2xl flex flex-col overflow-hidden border max-h-[90vh]">
+            <div class="p-5 border-b flex justify-between items-center" style="border-color: var(--border-color);">
+                <div>
+                    <h3 class="text-base font-extrabold uppercase tracking-tight" style="color: var(--text-main);">Solicitar Posponer Cita</h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Elige una nueva fecha exacta y bloque disponible para aprobación del psicólogo.</p>
+                </div>
+                <button type="button" onclick="closePatientPosponerModal()"
+                    class="w-9 h-9 rounded-xl border text-gray-400 hover:text-rose-600 inline-flex items-center justify-center"
+                    style="border-color: var(--border-color);">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="patientPosponerForm" method="POST" action="" class="p-5 overflow-y-auto space-y-4">
+                @csrf
+                @method('PATCH')
+                <div>
+                    <label for="posponer_fecha_select" class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Nueva fecha exacta disponible</label>
+                    <select id="posponer_fecha_select" name="fecha_propuesta" required onchange="renderPosponerSlots()"
+                        style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);"
+                        class="w-full rounded-xl border px-3.5 py-2.5 text-sm font-medium">
+                        <option value="">Cargando fechas disponibles...</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="posponer_bloque_select" class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Nuevo bloque horario exacto</label>
+                    <select id="posponer_bloque_select" name="bloque" required
+                        style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);"
+                        class="w-full rounded-xl border px-3.5 py-2.5 text-sm font-medium">
+                        <option value="">Selecciona primero una fecha...</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="posponer_motivo" class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Motivo de la solicitud</label>
+                    <textarea id="posponer_motivo" name="motivo_posponer" rows="2" maxlength="500" required
+                        style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);"
+                        class="w-full rounded-xl border p-3 text-sm resize-none"
+                        placeholder="Indica brevemente por qué necesitas reprogramar..."></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t" style="border-color: var(--border-color);">
+                    <button type="button" onclick="closePatientPosponerModal()"
+                        class="px-4 py-2 text-xs font-bold rounded-xl border text-gray-600 dark:text-gray-300"
+                        style="border-color: var(--border-color);">Cerrar</button>
+                    <button type="submit"
+                        class="px-5 py-2 text-xs font-extrabold rounded-xl bg-red-800 hover:bg-red-900 text-white">Enviar Solicitud</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <div id="patientCancelModal"
         class="fixed inset-0 z-[150] hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 transition-all animate-in fade-in duration-200">
@@ -993,6 +865,70 @@
             modal.classList.add('hidden');
             modal.classList.remove('flex');
             form.reset();
+        }
+
+        let posponerSlotsMap = {};
+
+        function openPatientPosponerModal(actionUrl, psicologoId) {
+            const modal = document.getElementById('patientPosponerModal');
+            const form = document.getElementById('patientPosponerForm');
+            const fechaSelect = document.getElementById('posponer_fecha_select');
+            const bloqueSelect = document.getElementById('posponer_bloque_select');
+
+            form.action = actionUrl;
+            fechaSelect.innerHTML = '<option value="">Cargando fechas disponibles...</option>';
+            bloqueSelect.innerHTML = '<option value="">Selecciona primero una fecha...</option>';
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            fetch(`{{ route('admin.psicologia.maestros.citas.available_slots') }}?psicologo_id=${psicologoId}`, {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(r => r.json())
+            .then(data => {
+                posponerSlotsMap = data.disponibilidad || {};
+                const fechas = Object.keys(posponerSlotsMap).sort();
+                fechaSelect.innerHTML = '';
+                if (fechas.length === 0) {
+                    fechaSelect.innerHTML = '<option value="">No hay fechas disponibles en el lapso vigente</option>';
+                    return;
+                }
+                fechas.forEach(f => {
+                    const opt = document.createElement('option');
+                    opt.value = f;
+                    opt.textContent = f;
+                    fechaSelect.appendChild(opt);
+                });
+                renderPosponerSlots();
+            })
+            .catch(() => {
+                fechaSelect.innerHTML = '<option value="">Error al cargar fechas</option>';
+            });
+        }
+
+        function renderPosponerSlots() {
+            const fechaSelect = document.getElementById('posponer_fecha_select');
+            const bloqueSelect = document.getElementById('posponer_bloque_select');
+            const fecha = fechaSelect?.value;
+            const slots = (fecha && posponerSlotsMap[fecha]) ? posponerSlotsMap[fecha] : [];
+            bloqueSelect.innerHTML = '';
+            if (slots.length === 0) {
+                bloqueSelect.innerHTML = '<option value="">Sin bloques disponibles para esta fecha</option>';
+                return;
+            }
+            slots.forEach(slot => {
+                const opt = document.createElement('option');
+                opt.value = slot;
+                opt.textContent = slot;
+                bloqueSelect.appendChild(opt);
+            });
+        }
+
+        function closePatientPosponerModal() {
+            const modal = document.getElementById('patientPosponerModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
         }
 
         function responderPropuesta(citaId, opcion, bloque = '') {

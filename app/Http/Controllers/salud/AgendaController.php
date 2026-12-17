@@ -80,6 +80,15 @@ class AgendaController extends Controller
 
         if ($prioridad === 'critica') $prioridad = 'crítica';
 
+        $lapsoActivo = Cita::lapsoActivo();
+        [$dentroLapso, $msgLapso] = Cita::fechaDentroDeLapsoActivo($fecha, $lapsoActivo);
+        if (!$dentroLapso) {
+            return response()->json([
+                'success' => false,
+                'message' => $msgLapso,
+            ]);
+        }
+
         // Validación: paciente sin cita pendiente/confirmada
         $existe = Cita::where('paciente_use_id', $pacienteId)
             ->whereIn('estado_cita_cps', ['pendiente', 'confirmada'])
@@ -141,6 +150,7 @@ class AgendaController extends Controller
         $cita = Cita::create([
             'paciente_use_id'      => $pacienteId,
             'psicologo_use_id'     => $user->id_use,
+            'laa_id'               => $lapsoActivo->id_laa ?? null,
             'fecha_cps'            => $fecha,
             'hora_cps'             => $hora,
             'estado_cita_cps'      => 'confirmada',

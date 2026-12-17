@@ -67,6 +67,12 @@
                                 class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
                                 {{ $cita->paciente_short_name ?: 'Paciente' }}
                             </span>
+                            @if (($cita->tipo_cita_cps ?? 'regular') === 'cambio_pnf' || !empty($cita->ocp_id))
+                                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 shrink-0">PNF</span>
+                            @endif
+                            @if (!empty($cita->exige_exposicion_motivos_cps))
+                                <span title="Debe presentar Exposición de Motivos física" class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-800 shrink-0">Exp.</span>
+                            @endif
                         </div>
 
                         @php

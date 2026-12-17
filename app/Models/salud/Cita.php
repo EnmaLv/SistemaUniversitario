@@ -23,6 +23,9 @@ class Cita extends Model
     protected $fillable = [
         'paciente_use_id',
         'psicologo_use_id',
+        'laa_id',
+        'tipo_cita_cps',
+        'ocp_id',
         'fecha_cps',
         'hora_cps',
         'estado_cita_cps',
@@ -36,6 +39,10 @@ class Cita extends Model
         'propuesta_estado_cps',
         'propuesta_bloque_seleccionado_cps',
         'motivo_rechazo_propuesta_cps',
+        'fecha_propuesta_paciente_cps',
+        'hora_propuesta_paciente_cps',
+        'motivo_posponer_cps',
+        'exige_exposicion_motivos_cps',
         'esa_id',
         'confirmado_en_cps',
         'status_id',
@@ -43,6 +50,8 @@ class Cita extends Model
 
     protected $casts = [
         'fecha_cps' => 'date',
+        'fecha_propuesta_paciente_cps' => 'date',
+        'exige_exposicion_motivos_cps' => 'boolean',
         'confirmado_en_cps' => 'datetime',
     ];
 
@@ -54,6 +63,177 @@ class Cita extends Model
     public function psicologo()
     {
         return $this->belongsTo(Usuario::class, 'psicologo_use_id', 'id_use');
+    }
+
+    public function lapso()
+    {
+        return $this->belongsTo(\App\Models\Becas\Lapso::class, 'laa_id', 'id_laa');
+    }
+
+    public function orientacionCambioPnf()
+    {
+        return $this->belongsTo(OrientacionCambioPnf::class, 'ocp_id', 'id_ocp');
+    }
+
+    public static function lapsoActivo(): ?object
+    {
+        try {
+            $hoy = Carbon::today()->toDateString();
+
+            $actual = DB::table('lapso_academico')
+                ->where('status_id', 1)
+                ->whereNull('deleted_at')
+                ->where('es_actual_laa', true)
+                ->orderByDesc('fecha_inicio_laa')
+                ->first();
+
+            if ($actual && (empty($actual->fecha_fin_laa) || Carbon::parse($actual->fecha_fin_laa)->toDateString() >= $hoy)) {
+                return $actual;
+            }
+
+            return DB::table('lapso_academico')
+                ->where('status_id', 1)
+                ->whereNull('deleted_at')
+                ->where('fecha_inicio_laa', '<=', $hoy)
+                ->where(function ($q) use ($hoy) {
+                    $q->whereNull('fecha_fin_laa')
+                        ->orWhere('fecha_fin_laa', '>=', $hoy);
+                })
+                ->orderByDesc('fecha_inicio_laa')
+                ->first();
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    public static function rangoVentanaAgenda(): array
+    {
+        $lapso = self::lapsoActivo();
+        $hoy = Carbon::today();
+
+        if ($lapso && !empty($lapso->fecha_inicio_laa) && !empty($lapso->fecha_fin_laa)) {
+            $inicio = Carbon::parse($lapso->fecha_inicio_laa)->startOfDay();
+            $fin = Carbon::parse($lapso->fecha_fin_laa)->endOfDay();
+            $minDate = $hoy->gt($inicio) ? $hoy->toDateString() : $inicio->toDateString();
+            $maxDate = $fin->toDateString();
+
+            return [
+                'lapso' => $lapso,
+                'min_date' => $minDate,
+                'max_date' => $maxDate,
+                'fuera_de_lapso' => Carbon::parse($minDate)->gt($fin),
+            ];
+        }
+
+        return [
+            'lapso' => null,
+            'min_date' => $hoy->toDateString(),
+            'max_date' => $hoy->copy()->addDays(30)->toDateString(),
+            'fuera_de_lapso' => false,
+        ];
+    }
+
+    public static function fechaDentroDeLapsoActivo($fecha, ?object $lapso = null): array
+    {
+        $lapso = $lapso ?? self::lapsoActivo();
+        if (! $lapso || empty($lapso->fecha_inicio_laa) || empty($lapso->fecha_fin_laa)) {
+            return [true, ''];
+        }
+
+        $fechaObj = Carbon::parse($fecha)->startOfDay();
+        $inicio = Carbon::parse($lapso->fecha_inicio_laa)->startOfDay();
+        $fin = Carbon::parse($lapso->fecha_fin_laa)->endOfDay();
+
+        if (! $fechaObj->between($inicio, $fin)) {
+            return [
+                false,
+                'La fecha seleccionada está fuera del lapso académico activo (' . ($lapso->codigo_laa ?? 'Vigente') . ': del ' . $inicio->format('d/m/Y') . ' al ' . $fin->format('d/m/Y') . ').',
+            ];
+        }
+
+        return [true, ''];
+    }
+
+    public static function extraerHoraInicio(?string $bloqueOrHora): ?string
+    {
+        $texto = trim((string) $bloqueOrHora);
+        if ($texto === '') {
+            return null;
+        }
+
+        if (preg_match('/(\d{1,2}:\d{2}\s*(?:AM|PM)?)/i', $texto, $matches)) {
+            try {
+                return Carbon::parse(trim($matches[1]))->format('H:i');
+            } catch (\Throwable $e) {
+            }
+        }
+
+        return null;
+    }
+
+    private static function desencriptarCadena(?string $valor): ?string
+    {
+        if (! $valor) {
+            return null;
+        }
+        try {
+            $d = decrypt($valor);
+            return (is_array($d) || is_object($d)) ? json_encode($d) : (string) $d;
+        } catch (\Throwable $e) {
+            try {
+                return Crypt::decryptString($valor);
+            } catch (\Throwable $e2) {
+                return $valor;
+            }
+        }
+    }
+
+    private static function tieneConflictoConfirmado($psicologoId, $fecha, $bloqueLabel, $excludeCitaId = null): bool
+    {
+        $norm = self::normalizarBloque($bloqueLabel);
+        if ($norm === '') {
+            return false;
+        }
+
+        return self::porPsicologo($psicologoId)
+            ->confirmadas()
+            ->whereDate('fecha_cps', Carbon::parse($fecha)->toDateString())
+            ->when($excludeCitaId, fn ($q) => $q->where('id_cps', '!=', $excludeCitaId))
+            ->get()
+            ->contains(function ($otra) use ($norm) {
+                $bloqueDec = self::desencriptarCadena($otra->bloque_propuesto_cps);
+                if ($bloqueDec && self::normalizarBloque($bloqueDec) === $norm) {
+                    return true;
+                }
+                if ($otra->hora_cps) {
+                    $horaOtras = Carbon::parse($otra->hora_cps)->format('H:i');
+                    $horaTarget = self::extraerHoraInicio($norm);
+                    return $horaTarget && $horaOtras === $horaTarget;
+                }
+                return false;
+            });
+    }
+
+    private static function insertarNotificacionSistema($userId, string $tipo, string $body, string $url, array $extra = []): void
+    {
+        try {
+            DB::table('notifications')->insert([
+                'id' => \Illuminate\Support\Str::uuid()->toString(),
+                'type' => $tipo,
+                'notifiable_type' => Usuario::class,
+                'notifiable_id' => $userId,
+                'data' => json_encode(array_merge([
+                    'type_id' => $tipo,
+                    'body' => $body,
+                    'url' => $url,
+                ], $extra)),
+                'read_at' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
 
@@ -506,7 +686,7 @@ class Cita extends Model
 
     public static function obtenerDetalle($id)
     {
-        $cita = self::with(['paciente.persona', 'psicologo.persona'])->find($id);
+        $cita = self::with(['paciente.persona', 'psicologo.persona', 'lapso', 'orientacionCambioPnf.programaDestino'])->find($id);
         if (!$cita) return null;
 
         $cita = self::desencriptarItem($cita);
@@ -668,26 +848,62 @@ class Cita extends Model
                 return [false, 'Tienes una cita pendiente o confirmada. Espera a que se marque como realizada, no asistió o cancelada antes de solicitar otra.', null];
             }
 
-            if (empty($validated['bloques_sugeridos_cps'])) {
-                return [false, 'Debes seleccionar un bloque de horario.', null];
+            $bloque = trim((string) ($validated['bloque'] ?? ''));
+            $fechaSolicitada = $validated['fecha_solicitada'] ?? null;
+            $horaExacta = $validated['hora_solicitada'] ?? null;
+            $bloquesSugeridos = $validated['bloques_sugeridos_cps'] ?? null;
+
+            if ($bloque === '' && !empty($bloquesSugeridos)) {
+                $bloque = trim((string) $bloquesSugeridos);
+            }
+            if ($horaExacta === null && $bloque !== '') {
+                $horaExacta = self::extraerHoraInicio($bloque);
             }
 
-            $prioridad = !empty($validated['prioridad']) ? $validated['prioridad'] : self::evaluarPrioridadBasePaciente($user->id_use);
+            if (empty($fechaSolicitada) || ($bloque === '' && empty($horaExacta))) {
+                return [false, 'Debes seleccionar una fecha exacta y un bloque de horario disponible.', null];
+            }
+
+            $lapso = self::lapsoActivo();
+            [$dentroLapso, $msgLapso] = self::fechaDentroDeLapsoActivo($fechaSolicitada, $lapso);
+            if (! $dentroLapso) {
+                return [false, $msgLapso, null];
+            }
+
+            if (!self::validarBloqueFuturo($fechaSolicitada, $bloque ?: (string) $horaExacta)) {
+                return [false, 'No puedes solicitar una fecha u hora que ya pasó.', null];
+            }
 
             $psicologo = Usuario::find($validated['psicologo_id']);
             if (!$psicologo || !$psicologo->esPsicologo()) {
                 return [false, 'Selecciona un psicólogo válido.', null];
             }
 
+            $labelBloque = $bloque !== '' ? $bloque : ($horaExacta ? Carbon::parse($horaExacta)->format('h:i A') : '');
+            if ($labelBloque !== '' && self::tieneConflictoConfirmado($psicologo->id_use, $fechaSolicitada, $labelBloque)) {
+                return [false, 'Este bloque horario ya fue asignado para esa fecha. Por favor selecciona otro bloque disponible.', null];
+            }
+
+            $prioridad = !empty($validated['prioridad']) ? $validated['prioridad'] : self::evaluarPrioridadBasePaciente($user->id_use);
+
+            if (empty($bloquesSugeridos) && $labelBloque !== '') {
+                $bloquesSugeridos = $fechaSolicitada . '|' . $labelBloque;
+            }
+
             $cita = self::create([
                 'paciente_use_id' => $user->id_use,
                 'psicologo_use_id' => $psicologo->id_use,
-                'fecha_cps' => $validated['fecha_solicitada'],
-                'hora_cps' => null,
+                'laa_id' => $validated['laa_id'] ?? ($lapso->id_laa ?? null),
+                'tipo_cita_cps' => $validated['tipo_cita_cps'] ?? 'regular',
+                'ocp_id' => $validated['ocp_id'] ?? null,
+                'fecha_cps' => $fechaSolicitada,
+                'hora_cps' => $horaExacta,
                 'estado_cita_cps' => 'pendiente',
                 'prioridad_texto_cps' => $prioridad,
                 'motivo_cps' => Crypt::encryptString($validated['motivo']),
-                'bloques_sugeridos_cps' => !empty($validated['bloques_sugeridos_cps']) ? $validated['bloques_sugeridos_cps'] : null,
+                'bloque_propuesto_cps' => $labelBloque !== '' ? Crypt::encryptString($labelBloque) : null,
+                'bloques_sugeridos_cps' => $bloquesSugeridos,
+                'exige_exposicion_motivos_cps' => !empty($validated['exige_exposicion_motivos_cps']),
             ]);
 
             $citaModel = self::instanciarParaNotificacion($cita->id_cps);
@@ -721,45 +937,34 @@ class Cita extends Model
                     || str_contains($motivo, 'anualmente')
                     || str_contains($motivo, 'estionada');
 
+                $lapso = self::lapsoActivo();
                 if (!$isManual) {
+                    [$dentroLapso, $msgLapso] = self::fechaDentroDeLapsoActivo($validated['fecha'], $lapso);
+                    if (!$dentroLapso) {
+                        return [false, $msgLapso];
+                    }
+
                     $fechaHoraCita = Carbon::parse($validated['fecha'] . ' ' . $validated['hora']);
                     if ($fechaHoraCita->isBefore(now())) {
                         return [false, 'Validación fallida: No se pueden agendar citas en fechas u horas que ya pasaron.'];
                     }
                 }
 
-                $bloqueConfirmadoExistente = self::porPsicologo($cita->psicologo_use_id)
-                    ->confirmadas()
-                    ->where('fecha_cps', $validated['fecha'])
-                    ->where('id_cps', '!=', $citaId)
-                    ->get()
-                    ->first(function ($otraCita) use ($validated) {
-                        if (!$otraCita->bloque_propuesto_cps) return false;
-                        try {
-                            $bloqueDecrypted = decrypt($otraCita->bloque_propuesto_cps);
-                        } catch (\Exception $e) {
-                            try {
-                                $bloqueDecrypted = Crypt::decryptString($otraCita->bloque_propuesto_cps);
-                            } catch (\Exception $e2) {
-                                $bloqueDecrypted = $otraCita->bloque_propuesto_cps;
-                            }
-                        }
-                        if (is_array($bloqueDecrypted) || is_object($bloqueDecrypted)) {
-                            $bloqueDecrypted = json_encode($bloqueDecrypted);
-                        }
-                        return $bloqueDecrypted && self::normalizarBloque($bloqueDecrypted) === self::normalizarBloque($validated['bloque']);
-                    });
-
-                if ($bloqueConfirmadoExistente) {
+                if (self::tieneConflictoConfirmado($cita->psicologo_use_id, $validated['fecha'], $validated['bloque'], $citaId)) {
                     return [false, 'Conflicto: Este bloque horario ya tiene una cita confirmada para este psicólogo.'];
                 }
 
                 $cita->update([
                     'estado_cita_cps' => 'confirmada',
+                    'laa_id' => $cita->laa_id ?? ($lapso->id_laa ?? null),
                     'fecha_cps' => $validated['fecha'],
                     'hora_cps' => $validated['hora'],
                     'bloque_propuesto_cps' => Crypt::encryptString($validated['bloque']),
                     'bloques_propuestos_cps' => null,
+                    'propuesta_estado_cps' => null,
+                    'propuesta_bloque_seleccionado_cps' => null,
+                    'fecha_propuesta_paciente_cps' => null,
+                    'hora_propuesta_paciente_cps' => null,
                     'confirmado_en_cps' => now(),
                 ]);
 
@@ -780,7 +985,7 @@ class Cita extends Model
                     }
                 }
 
-                return [true, 'Cita confirmada con éxito. El paciente ha sido notificado.'];
+                return [true, 'Cita confirmada directamente para la fecha y hora exacta indicada. El paciente ha sido notificado.'];
             });
         } catch (\Exception $e) {
             return [false, 'Error interno al confirmar la cita: ' . \App\Support\Seguridad\MensajeError::de($e)];
@@ -844,6 +1049,22 @@ class Cita extends Model
 
                 $cita->update(['estado_cita_cps' => 'no_asistio']);
 
+                if ($cita->tipo_cita_cps === 'cambio_pnf' || !empty($cita->ocp_id)) {
+                    $ocp = $cita->ocp_id
+                        ? OrientacionCambioPnf::find($cita->ocp_id)
+                        : OrientacionCambioPnf::where('estudiante_use_id', $cita->paciente_use_id)
+                            ->where('estado_ocp', '!=', 'completado')
+                            ->latest('created_at')
+                            ->first();
+
+                    if ($ocp) {
+                        $ocp->update(['requiere_exposicion_motivos_ocp' => true]);
+                        self::where('ocp_id', $ocp->id_ocp)
+                            ->whereIn('estado_cita_cps', ['pendiente', 'confirmada'])
+                            ->update(['exige_exposicion_motivos_cps' => true]);
+                    }
+                }
+
                 self::verificarUmbralInfraccionesPaciente($cita->paciente_use_id, $cita->psicologo_use_id);
                 self::aplicarRecalculoPrioridad($cita->paciente_use_id, $cita->psicologo_use_id);
 
@@ -900,6 +1121,10 @@ class Cita extends Model
                         self::notificarUsuario($cita->paciente_use_id, new \App\Notifications\CitaCancelledNotification($citaModel, 'psicologo'));
                     }
                 } else {
+                    if ($cita->tipo_cita_cps === 'cambio_pnf' || !empty($cita->ocp_id)) {
+                        return [false, 'Las citas de Cambio de PNF / Orientación Vocacional no pueden ser canceladas por el estudiante. Si necesitas cambiar la fecha, solicita posponerla para aprobación del psicólogo.'];
+                    }
+
                     if (!in_array($cita->estado_cita_cps, ['pendiente', 'confirmada'])) {
                         return [false, 'Validación: Sólo se pueden cancelar citas pendientes o confirmadas.'];
                     }
@@ -997,59 +1222,259 @@ class Cita extends Model
                 $cita = self::find($citaId);
                 if (!$cita) return [false, 'Error: Cita no encontrada.'];
 
-                $cita = self::desencriptarItem($cita);
+                $citaDes = self::desencriptarItem(clone $cita);
+                $lapso = self::lapsoActivo();
 
-                if ($cita->motivo_cps !== 'Gestionada por psicólogo' && !self::validarBloqueFuturo($fecha, $nuevoBloque)) {
-                    return [false, 'No se pueden proponer fechas u horas pasadas.'];
+                if ($citaDes->motivo_cps !== 'Gestionada por psicólogo') {
+                    [$dentroLapso, $msgLapso] = self::fechaDentroDeLapsoActivo($fecha, $lapso);
+                    if (!$dentroLapso) {
+                        return [false, $msgLapso];
+                    }
+
+                    if (!self::validarBloqueFuturo($fecha, $nuevoBloque)) {
+                        return [false, 'No se pueden asignar fechas u horas pasadas.'];
+                    }
                 }
 
-                $bloqueConFecha = $fecha . '|' . $nuevoBloque;
-                $bloqueNormalizado = self::normalizarBloque($nuevoBloque);
-
-                $bloqueConfirmadoExistente = self::porPsicologo($psicologoId)
-                    ->where('fecha_cps', $fecha)
-                    ->confirmadas()
-                    ->get()
-                    ->first(function ($otraCita) use ($bloqueNormalizado) {
-                        return $otraCita->bloque_propuesto_cps && self::normalizarBloque($otraCita->bloque_propuesto_cps) === $bloqueNormalizado;
-                    });
-
-                if ($bloqueConfirmadoExistente) {
+                if (self::tieneConflictoConfirmado($psicologoId, $fecha, $nuevoBloque, $citaId)) {
                     return [false, 'Conflicto: Este bloque horario ya tiene una cita confirmada para esta fecha.'];
                 }
 
-                $propuestaPendienteExistente = self::porPsicologo($psicologoId)
-                    ->where('id_cps', '!=', $citaId)
-                    ->where('propuesta_estado_cps', 'pendiente')
-                    ->get()
-                    ->first(function ($otraCita) use ($bloqueConFecha) {
-                        $otraCitaDes = self::desencriptarItem($otraCita);
-                        $bloquesOtros = array_filter(array_map('trim', explode(';', $otraCitaDes->bloques_propuestos_cps ?? '')));
-                        return in_array($bloqueConFecha, $bloquesOtros);
-                    });
+                $horaExacta = self::extraerHoraInicio($nuevoBloque) ?: '08:00';
 
-                if ($propuestaPendienteExistente) {
-                    return [false, 'Conflicto: Ya has enviado una solicitud para esta fecha y bloque a otro paciente que está en espera de respuesta.'];
-                }
-
-                $bloquesPropuestos = array_filter(array_map('trim', explode(';', $cita->bloques_propuestos_cps ?? '')));
-
-                if (in_array($bloqueConFecha, $bloquesPropuestos)) {
-                    if ($cita->propuesta_estado_cps === 'rechazada') {
-                        return [false, 'El paciente ya rechazó una propuesta para este mismo horario. Por favor, elige otro bloque.'];
-                    }
-                    return [false, 'Este paciente ya se encuentra propuesto en este bloque.'];
-                }
-
-                $bloquesPropuestos[] = $bloqueConFecha;
                 $cita->update([
-                    'bloques_propuestos_cps' => Crypt::encryptString(implode(';', $bloquesPropuestos)),
+                    'estado_cita_cps' => 'confirmada',
+                    'laa_id' => $cita->laa_id ?? ($lapso->id_laa ?? null),
+                    'fecha_cps' => $fecha,
+                    'hora_cps' => $horaExacta,
+                    'bloque_propuesto_cps' => Crypt::encryptString($nuevoBloque),
+                    'bloques_propuestos_cps' => null,
+                    'propuesta_estado_cps' => null,
+                    'propuesta_bloque_seleccionado_cps' => null,
+                    'fecha_propuesta_paciente_cps' => null,
+                    'hora_propuesta_paciente_cps' => null,
+                    'motivo_posponer_cps' => null,
+                    'confirmado_en_cps' => now(),
                 ]);
 
-                return [true, 'Bloque propuesto correctamente.'];
+                $pacienteRow = Usuario::find($cita->paciente_use_id);
+                if ($pacienteRow) {
+                    $citaModel = self::instanciarParaNotificacion($citaId);
+                    if ($citaModel) {
+                        $correoPaciente = $pacienteRow->persona->correo_per ?? $pacienteRow->email_use;
+                        if (filter_var($correoPaciente, FILTER_VALIDATE_EMAIL)) {
+                            try {
+                                Mail::to($correoPaciente)->send(new \App\Mail\CitaConfirmada($citaModel));
+                            } catch (\Throwable $exception) {
+                                report($exception);
+                            }
+                        }
+                        self::notificarUsuario($cita->paciente_use_id, new \App\Notifications\CitaConfirmedNotification($citaModel));
+                    }
+                }
+
+                return [true, 'Cita confirmada directamente para el ' . Carbon::parse($fecha)->format('d/m/Y') . ' en el bloque ' . $nuevoBloque . '.'];
             });
         } catch (\Exception $e) {
-            return [false, 'Error interno al proponer bloque: ' . \App\Support\Seguridad\MensajeError::de($e)];
+            return [false, 'Error interno al asignar cita: ' . \App\Support\Seguridad\MensajeError::de($e)];
+        }
+    }
+
+    public static function solicitarPosponer($citaId, $userId, $fechaPropuesta, $bloquePropuesto, $motivoPosponer = null)
+    {
+        try {
+            return DB::transaction(function () use ($citaId, $userId, $fechaPropuesta, $bloquePropuesto, $motivoPosponer) {
+                $cita = self::find($citaId);
+                if (!$cita || (int) $cita->paciente_use_id !== (int) $userId) {
+                    return [false, 'Cita no encontrada o no autorizada.'];
+                }
+
+                if ($cita->estado_cita_cps !== 'confirmada') {
+                    return [false, 'Solo puedes solicitar posponer una cita que ya esté confirmada por el psicólogo.'];
+                }
+
+                $lapso = self::lapsoActivo();
+                [$dentroLapso, $msgLapso] = self::fechaDentroDeLapsoActivo($fechaPropuesta, $lapso);
+                if (!$dentroLapso) {
+                    return [false, $msgLapso];
+                }
+
+                if (!self::validarBloqueFuturo($fechaPropuesta, $bloquePropuesto)) {
+                    return [false, 'Debes elegir una nueva fecha y hora futura disponible.'];
+                }
+
+                if (self::tieneConflictoConfirmado($cita->psicologo_use_id, $fechaPropuesta, $bloquePropuesto, $citaId)) {
+                    return [false, 'Ese nuevo horario ya está ocupado por otra cita confirmada. Elige otro bloque disponible.'];
+                }
+
+                $horaPropuesta = self::extraerHoraInicio($bloquePropuesto);
+                if (!$horaPropuesta) {
+                    return [false, 'Formato de bloque horario inválido.'];
+                }
+
+                $cita->update([
+                    'fecha_propuesta_paciente_cps' => $fechaPropuesta,
+                    'hora_propuesta_paciente_cps' => $horaPropuesta,
+                    'motivo_posponer_cps' => trim((string) $motivoPosponer) ?: 'Solicitud de cambio de fecha por el paciente.',
+                    'propuesta_estado_cps' => 'pospuesta_por_paciente',
+                    'propuesta_bloque_seleccionado_cps' => Crypt::encryptString($bloquePropuesto),
+                ]);
+
+                $pacienteNombre = trim(($cita->paciente->persona->nombres_per ?? '') . ' ' . ($cita->paciente->persona->apellidos_per ?? '')) ?: 'Un paciente';
+                $fechaFmt = Carbon::parse($fechaPropuesta)->format('d/m/Y');
+                self::insertarNotificacionSistema(
+                    $cita->psicologo_use_id,
+                    'solicitud_posponer_cita',
+                    "{$pacienteNombre} solicitó posponer su cita para el {$fechaFmt} ({$bloquePropuesto}).",
+                    route('admin.psicologia.maestros.agenda.index'),
+                    ['cita_id' => $cita->id_cps]
+                );
+
+                return [true, 'Tu solicitud para posponer la cita fue enviada al psicólogo para su aprobación.'];
+            });
+        } catch (\Exception $e) {
+            return [false, 'Error al solicitar posponer la cita: ' . \App\Support\Seguridad\MensajeError::de($e)];
+        }
+    }
+
+    public static function resolverPosponer($citaId, $psicologoId, $accion, $nuevaFecha = null, $nuevoBloque = null, $motivo = null)
+    {
+        try {
+            return DB::transaction(function () use ($citaId, $psicologoId, $accion, $nuevaFecha, $nuevoBloque, $motivo) {
+                $cita = self::find($citaId);
+                if (!$cita || (int) $cita->psicologo_use_id !== (int) $psicologoId) {
+                    return [false, 'Cita no encontrada o no autorizada.'];
+                }
+
+                if ($cita->estado_cita_cps !== 'confirmada') {
+                    return [false, 'La cita debe estar en estado confirmada.'];
+                }
+
+                $lapso = self::lapsoActivo();
+
+                if ($accion === 'aceptar') {
+                    if ($cita->propuesta_estado_cps !== 'pospuesta_por_paciente' || empty($cita->fecha_propuesta_paciente_cps)) {
+                        return [false, 'No existe una propuesta de posposición pendiente del paciente para esta cita.'];
+                    }
+
+                    $fechaFinal = Carbon::parse($cita->fecha_propuesta_paciente_cps)->format('Y-m-d');
+                    $bloqueFinal = self::desencriptarCadena($cita->propuesta_bloque_seleccionado_cps) ?: ($cita->hora_propuesta_paciente_cps ? Carbon::parse($cita->hora_propuesta_paciente_cps)->format('h:i A') : '');
+                    $horaFinal = self::extraerHoraInicio($bloqueFinal) ?: Carbon::parse($cita->hora_propuesta_paciente_cps)->format('H:i');
+
+                    [$dentroLapso, $msgLapso] = self::fechaDentroDeLapsoActivo($fechaFinal, $lapso);
+                    if (!$dentroLapso) {
+                        return [false, $msgLapso];
+                    }
+
+                    if (!self::validarBloqueFuturo($fechaFinal, $bloqueFinal ?: $horaFinal)) {
+                        return [false, 'La fecha propuesta por el paciente ya expiró. Reasigna otra fecha disponible.'];
+                    }
+
+                    if (self::tieneConflictoConfirmado($psicologoId, $fechaFinal, $bloqueFinal ?: $horaFinal, $citaId)) {
+                        return [false, 'Conflicto: El bloque solicitado por el paciente ya fue ocupado.'];
+                    }
+
+                    $cita->update([
+                        'fecha_cps' => $fechaFinal,
+                        'hora_cps' => $horaFinal,
+                        'bloque_propuesto_cps' => $bloqueFinal ? Crypt::encryptString($bloqueFinal) : null,
+                        'propuesta_estado_cps' => 'posposicion_aceptada',
+                        'fecha_propuesta_paciente_cps' => null,
+                        'hora_propuesta_paciente_cps' => null,
+                        'motivo_rechazo_propuesta_cps' => null,
+                        'confirmado_en_cps' => now(),
+                    ]);
+
+                    $citaModel = self::instanciarParaNotificacion($citaId);
+                    if ($citaModel) {
+                        $pacienteRow = Usuario::find($cita->paciente_use_id);
+                        $correoPaciente = $pacienteRow ? ($pacienteRow->persona->correo_per ?? $pacienteRow->email_use) : null;
+                        if ($correoPaciente && filter_var($correoPaciente, FILTER_VALIDATE_EMAIL)) {
+                            try {
+                                Mail::to($correoPaciente)->send(new \App\Mail\CitaConfirmada($citaModel));
+                            } catch (\Throwable $exception) {
+                                report($exception);
+                            }
+                        }
+                        self::notificarUsuario($cita->paciente_use_id, new \App\Notifications\CitaConfirmedNotification($citaModel));
+                    }
+
+                    return [true, 'Cambio de fecha aceptado y confirmado para el ' . Carbon::parse($fechaFinal)->format('d/m/Y') . '.'];
+                }
+
+                if ($accion === 'rechazar') {
+                    $cita->update([
+                        'propuesta_estado_cps' => 'posposicion_rechazada',
+                        'motivo_rechazo_propuesta_cps' => trim((string) $motivo) ?: 'El psicólogo no aprobó el cambio de horario; se mantiene la fecha confirmada.',
+                        'fecha_propuesta_paciente_cps' => null,
+                        'hora_propuesta_paciente_cps' => null,
+                        'propuesta_bloque_seleccionado_cps' => null,
+                    ]);
+
+                    $fechaOriginal = $cita->fecha_cps ? Carbon::parse($cita->fecha_cps)->format('d/m/Y') : 'programada';
+                    self::insertarNotificacionSistema(
+                        $cita->paciente_use_id,
+                        'posposicion_rechazada',
+                        "Tu solicitud de posponer fue rechazada. Se mantiene tu cita confirmada para el {$fechaOriginal}.",
+                        route('admin.psicologia.maestros.citas.index'),
+                        ['cita_id' => $cita->id_cps]
+                    );
+
+                    return [true, 'Solicitud de posponer rechazada. Se mantiene el horario original de la cita.'];
+                }
+
+                if ($accion === 'reasignar') {
+                    if (empty($nuevaFecha) || empty($nuevoBloque)) {
+                        return [false, 'Debes indicar la nueva fecha exacta y bloque horario para reasignar la cita.'];
+                    }
+
+                    [$dentroLapso, $msgLapso] = self::fechaDentroDeLapsoActivo($nuevaFecha, $lapso);
+                    if (!$dentroLapso) {
+                        return [false, $msgLapso];
+                    }
+
+                    if (!self::validarBloqueFuturo($nuevaFecha, $nuevoBloque)) {
+                        return [false, 'No se puede reasignar a una fecha u hora que ya pasó.'];
+                    }
+
+                    if (self::tieneConflictoConfirmado($psicologoId, $nuevaFecha, $nuevoBloque, $citaId)) {
+                        return [false, 'Conflicto: Ya tienes otra cita confirmada en esa fecha y bloque horario.'];
+                    }
+
+                    $horaFinal = self::extraerHoraInicio($nuevoBloque) ?: '08:00';
+
+                    $cita->update([
+                        'fecha_cps' => $nuevaFecha,
+                        'hora_cps' => $horaFinal,
+                        'bloque_propuesto_cps' => Crypt::encryptString($nuevoBloque),
+                        'propuesta_estado_cps' => 'reasignada_por_psicologo',
+                        'fecha_propuesta_paciente_cps' => null,
+                        'hora_propuesta_paciente_cps' => null,
+                        'motivo_rechazo_propuesta_cps' => trim((string) $motivo) ?: null,
+                        'confirmado_en_cps' => now(),
+                    ]);
+
+                    $citaModel = self::instanciarParaNotificacion($citaId);
+                    if ($citaModel) {
+                        $pacienteRow = Usuario::find($cita->paciente_use_id);
+                        $correoPaciente = $pacienteRow ? ($pacienteRow->persona->correo_per ?? $pacienteRow->email_use) : null;
+                        if ($correoPaciente && filter_var($correoPaciente, FILTER_VALIDATE_EMAIL)) {
+                            try {
+                                Mail::to($correoPaciente)->send(new \App\Mail\CitaConfirmada($citaModel));
+                            } catch (\Throwable $exception) {
+                                report($exception);
+                            }
+                        }
+                        self::notificarUsuario($cita->paciente_use_id, new \App\Notifications\CitaConfirmedNotification($citaModel));
+                    }
+
+                    return [true, 'Cita reasignada y confirmada directamente para el ' . Carbon::parse($nuevaFecha)->format('d/m/Y') . ' en el bloque ' . $nuevoBloque . '.'];
+                }
+
+                return [false, 'Acción no reconocida.'];
+            });
+        } catch (\Exception $e) {
+            return [false, 'Error al resolver posposición: ' . \App\Support\Seguridad\MensajeError::de($e)];
         }
     }
 
@@ -1504,12 +1929,13 @@ class Cita extends Model
 
     public static function obtenerPorPaciente($userId)
     {
-        return self::with('psicologo')
+        return self::with(['psicologo.persona', 'lapso', 'orientacionCambioPnf.programaDestino'])
             ->porPaciente($userId)
             ->latest('created_at')
             ->get()
             ->map(function ($item) {
                 $item->fecha_cps = $item->fecha_cps ? Carbon::parse($item->fecha_cps) : null;
+                $item->fecha_propuesta_paciente_cps = $item->fecha_propuesta_paciente_cps ? Carbon::parse($item->fecha_propuesta_paciente_cps) : null;
                 $item->created_at = $item->created_at ? Carbon::parse($item->created_at) : null;
 
                 if ($item->psicologo) {
@@ -1599,6 +2025,21 @@ class Cita extends Model
 
         $citasAsignadas = $psicologoId ? self::obtenerCitasAsignadas($psicologoId) : collect();
         $prioridadesDisponibles = $psicologoId ? Prioridad::obtenerParaPsicologo($psicologoId) : collect();
+        $lapsoActivo = self::lapsoActivo();
+        $ventanaAgenda = self::rangoVentanaAgenda();
+        $posposicionesPendientes = $psicologoId
+            ? self::with(['paciente.persona'])
+                ->porPsicologo($psicologoId)
+                ->confirmadas()
+                ->where('propuesta_estado_cps', 'pospuesta_por_paciente')
+                ->orderBy('fecha_propuesta_paciente_cps')
+                ->get()
+                ->map(function ($item) {
+                    $item = self::desencriptarItem($item);
+                    $item->paciente_nombre = trim(($item->paciente->persona->nombres_per ?? '') . ' ' . ($item->paciente->persona->apellidos_per ?? '')) ?: 'Paciente';
+                    return $item;
+                })
+            : collect();
 
         return [
             'view' => $view,
@@ -1611,7 +2052,10 @@ class Cita extends Model
             'citasAsignadas' => $citasAsignadas,
             'psicologos' => $psicologos,
             'psicologoId' => $psicologoId,
-            'prioridadesDisponibles' => $prioridadesDisponibles
+            'prioridadesDisponibles' => $prioridadesDisponibles,
+            'lapsoActivo' => $lapsoActivo,
+            'ventanaAgenda' => $ventanaAgenda,
+            'posposicionesPendientes' => $posposicionesPendientes,
         ];
     }
 

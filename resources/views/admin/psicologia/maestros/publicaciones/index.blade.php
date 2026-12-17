@@ -52,7 +52,7 @@
                                     <h4 class="text-sm font-bold leading-tight" style="color: var(--text-main);">
                                         {{ auth()->user()->persona->nombres_per }} {{ auth()->user()->persona->apellidos_per }}
                                     </h4>
-                                    <div class="flex items-center gap-2 mt-1">
+                                    <div class="flex flex-wrap items-center gap-2 mt-1">
                                         <span class="text-[11px] font-medium text-gray-400">
                                             {{ \Carbon\Carbon::parse($pub->created_at)->translatedFormat('d M, Y · g:i A') }}
                                         </span>
@@ -62,9 +62,26 @@
                                                 ? 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
                                                 : 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800' }}">
                                             <i
-                                                class="fas {{ $pub->alcance === 'todos' ? 'fa-globe' : 'fa-users' }} text-[9px]"></i>
-                                            {{ $pub->alcance === 'todos' ? 'Público' : 'Segmentado' }}
+                                                class="fas {{ $pub->alcance === 'todos' ? 'fa-globe' : ($pub->alcance === 'programa_seccion' ? 'fa-graduation-cap' : 'fa-users') }} text-[9px]"></i>
+                                            @if ($pub->alcance === 'todos')
+                                                Público
+                                            @elseif ($pub->alcance === 'programa_seccion')
+                                                PNF: {{ optional($pub->programa)->nombre_prg ?? 'Programa' }} {{ $pub->seccion_pub ? '· Sec. ' . $pub->seccion_pub : '' }}
+                                            @else
+                                                Mis Pacientes
+                                            @endif
                                         </span>
+                                        @if (!empty($pub->publicar_homepage))
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                                <i class="fas fa-home text-[9px]"></i> Homepage
+                                            </span>
+                                        @endif
+                                        @if (!empty($pub->acb_id))
+                                            <a href="{{ route('admin.psicologia.maestros.talleres.show', $pub->acb_id) }}"
+                                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 hover:underline">
+                                                <i class="fas fa-chalkboard-teacher text-[9px]"></i> Taller vinculado
+                                            </a>
+                                        @endif
                                     </div>
                                 </div>
                             </div>
@@ -155,6 +172,20 @@
                                 <div
                                     class="text-xs sm:text-sm text-gray-600 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">
                                     {{ $pub->contenido }}</div>
+                            @endif
+                        </div>
+
+                        <div class="px-4 sm:px-6 py-3 border-t flex items-center justify-between text-xs bg-gray-50/50 dark:bg-gray-900/20"
+                            style="border-color: var(--border-color);">
+                            <span class="inline-flex items-center gap-2 font-bold text-indigo-600 dark:text-indigo-400">
+                                <i class="fas fa-thumbs-up"></i>
+                                <span>{{ (int) ($pub->reacciones_count ?? 0) }} {{ ((int) ($pub->reacciones_count ?? 0)) === 1 ? 'Me interesa' : 'Me interesa' }}</span>
+                            </span>
+                            @if (!empty($pub->acb_id))
+                                <a href="{{ route('admin.psicologia.maestros.talleres.asistencia', $pub->acb_id) }}"
+                                    class="inline-flex items-center gap-1.5 font-extrabold text-red-800 dark:text-red-400 hover:underline">
+                                    <i class="fas fa-clipboard-check"></i> Ver pre-registrados / asistencia
+                                </a>
                             @endif
                         </div>
                     </div>
