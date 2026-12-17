@@ -15,6 +15,35 @@ use Illuminate\Support\Facades\Log;
 
 class ChatController extends Controller
 {
+    private function formatearMensaje(object $msg, int $userId, ?array $remitente = null): array
+    {
+        $eliminado = !empty($msg->deleted_at);
+        $editado = !$eliminado && !empty($msg->edited_at);
+        $leido = !empty($msg->read_at);
+        $sid = (int) $msg->sender_id;
+
+        $payload = [
+            'id'         => (int) $msg->id,
+            'body'       => $eliminado ? 'Este mensaje fue eliminado' : (string) $msg->body,
+            'sender_id'  => $sid,
+            'is_mine'    => $sid === $userId,
+            'is_deleted' => $eliminado,
+            'is_edited'  => $editado,
+            'is_read'    => $leido,
+            'status'     => $leido ? 'read' : 'sent',
+            'time'       => Carbon::parse($msg->created_at)->format('h:i A'),
+        ];
+
+        if ($remitente !== null) {
+            $payload['sender_name'] = $remitente['name'] ?? 'Usuario';
+            $payload['sender_rol'] = $remitente['roles_texto'] ?: ($remitente['perfil_nombre'] ?? '');
+            $payload['sender_etiqueta'] = $remitente['etiqueta_identidad'] ?? '';
+            $payload['sender_avatar'] = $remitente['avatar'] ?? 'US';
+        }
+
+        return $payload;
+    }
+
     private function formatearContactoGrupo(object $grupo, int $userId, bool $esSuperAdmin, ?object $ultimoMensaje, string $remitenteCorto = ''): array
     {
         $sedeEtiqueta = $grupo->sede_nombre
@@ -32,7 +61,8 @@ class ChatController extends Controller
         $lastMessageTexto = $grupo->descripcion_grupo ?: 'Grupo creado';
         if ($ultimoMensaje) {
             $prefijo = $remitenteCorto !== '' ? $remitenteCorto . ': ' : '';
-            $lastMessageTexto = $prefijo . $ultimoMensaje->body;
+            $cuerpo = !empty($ultimoMensaje->deleted_at) ? 'Mensaje eliminado' : $ultimoMensaje->body;
+            $lastMessageTexto = $prefijo . $cuerpo;
         }
 
         $fechaBase = $ultimoMensaje ? $ultimoMensaje->created_at : $grupo->created_at;
@@ -99,7 +129,7 @@ class ChatController extends Controller
                     ->whereIn('conversation_id', $convIds)
                     ->orderByDesc('created_at')
                     ->orderByDesc('id')
-                    ->get(['id', 'conversation_id', 'sender_id', 'body', 'created_at']);
+                    ->get(['id', 'conversation_id', 'sender_id', 'body', 'deleted_at', 'created_at']);
 
                 foreach ($mensajesRecientes as $m) {
                     if (!isset($ultimosPorConv[$m->conversation_id])) {
@@ -111,6 +141,7 @@ class ChatController extends Controller
                     ->whereIn('conversation_id', $convIds)
                     ->where('sender_id', '!=', $userId)
                     ->whereNull('read_at')
+                    ->whereNull('deleted_at')
                     ->select('conversation_id', DB::raw('COUNT(*) as total'))
                     ->groupBy('conversation_id')
                     ->pluck('total', 'conversation_id');
@@ -143,6 +174,7 @@ class ChatController extends Controller
                 'es_grupo'           => false,
                 'name'               => $info['name'],
                 'full_name'          => $info['full_name'],
+                'cedula'             => $info['cedula'] ?? '',
                 'avatar'             => $info['avatar'],
                 'sede_id'            => $info['sede_id'],
                 'sede_nombre'        => $info['sede_nombre'],
@@ -154,7 +186,7 @@ class ChatController extends Controller
                 'modulos_texto'      => $info['modulos_texto'],
                 'etiqueta_identidad' => $info['etiqueta_identidad'],
                 'es_staff'           => $info['es_staff'],
-                'lastMessage'        => $lastMsg ? $lastMsg->body : 'Inicia una conversación',
+                'lastMessage'        => $lastMsg ? (!empty($lastMsg->deleted_at) ? 'Mensaje eliminado' : $lastMsg->body) : 'Inicia una conversación',
                 'time'               => $lastMsg ? Carbon::parse($lastMsg->created_at)->diffForHumans() : '',
                 'last_message_time'  => $lastMsg ? Carbon::parse($lastMsg->created_at)->timestamp : 0,
                 'unreadCount'        => $convData['unreadCount'] ?? 0,
@@ -170,7 +202,7 @@ class ChatController extends Controller
                 ->whereIn('conversation_id', $groupIds)
                 ->orderByDesc('created_at')
                 ->orderByDesc('id')
-                ->get(['id', 'conversation_id', 'sender_id', 'body', 'created_at']);
+                ->get(['id', 'conversation_id', 'sender_id', 'body', 'deleted_at', 'created_at']);
 
             $ultimosPorGrupo = [];
             $senderIds = [];
@@ -232,10 +264,15 @@ class ChatController extends Controller
                     $haystack = mb_strtolower(implode(' ', [
                         $item['name'] ?? '',
                         $item['full_name'] ?? '',
+                        $item['cedula'] ?? '',
                         $item['etiqueta_identidad'] ?? '',
                         $item['lastMessage'] ?? '',
                     ]));
                     if (!str_contains($haystack, $q)) {
+                        return false;
+                    }
+                } elseif ($perfilId === null && $rolId === null && $tipo !== 'estudiantes' && $tipo !== 'no_leidos') {
+                    if (!$item['es_grupo'] && empty($item['es_staff'])) {
                         return false;
                     }
                 }
@@ -329,10 +366,25 @@ class ChatController extends Controller
             $like = '%' . mb_strtolower($q, 'UTF-8') . '%';
             $query->where(function ($sub) use ($like) {
                 $sub->whereRaw("LOWER(COALESCE(persona.nombres_per,'')) LIKE ?", [$like])
+                    ->orWhereRaw("LOWER(COALESCE(persona.segundo_nombre_per,'')) LIKE ?", [$like])
                     ->orWhereRaw("LOWER(COALESCE(persona.apellidos_per,'')) LIKE ?", [$like])
+                    ->orWhereRaw("LOWER(COALESCE(persona.segundo_apellido_per,'')) LIKE ?", [$like])
+                    ->orWhereRaw("LOWER(CONCAT_WS(' ', persona.nombres_per, persona.segundo_nombre_per, persona.apellidos_per, persona.segundo_apellido_per)) LIKE ?", [$like])
                     ->orWhereRaw("LOWER(CONCAT(COALESCE(persona.nombres_per,''),' ',COALESCE(persona.apellidos_per,''))) LIKE ?", [$like])
                     ->orWhereRaw("LOWER(COALESCE(user.username_use,'')) LIKE ?", [$like])
                     ->orWhereRaw("LOWER(COALESCE(persona.cedula_per,'')) LIKE ?", [$like]);
+            });
+        } elseif ($perfilId === null && $rolId === null && $tipo !== 'estudiantes') {
+            $query->whereExists(function ($sub) {
+                $sub->select(DB::raw(1))
+                    ->from('usuario_rol')
+                    ->join('rol', 'usuario_rol.rol_id', '=', 'rol.id_rol')
+                    ->whereColumn('usuario_rol.use_id', 'user.id_use')
+                    ->where('usuario_rol.status_id', 1)
+                    ->whereNull('usuario_rol.deleted_at')
+                    ->where('rol.status_id', 1)
+                    ->whereNull('rol.deleted_at')
+                    ->whereNotIn(DB::raw("LOWER(COALESCE(rol.slug_rol, ''))"), ['paciente', 'becario']);
             });
         }
 
@@ -492,6 +544,7 @@ class ChatController extends Controller
                 'es_grupo'           => false,
                 'name'               => $info['name'],
                 'full_name'          => $info['full_name'],
+                'cedula'             => $info['cedula'] ?? '',
                 'avatar'             => $info['avatar'],
                 'sede_id'            => $info['sede_id'],
                 'sede_nombre'        => $info['sede_nombre'],
@@ -591,15 +644,7 @@ class ChatController extends Controller
         Message::cancelarNotificacionesPendientes($userId, $targetId);
 
         $rawMessages = Conversation::obtenerMensajes($conversation->id);
-        $messages = $rawMessages->map(function ($msg) use ($userId) {
-            return [
-                'id'        => $msg->id,
-                'body'      => $msg->body,
-                'sender_id' => (int) $msg->sender_id,
-                'is_mine'   => (int) $msg->sender_id === $userId,
-                'time'      => Carbon::parse($msg->created_at)->format('h:i A'),
-            ];
-        });
+        $messages = $rawMessages->map(fn ($msg) => $this->formatearMensaje($msg, $userId));
 
         return response()->json([
             'messages'        => $messages,
@@ -609,7 +654,7 @@ class ChatController extends Controller
 
     public function sendMessage(Request $request, $targetUserId)
     {
-        $request->validate(['body' => 'required|string']);
+        $request->validate(['body' => 'required|string|max:4000']);
 
         $userId = (int) Auth::id();
         $targetId = (int) $targetUserId;
@@ -619,7 +664,7 @@ class ChatController extends Controller
         }
 
         $conversation = Conversation::obtenerOUCrearConversacion($userId, $targetId);
-        $message = Message::crearMensaje($conversation->id, $userId, $request->body);
+        $message = Message::crearMensaje($conversation->id, $userId, trim((string) $request->body));
 
         try {
             broadcast(new MessageSent($message))->toOthers();
@@ -627,13 +672,7 @@ class ChatController extends Controller
             Log::error('Error broadcasting message: ' . $e->getMessage());
         }
 
-        return response()->json([
-            'id'        => $message->id,
-            'body'      => $message->body,
-            'sender_id' => $userId,
-            'is_mine'   => true,
-            'time'      => Carbon::parse($message->created_at)->format('h:i A'),
-        ]);
+        return response()->json($this->formatearMensaje($message, $userId));
     }
 
     public function crearGrupo(Request $request)
@@ -688,19 +727,9 @@ class ChatController extends Controller
 
         $messages = $rawMessages->map(function ($msg) use ($userId, $identidades) {
             $sid = (int) $msg->sender_id;
-            $remitente = $identidades[$sid] ?? null;
+            $remitente = $identidades[$sid] ?? ['name' => 'Usuario', 'roles_texto' => '', 'perfil_nombre' => '', 'etiqueta_identidad' => '', 'avatar' => 'US'];
 
-            return [
-                'id'              => $msg->id,
-                'body'            => $msg->body,
-                'sender_id'       => $sid,
-                'sender_name'     => $remitente['name'] ?? 'Usuario',
-                'sender_rol'      => $remitente ? ($remitente['roles_texto'] ?: ($remitente['perfil_nombre'] ?? '')) : '',
-                'sender_etiqueta' => $remitente['etiqueta_identidad'] ?? '',
-                'sender_avatar'   => $remitente['avatar'] ?? 'US',
-                'is_mine'         => $sid === $userId,
-                'time'            => Carbon::parse($msg->created_at)->format('h:i A'),
-            ];
+            return $this->formatearMensaje($msg, $userId, $remitente);
         });
 
         $participantes = Conversation::obtenerParticipantesGrupo($conversationId);
@@ -717,7 +746,7 @@ class ChatController extends Controller
 
     public function sendGroupMessage(Request $request, int $conversationId)
     {
-        $request->validate(['body' => 'required|string']);
+        $request->validate(['body' => 'required|string|max:4000']);
 
         $userId = (int) Auth::id();
         $grupo = Conversation::obtenerGrupoPorId($conversationId);
@@ -729,7 +758,7 @@ class ChatController extends Controller
             return response()->json(['error' => 'No perteneces a este grupo.'], 403);
         }
 
-        $message = Message::crearMensaje($conversationId, $userId, $request->body);
+        $message = Message::crearMensaje($conversationId, $userId, trim((string) $request->body));
         Conversation::marcarGrupoLeido($conversationId, $userId);
 
         try {
@@ -739,18 +768,179 @@ class ChatController extends Controller
         }
 
         $identidades = Conversation::obtenerIdentidadesUsuarios([$userId]);
-        $remitente = $identidades[$userId] ?? null;
+        $remitente = $identidades[$userId] ?? ['name' => 'Usuario', 'roles_texto' => '', 'perfil_nombre' => '', 'etiqueta_identidad' => '', 'avatar' => 'US'];
+
+        return response()->json($this->formatearMensaje($message, $userId, $remitente));
+    }
+
+    public function editarMensaje(Request $request, int $messageId)
+    {
+        $validated = $request->validate([
+            'body' => 'required|string|max:4000',
+        ]);
+
+        $userId = (int) Auth::id();
+        $msg = DB::table('messages')->where('id', $messageId)->first();
+
+        if (!$msg) {
+            return response()->json(['error' => 'Mensaje no encontrado.'], 404);
+        }
+
+        if ((int) $msg->sender_id !== $userId) {
+            return response()->json(['error' => 'Solo puedes editar tus propios mensajes.'], 403);
+        }
+
+        if (!empty($msg->deleted_at)) {
+            return response()->json(['error' => 'No se puede editar un mensaje eliminado.'], 422);
+        }
+
+        $nuevoTexto = trim((string) $validated['body']);
+        if ($nuevoTexto === '') {
+            return response()->json(['error' => 'El mensaje no puede quedar vacío.'], 422);
+        }
+
+        $ahora = now();
+        DB::table('messages')->where('id', $messageId)->update([
+            'body'       => $nuevoTexto,
+            'edited_at'  => $ahora,
+            'updated_at' => $ahora,
+        ]);
+
+        $actualizado = DB::table('messages')->where('id', $messageId)->first();
+        $conv = DB::table('conversations')->where('id', $actualizado->conversation_id)->first();
+        $remitente = null;
+        if ($conv && !empty($conv->es_grupo)) {
+            $identidades = Conversation::obtenerIdentidadesUsuarios([$userId]);
+            $remitente = $identidades[$userId] ?? ['name' => 'Usuario', 'roles_texto' => '', 'perfil_nombre' => '', 'etiqueta_identidad' => '', 'avatar' => 'US'];
+        }
+
+        return response()->json($this->formatearMensaje($actualizado, $userId, $remitente));
+    }
+
+    public function eliminarMensaje(int $messageId)
+    {
+        $userId = (int) Auth::id();
+        $msg = DB::table('messages')->where('id', $messageId)->first();
+
+        if (!$msg) {
+            return response()->json(['error' => 'Mensaje no encontrado.'], 404);
+        }
+
+        if ((int) $msg->sender_id !== $userId) {
+            return response()->json(['error' => 'Solo puedes eliminar tus propios mensajes.'], 403);
+        }
+
+        $ahora = now();
+        DB::table('messages')->where('id', $messageId)->update([
+            'deleted_at' => $ahora,
+            'updated_at' => $ahora,
+        ]);
+
+        $actualizado = DB::table('messages')->where('id', $messageId)->first();
+        $conv = DB::table('conversations')->where('id', $actualizado->conversation_id)->first();
+        $remitente = null;
+        if ($conv && !empty($conv->es_grupo)) {
+            $identidades = Conversation::obtenerIdentidadesUsuarios([$userId]);
+            $remitente = $identidades[$userId] ?? ['name' => 'Usuario', 'roles_texto' => '', 'perfil_nombre' => '', 'etiqueta_identidad' => '', 'avatar' => 'US'];
+        }
+
+        return response()->json($this->formatearMensaje($actualizado, $userId, $remitente));
+    }
+
+    public function resumenNoLeidos()
+    {
+        $userId = (int) Auth::id();
+
+        $convPrivadas = DB::table('conversations')
+            ->where('es_grupo', false)
+            ->where(function ($q) use ($userId) {
+                $q->where('user_one_id', $userId)
+                  ->orWhere('user_two_id', $userId);
+            })
+            ->pluck('id')
+            ->all();
+
+        $noLeidosPrivados = 0;
+        $ultimoPrivado = null;
+        if (!empty($convPrivadas)) {
+            $noLeidosPrivados = DB::table('messages')
+                ->whereIn('conversation_id', $convPrivadas)
+                ->where('sender_id', '!=', $userId)
+                ->whereNull('read_at')
+                ->whereNull('deleted_at')
+                ->count();
+
+            $ultimoPrivado = DB::table('messages')
+                ->whereIn('conversation_id', $convPrivadas)
+                ->where('sender_id', '!=', $userId)
+                ->whereNull('read_at')
+                ->whereNull('deleted_at')
+                ->orderByDesc('id')
+                ->first(['id', 'conversation_id', 'sender_id', 'body', 'created_at']);
+        }
+
+        $grupos = Conversation::obtenerGruposUsuario($userId);
+        $noLeidosGrupos = 0;
+        $ultimoGrupo = null;
+        foreach ($grupos as $g) {
+            $limite = $g->ultimo_leido_at ?: '1970-01-01 00:00:00';
+            $cnt = DB::table('messages')
+                ->where('conversation_id', $g->id)
+                ->where('sender_id', '!=', $userId)
+                ->whereNull('deleted_at')
+                ->where('created_at', '>', $limite)
+                ->count();
+            $noLeidosGrupos += $cnt;
+
+            if ($cnt > 0) {
+                $cand = DB::table('messages')
+                    ->where('conversation_id', $g->id)
+                    ->where('sender_id', '!=', $userId)
+                    ->whereNull('deleted_at')
+                    ->where('created_at', '>', $limite)
+                    ->orderByDesc('id')
+                    ->first(['id', 'conversation_id', 'sender_id', 'body', 'created_at']);
+
+                if ($cand && (!$ultimoGrupo || (int) $cand->id > (int) $ultimoGrupo->id)) {
+                    $cand->nombre_grupo = $g->nombre_grupo;
+                    $ultimoGrupo = $cand;
+                }
+            }
+        }
+
+        $masReciente = null;
+        $esGrupo = false;
+        if ($ultimoPrivado && $ultimoGrupo) {
+            if ((int) $ultimoGrupo->id > (int) $ultimoPrivado->id) {
+                $masReciente = $ultimoGrupo;
+                $esGrupo = true;
+            } else {
+                $masReciente = $ultimoPrivado;
+            }
+        } elseif ($ultimoGrupo) {
+            $masReciente = $ultimoGrupo;
+            $esGrupo = true;
+        } elseif ($ultimoPrivado) {
+            $masReciente = $ultimoPrivado;
+        }
+
+        $latest = null;
+        if ($masReciente) {
+            $identidades = Conversation::obtenerIdentidadesUsuarios([(int) $masReciente->sender_id]);
+            $remitente = $identidades[(int) $masReciente->sender_id]['name'] ?? 'Usuario';
+            $latest = [
+                'id'              => (int) $masReciente->id,
+                'conversation_id' => (int) $masReciente->conversation_id,
+                'es_grupo'        => $esGrupo,
+                'sender_name'     => $esGrupo ? ($masReciente->nombre_grupo . ' · ' . $remitente) : $remitente,
+                'body'            => mb_strimwidth((string) $masReciente->body, 0, 100, '...'),
+                'time'            => Carbon::parse($masReciente->created_at)->format('h:i A'),
+            ];
+        }
 
         return response()->json([
-            'id'              => $message->id,
-            'body'            => $message->body,
-            'sender_id'       => $userId,
-            'sender_name'     => $remitente['name'] ?? 'Usuario',
-            'sender_rol'      => $remitente ? ($remitente['roles_texto'] ?: ($remitente['perfil_nombre'] ?? '')) : '',
-            'sender_etiqueta' => $remitente['etiqueta_identidad'] ?? '',
-            'sender_avatar'   => $remitente['avatar'] ?? 'US',
-            'is_mine'         => true,
-            'time'            => Carbon::parse($message->created_at)->format('h:i A'),
+            'total_unread' => $noLeidosPrivados + $noLeidosGrupos,
+            'latest'       => $latest,
         ]);
     }
 

@@ -64,6 +64,7 @@ class Message
         return DB::table('messages')
             ->where('conversation_id', $conversationId)
             ->where('sender_id', '!=', $userId)
+            ->whereNull('deleted_at')
             ->where('created_at', '>', $limite)
             ->count();
     }

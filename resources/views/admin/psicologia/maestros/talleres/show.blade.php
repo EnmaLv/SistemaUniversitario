@@ -100,7 +100,7 @@
                                 <tbody class="divide-y" style="border-color: var(--border-color);">
                                     @foreach ($preinscritos as $pre)
                                         <tr>
-                                            <td class="py-2.5 pr-4 font-bold">{{ trim($pre->nombres_per . ' ' . $pre->apellidos_per) }}</td>
+                                            <td class="py-2.5 pr-4 font-bold">{{ trim(implode(' ', array_filter([$pre->nombres_per ?? '', $pre->segundo_nombre_per ?? '', $pre->apellidos_per ?? '', $pre->segundo_apellido_per ?? '']))) }}</td>
                                             <td class="py-2.5 pr-4">V-{{ $pre->cedula_per }}</td>
                                             <td class="py-2.5 pr-4">{{ $pre->nombre_prg ?? 'Sin PNF' }}</td>
                                             <td class="py-2.5 pr-4">{{ $pre->semestre_per ?? '-' }}</td>
@@ -112,6 +112,64 @@
                         </div>
                     @endif
                 </div>
+
+                @if (isset($preinscripcionesExternas) && $preinscripcionesExternas->isNotEmpty())
+                    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="rounded-2xl border p-6 space-y-4">
+                        <div>
+                            <h2 class="text-sm font-extrabold uppercase text-gray-500">Preinscripciones Externas Recibidas ({{ $preinscripcionesExternas->count() }})</h2>
+                            <p class="text-xs text-gray-400 mt-0.5">Al confirmar, los datos se transfieren 1 a 1 a la tabla Persona con perfil Estudiante externo (sin cuenta de intranet).</p>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="border-b text-[10px] font-black uppercase text-gray-400" style="border-color: var(--border-color);">
+                                        <th class="py-2 pr-4">Solicitante</th>
+                                        <th class="py-2 pr-4">Contacto / Procedencia</th>
+                                        <th class="py-2 pr-4">Estado</th>
+                                        <th class="py-2 pr-4 text-right">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y" style="border-color: var(--border-color);">
+                                    @foreach ($preinscripcionesExternas as $ext)
+                                        <tr>
+                                            <td class="py-2.5 pr-4">
+                                                <p class="font-bold">{{ $ext->nombreCompleto() }}</p>
+                                                <p class="text-gray-400 font-mono">
+                                                    {{ $ext->nacionalidad_pea }}-{{ $ext->cedula_pea }} · {{ $ext->genero_pea }}
+                                                    @if ($ext->fecha_nacimiento_pea)
+                                                        · Nac. {{ $ext->fecha_nacimiento_pea->format('d/m/Y') }}
+                                                    @endif
+                                                </p>
+                                            </td>
+                                            <td class="py-2.5 pr-4 text-gray-500">
+                                                <p>{{ $ext->telefono_pea }} · {{ $ext->correo_pea }}</p>
+                                                @if ($ext->institucion_procedencia_pea)
+                                                    <p>{{ $ext->institucion_procedencia_pea }}</p>
+                                                @endif
+                                            </td>
+                                            <td class="py-2.5 pr-4 uppercase font-bold">{{ $ext->estado_pea }}</td>
+                                            <td class="py-2.5 pr-4 text-right">
+                                                @if ($ext->estaPendiente())
+                                                    <div class="inline-flex items-center gap-2">
+                                                        <form method="POST" action="{{ route('admin.psicologia.maestros.talleres.preinscripciones_externas.confirmar', [$taller->id_acb, $ext->id_pea]) }}">
+                                                            @csrf
+                                                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold">Confirmar</button>
+                                                        </form>
+                                                        <form method="POST" action="{{ route('admin.psicologia.maestros.talleres.preinscripciones_externas.descartar', [$taller->id_acb, $ext->id_pea]) }}">
+                                                            @csrf
+                                                            @method('DELETE')
+                                                            <button type="submit" class="px-3 py-1.5 rounded-lg border text-red-700 font-bold" style="border-color: var(--border-color);">Descartar</button>
+                                                        </form>
+                                                    </div>
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                @endif
 
                 <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="rounded-2xl border p-6 space-y-4">
                     <div class="flex items-center justify-between">

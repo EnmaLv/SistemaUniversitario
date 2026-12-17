@@ -31,8 +31,11 @@ class PreinscripcionExternaActividad extends Model
         'bab_id',
         'nacionalidad_pea',
         'cedula_pea',
+        'fecha_nacimiento_pea',
         'nombres_pea',
+        'segundo_nombre_pea',
         'apellidos_pea',
+        'segundo_apellido_pea',
         'genero_pea',
         'telefono_pea',
         'correo_pea',
@@ -44,10 +47,11 @@ class PreinscripcionExternaActividad extends Model
     ];
 
     protected $casts = [
-        'acb_id'          => 'integer',
-        'bab_id'          => 'integer',
-        'per_id_generado' => 'integer',
-        'status_id'       => 'integer',
+        'acb_id'               => 'integer',
+        'bab_id'               => 'integer',
+        'fecha_nacimiento_pea' => 'date',
+        'per_id_generado'      => 'integer',
+        'status_id'            => 'integer',
     ];
 
     public function actividadBienestar()
@@ -67,7 +71,12 @@ class PreinscripcionExternaActividad extends Model
 
     public function nombreCompleto(): string
     {
-        return trim($this->nombres_pea . ' ' . $this->apellidos_pea);
+        return trim(implode(' ', array_filter([
+            $this->nombres_pea,
+            $this->segundo_nombre_pea,
+            $this->apellidos_pea,
+            $this->segundo_apellido_pea,
+        ], fn ($parte) => $parte !== null && trim((string) $parte) !== '')));
     }
 
     public function estaPendiente(): bool

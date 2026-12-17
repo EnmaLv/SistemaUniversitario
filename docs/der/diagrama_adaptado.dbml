@@ -1102,6 +1102,8 @@ Table messages {
   sender_id bigint [not null]
   body text [not null]
   read_at timestamptz
+  edited_at timestamptz
+  deleted_at timestamptz
   created_at timestamptz
   updated_at timestamptz
 }
@@ -1416,8 +1418,11 @@ Table preinscripcion_externa_actividad {
   bab_id bigint
   nacionalidad_pea varchar(1) [not null, default: 'V']
   cedula_pea varchar(15) [not null]
+  fecha_nacimiento_pea date
   nombres_pea varchar(150) [not null]
+  segundo_nombre_pea varchar(100)
   apellidos_pea varchar(150) [not null]
+  segundo_apellido_pea varchar(100)
   genero_pea varchar(25) [not null, default: 'NO DEFINIDO']
   telefono_pea varchar(40) [not null]
   correo_pea varchar(190)

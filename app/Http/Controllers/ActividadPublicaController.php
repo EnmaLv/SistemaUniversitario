@@ -187,28 +187,61 @@ class ActividadPublicaController extends Controller
             return back()->with('error', 'El período de preinscripción para esta actividad ya finalizó.');
         }
 
+        if (! $request->filled('primer_nombre_pea') && $request->filled('nombres_pea')) {
+            $partesNombre = preg_split('/\s+/u', trim((string) $request->input('nombres_pea')), 2) ?: [];
+            $request->merge([
+                'primer_nombre_pea'  => $partesNombre[0] ?? '',
+                'segundo_nombre_pea' => $request->input('segundo_nombre_pea') ?: ($partesNombre[1] ?? null),
+            ]);
+        }
+
+        if (! $request->filled('primer_apellido_pea') && $request->filled('apellidos_pea')) {
+            $partesApellido = preg_split('/\s+/u', trim((string) $request->input('apellidos_pea')), 2) ?: [];
+            $request->merge([
+                'primer_apellido_pea'  => $partesApellido[0] ?? '',
+                'segundo_apellido_pea' => $request->input('segundo_apellido_pea') ?: ($partesApellido[1] ?? null),
+            ]);
+        }
+
         $validado = $request->validate([
             'bab_id'                      => ['nullable', 'integer'],
             'nacionalidad_pea'            => ['required', 'string', Rule::in(['V', 'E'])],
             'cedula_pea'                  => ['required', 'string', 'max:15'],
-            'nombres_pea'                 => ['required', 'string', 'min:2', 'max:150'],
-            'apellidos_pea'               => ['required', 'string', 'min:2', 'max:150'],
-            'genero_pea'                  => ['required', 'string', Rule::in(['MASCULINO', 'FEMENINO', 'NO DEFINIDO'])],
-            'telefono_pea'                => ['required', 'string', 'min:7', 'max:40'],
-            'correo_pea'                  => ['nullable', 'email', 'max:190'],
+            'fecha_nacimiento_pea'        => ['required', 'date', 'after:1915-01-01', 'before_or_equal:today'],
+            'primer_nombre_pea'           => ['required', 'string', 'min:2', 'max:75', 'regex:/^[\pL\s\'-]+$/u'],
+            'segundo_nombre_pea'          => ['nullable', 'string', 'max:75', 'regex:/^[\pL\s\'-]+$/u'],
+            'primer_apellido_pea'         => ['required', 'string', 'min:2', 'max:75', 'regex:/^[\pL\s\'-]+$/u'],
+            'segundo_apellido_pea'        => ['nullable', 'string', 'max:75', 'regex:/^[\pL\s\'-]+$/u'],
+            'genero_pea'                  => ['required', 'string', Rule::in(['MASCULINO', 'FEMENINO'])],
+            'telefono_pea'                => ['required', 'string', 'min:10', 'max:25'],
+            'correo_pea'                  => ['required', 'email', 'max:190'],
             'institucion_procedencia_pea' => ['nullable', 'string', 'max:190'],
         ], [
-            'cedula_pea.required'    => 'Escribe tu número de cédula.',
-            'nombres_pea.required'   => 'Escribe tus nombres.',
-            'apellidos_pea.required' => 'Escribe tus apellidos.',
-            'telefono_pea.required'  => 'Escribe tu teléfono de contacto.',
-            'correo_pea.email'       => 'El correo electrónico no tiene un formato válido.',
+            'cedula_pea.required'                 => 'Escribe tu número de cédula.',
+            'fecha_nacimiento_pea.required'       => 'Indica tu fecha de nacimiento.',
+            'fecha_nacimiento_pea.before_or_equal'=> 'La fecha de nacimiento no puede ser futura.',
+            'primer_nombre_pea.required'          => 'Escribe tu primer nombre.',
+            'primer_nombre_pea.regex'             => 'El primer nombre solo puede contener letras.',
+            'segundo_nombre_pea.regex'            => 'El segundo nombre solo puede contener letras.',
+            'primer_apellido_pea.required'        => 'Escribe tu primer apellido.',
+            'primer_apellido_pea.regex'           => 'El primer apellido solo puede contener letras.',
+            'segundo_apellido_pea.regex'          => 'El segundo apellido solo puede contener letras.',
+            'genero_pea.required'                 => 'Selecciona tu género.',
+            'genero_pea.in'                       => 'Selecciona Masculino o Femenino.',
+            'telefono_pea.required'               => 'Escribe tu teléfono móvil de contacto.',
+            'correo_pea.required'                 => 'Escribe tu correo electrónico.',
+            'correo_pea.email'                    => 'El correo electrónico no tiene un formato válido.',
         ]);
 
         $cedula = Cedula::normalizar($validado['cedula_pea']);
 
         if ($cedula === null) {
             throw ValidationException::withMessages(['cedula_pea' => 'La cédula debe contener entre 6 y 10 dígitos numéricos.']);
+        }
+
+        $digitosTelefono = preg_replace('/\D/', '', (string) $validado['telefono_pea']);
+        if (strlen($digitosTelefono) < 10 || strlen($digitosTelefono) > 11) {
+            throw ValidationException::withMessages(['telefono_pea' => 'El teléfono móvil debe contener 10 u 11 dígitos numéricos (ej. 04141234567).']);
         }
 
         $bloque = null;
@@ -228,13 +261,26 @@ class ActividadPublicaController extends Controller
         }
 
         $personaExistente = ServicioInscripcion::buscarPersona($cedula);
+        $idExterno = Perfil::idPorNombre(Perfil::ESTUDIANTE_EXTERNO);
+
         if ($personaExistente) {
-            $idExterno = Perfil::idPorNombre(Perfil::ESTUDIANTE_EXTERNO);
             if ($idExterno === null || (int) $personaExistente->id_perfil !== $idExterno) {
                 throw ValidationException::withMessages([
                     'cedula_pea' => 'Esta cédula ya pertenece a un miembro de la comunidad UPTP. Inicia sesión para inscribirte directamente.',
                 ]);
             }
+        }
+
+        $correoNormalizado = mb_strtolower(trim($validado['correo_pea']));
+        $correoEnPersonaOtra = DB::table('persona')
+            ->whereRaw('LOWER(correo_per) = ?', [$correoNormalizado])
+            ->when($personaExistente, fn ($q) => $q->where('id_per', '!=', $personaExistente->id_per))
+            ->exists();
+
+        if ($correoEnPersonaOtra) {
+            throw ValidationException::withMessages([
+                'correo_pea' => 'Este correo electrónico ya está asociado a otra persona registrada en el sistema.',
+            ]);
         }
 
         $duplicada = PreinscripcionExternaActividad::query()
@@ -268,11 +314,14 @@ class ActividadPublicaController extends Controller
             'bab_id'                      => $bloque->id_bab,
             'nacionalidad_pea'            => $validado['nacionalidad_pea'],
             'cedula_pea'                  => $cedula,
-            'nombres_pea'                 => mb_strtoupper(trim($validado['nombres_pea']), 'UTF-8'),
-            'apellidos_pea'               => mb_strtoupper(trim($validado['apellidos_pea']), 'UTF-8'),
+            'fecha_nacimiento_pea'        => $validado['fecha_nacimiento_pea'],
+            'nombres_pea'                 => mb_strtoupper(trim($validado['primer_nombre_pea']), 'UTF-8'),
+            'segundo_nombre_pea'          => ! empty($validado['segundo_nombre_pea']) ? mb_strtoupper(trim($validado['segundo_nombre_pea']), 'UTF-8') : null,
+            'apellidos_pea'               => mb_strtoupper(trim($validado['primer_apellido_pea']), 'UTF-8'),
+            'segundo_apellido_pea'        => ! empty($validado['segundo_apellido_pea']) ? mb_strtoupper(trim($validado['segundo_apellido_pea']), 'UTF-8') : null,
             'genero_pea'                  => $validado['genero_pea'],
             'telefono_pea'                => trim($validado['telefono_pea']),
-            'correo_pea'                  => ! empty($validado['correo_pea']) ? mb_strtolower(trim($validado['correo_pea'])) : null,
+            'correo_pea'                  => $correoNormalizado,
             'institucion_procedencia_pea' => ! empty($validado['institucion_procedencia_pea']) ? trim($validado['institucion_procedencia_pea']) : null,
             'estado_pea'                  => PreinscripcionExternaActividad::ESTADO_PENDIENTE,
             'ip_origen_pea'               => $ip,

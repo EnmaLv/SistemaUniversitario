@@ -693,53 +693,69 @@
 
                                 <div class="uptp-field-grid">
                                     <div class="uptp-field">
-                                        <label for="nacionalidad_pea">Nacionalidad</label>
+                                        <label for="nacionalidad_pea">Nacionalidad *</label>
                                         <select name="nacionalidad_pea" id="nacionalidad_pea" class="uptp-select" required>
                                             <option value="V" @selected(old('nacionalidad_pea', 'V') === 'V')>V</option>
                                             <option value="E" @selected(old('nacionalidad_pea') === 'E')>E</option>
                                         </select>
                                     </div>
                                     <div class="uptp-field">
-                                        <label for="cedula_pea">Cédula *</label>
-                                        <input type="text" name="cedula_pea" id="cedula_pea" class="uptp-input" value="{{ old('cedula_pea') }}" placeholder="Ej. 28123456" required maxlength="15">
+                                        <label for="cedula_pea">Cédula / ID *</label>
+                                        <input type="text" inputmode="numeric" name="cedula_pea" id="cedula_pea" class="uptp-input" value="{{ old('cedula_pea') }}" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 10)" placeholder="Ej. 25123456" required minlength="6" maxlength="10">
                                     </div>
                                 </div>
 
                                 <div class="uptp-field-grid">
                                     <div class="uptp-field">
-                                        <label for="nombres_pea">Nombres *</label>
-                                        <input type="text" name="nombres_pea" id="nombres_pea" class="uptp-input" value="{{ old('nombres_pea') }}" required maxlength="150">
+                                        <label for="primer_nombre_pea">Primer nombre *</label>
+                                        <input type="text" name="primer_nombre_pea" id="primer_nombre_pea" class="uptp-input" value="{{ old('primer_nombre_pea') }}" placeholder="Juan" required maxlength="75">
                                     </div>
                                     <div class="uptp-field">
-                                        <label for="apellidos_pea">Apellidos *</label>
-                                        <input type="text" name="apellidos_pea" id="apellidos_pea" class="uptp-input" value="{{ old('apellidos_pea') }}" required maxlength="150">
+                                        <label for="segundo_nombre_pea">Segundo nombre</label>
+                                        <input type="text" name="segundo_nombre_pea" id="segundo_nombre_pea" class="uptp-input" value="{{ old('segundo_nombre_pea') }}" placeholder="Opcional" maxlength="75">
                                     </div>
                                 </div>
 
                                 <div class="uptp-field-grid">
+                                    <div class="uptp-field">
+                                        <label for="primer_apellido_pea">Primer apellido *</label>
+                                        <input type="text" name="primer_apellido_pea" id="primer_apellido_pea" class="uptp-input" value="{{ old('primer_apellido_pea') }}" placeholder="Pérez" required maxlength="75">
+                                    </div>
+                                    <div class="uptp-field">
+                                        <label for="segundo_apellido_pea">Segundo apellido</label>
+                                        <input type="text" name="segundo_apellido_pea" id="segundo_apellido_pea" class="uptp-input" value="{{ old('segundo_apellido_pea') }}" placeholder="Opcional" maxlength="75">
+                                    </div>
+                                </div>
+
+                                <div class="uptp-field-grid">
+                                    <div class="uptp-field">
+                                        <label for="fecha_nacimiento_pea">Fecha de nacimiento *</label>
+                                        <input type="date" name="fecha_nacimiento_pea" id="fecha_nacimiento_pea" class="uptp-input" value="{{ old('fecha_nacimiento_pea') }}" min="1915-01-01" max="{{ now()->format('Y-m-d') }}" required>
+                                    </div>
                                     <div class="uptp-field">
                                         <label for="genero_pea">Género *</label>
                                         <select name="genero_pea" id="genero_pea" class="uptp-select" required>
+                                            <option value="" @selected(old('genero_pea') === null || old('genero_pea') === '')>Seleccione</option>
                                             <option value="MASCULINO" @selected(old('genero_pea') === 'MASCULINO')>Masculino</option>
                                             <option value="FEMENINO" @selected(old('genero_pea') === 'FEMENINO')>Femenino</option>
-                                            <option value="NO DEFINIDO" @selected(old('genero_pea', 'NO DEFINIDO') === 'NO DEFINIDO')>Prefiero no indicar</option>
                                         </select>
-                                    </div>
-                                    <div class="uptp-field">
-                                        <label for="telefono_pea">Teléfono *</label>
-                                        <input type="text" name="telefono_pea" id="telefono_pea" class="uptp-input" value="{{ old('telefono_pea') }}" placeholder="0414-0000000" required maxlength="40">
                                     </div>
                                 </div>
 
                                 <div class="uptp-field-grid">
                                     <div class="uptp-field">
-                                        <label for="correo_pea">Correo electrónico</label>
-                                        <input type="email" name="correo_pea" id="correo_pea" class="uptp-input" value="{{ old('correo_pea') }}" maxlength="190">
+                                        <label for="telefono_pea">Teléfono móvil *</label>
+                                        <input type="text" inputmode="numeric" name="telefono_pea" id="telefono_pea" class="uptp-input" value="{{ old('telefono_pea') }}" placeholder="0414-1234567" required maxlength="25">
                                     </div>
                                     <div class="uptp-field">
-                                        <label for="institucion_procedencia_pea">Institución / Comunidad</label>
-                                        <input type="text" name="institucion_procedencia_pea" id="institucion_procedencia_pea" class="uptp-input" value="{{ old('institucion_procedencia_pea') }}" placeholder="Opcional" maxlength="190">
+                                        <label for="correo_pea">Correo electrónico *</label>
+                                        <input type="email" name="correo_pea" id="correo_pea" class="uptp-input" value="{{ old('correo_pea') }}" placeholder="usuario@gmail.com" required maxlength="190">
                                     </div>
+                                </div>
+
+                                <div class="uptp-field">
+                                    <label for="institucion_procedencia_pea">Institución / Comunidad de procedencia</label>
+                                    <input type="text" name="institucion_procedencia_pea" id="institucion_procedencia_pea" class="uptp-input" value="{{ old('institucion_procedencia_pea') }}" placeholder="Opcional (ej. UTEQ, UCLA, Comunidad)" maxlength="190">
                                 </div>
 
                                 <button type="submit" class="uptp-btn uptp-btn-soft" style="width:100%;" @disabled($bloquesDisponibles->isEmpty())>

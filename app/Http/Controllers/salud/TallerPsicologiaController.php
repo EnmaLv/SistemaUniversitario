@@ -449,6 +449,7 @@ class TallerPsicologiaController extends Controller
         $esGestor = $this->puedeGestionar($user);
         $yaPreregistrado = false;
         $preinscritos = collect();
+        $preinscripcionesExternas = collect();
         $asistencias = collect();
 
         if ($taller->bloque) {
@@ -471,9 +472,18 @@ class TallerPsicologiaController extends Controller
                     ->where('iab.bab_id', $taller->bloque->id_bab)
                     ->where('iab.estado_iab', 'inscrito')
                     ->whereNull('iab.deleted_at')
-                    ->select('iab.*', 'per.nombres_per', 'per.apellidos_per', 'per.cedula_per', 'per.semestre_per', 'prg.nombre_prg')
+                    ->select('iab.*', 'per.nombres_per', 'per.segundo_nombre_per', 'per.apellidos_per', 'per.segundo_apellido_per', 'per.cedula_per', 'per.semestre_per', 'prg.nombre_prg')
                     ->orderBy('per.apellidos_per')
                     ->get();
+
+                if (Schema::hasTable('preinscripcion_externa_actividad')) {
+                    $preinscripcionesExternas = \App\Models\Bienestar\PreinscripcionExternaActividad::query()
+                        ->todasLasSedes()
+                        ->where('acb_id', $taller->id_acb)
+                        ->orderByRaw("CASE estado_pea WHEN 'pendiente' THEN 0 WHEN 'confirmada' THEN 1 ELSE 2 END")
+                        ->orderByDesc('id_pea')
+                        ->get();
+                }
 
                 $asistencias = DB::table('asistencia_actividad_bienestar as aab')
                     ->join('sesion_actividad_bienestar as sab', 'sab.id_sab', '=', 'aab.sab_id')
@@ -481,7 +491,7 @@ class TallerPsicologiaController extends Controller
                     ->leftJoin('programa as prg', 'prg.id_prg', '=', 'aab.prg_id')
                     ->where('sab.bab_id', $taller->bloque->id_bab)
                     ->whereNull('aab.deleted_at')
-                    ->select('aab.*', 'sab.fecha_sab', 'per.nombres_per', 'per.apellidos_per', 'per.cedula_per', 'prg.nombre_prg')
+                    ->select('aab.*', 'sab.fecha_sab', 'per.nombres_per', 'per.segundo_nombre_per', 'per.apellidos_per', 'per.segundo_apellido_per', 'per.cedula_per', 'prg.nombre_prg')
                     ->orderByDesc('sab.fecha_sab')
                     ->orderBy('per.apellidos_per')
                     ->get();
@@ -493,8 +503,51 @@ class TallerPsicologiaController extends Controller
             'esGestor',
             'yaPreregistrado',
             'preinscritos',
+            'preinscripcionesExternas',
             'asistencias'
         ));
+    }
+
+    public function confirmarPreinscripcionExterna($id, $peaId)
+    {
+        /** @var Usuario $user */
+        $user = Auth::user();
+        abort_if(! $user || ! $this->puedeGestionar($user), 403);
+
+        $modId = $this->modIdPsicologia();
+        $taller = $this->obtenerTallerConBloque((int) $id, $modId);
+        abort_if(! $taller, 404);
+
+        $preinscripcion = \App\Models\Bienestar\PreinscripcionExternaActividad::query()
+            ->todasLasSedes()
+            ->where('acb_id', $taller->id_acb)
+            ->findOrFail((int) $peaId);
+
+        \App\Support\Deportes\ServicioInscripcion::confirmarPreinscripcion($preinscripcion);
+
+        return redirect()->route('admin.psicologia.maestros.talleres.show', $taller->id_acb)
+            ->with('success', 'Preinscripción externa confirmada e inscrita correctamente.');
+    }
+
+    public function descartarPreinscripcionExterna($id, $peaId)
+    {
+        /** @var Usuario $user */
+        $user = Auth::user();
+        abort_if(! $user || ! $this->puedeGestionar($user), 403);
+
+        $modId = $this->modIdPsicologia();
+        $taller = $this->obtenerTallerConBloque((int) $id, $modId);
+        abort_if(! $taller, 404);
+
+        $preinscripcion = \App\Models\Bienestar\PreinscripcionExternaActividad::query()
+            ->todasLasSedes()
+            ->where('acb_id', $taller->id_acb)
+            ->findOrFail((int) $peaId);
+
+        \App\Support\Deportes\ServicioInscripcion::descartarPreinscripcion($preinscripcion);
+
+        return redirect()->route('admin.psicologia.maestros.talleres.show', $taller->id_acb)
+            ->with('success', 'Preinscripción externa descartada.');
     }
 
     public function edit($id)

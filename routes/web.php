@@ -78,8 +78,11 @@ Route::get('/admin/psicologia/estadisticas-generales', [HomeController::class, '
 
 Route::middleware('auth')->prefix('mensajes')->group(function () {
     Route::get('/contactos/lista', [ChatController::class, 'fetchContacts'])->name('chat.contactos');
+    Route::get('/no-leidos/resumen', [ChatController::class, 'resumenNoLeidos'])->name('chat.resumen_no_leidos');
     Route::get('/buscar-usuarios',  [ChatController::class, 'buscarUsuarios'])->name('chat.buscarUsuarios');
     Route::post('/ping',            [ChatController::class, 'ping'])->name('chat.ping');
+    Route::patch('/mensaje/{messageId}', [ChatController::class, 'editarMensaje'])->whereNumber('messageId')->name('chat.mensaje.editar');
+    Route::delete('/mensaje/{messageId}', [ChatController::class, 'eliminarMensaje'])->whereNumber('messageId')->name('chat.mensaje.eliminar');
     Route::post('/grupos', [ChatController::class, 'crearGrupo'])->name('chat.grupos.crear');
     Route::get('/grupos/{conversationId}', [ChatController::class, 'fetchGroupMessages'])->whereNumber('conversationId')->name('chat.grupos.mensajes');
     Route::post('/grupos/{conversationId}', [ChatController::class, 'sendGroupMessage'])->whereNumber('conversationId')->name('chat.grupos.enviar');

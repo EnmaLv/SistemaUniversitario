@@ -239,23 +239,20 @@ class Conversation
 
             $ids = $ids->merge($staffIds);
 
-            if (self::esPsicologoUsuario($userId)) {
-                $pacientes = DB::table('cita_psicologica')
-                    ->where('psicologo_use_id', $userId)
-                    ->whereNull('deleted_at')
-                    ->pluck('paciente_use_id');
-                $ids = $ids->merge($pacientes);
-            }
-
-            $convs = DB::table('conversations')
+            $convsConMensajes = DB::table('conversations')
                 ->where('es_grupo', false)
                 ->where(function ($q) use ($userId) {
                     $q->where('user_one_id', $userId)
                       ->orWhere('user_two_id', $userId);
                 })
+                ->whereExists(function ($sub) {
+                    $sub->select(DB::raw(1))
+                        ->from('messages')
+                        ->whereColumn('messages.conversation_id', 'conversations.id');
+                })
                 ->get(['user_one_id', 'user_two_id']);
 
-            foreach ($convs as $conv) {
+            foreach ($convsConMensajes as $conv) {
                 $otroId = (int) $conv->user_one_id === $userId
                     ? (int) $conv->user_two_id
                     : (int) $conv->user_one_id;
@@ -290,8 +287,11 @@ class Conversation
             ->get([
                 'user.id_use',
                 'user.username_use',
+                'persona.cedula_per',
                 'persona.nombres_per',
+                'persona.segundo_nombre_per',
                 'persona.apellidos_per',
+                'persona.segundo_apellido_per',
                 'persona.sed_id as sede_id',
                 'sede.nombre_sed as sede_nombre',
                 'persona.id_perfil as perfil_id',
@@ -344,8 +344,10 @@ class Conversation
         foreach ($usuarios as $u) {
             $uid = (int) $u->id_use;
             $nombres = trim((string) ($u->nombres_per ?? ''));
+            $segundoNombre = trim((string) ($u->segundo_nombre_per ?? ''));
             $apellidos = trim((string) ($u->apellidos_per ?? ''));
-            $fullName = trim($nombres . ' ' . $apellidos) ?: $u->username_use;
+            $segundoApellido = trim((string) ($u->segundo_apellido_per ?? ''));
+            $fullName = trim(implode(' ', array_filter([$nombres, $segundoNombre, $apellidos, $segundoApellido], fn ($v) => $v !== ''))) ?: $u->username_use;
             $firstName = explode(' ', $nombres)[0] ?? '';
             $firstLastName = explode(' ', $apellidos)[0] ?? '';
             $shortName = trim($firstName . ' ' . $firstLastName) ?: $fullName;
@@ -353,7 +355,6 @@ class Conversation
             $roles = $rolesPorUsuario->get($uid, collect());
             $rolIdsUsuario = $roles->pluck('id_rol')->map(fn ($v) => (int) $v)->unique()->values()->all();
             $rolSlugsUsuario = $roles->pluck('slug_rol')->map(fn ($s) => mb_strtolower(trim((string) $s)))->filter()->unique()->values()->all();
-            $rolesTexto = $roles->pluck('nombre_rol')->unique()->implode(', ');
 
             $esSuperAdmin = $roles->contains(function ($r) use ($superAdminSlugs) {
                 return in_array(mb_strtolower(trim((string) $r->slug_rol)), $superAdminSlugs, true)
@@ -368,8 +369,13 @@ class Conversation
                 }
             }
 
+            $rolesVisibles = $esStaff
+                ? $roles->filter(fn ($r) => !in_array(mb_strtolower(trim((string) $r->slug_rol)), ['paciente', 'becario'], true))
+                : $roles;
+            $rolesTexto = $rolesVisibles->pluck('nombre_rol')->unique()->implode(', ');
+
             $modulosMap = [];
-            foreach ($roles as $r) {
+            foreach ($rolesVisibles as $r) {
                 foreach ($modulosPorRol->get($r->id_rol, collect()) as $m) {
                     $modulosMap[(int) $m->id_mod] = $m->nombre_mod;
                 }
@@ -404,6 +410,7 @@ class Conversation
             $resultado[$uid] = [
                 'id'                 => $uid,
                 'username_use'       => $u->username_use,
+                'cedula'             => trim((string) ($u->cedula_per ?? '')),
                 'name'               => $shortName,
                 'full_name'          => $fullName,
                 'avatar'             => strtoupper(mb_substr($shortName, 0, 2)),

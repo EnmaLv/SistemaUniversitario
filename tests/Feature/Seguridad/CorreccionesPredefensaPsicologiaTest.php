@@ -49,11 +49,14 @@ class CorreccionesPredefensaPsicologiaTest extends SeguridadTestCase
             'bab_id'                      => $bloque->id_bab,
             'nacionalidad_pea'            => 'V',
             'cedula_pea'                  => $cedulaExterna,
-            'nombres_pea'                 => 'María',
-            'apellidos_pea'               => 'Fernández',
+            'fecha_nacimiento_pea'        => '2003-04-15',
+            'primer_nombre_pea'           => 'María',
+            'segundo_nombre_pea'          => 'Alejandra',
+            'primer_apellido_pea'         => 'Fernández',
+            'segundo_apellido_pea'        => 'Gómez',
             'genero_pea'                  => 'FEMENINO',
             'telefono_pea'                => '04141234567',
-            'correo_pea'                  => 'maria.externa@prueba.test',
+            'correo_pea'                  => "maria.{$cedulaExterna}@prueba.test",
             'institucion_procedencia_pea' => 'UCLA',
         ])
             ->assertRedirect()
@@ -68,6 +71,11 @@ class CorreccionesPredefensaPsicologiaTest extends SeguridadTestCase
 
         $this->assertNotNull($preinscripcion);
         $this->assertSame(PreinscripcionExternaActividad::ESTADO_PENDIENTE, $preinscripcion->estado_pea);
+        $this->assertSame('MARÍA', $preinscripcion->nombres_pea);
+        $this->assertSame('ALEJANDRA', $preinscripcion->segundo_nombre_pea);
+        $this->assertSame('FERNÁNDEZ', $preinscripcion->apellidos_pea);
+        $this->assertSame('GÓMEZ', $preinscripcion->segundo_apellido_pea);
+        $this->assertSame('2003-04-15', $preinscripcion->fecha_nacimiento_pea?->format('Y-m-d'));
         $this->assertNull($preinscripcion->per_id_generado);
         $this->assertFalse(
             Persona::query()->todasLasSedes()->where('cedula_per', $cedulaExterna)->exists()
@@ -87,6 +95,11 @@ class CorreccionesPredefensaPsicologiaTest extends SeguridadTestCase
 
         $this->assertNotNull($persona);
         $this->assertSame(Perfil::idPorNombre(Perfil::ESTUDIANTE_EXTERNO), (int) $persona->id_perfil);
+        $this->assertSame('MARÍA', $persona->nombres_per);
+        $this->assertSame('ALEJANDRA', $persona->segundo_nombre_per);
+        $this->assertSame('FERNÁNDEZ', $persona->apellidos_per);
+        $this->assertSame('GÓMEZ', $persona->segundo_apellido_per);
+        $this->assertSame('2003-04-15', substr((string) $persona->fecha_nacimiento_per, 0, 10));
 
         $preinscripcion->refresh();
         $this->assertSame(PreinscripcionExternaActividad::ESTADO_CONFIRMADA, $preinscripcion->estado_pea);
@@ -292,5 +305,49 @@ class CorreccionesPredefensaPsicologiaTest extends SeguridadTestCase
         $this->assertFalse($salienteActualizado->tieneRol('Administrador'));
         $this->assertTrue($salienteActualizado->tieneRol('Obrero'));
         $this->assertNull(DB::table('user')->where('id_use', $saliente->id_use)->value('master_key_use'));
+    }
+
+    public function test_chat_tiempo_real_filtro_estudiantes_y_edicion_eliminacion_mensajes(): void
+    {
+        $admin = $this->crearUsuario('Administrador');
+        $psicologo = $this->crearUsuario('Psicólogo');
+        $estudiante = $this->crearUsuario('Paciente', 'Secreta123', [], $this->sedeA(), Perfil::ESTUDIANTE);
+        $cedulaEst = $estudiante->persona->cedula_per;
+
+        $this->actingAs($admin);
+
+        $listaInicial = $this->getJson(route('chat.contactos'))->assertOk()->json();
+        $idsIniciales = collect($listaInicial)->where('es_grupo', false)->pluck('id')->all();
+        $this->assertNotContains($estudiante->id_use, $idsIniciales);
+
+        $busquedaCedula = $this->getJson(route('chat.buscarUsuarios', ['q' => $cedulaEst]))->assertOk()->json();
+        $this->assertTrue(collect($busquedaCedula)->contains('id', $estudiante->id_use));
+
+        $enviado = $this->postJson(route('chat.enviar', $psicologo->id_use), [
+            'body' => 'Mensaje original de prueba',
+        ])->assertOk()->json();
+
+        $this->assertSame('sent', $enviado['status']);
+        $this->assertFalse($enviado['is_edited']);
+        $this->assertFalse($enviado['is_deleted']);
+
+        $this->actingAs($psicologo);
+        $resumen = $this->getJson(route('chat.resumen_no_leidos'))->assertOk()->json();
+        $this->assertGreaterThanOrEqual(1, (int) $resumen['total_unread']);
+        $this->assertSame($enviado['id'], $resumen['latest']['id']);
+
+        $this->patchJson(route('chat.mensaje.editar', $enviado['id']), ['body' => 'Intento ajeno'])->assertForbidden();
+        $this->deleteJson(route('chat.mensaje.eliminar', $enviado['id']))->assertForbidden();
+
+        $this->actingAs($admin);
+        $editado = $this->patchJson(route('chat.mensaje.editar', $enviado['id']), [
+            'body' => 'Mensaje corregido en vivo',
+        ])->assertOk()->json();
+        $this->assertSame('Mensaje corregido en vivo', $editado['body']);
+        $this->assertTrue($editado['is_edited']);
+
+        $eliminado = $this->deleteJson(route('chat.mensaje.eliminar', $enviado['id']))->assertOk()->json();
+        $this->assertTrue($eliminado['is_deleted']);
+        $this->assertSame('Este mensaje fue eliminado', $eliminado['body']);
     }
 }

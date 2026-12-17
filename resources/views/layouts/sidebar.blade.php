@@ -170,14 +170,9 @@
         @endcanModule
 
         <div class="mt-auto px-2 pt-3 border-t border-gray-100 dark:border-gray-700">
-            <button type="button" @if (!request()->routeIs('chat.*')) @click="$dispatch('toggle-chat')" @endif
-                class="group flex items-center gap-3 h-11 w-full rounded-xl transition-all duration-200 relative"
-                :class="[
-                    (isChatOpen || {{ request()->routeIs('chat.*') ? 'true' : 'false' }}) ?
-                    'bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 shadow-sm' :
-                    'text-gray-500 dark:text-gray-400 hover:bg-blue-50 dark:hover:bg-blue-900/50 hover:text-blue-600 dark:hover:text-blue-300',
-                    sidebarOpen ? 'px-3' : 'justify-center px-0'
-                ]"
+            <a href="{{ route('chat.index') }}"
+                class="group flex items-center gap-3 h-11 w-full rounded-xl transition-all duration-200 relative {{ request()->routeIs('chat.*') ? 'sidebar-item-active ' . $activeItemBg . ' text-white shadow-sm' : 'text-white/85 ' . $sidebarHover . ' hover:text-white' }}"
+                :class="sidebarOpen ? 'px-3' : 'justify-center px-0'"
                 title="Mensajes">
                 <svg class="h-5 w-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -188,11 +183,11 @@
                     :class="sidebarOpen ? 'opacity-100 max-w-[160px]' : 'opacity-0 max-w-0'">Mensajes</span>
                 @php $unreadMsgs = \App\Models\Usuario::contarMensajesNoLeidos(auth()->id()); @endphp
                 <span
-                    class="chat-badge absolute -top-0.5 min-w-[18px] h-[18px] px-0.5 flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-bold border-2 border-white dark:border-gray-800 shadow"
+                    class="chat-badge absolute -top-0.5 right-1.5 min-w-[18px] h-[18px] px-0.5 flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-bold border-2 border-white dark:border-gray-800 shadow"
                     data-count="{{ $unreadMsgs }}" style="{{ $unreadMsgs > 0 ? '' : 'display: none;' }}">
                     {{ $unreadMsgs > 99 ? '99+' : $unreadMsgs }}
                 </span>
-            </button>
+            </a>
         </div>
 
         <script>
@@ -221,12 +216,60 @@
             };
 
             document.addEventListener('DOMContentLoaded', () => {
-                if (!window.Echo || !{{ auth()->id() ?? 'null' }}) return;
+                const authId = {{ auth()->id() ?? 'null' }};
+                if (!authId) return;
 
-                window.Echo.private('App.Models.Usuario.' + {{ auth()->id() ?? 'null' }})
-                    .listen('.MessageSent', (e) => {
-                        window.incrementChatBadge();
-                    });
+                if (window.Echo) {
+                    window.Echo.private('App.Models.Usuario.' + authId)
+                        .listen('.MessageSent', (e) => {
+                            window.incrementChatBadge();
+                        });
+                }
+
+                let lastNotifiedMsgId = null;
+                let pollingChatResumen = false;
+                const enPantallaChat = () => window.location.pathname.startsWith('/mensajes');
+
+                const revisarResumenChat = () => {
+                    if (document.visibilityState !== 'visible' || pollingChatResumen) return;
+                    pollingChatResumen = true;
+
+                    fetch('{{ route('chat.resumen_no_leidos') }}', {
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                    })
+                        .then(r => r.ok ? r.json() : null)
+                        .then(data => {
+                            if (!data) return;
+                            window.updateChatBadge(Number(data.total_unread || 0));
+
+                            if (data.latest && data.latest.id) {
+                                const msgId = Number(data.latest.id);
+                                if (lastNotifiedMsgId === null) {
+                                    lastNotifiedMsgId = msgId;
+                                } else if (msgId > lastNotifiedMsgId) {
+                                    lastNotifiedMsgId = msgId;
+                                    if (!enPantallaChat() && window.Toast) {
+                                        window.Toast.fire({
+                                            icon: 'info',
+                                            title: 'Nuevo mensaje de ' + (data.latest.sender_name || 'Chat'),
+                                            text: data.latest.body || '',
+                                            didOpen: (toast) => {
+                                                toast.style.cursor = 'pointer';
+                                                toast.addEventListener('click', () => {
+                                                    window.location.href = '{{ route('chat.index') }}';
+                                                });
+                                            }
+                                        });
+                                    }
+                                }
+                            }
+                        })
+                        .catch(() => {})
+                        .finally(() => { pollingChatResumen = false; });
+                };
+
+                revisarResumenChat();
+                setInterval(revisarResumenChat, 5000);
             });
         </script>
     </nav>

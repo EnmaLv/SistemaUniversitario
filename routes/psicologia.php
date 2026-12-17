@@ -91,6 +91,8 @@ Route::post('/psicologia/maestros/talleres/{id}/preregistrar', [TallerPsicologia
 Route::get('/psicologia/maestros/talleres/{id}/asistencia', [TallerPsicologiaController::class, 'asistencia'])->whereNumber('id')->name('admin.psicologia.maestros.talleres.asistencia');
 Route::post('/psicologia/maestros/talleres/{id}/confirmar-preregistro', [TallerPsicologiaController::class, 'confirmarPreinscrito'])->whereNumber('id')->name('admin.psicologia.maestros.talleres.confirmar_preregistro');
 Route::post('/psicologia/maestros/talleres/{id}/registrar-cedula', [TallerPsicologiaController::class, 'registrarAsistenciaCedula'])->whereNumber('id')->name('admin.psicologia.maestros.talleres.registrar_cedula');
+Route::post('/psicologia/maestros/talleres/{id}/preinscripciones-externas/{peaId}/confirmar', [TallerPsicologiaController::class, 'confirmarPreinscripcionExterna'])->whereNumber(['id', 'peaId'])->name('admin.psicologia.maestros.talleres.preinscripciones_externas.confirmar');
+Route::delete('/psicologia/maestros/talleres/{id}/preinscripciones-externas/{peaId}', [TallerPsicologiaController::class, 'descartarPreinscripcionExterna'])->whereNumber(['id', 'peaId'])->name('admin.psicologia.maestros.talleres.preinscripciones_externas.descartar');
 Route::get('/notificaciones/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
 Route::post('/notificaciones/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.readAll');
 

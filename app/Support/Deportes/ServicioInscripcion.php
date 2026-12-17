@@ -261,24 +261,65 @@ class ServicioInscripcion
             }
 
             $persona = static::buscarPersona($registro->cedula_pea);
+            $idPerfilExterno = Perfil::idPorNombre(Perfil::ESTUDIANTE_EXTERNO)
+                ?? Perfil::idPorNombre(Perfil::COMUNIDAD)
+                ?? DB::table('perfil')->where('status_id', 1)->orderBy('id_perfil')->value('id_perfil');
+
+            $primerNombre = mb_strtoupper(trim((string) $registro->nombres_pea), 'UTF-8');
+            $segundoNombre = ! empty($registro->segundo_nombre_pea)
+                ? mb_strtoupper(trim((string) $registro->segundo_nombre_pea), 'UTF-8')
+                : null;
+            $primerApellido = mb_strtoupper(trim((string) $registro->apellidos_pea), 'UTF-8');
+            $segundoApellido = ! empty($registro->segundo_apellido_pea)
+                ? mb_strtoupper(trim((string) $registro->segundo_apellido_pea), 'UTF-8')
+                : null;
+            $fechaNacimiento = $registro->fecha_nacimiento_pea
+                ? $registro->fecha_nacimiento_pea->format('Y-m-d')
+                : null;
+            $genero = in_array($registro->genero_pea, ['MASCULINO', 'FEMENINO'], true)
+                ? $registro->genero_pea
+                : 'MASCULINO';
+            $correo = $registro->correo_pea
+                ? mb_strtolower(trim((string) $registro->correo_pea))
+                : ('externo.' . $registro->cedula_pea . '@visitante.uptp.local');
 
             if (! $persona) {
-                $idPerfil = Perfil::idPorNombre(Perfil::ESTUDIANTE_EXTERNO)
-                    ?? Perfil::idPorNombre(Perfil::COMUNIDAD)
-                    ?? DB::table('perfil')->where('status_id', 1)->orderBy('id_perfil')->value('id_perfil');
+                $correoOcupado = DB::table('persona')
+                    ->whereRaw('LOWER(correo_per) = ?', [$correo])
+                    ->exists();
+                if ($correoOcupado) {
+                    $correo = 'externo.' . $registro->cedula_pea . '@visitante.uptp.local';
+                }
 
                 $persona = Persona::create([
-                    'cedula_per'       => $registro->cedula_pea,
-                    'nacionalidad_per' => $registro->nacionalidad_pea ?: 'V',
-                    'nombres_per'      => mb_strtoupper(trim($registro->nombres_pea), 'UTF-8'),
-                    'apellidos_per'    => mb_strtoupper(trim($registro->apellidos_pea), 'UTF-8'),
-                    'telefono_per'     => trim($registro->telefono_pea) ?: '',
-                    'genero_per'       => $registro->genero_pea ?: 'NO DEFINIDO',
-                    'correo_per'       => $registro->correo_pea ? mb_strtolower(trim($registro->correo_pea)) : '',
-                    'id_perfil'        => $idPerfil,
-                    'sed_id'           => $actividad->sed_id,
-                    'status_id'        => 1,
+                    'cedula_per'           => $registro->cedula_pea,
+                    'fecha_nacimiento_per' => $fechaNacimiento,
+                    'nombres_per'          => $primerNombre,
+                    'segundo_nombre_per'   => $segundoNombre,
+                    'apellidos_per'        => $primerApellido,
+                    'segundo_apellido_per' => $segundoApellido,
+                    'telefono_per'         => trim((string) $registro->telefono_pea) ?: '',
+                    'genero_per'           => $genero,
+                    'correo_per'           => $correo,
+                    'semestre_per'         => null,
+                    'id_perfil'            => $idPerfilExterno,
+                    'sed_id'               => $actividad->sed_id,
+                    'status_id'            => 1,
                 ]);
+            } elseif ((int) $persona->id_perfil === (int) $idPerfilExterno) {
+                $actualizaciones = [];
+                if (empty($persona->segundo_nombre_per) && $segundoNombre !== null) {
+                    $actualizaciones['segundo_nombre_per'] = $segundoNombre;
+                }
+                if (empty($persona->segundo_apellido_per) && $segundoApellido !== null) {
+                    $actualizaciones['segundo_apellido_per'] = $segundoApellido;
+                }
+                if (empty($persona->fecha_nacimiento_per) && $fechaNacimiento !== null) {
+                    $actualizaciones['fecha_nacimiento_per'] = $fechaNacimiento;
+                }
+                if ($actualizaciones !== []) {
+                    $persona->update($actualizaciones);
+                }
             }
 
             $obs = 'Preinscripción externa confirmada' . ($registro->institucion_procedencia_pea ? ' (' . $registro->institucion_procedencia_pea . ')' : '');
@@ -333,6 +374,11 @@ class ServicioInscripcion
 
     public static function nombre(Persona $persona): string
     {
-        return trim($persona->nombres_per . ' ' . $persona->apellidos_per);
+        return trim(implode(' ', array_filter([
+            $persona->nombres_per,
+            $persona->segundo_nombre_per,
+            $persona->apellidos_per,
+            $persona->segundo_apellido_per,
+        ], fn ($parte) => $parte !== null && trim((string) $parte) !== '')));
     }
 }

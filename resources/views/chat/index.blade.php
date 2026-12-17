@@ -1,8 +1,7 @@
 <x-app-layout>
     @include('components.alert')
 
-    <div class="fixed top-16 left-0 right-0 h-[calc(100dvh-4rem)] flex overflow-hidden transition-all duration-300"
-        :class="sidebarOpen ? 'lg:left-56' : 'lg:left-16'"
+    <div class="w-full flex-1 min-h-0 h-full flex overflow-hidden"
         x-data="chatComponent"
         style="background-color: var(--bg-card);">
 
@@ -43,7 +42,7 @@
                     <input
                         type="text"
                         x-model="searchQuery"
-                        placeholder="{{ $esStaff ? 'Buscar chats, personas, áreas o sedes...' : 'Buscar en mis conversaciones...' }}"
+                        placeholder="{{ $esStaff ? 'Buscar por nombre, cédula, área o sede...' : 'Buscar en mis conversaciones...' }}"
                         class="w-full pl-10 pr-4 py-2.5 rounded-full border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-500 transition-all placeholder-gray-400"
                         style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
                     <i class="fas fa-search text-xs absolute left-3.5 top-3.5" style="color: var(--text-muted);"></i>
@@ -286,7 +285,7 @@
                         </div>
 
                         <div class="space-y-3 max-w-4xl mx-auto">
-                            <template x-for="msg in messages" :key="msg.id">
+                            <template x-for="msg in messages" :key="msg.client_id || msg.id">
                                 <div>
                                     <template x-if="!msg.is_mine">
                                         <div class="flex items-start gap-2">
@@ -304,19 +303,115 @@
                                                                 x-text="'· ' + msg.sender_rol"></span>
                                                         </div>
                                                     </template>
-                                                    <span x-text="msg.body"></span>
+                                                    <template x-if="msg.is_deleted">
+                                                        <span class="italic opacity-65 flex items-center gap-1.5 text-[13px]">
+                                                            <i class="fas fa-ban text-xs"></i>
+                                                            <span>Este mensaje fue eliminado</span>
+                                                        </span>
+                                                    </template>
+                                                    <template x-if="!msg.is_deleted">
+                                                        <span x-text="msg.body"></span>
+                                                    </template>
                                                 </div>
-                                                <span class="text-[10px] font-semibold ml-1" style="color: var(--text-muted);" x-text="msg.time"></span>
+                                                <div class="flex items-center gap-1.5 ml-1 text-[10px] font-semibold" style="color: var(--text-muted);">
+                                                    <span x-text="msg.time"></span>
+                                                    <span x-show="msg.is_edited && !msg.is_deleted" class="italic opacity-80">· Editado</span>
+                                                </div>
                                             </div>
                                         </div>
                                     </template>
 
                                     <template x-if="msg.is_mine">
-                                        <div class="flex flex-col items-end gap-1">
-                                            <div class="max-w-[75%] px-4 py-2.5 rounded-3xl rounded-br-md text-[14px] leading-relaxed break-words bg-gradient-to-br from-red-700 to-red-900 text-white shadow-md shadow-red-900/15">
-                                                <span x-text="msg.body"></span>
+                                        <div class="flex flex-col items-end gap-1 group/msg">
+                                            <div class="flex items-center justify-end gap-1.5 w-full">
+                                                <div x-show="!msg.is_deleted && msg.status !== 'sending' && msg.status !== 'failed' && editingMessageId !== msg.id"
+                                                    class="opacity-0 group-hover/msg:opacity-100 focus-within:opacity-100 transition-opacity flex items-center gap-1">
+                                                    <button type="button" @click="startEditMessage(msg)"
+                                                        class="w-7 h-7 rounded-full flex items-center justify-center text-gray-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/30 transition-colors"
+                                                        title="Editar mensaje">
+                                                        <i class="fas fa-pen text-[11px]"></i>
+                                                    </button>
+                                                    <button type="button" @click="deleteMessage(msg)"
+                                                        class="w-7 h-7 rounded-full flex items-center justify-center text-gray-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
+                                                        title="Eliminar mensaje">
+                                                        <i class="fas fa-trash text-[11px]"></i>
+                                                    </button>
+                                                </div>
+
+                                                <div class="max-w-[75%] px-4 py-2.5 rounded-3xl rounded-br-md text-[14px] leading-relaxed break-words shadow-md transition-opacity"
+                                                    :class="msg.is_deleted
+                                                        ? 'bg-gray-200 dark:bg-gray-800 text-gray-500 dark:text-gray-400 shadow-none border border-gray-300 dark:border-gray-700'
+                                                        : (msg.status === 'sending'
+                                                            ? 'bg-gradient-to-br from-red-700/80 to-red-900/80 text-white shadow-red-900/10'
+                                                            : 'bg-gradient-to-br from-red-700 to-red-900 text-white shadow-red-900/15')">
+
+                                                    <template x-if="editingMessageId === msg.id">
+                                                        <div class="space-y-2 min-w-[220px]">
+                                                            <input type="text" x-model="editingText"
+                                                                @keydown.enter.prevent="saveEditMessage(msg)"
+                                                                @keydown.escape.prevent="cancelEditMessage()"
+                                                                class="w-full rounded-xl px-3 py-1.5 text-sm bg-white/95 text-gray-900 border border-white/40 focus:outline-none">
+                                                            <div class="flex items-center justify-end gap-1.5 text-[11px] font-bold">
+                                                                <button type="button" @click="cancelEditMessage()"
+                                                                    class="px-2.5 py-1 rounded-lg bg-black/20 hover:bg-black/30 text-white">
+                                                                    Cancelar
+                                                                </button>
+                                                                <button type="button" @click="saveEditMessage(msg)" :disabled="isSavingEdit"
+                                                                    class="px-2.5 py-1 rounded-lg bg-white text-red-900 hover:bg-gray-100 disabled:opacity-60">
+                                                                    <span x-show="!isSavingEdit">Guardar</span>
+                                                                    <span x-show="isSavingEdit">Guardando...</span>
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    </template>
+
+                                                    <template x-if="editingMessageId !== msg.id && msg.is_deleted">
+                                                        <span class="italic flex items-center gap-1.5 text-[13px]">
+                                                            <i class="fas fa-ban text-xs"></i>
+                                                            <span>Este mensaje fue eliminado</span>
+                                                        </span>
+                                                    </template>
+
+                                                    <template x-if="editingMessageId !== msg.id && !msg.is_deleted">
+                                                        <span x-text="msg.body"></span>
+                                                    </template>
+                                                </div>
                                             </div>
-                                            <span class="text-[10px] font-semibold mr-1" style="color: var(--text-muted);" x-text="msg.time"></span>
+
+                                            <div class="flex items-center gap-1.5 mr-1 text-[10px] font-semibold" style="color: var(--text-muted);">
+                                                <span x-show="msg.is_edited && !msg.is_deleted" class="italic opacity-80">Editado ·</span>
+                                                <span x-text="msg.time"></span>
+
+                                                <template x-if="msg.status === 'sending'">
+                                                    <span class="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                                                        <i class="far fa-clock text-[10px]"></i>
+                                                        <span>Enviando...</span>
+                                                    </span>
+                                                </template>
+
+                                                <template x-if="msg.status === 'sent'">
+                                                    <span class="inline-flex items-center text-gray-400" title="Enviado">
+                                                        <i class="fas fa-check text-[10px]"></i>
+                                                    </span>
+                                                </template>
+
+                                                <template x-if="msg.status === 'read'">
+                                                    <span class="inline-flex items-center text-sky-500" title="Leído">
+                                                        <i class="fas fa-check-double text-[10px]"></i>
+                                                    </span>
+                                                </template>
+
+                                                <template x-if="msg.status === 'failed'">
+                                                    <span class="inline-flex items-center gap-1.5 text-rose-600">
+                                                        <i class="fas fa-exclamation-circle text-[10px]"></i>
+                                                        <span>Error al enviar</span>
+                                                        <button type="button" @click="retrySendMessage(msg)"
+                                                            class="underline font-extrabold hover:text-rose-700">
+                                                            Reintentar
+                                                        </button>
+                                                    </span>
+                                                </template>
+                                            </div>
                                         </div>
                                     </template>
                                 </div>
@@ -780,6 +875,12 @@
             addMemberQuery: '',
             addMemberResults: [],
 
+            editingMessageId: null,
+            editingText: '',
+            isSavingEdit: false,
+            isPollingMessages: false,
+            isPollingContacts: false,
+
             get hasActiveStaffFilters() {
                 return Boolean(
                     this.staffFilters.sed_id ||
@@ -791,6 +892,7 @@
 
             get filteredContacts() {
                 let list = this.contacts;
+                const q = (this.searchQuery || '').trim().toLowerCase();
 
                 if (this.filter === 'no_leidos') {
                     list = list.filter(c => (c.unreadCount || 0) > 0);
@@ -799,6 +901,17 @@
                 }
 
                 if (this.esStaff) {
+                    const quiereVerEstudiantes = Boolean(
+                        this.filter === 'no_leidos' ||
+                        q.length >= 2 ||
+                        this.staffFilters.perfil_id ||
+                        this.staffFilters.rol_id
+                    );
+
+                    if (!quiereVerEstudiantes) {
+                        list = list.filter(c => Boolean(c.es_grupo) || Boolean(c.es_staff));
+                    }
+
                     if (this.staffFilters.sed_id) {
                         list = list.filter(c => String(c.sede_id || '') === String(this.staffFilters.sed_id));
                     }
@@ -815,12 +928,12 @@
                     }
                 }
 
-                const q = (this.searchQuery || '').trim().toLowerCase();
                 if (!q) return list;
 
                 return list.filter(c =>
                     (c.name || '').toLowerCase().includes(q) ||
                     (c.full_name || '').toLowerCase().includes(q) ||
+                    (c.cedula || '').toLowerCase().includes(q) ||
                     (c.etiqueta_identidad || '').toLowerCase().includes(q) ||
                     (c.lastMessage || '').toLowerCase().includes(q)
                 );
@@ -843,8 +956,12 @@
 
             init() {
                 let t = null;
-                this.$watch('searchQuery', () => {
+                this.$watch('searchQuery', (val) => {
                     clearTimeout(t);
+                    if (!(val || '').trim()) {
+                        this.searchResults = [];
+                        if (!this.hasActiveStaffFilters) return;
+                    }
                     t = setTimeout(() => this.buscarGlobal(), 300);
                 });
 
@@ -884,6 +1001,86 @@
                         }).catch(() => {});
                     }
                 }, 30000);
+
+                setInterval(() => {
+                    if (document.visibilityState === 'visible') {
+                        this.pollActiveConversation();
+                    }
+                }, 2500);
+
+                setInterval(() => {
+                    if (document.visibilityState === 'visible') {
+                        this.pollContactsList();
+                    }
+                }, 4000);
+            },
+
+            pollContactsList() {
+                if (this.isPollingContacts) return;
+                this.isPollingContacts = true;
+
+                axios.get('/mensajes/contactos/lista')
+                    .then(res => {
+                        const incoming = Array.isArray(res.data) ? res.data : [];
+                        const selectedUid = this.selectedContact ? String(this.selectedContact.uid) : null;
+
+                        if (selectedUid) {
+                            incoming.forEach(c => {
+                                if (String(c.uid) === selectedUid) {
+                                    c.unreadCount = 0;
+                                    this.selectedContact.participantes_count = c.participantes_count ?? this.selectedContact.participantes_count;
+                                }
+                            });
+                        }
+
+                        this.contacts = incoming;
+                        if (window.recalculateChatBadge) {
+                            window.recalculateChatBadge(this.contacts);
+                        }
+                    })
+                    .catch(() => {})
+                    .finally(() => {
+                        this.isPollingContacts = false;
+                    });
+            },
+
+            pollActiveConversation() {
+                if (!this.selectedContact || this.isPollingMessages || this.isLoading || this.editingMessageId !== null) return;
+                if (this.messages.some(m => m.status === 'sending')) return;
+                this.isPollingMessages = true;
+
+                const targetUid = String(this.selectedContact.uid);
+                const url = this.selectedContact.es_grupo
+                    ? `/mensajes/grupos/${this.selectedContact.conversation_id || this.selectedContact.id}`
+                    : `/mensajes/${this.selectedContact.id}`;
+
+                axios.get(url)
+                    .then(response => {
+                        if (!this.selectedContact || String(this.selectedContact.uid) !== targetUid) return;
+
+                        const serverMsgs = Array.isArray(response.data.messages) ? response.data.messages : [];
+                        const pendingLocal = this.messages.filter(m => m.status === 'sending' || m.status === 'failed');
+
+                        const prevRealIds = this.messages.filter(m => m.status !== 'sending' && m.status !== 'failed').map(m => Number(m.id));
+                        const prevMaxId = prevRealIds.length ? Math.max(...prevRealIds) : 0;
+                        const newMaxId = serverMsgs.length ? Math.max(...serverMsgs.map(m => Number(m.id))) : 0;
+                        const hayMensajeNuevo = newMaxId > prevMaxId;
+
+                        this.messages = [...serverMsgs, ...pendingLocal];
+
+                        if (this.selectedContact.es_grupo && Array.isArray(response.data.participantes)) {
+                            this.groupParticipants = response.data.participantes;
+                            this.selectedContact.participantes_count = this.groupParticipants.length;
+                        }
+
+                        if (hayMensajeNuevo) {
+                            this.scrollToBottom();
+                        }
+                    })
+                    .catch(() => {})
+                    .finally(() => {
+                        this.isPollingMessages = false;
+                    });
             },
 
             onStaffFilterChange() {
@@ -1005,23 +1202,65 @@
                     });
             },
 
+            horaActualFormateada() {
+                return new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+            },
+
             sendMessage() {
                 if (!this.newMessage.trim() || !this.selectedContact) return;
-                const text = this.newMessage;
+                const text = this.newMessage.trim();
                 this.newMessage = '';
 
-                const url = this.selectedContact.es_grupo
-                    ? `/mensajes/grupos/${this.selectedContact.conversation_id || this.selectedContact.id}`
-                    : `/mensajes/${this.selectedContact.id}`;
+                const clientId = 'temp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+                const tempMsg = {
+                    id: clientId,
+                    client_id: clientId,
+                    body: text,
+                    sender_id: this.authUserId,
+                    is_mine: true,
+                    is_deleted: false,
+                    is_edited: false,
+                    is_read: false,
+                    status: 'sending',
+                    time: this.horaActualFormateada(),
+                    _targetUid: String(this.selectedContact.uid),
+                    _url: this.selectedContact.es_grupo
+                        ? `/mensajes/grupos/${this.selectedContact.conversation_id || this.selectedContact.id}`
+                        : `/mensajes/${this.selectedContact.id}`,
+                    _esGrupo: Boolean(this.selectedContact.es_grupo),
+                };
 
-                axios.post(url, { body: text })
+                this.messages.push(tempMsg);
+                this.messages = [...this.messages];
+                this.scrollToBottom();
+                this.enviarPayloadOptimista(tempMsg);
+            },
+
+            retrySendMessage(msg) {
+                if (!msg || msg.status !== 'failed') return;
+                msg.status = 'sending';
+                this.messages = [...this.messages];
+                this.enviarPayloadOptimista(msg);
+            },
+
+            enviarPayloadOptimista(tempMsg) {
+                axios.post(tempMsg._url, { body: tempMsg.body })
                     .then(response => {
-                        this.messages.push(response.data);
-                        this.messages = [...this.messages];
-                        this.scrollToBottom();
+                        const confirmado = {
+                            ...response.data,
+                            status: response.data.status || 'sent',
+                            is_deleted: Boolean(response.data.is_deleted),
+                            is_edited: Boolean(response.data.is_edited),
+                        };
 
-                        const preview = this.selectedContact.es_grupo ? ('Tú: ' + text) : text;
-                        let idx = this.contacts.findIndex(c => c.uid === this.selectedContact.uid);
+                        const idxMsg = this.messages.findIndex(m => m.client_id === tempMsg.client_id);
+                        if (idxMsg !== -1) {
+                            this.messages.splice(idxMsg, 1, confirmado);
+                            this.messages = [...this.messages];
+                        }
+
+                        const preview = tempMsg._esGrupo ? ('Tú: ' + confirmado.body) : confirmado.body;
+                        let idx = this.contacts.findIndex(c => String(c.uid) === tempMsg._targetUid);
                         if (idx !== -1) {
                             let c = this.contacts[idx];
                             c.lastMessage = preview;
@@ -1029,12 +1268,81 @@
                             this.contacts.splice(idx, 1);
                             this.contacts.unshift(c);
                             this.contacts = [...this.contacts];
-                        } else {
+                        } else if (this.selectedContact && String(this.selectedContact.uid) === tempMsg._targetUid) {
                             this.contacts = [{ ...this.selectedContact, lastMessage: preview, time: 'Ahora' }, ...this.contacts];
                         }
                     })
                     .catch(() => {
-                        this.newMessage = text;
+                        const idxMsg = this.messages.findIndex(m => m.client_id === tempMsg.client_id);
+                        if (idxMsg !== -1) {
+                            this.messages[idxMsg].status = 'failed';
+                            this.messages = [...this.messages];
+                        }
+                    });
+            },
+
+            startEditMessage(msg) {
+                if (!msg || msg.is_deleted || msg.status === 'sending' || msg.status === 'failed') return;
+                this.editingMessageId = msg.id;
+                this.editingText = msg.body || '';
+            },
+
+            cancelEditMessage() {
+                this.editingMessageId = null;
+                this.editingText = '';
+            },
+
+            saveEditMessage(msg) {
+                const texto = (this.editingText || '').trim();
+                if (!texto || this.isSavingEdit) return;
+                this.isSavingEdit = true;
+
+                axios.patch(`/mensajes/mensaje/${msg.id}`, { body: texto })
+                    .then(res => {
+                        const idx = this.messages.findIndex(m => m.id === msg.id);
+                        if (idx !== -1) {
+                            this.messages.splice(idx, 1, { ...this.messages[idx], ...res.data });
+                            this.messages = [...this.messages];
+                        }
+                        this.cancelEditMessage();
+                        this.pollContactsList();
+                    })
+                    .catch(() => {
+                        if (window.Toast) {
+                            window.Toast.fire({ icon: 'error', title: 'Error', text: 'No se pudo editar el mensaje.' });
+                        }
+                    })
+                    .finally(() => {
+                        this.isSavingEdit = false;
+                    });
+            },
+
+            async deleteMessage(msg) {
+                if (!msg || msg.is_deleted) return;
+                let confirmado = true;
+                if (window.AppModal && window.AppModal.confirm) {
+                    confirmado = await window.AppModal.confirm('¿Eliminar mensaje?', 'El mensaje se marcará como eliminado para todos los participantes.');
+                } else {
+                    confirmado = window.confirm('¿Deseas eliminar este mensaje?');
+                }
+                if (!confirmado) return;
+
+                axios.delete(`/mensajes/mensaje/${msg.id}`)
+                    .then(res => {
+                        const idx = this.messages.findIndex(m => m.id === msg.id);
+                        if (idx !== -1) {
+                            this.messages.splice(idx, 1, { ...this.messages[idx], ...res.data });
+                            this.messages = [...this.messages];
+                        }
+                        if (this.editingMessageId === msg.id) {
+                            this.cancelEditMessage();
+                        }
+                        this.pollContactsList();
+                    })
+                    .catch(() => {
+                        if (window.Toast) {
+                            window.Toast.fire({ icon: 'error', title: 'Error', text: 'No se pudo eliminar el mensaje.' });
+                        }
                     });
             },
 

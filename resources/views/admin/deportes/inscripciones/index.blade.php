@@ -219,7 +219,7 @@
                                             <tr class="border-b text-sm {{ $inscripcion->estaVigente() ? '' : 'opacity-60' }}" style="border-color:var(--border-color);color:var(--text-main);">
                                                 <td class="whitespace-nowrap px-3 py-3 font-mono text-xs">{{ $inscripcion->persona?->cedula_per }}</td>
                                                 <td class="px-3 py-3 font-semibold">
-                                                    {{ trim(($inscripcion->persona?->nombres_per ?? '') . ' ' . ($inscripcion->persona?->apellidos_per ?? '')) }}
+                                                    {{ $inscripcion->persona ? \App\Support\Deportes\ServicioInscripcion::nombre($inscripcion->persona) : '-' }}
                                                     @if ($inscripcion->observaciones_iab)
                                                         <span class="block text-xs font-normal" style="color:var(--text-muted);">{{ \Illuminate\Support\Str::limit($inscripcion->observaciones_iab, 60) }}</span>
                                                     @endif
@@ -292,7 +292,12 @@
                                     <tr class="text-sm" style="color:var(--text-main);">
                                         <td class="px-4 py-3">
                                             <p class="font-bold">{{ $pre->nombreCompleto() }}</p>
-                                            <p class="font-mono text-xs" style="color:var(--text-muted);">{{ $pre->nacionalidad_pea }}-{{ $pre->cedula_pea }} · {{ $pre->genero_pea }}</p>
+                                            <p class="font-mono text-xs" style="color:var(--text-muted);">
+                                                {{ $pre->nacionalidad_pea }}-{{ $pre->cedula_pea }} · {{ $pre->genero_pea }}
+                                                @if ($pre->fecha_nacimiento_pea)
+                                                    · Nac. {{ $pre->fecha_nacimiento_pea->format('d/m/Y') }}
+                                                @endif
+                                            </p>
                                         </td>
                                         <td class="px-4 py-3 text-xs">
                                             <p class="font-bold">{{ $pre->actividadBienestar?->nombre_acb ?? '-' }}</p>
