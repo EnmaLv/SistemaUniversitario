@@ -12,7 +12,7 @@
                     </h1>
                     <p class="mt-1 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
                         <i class="fas fa-hand-holding mr-1" style="color:var(--color-primary)"></i>
-                        Aquí ves lo que se prestó, a quién y si ya lo devolvió · {{ \Carbon\Carbon::now()->format('d/m/Y') }}
+                        Aquí ves los implementos deportivos prestados, a quién y si ya los devolvió · {{ \Carbon\Carbon::now()->format('d/m/Y') }}
                     </p>
                 </div>
 
@@ -25,7 +25,7 @@
                 @endcanRoute
             </div>
 
-            <div x-data="{ filtrosAbiertos: {{ $tipo !== '' || $estado !== '' ? 'true' : 'false' }} }">
+            <div x-data="{ filtrosAbiertos: {{ $estado !== '' ? 'true' : 'false' }} }">
                 <div class="mb-3 flex flex-col gap-4 rounded-2xl border p-2.5 shadow-sm lg:flex-row lg:items-center"
                     style="background-color:var(--bg-card);border-color:var(--border-color);">
                     <form action="{{ route('admin.deportes.prestamos.index') }}" method="GET" class="relative w-full">
@@ -52,17 +52,6 @@
                     <form action="{{ route('admin.deportes.prestamos.index') }}" method="GET"
                         class="flex flex-col gap-4 sm:flex-row sm:items-end">
                         <input type="hidden" name="q" value="{{ $buscar }}">
-
-                        <div class="flex-1">
-                            <label class="mb-2 ml-1 block text-[13px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">Tipo</label>
-                            <select name="tipo" class="w-full rounded-xl border px-3 py-2 text-sm"
-                                style="background-color:var(--input-bg);border-color:var(--border-color);color:var(--text-main);">
-                                <option value="">Todos los tipos</option>
-                                @foreach (array_keys(\App\Models\Deporte\PrestamoDeportivo::TIPOS_PRODUCTO) as $opcion)
-                                    <option value="{{ $opcion }}" @selected($tipo === $opcion)>{{ $opcion === 'oficina' ? 'Oficina' : 'Deportivo' }}</option>
-                                @endforeach
-                            </select>
-                        </div>
 
                         <div class="flex-1">
                             <label class="mb-2 ml-1 block text-[13px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">Estado</label>
@@ -115,9 +104,9 @@
                                         <p class="mt-0.5 text-xs" style="color:var(--text-muted);">C.I. {{ $prestamo->persona?->cedula_per }}</p>
                                     </td>
                                     <td class="px-4 py-3">
-                                        <span class="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-extrabold uppercase {{ $prestamo->esDeOficina() ? 'bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300' : 'bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300' }}">
-                                            <i class="fas {{ $prestamo->esDeOficina() ? 'fa-pen' : 'fa-futbol' }}"></i>
-                                            {{ $prestamo->esDeOficina() ? 'Oficina' : 'Deportivo' }}
+                                        <span class="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-extrabold uppercase bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">
+                                            <i class="fas fa-futbol"></i>
+                                            {{ \App\Models\Deporte\PrestamoDeportivo::etiquetaTipo($prestamo->tipo_prd) }}
                                         </span>
                                         <p class="mt-1 text-sm font-semibold leading-5" style="color:var(--text-main);">{{ $prestamo->resumenProductos() }}</p>
                                         <p class="mt-0.5 text-[11px] leading-4" style="color:var(--text-muted);">{{ $prestamo->motivo_prd }}</p>

@@ -19,11 +19,22 @@
                         {{ \Carbon\Carbon::now()->format('d/m/Y') }}
                     </p>
                 </div>
-                @if ($isAdmin)
-                    <a href="{{ url('/register') }}"
-                        class="inline-flex items-center justify-center gap-2 rounded-xl bg-red-800 px-5 py-2.5 text-sm font-extrabold text-white shadow-lg transition-all hover:bg-red-900 active:scale-95">
-                        <i class="fas fa-user-plus text-xs"></i> Registrar empleado
-                    </a>
+                @if ($isAdmin || ($user && $user->tieneRol(['Administrador', 'administrador'])))
+                    <div class="flex flex-wrap items-center gap-3">
+                        @if ($user && $user->tieneRol(['Administrador', 'administrador']))
+                            <a href="{{ route('admin.configuracion.transferencia_poder.index') }}"
+                                class="inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold shadow-sm transition-all hover:border-red-600 hover:text-red-700 active:scale-95"
+                                style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);">
+                                <i class="fas fa-exchange-alt text-xs"></i> Transferir poder
+                            </a>
+                        @endif
+                        @if ($isAdmin)
+                            <a href="{{ url('/register') }}"
+                                class="inline-flex items-center justify-center gap-2 rounded-xl bg-red-800 px-5 py-2.5 text-sm font-extrabold text-white shadow-lg transition-all hover:bg-red-900 active:scale-95">
+                                <i class="fas fa-user-plus text-xs"></i> Registrar empleado
+                            </a>
+                        @endif
+                    </div>
                 @endif
             </div>
 

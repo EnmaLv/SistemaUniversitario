@@ -53,7 +53,7 @@
             <table class="w-full border-collapse text-left">
                 <thead>
                     <tr class="bg-gray-50/50 dark:bg-black/20 border-b border-gray-100 dark:border-gray-800 text-[13px] font-black uppercase tracking-wider">
-                        <th class="px-6 py-4 text-center" style="width:80px;">#</th><th class="px-6 py-4 text-center">Programa de Formación</th><th class="px-6 py-4 text-center" style="width:140px;">Estado</th><th class="px-6 py-4 text-center" style="width:120px;">Acciones</th>
+                        <th class="px-6 py-4 text-center" style="width:80px;">#</th><th class="px-6 py-4 text-center">Programa de Formación</th><th class="px-6 py-4 text-center">Correo de coordinación</th><th class="px-6 py-4 text-center" style="width:140px;">Estado</th><th class="px-6 py-4 text-center" style="width:120px;">Acciones</th>
                     </tr>
                 </thead>
                 <tbody class="text-xs font-medium">
@@ -61,6 +61,7 @@
                         <x-table-row :id="$pnf->id_prg">
                             <td class="px-6 py-4 text-center whitespace-nowrap"><span class="inline-flex items-center px-3 py-1 text-[12px] font-black rounded-lg text-gray-600 dark:text-gray-300 border border-gray-300 dark:border-gray-800">{{ ($pnfs->currentPage() - 1) * $pnfs->perPage() + $loop->iteration }}</span></td>
                             <td class="px-6 py-4 text-center whitespace-nowrap font-bold" style="color: var(--text-main);">{{ $pnf->nombre_prg }}</td>
+                            <td class="px-6 py-4 text-center whitespace-nowrap" style="color: var(--text-muted);">{{ $pnf->correo_coordinacion_prg ?: '—' }}</td>
                             <td class="px-6 py-4 text-center whitespace-nowrap">
                                 @if ($pnf->status_id == 1)
                                     <span class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 text-[10px] font-black text-emerald-600 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-400"><i class="fas fa-check-circle"></i> Activo</span>
@@ -90,7 +91,7 @@
                             </x-table-actions>
                         </x-table-row>
                     @empty
-                        <tr><td colspan="4" class="px-6 py-12 text-center text-xs font-bold uppercase tracking-wider text-gray-400"><i class="fas fa-graduation-cap mb-3 block text-3xl text-gray-300 dark:text-gray-700"></i>No hay programas de formación registrados</td></tr>
+                        <tr><td colspan="5" class="px-6 py-12 text-center text-xs font-bold uppercase tracking-wider text-gray-400"><i class="fas fa-graduation-cap mb-3 block text-3xl text-gray-300 dark:text-gray-700"></i>No hay programas de formación registrados</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -104,6 +105,7 @@
             <form action="{{ route('admin.maestros.pnf.store') }}" method="POST" class="space-y-4 p-5">
                 @csrf <input type="hidden" name="from" value="{{ request('from') }}">
                 <div><label class="mb-2 block text-sm font-bold" style="color: var(--text-main);">Nombre del programa</label><div class="flex items-center rounded-xl border" style="background-color: var(--input-bg); border-color: var(--border-color);"><span class="px-3 text-gray-400"><i class="fas fa-graduation-cap"></i></span><input type="text" name="nombre" class="w-full rounded-xl border-0 bg-transparent px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-red-500/30" style="color: var(--text-main);" placeholder="Ingrese el nombre" value="{{ old('nombre') }}" required></div>@error('nombre')<p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p>@enderror</div>
+                <div><label class="mb-2 block text-sm font-bold" style="color: var(--text-main);">Correo de coordinación (opcional)</label><div class="flex items-center rounded-xl border" style="background-color: var(--input-bg); border-color: var(--border-color);"><span class="px-3 text-gray-400"><i class="fas fa-envelope"></i></span><input type="email" name="correo_coordinacion_prg" maxlength="255" class="w-full rounded-xl border-0 bg-transparent px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-red-500/30" style="color: var(--text-main);" placeholder="coordinacion@uptp.edu.ve" value="{{ old('correo_coordinacion_prg') }}"></div>@error('correo_coordinacion_prg')<p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p>@enderror</div>
                 <div class="flex justify-end gap-3 border-t pt-4" style="border-color: var(--border-color);"><button type="button" class="rounded-xl border px-4 py-2 text-sm font-bold" style="border-color: var(--border-color); color: var(--text-main);" onclick="closeModal('modalCrearPnf')">Cancelar</button><button type="submit" class="rounded-xl bg-red-800 px-4 py-2 text-sm font-extrabold text-white hover:bg-red-900">Guardar Programa</button></div>
             </form>
         </div>

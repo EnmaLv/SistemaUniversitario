@@ -72,14 +72,13 @@ class DeporteHomeService
             ->select('detalle.pdt_id')
             ->selectRaw('SUM(detalle.cantidad_dpd) AS cantidad')
             ->pluck('cantidad', 'pdt_id');
-        $oficina = mb_strtolower(TipoProducto::MATERIAL_OFICINA);
 
         return TipoProducto::productosDeTipos(array_values(PrestamoDeportivo::TIPOS_PRODUCTO))
             ->where('producto.status_id', 1)
             ->orderBy('producto.nombre_pdt')
             ->get(['producto.id_pdt', 'producto.nombre_pdt', 'producto.stock_minimo_pdt', 'tipo_producto.nombre_tpr'])
-            ->map(function ($producto) use ($existencias, $prestados, $oficina) {
-                $producto->oficina = mb_strtolower((string) $producto->nombre_tpr) === $oficina;
+            ->map(function ($producto) use ($existencias, $prestados) {
+                $producto->oficina = false;
                 $producto->cantidad = (float) ($existencias[$producto->id_pdt] ?? 0);
                 $producto->prestados = (float) ($prestados[$producto->id_pdt] ?? 0);
                 $producto->minimo = (float) $producto->stock_minimo_pdt;

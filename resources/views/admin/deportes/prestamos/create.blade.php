@@ -10,11 +10,10 @@
         $pendientes = $situacion['pendientes'] ?? collect();
         $tipos = [
             'deportivo' => ['titulo' => 'Implemento deportivo', 'texto' => 'Balones, mallas, petos, raquetas…', 'icono' => 'fa-futbol'],
-            'oficina'   => ['titulo' => 'Material de oficina', 'texto' => 'Marcadores, lápices, resmas, cuadernos…', 'icono' => 'fa-pen'],
         ];
         $tiposLibres = array_values(array_filter(array_keys($tipos), fn ($tipo) => ! $pendientes->has($tipo)));
         $elegible = $persona && ! $sancion && $tiposLibres !== [];
-        $tipoInicial = in_array(old('tipo'), $tiposLibres, true) ? old('tipo') : ($tiposLibres[0] ?? null);
+        $tipoInicial = 'deportivo';
         $lineasIniciales = collect(old('items', [['pdt_id' => '', 'cantidad' => 1]]))
             ->map(fn ($linea) => ['pdt_id' => (string) ($linea['pdt_id'] ?? ''), 'cantidad' => (int) ($linea['cantidad'] ?? 1) ?: 1])
             ->values()
@@ -37,7 +36,7 @@
                     </h1>
                     <p class="mt-1 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
                         <i class="fas fa-map-marker-alt mr-1" style="color:var(--color-primary)"></i>
-                        Presta implementos deportivos o material de oficina a una persona registrada; lo prestado sale del inventario de la sede {{ $sede ?? 'activa' }}.
+                        Presta implementos deportivos a una persona registrada; lo prestado sale del inventario de la sede {{ $sede ?? 'activa' }}.
                     </p>
                 </div>
                 <a href="{{ route('admin.deportes.prestamos.index') }}"
@@ -86,7 +85,7 @@
 
                     @foreach ($pendientes as $tipoPendiente => $pendiente)
                         <div class="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
-                            <p class="font-extrabold"><i class="fas fa-exclamation-circle mr-1"></i> Ya tiene un préstamo de {{ mb_strtolower(\App\Models\Deporte\PrestamoDeportivo::etiquetaTipo($tipoPendiente)) }} sin devolver: solo se permite uno de cada tipo a la vez.</p>
+                            <p class="font-extrabold"><i class="fas fa-exclamation-circle mr-1"></i> Ya tiene un préstamo de {{ mb_strtolower(\App\Models\Deporte\PrestamoDeportivo::etiquetaTipo($tipoPendiente)) }} sin devolver.</p>
                             <p class="mt-1">#{{ $pendiente->id_prd }} · {{ $pendiente->resumenProductos() }} · {{ \App\Models\Deporte\PrestamoDeportivo::etiquetaEstado($pendiente->estado_prd) }}</p>
                             @canRoute('admin.deportes.prestamos.show')
                                 <a href="{{ route('admin.deportes.prestamos.show', $pendiente->id_prd) }}" class="mt-2 inline-block font-bold underline">Ver préstamo</a>
@@ -105,7 +104,6 @@
                         items: @js($lineasIniciales),
                         delTipo() { return this.catalogo.filter(p => p.tipo === this.tipo); },
                         disponible(id) { const p = this.catalogo.find(p => p.id === String(id)); return p ? p.disponible : 0; },
-                        cambiarTipo(nuevo) { if (this.tipo === nuevo) return; this.tipo = nuevo; this.items = [{ pdt_id: '', cantidad: 1 }]; },
                         agregar() { this.items.push({ pdt_id: '', cantidad: 1 }); },
                         quitar(i) { if (this.items.length > 1) this.items.splice(i, 1); }
                     }">
@@ -113,34 +111,18 @@
                     <input type="hidden" name="cedula" value="{{ $persona->cedula_per }}">
                     <input type="hidden" name="tipo" :value="tipo">
 
-                    <h3 class="text-lg font-extrabold mb-1" style="color:var(--text-main);">2. ¿Qué se lleva?</h3>
-                    <p class="mb-4 text-xs" style="color:var(--text-muted);">Elige el tipo y agrega cada producto con su cantidad en unidades. Puedes agregar varios productos del mismo tipo.</p>
-
-                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 mb-5">
-                        @foreach ($tipos as $clave => $info)
-                            @php $ocupado = $pendientes->has($clave); @endphp
-                            <button type="button" @click="cambiarTipo('{{ $clave }}')" @disabled($ocupado)
-                                class="flex items-start gap-3 rounded-xl border-2 p-4 text-left transition-all {{ $ocupado ? 'cursor-not-allowed opacity-50' : '' }}"
-                                :class="tipo === '{{ $clave }}' ? 'bg-red-50 dark:bg-red-950/30' : ''"
-                                :style="tipo === '{{ $clave }}' ? 'border-color:#991b1b;' : 'border-color:var(--border-color);'">
-                                <i class="fas {{ $info['icono'] }} mt-1 text-lg text-red-700"></i>
-                                <span>
-                                    <span class="block text-sm font-extrabold" style="color:var(--text-main);">{{ $info['titulo'] }}</span>
-                                    <span class="block text-xs" style="color:var(--text-muted);">{{ $ocupado ? 'Ya tiene uno sin devolver.' : $info['texto'] }}</span>
-                                </span>
-                            </button>
-                        @endforeach
-                    </div>
+                    <h3 class="text-lg font-extrabold mb-1" style="color:var(--text-main);">2. ¿Qué implementos se lleva?</h3>
+                    <p class="mb-4 text-xs" style="color:var(--text-muted);">Agrega cada implemento deportivo con su cantidad en unidades.</p>
 
                     <div x-show="delTipo().length === 0" class="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
-                        <i class="fas fa-box-open mr-1"></i> No hay productos de este tipo con existencia en esta sede. Regístralos en "Implementos y materiales" y cárgalos al inventario con una compra.
+                        <i class="fas fa-box-open mr-1"></i> No hay implementos deportivos con existencia en esta sede. Regístralos en "Implementos deportivos" y cárgalos al inventario con una compra.
                     </div>
 
                     <div x-show="delTipo().length > 0">
                         <template x-for="(item, indice) in items" :key="indice">
                             <div class="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-end">
                                 <div class="sm:col-span-8">
-                                    <label class="{{ $claseEtiqueta }}" style="color:var(--text-muted);">Producto</label>
+                                    <label class="{{ $claseEtiqueta }}" style="color:var(--text-muted);">Implemento deportivo</label>
                                     <select :name="`items[${indice}][pdt_id]`" x-model="item.pdt_id" required class="{{ $claseInput }}" style="{{ $estiloInput }}">
                                         <option value="">Seleccione un producto</option>
                                         <template x-for="producto in delTipo()" :key="producto.id">
@@ -161,7 +143,7 @@
                         </template>
 
                         <button type="button" @click="agregar()" class="inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-bold" style="border-color:var(--border-color);color:var(--text-main);">
-                            <i class="fas fa-plus text-xs"></i> Agregar otro producto
+                            <i class="fas fa-plus text-xs"></i> Agregar otro implemento
                         </button>
 
                         <h3 class="mt-6 text-lg font-extrabold mb-1" style="color:var(--text-main);">3. ¿Para qué, dónde y hasta cuándo?</h3>
@@ -170,7 +152,7 @@
                         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                             <div class="md:col-span-2">
                                 <label for="motivo" class="{{ $claseEtiqueta }}" style="color:var(--text-muted);">Para qué</label>
-                                <input type="text" id="motivo" name="motivo" maxlength="255" value="{{ old('motivo') }}" required class="{{ $claseInput }}" style="{{ $estiloInput }}" placeholder="Ej.: clase de Matemática, práctica libre de voleibol">
+                                <input type="text" id="motivo" name="motivo" maxlength="255" value="{{ old('motivo') }}" required class="{{ $claseInput }}" style="{{ $estiloInput }}" placeholder="Ej.: práctica libre de voleibol, entrenamiento de fútbol">
                             </div>
 
                             <div>
@@ -185,7 +167,7 @@
 
                             <div>
                                 <label for="lugar" class="{{ $claseEtiqueta }}" style="color:var(--text-muted);">Dónde: otro lugar</label>
-                                <input type="text" id="lugar" name="lugar" maxlength="255" value="{{ old('lugar') }}" class="{{ $claseInput }}" style="{{ $estiloInput }}" placeholder="Ej.: aula 12, patio central">
+                                <input type="text" id="lugar" name="lugar" maxlength="255" value="{{ old('lugar') }}" class="{{ $claseInput }}" style="{{ $estiloInput }}" placeholder="Ej.: patio central">
                             </div>
 
                             <div>
@@ -200,7 +182,7 @@
 
                             <div class="md:col-span-2">
                                 <label for="observaciones" class="{{ $claseEtiqueta }}" style="color:var(--text-muted);">Cómo se entrega (opcional)</label>
-                                <textarea id="observaciones" name="observaciones" rows="2" maxlength="1000" class="{{ $claseInput }}" style="{{ $estiloInput }}" placeholder="Ej.: balón con un raspón, marcadores nuevos">{{ old('observaciones') }}</textarea>
+                                <textarea id="observaciones" name="observaciones" rows="2" maxlength="1000" class="{{ $claseInput }}" style="{{ $estiloInput }}" placeholder="Ej.: balón en buen estado">{{ old('observaciones') }}</textarea>
                             </div>
                         </div>
 
