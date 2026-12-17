@@ -93,8 +93,15 @@ class ConsultaController extends Controller
 
     public function store(ConsultaRequest $request): RedirectResponse
     {
+        $datos = $request->datosConsulta();
+        if (!in_array($datos['tipo_atencion_cme'] ?? null, Consulta::TIPOS_ATENCION, true)) {
+            return back()
+                ->withInput()
+                ->with('error', 'La modalidad de atención seleccionada no está permitida.');
+        }
+
         $consulta = Consulta::registrar(
-            $request->datosConsulta(),
+            $datos,
             $request->enfermedadesIds(),
             auth()->id()
         );
@@ -116,13 +123,20 @@ class ConsultaController extends Controller
             return $this->bloqueadaPorEntregas($consulta);
         }
 
+        $datos = $request->datosConsulta();
+        if (!in_array($datos['tipo_atencion_cme'] ?? null, Consulta::TIPOS_ATENCION, true)) {
+            return back()
+                ->withInput()
+                ->with('error', 'La modalidad de atención seleccionada no está permitida.');
+        }
+
         $anteriores = [
             'fecha_cme'                  => optional($consulta->fecha_cme)->toDateString(),
             'motivo_registro_tardio_cme' => $consulta->motivo_registro_tardio_cme,
         ];
 
         $consulta->actualizarConEnfermedades(
-            $request->datosConsulta(),
+            $datos,
             $request->enfermedadesIds()
         );
 
@@ -131,7 +145,6 @@ class ConsultaController extends Controller
         if (
             $consulta->esAtencionEnfermeria()
             && $consulta->receta
-            && $consulta->receta->esOrdenEmergencia()
             && !$consulta->tieneDispensaciones()
         ) {
             $consulta->receta->detalles()->delete();
@@ -152,15 +165,15 @@ class ConsultaController extends Controller
     public function recetacion(Consulta $consulta)
     {
         if (!auth()->user()->puedeGestionarConsultaYReceta()) {
-            return $consulta->requiereDispensacion()
+            return $consulta->esConsultaMedica() && $consulta->receta && auth()->user()->puedeDispensar()
                 ? redirect()->route(self::RUTA . '.dispensacion', $consulta)->with('error', 'Su rol solo tiene acceso al paso de dispensación.')
                 : redirect()->route(self::RUTA . '.show', $consulta)->with('error', 'Las atenciones de enfermería no requieren recetación.');
         }
 
         if (!$consulta->requiereRecetacion()) {
-            return $consulta->esEmergencia() && auth()->user()->puedeDispensar()
-                ? redirect()->route(self::RUTA . '.dispensacion', $consulta)->with('error', 'Las emergencias de enfermería no pasan por recetación; proceda con la dispensación.')
-                : redirect()->route(self::RUTA . '.show', $consulta)->with('error', 'Este tipo de atención no pasa por recetación médica.');
+            return redirect()
+                ->route(self::RUTA . '.show', $consulta)
+                ->with('error', 'Este tipo de atención no pasa por recetación médica.');
         }
 
         $consulta->load(Consulta::CARGA_RECETACION);
@@ -221,25 +234,22 @@ class ConsultaController extends Controller
                 ->with('error', 'Las atenciones de enfermería no requieren dispensación.');
         }
 
-        if ($consulta->esEmergencia()) {
-            $consulta->obtenerOCrearOrdenEmergencia(auth()->user()?->per_id);
-        } elseif (!$consulta->receta) {
+        if (!$consulta->esConsultaMedica() || !$consulta->receta || $consulta->receta->esOrdenEmergencia()) {
             return redirect()
                 ->route(self::RUTA . '.index')
-                ->with('error', 'Esta consulta aún no tiene una receta médica registrada por el doctor.');
+                ->with('error', 'Toda dispensación requiere una consulta médica con receta activa registrada por el doctor.');
         }
 
         $consulta->load(Consulta::CARGA_DISPENSACION);
-        $sedeId       = $this->sedeActual();
-        $esEmergencia = $consulta->esEmergencia();
+        $sedeId = $this->sedeActual();
 
         return view(self::VISTA . '.dispensacion', [
-            'consulta'           => $consulta,
-            'sedeId'             => $sedeId,
-            'esEmergencia'       => $esEmergencia,
-            'productosEmergencia' => $esEmergencia ? $this->dispensaciones->productosConStockEnSede($sedeId) : [],
-            'lotesPorDetalle'    => $this->dispensaciones->lotesPorDetalle($consulta, $sedeId),
-            'factores'           => $this->dispensaciones->factoresPorDetalle($consulta),
+            'consulta'            => $consulta,
+            'sedeId'              => $sedeId,
+            'esEmergencia'        => false,
+            'productosEmergencia' => [],
+            'lotesPorDetalle'     => $this->dispensaciones->lotesPorDetalle($consulta, $sedeId),
+            'factores'            => $this->dispensaciones->factoresPorDetalle($consulta),
         ]);
     }
 
@@ -251,32 +261,19 @@ class ConsultaController extends Controller
                 ->with('error', 'Las atenciones de enfermería no requieren dispensación.');
         }
 
-        if ($consulta->esEmergencia()) {
-            $orden = $consulta->obtenerOCrearOrdenEmergencia(auth()->user()?->per_id);
-
-            if ((int) $orden->estado_rme === Consulta::RECETA_CERRADA) {
-                return redirect()
-                    ->route(self::RUTA . '.dispensacion', $consulta)
-                    ->with('error', 'Esta emergencia ya fue dispensada y cerrada.');
-            }
-        } elseif (!$consulta->receta) {
-            return back()->withInput()->with('error', 'Esta consulta no tiene una receta activa.');
+        if (!$consulta->esConsultaMedica() || !$consulta->receta || $consulta->receta->esOrdenEmergencia()) {
+            return redirect()
+                ->route(self::RUTA . '.index')
+                ->with('error', 'Toda dispensación requiere una consulta médica con receta activa.');
         }
 
         try {
-            $resultado = $consulta->esEmergencia()
-                ? $this->dispensaciones->dispensarEmergencia(
-                    $consulta,
-                    $request->itemsEmergencia(),
-                    $this->sedeActual(),
-                    auth()->id()
-                )
-                : $this->dispensaciones->dispensar(
-                    $consulta,
-                    $request->itemsDispensacion(),
-                    $this->sedeActual(),
-                    auth()->id()
-                );
+            $resultado = $this->dispensaciones->dispensar(
+                $consulta,
+                $request->itemsDispensacion(),
+                $this->sedeActual(),
+                auth()->id()
+            );
         } catch (StockInsuficienteException $e) {
             return back()->withInput()->with('error', 'Error al dispensar: ' . \App\Support\Seguridad\MensajeError::de($e));
         } catch (Throwable $e) {
@@ -315,7 +312,7 @@ class ConsultaController extends Controller
         );
 
         return Pdf::loadView(self::VISTA . '.recipe', compact('consulta'))
-            ->setPaper('a5', 'portrait')
+            ->setPaper('letter', 'portrait')
             ->stream($nombreArchivo);
     }
 
@@ -445,7 +442,7 @@ class ConsultaController extends Controller
 
     private function puedeEditarConsulta($usuario, Consulta $consulta): bool
     {
-        if (!$usuario) {
+        if (!$usuario || $consulta->esEmergencia()) {
             return false;
         }
 
@@ -464,17 +461,6 @@ class ConsultaController extends Controller
                     $esCreacion
                         ? 'Atención de enfermería registrada y marcada como completa.'
                         : 'Atención de enfermería actualizada y marcada como completa.'
-                );
-        }
-
-        if ($consulta->esEmergencia()) {
-            return redirect()
-                ->route(self::RUTA . '.dispensacion', $consulta)
-                ->with(
-                    'success',
-                    $esCreacion
-                        ? 'Emergencia registrada. Proceda con la dispensación de medicamentos o insumos.'
-                        : 'Emergencia actualizada correctamente. Proceda con la dispensación.'
                 );
         }
 

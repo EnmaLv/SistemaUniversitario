@@ -33,7 +33,7 @@ Las dependencias de bienestar estudiantil suelen trabajar con hojas de cálculo 
 SIGA reúne esas áreas en una sola aplicación:
 
 - **Una base de personas compartida:** las personas se identifican por cédula y se importan en lote desde Excel.
-- **Un inventario único por lote y por sede:** alimentos, medicamentos, implementos deportivos y material de oficina.
+- **Un inventario único por lote y por sede:** alimentos, medicamentos e implementos deportivos.
 - **Compras centralizadas:** la sede principal compra y la mercancía se reparte entre las sedes.
 - **Permisos granulares:** cada rol ve solo las pantallas y acciones que le corresponden.
 - **Bitácora de auditoría inmutable:** cada acción queda registrada y no puede alterarse.
@@ -52,28 +52,27 @@ Registra los platos servidos en cada comida (desayuno, almuerzo y cena) con sus 
 
 ### Salud y farmacia
 
-Gestiona consultorios, horarios de atención (con PDF), enfermedades y el catálogo de medicamentos, con categorías y envases propios. La consulta médica tiene tres pasos: **consulta → receta → dispensación**. Admite varias enfermedades por consulta y un motivo cuando se registra con fecha tardía. La dosis recetada se convierte a la unidad de inventario y se descuenta de la sede. El récipe se genera en PDF, y hay estadísticas por edad, PNF y tipo de persona en PDF y Word.
+Gestiona consultorios, horarios de atención (con PDF), enfermedades y el catálogo de medicamentos, con categorías y envases propios. La consulta médica exige **consulta → receta → dispensación** para toda entrega de inventario, mientras la atención de enfermería se registra sin dispensación. Admite varias enfermedades por consulta y un motivo cuando se registra con fecha tardía. El récipe se genera en PDF a **1/4 de hoja sobre hoja Carta completa**, y hay estadísticas por edad, PNF y tipo de persona en PDF, Excel y Word.
 
 ### Psicología
 
-- **Paciente:** solicita citas en los bloques disponibles, responde contrapropuestas, registra su estado de ánimo diario y participa en un mural de publicaciones.
-- **Psicólogo:** gestiona su agenda (aceptar, proponer, posponer, realizar o marcar inasistencia) y lleva **historias clínicas por par paciente-psicólogo**, con plantillas configurables y notas de evolución.
-- **Exportaciones:** la cita en PDF, constancias de asistencia, la agenda en PDF, las estadísticas en PDF, Excel y Word, y el expediente completo en PDF, Word o ZIP.
+- **Admisión y multisede:** registro de pacientes de `Comunidad universitaria` sin tope de edad vinculados obligatoriamente a un estudiante o trabajador activo (`familiar_comunidad`, con autorización de Bienestar sin bloquear citas), captura condicional de datos de padres/representante (`< 18 años` o con condición/discapacidad especial) y excepción multisede (`psicologo_sede`, incluyendo sede *El Maizal*).
+- **Citas exactas y Orientación Vocacional (Cambio de PNF):** agenda sujeta a `lapso_academico` activo con fechas y horas exactas (confirmación directa del psicólogo y solicitud de posposición con propuesta exacta por el paciente). Incluye apartado de **Cambio de PNF** donde el estudiante no puede cancelar la cita y toda inasistencia activa el requisito de exposición de motivos física.
+- **Talleres, anuncios e informes:** talleres sobre el motor unificado `actividad_bienestar` (públicos, segmentados por PNF/sección o internos sin publicación) con pre-registro, confirmación presencial, búsqueda por cédula y estadísticas por PNF/semestre; anuncios con contador "Me interesa" y opción de publicación en Homepage; e **informes psicológicos emitibles** para impresión y firma física en Bienestar o envío por correo al coordinador de PNF sin exponer la historia clínica privada.
+- **Chat grupal:** mensajería interna con creación de grupos por área, etiquetas visibles de *Rol · Módulo · Sede*, filtros por sede/módulo/rol para el personal y restricción estricta para estudiantes.
 
 ### Deportes
 
-- **Actividades:** son esporádicas (una fecha) o recurrentes (días de la semana dentro de un rango) y pueden tener **bloques simultáneos** de disciplina, espacio y hora. El sistema impide que dos bloques ocupen el mismo espacio a la misma hora.
-- **Torneos:** se arman con equipos cuyos integrantes se agregan por cédula. Las actividades no competitivas admiten inscripción individual con cupo opcional.
+- **Actividades unificadas:** operan sobre `actividad_bienestar` sujetas al lapso académico activo, con opción de publicación en el Homepage, autoinscripción para miembros UPTP, inscripción manual de rezagados y tabla aislada `preinscripcion_externa_actividad` para visitantes externos desde la landing page.
+- **Torneos y delegaciones externas:** se arman con equipos cuyos integrantes se agregan por cédula o mediante importación manual por Excel/CSV de delegaciones de otras universidades (perfil blindado `Estudiante externo` vinculado a `universidad`, sin acceso ni cuenta interna).
 - **Asistencia:** se toma sobre un evento concreto, también días después. Se marca escribiendo la cédula o pegando una lista; los inscritos no marcados quedan como inasistentes al cerrar. Reabrir una asistencia cerrada queda en la bitácora.
 - **Reportes y carteles:** reportes de asistencia por evento y por persona (solo en recurrentes), agenda semanal por espacio y carteles en PDF.
 
-### Implementos y materiales
+### Implementos deportivos
 
-Una sola vista para los implementos deportivos (balones, mallas, petos) y el material de oficina (marcadores, resmas, lápices). Al registrar un producto primero se elige el tipo, y las categorías y presentaciones se filtran según ese tipo. Todo se cuenta **por unidad**: una compra de 3 cajas de 12 entra al inventario como 36 unidades.
+Catálogo dedicado exclusivamente a implementos deportivos (balones, mallas, petos), contados por unidad y gestionados por sede.
 
-Los **préstamos** sirven para los dos tipos. Cada uno puede tener varios productos y se registra quién entrega y quién recibe. Al devolver se anota lo que volvió bien, lo dañado, lo gastado (material de oficina, sin sanción) y lo perdido. Cada persona puede tener a la vez un préstamo activo de cada tipo.
-
-Los préstamos vencidos se marcan cada hora y generan una sanción. Las sanciones bloquean nuevos préstamos y aparecen en la **constancia de solvencia** (PDF).
+Los **préstamos** permiten entregar varios implementos registrando quién entrega y quién recibe, y al devolver se anota lo devuelto en buen estado, dañado o perdido. Los préstamos vencidos generan sanción automática y se reflejan en la **constancia de solvencia** (PDF).
 
 ### Becas
 
@@ -81,11 +80,11 @@ Gestiona las jornadas de postulación, los beneficios, los criterios y un formul
 
 ### Transporte
 
-Gestiona vehículos, marcas, modelos, combustibles, rutas, paradas, viajes, mantenimientos y cargas de combustible. Incluye una **API REST con Laravel Sanctum** para la app móvil del conductor: cartelera de viajes, inicio y fin del viaje, registro GPS, posición y pasajeros. A partir del GPS se calcula un **trazado de referencia por ruta** (algoritmo Douglas-Peucker) y solo se guardan los desvíos. Los registros GPS de más de 30 días se purgan cada día.
+Gestiona vehículos (con ficha técnica extendida: seriales de carrocería y motor, número de unidad, tipo de vehículo, transmisión, cilindrada, aire acondicionado, ejes y medida/cantidad/PSI de cauchos), marcas, modelos, combustibles, rutas, paradas, viajes, mantenimientos (con control específico de cambio de cauchos) y cargas de combustible con cálculo ajustado por masa real de pasajeros, transmisión y aire acondicionado. Incluye una **API REST con Laravel Sanctum** para la app móvil del conductor.
 
 ### Administración
 
-Reúne los catálogos maestros (sedes, proveedores, PNF, ubicaciones y personas con su perfil) y la importación masiva de personas desde Excel, con generación de cuentas en cola. También contiene usuarios, roles con **matriz de permisos**, permisos por usuario, bitácora de auditoría, bloqueos de seguridad y la gestión de la llave maestra.
+Reúne los catálogos maestros (5 sedes incluyendo *El Maizal*, proveedores, PNF con correo de coordinación, ubicaciones y personas con su perfil) y la importación masiva de personas desde Excel, con generación de cuentas en cola. También contiene usuarios, transferencia segura del cargo de Administrador con Llave Maestra y cierre inmediato de sesión, roles con **matriz de permisos**, permisos por usuario, bitácora de auditoría y bloqueos de seguridad.
 
 ### Inventario y compras multisede
 

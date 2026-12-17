@@ -84,7 +84,7 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 self-start md:self-auto">
-                    @if ($pasoActual === 'dispensacion' && auth()->user()->puedeDispensar())
+                    @if ($pasoActual === 'dispensacion' && $consulta->esConsultaMedica() && auth()->user()->puedeDispensar())
                         <a href="{{ route('admin.salud.movimientos.consultas.dispensacion', $consulta) }}"
                             class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition-all">
                             <i class="fas fa-hand-holding-medical text-[11px]"></i> Ir a dispensación
@@ -160,7 +160,7 @@
                             </button>
                         @endif
 
-                        @if ($requiereDispensacion)
+                        @if ($requiereDispensacion || ($esEmergencia && $tieneReceta))
                             {{-- Paso 3 --}}
                             <button type="button" @click="tieneReceta && (tab = 'step3')" :disabled="!tieneReceta"
                                 :class="{
@@ -495,7 +495,7 @@
                 </div>
                 @endif
 
-                @if ($requiereDispensacion)
+                @if ($requiereDispensacion || ($esEmergencia && $tieneReceta))
                 {{-- ===================== PASO 3: DISPENSACIÓN ===================== --}}
                 <div x-show="tab === 'step3'" x-cloak x-transition:enter="transition ease-out duration-300"
                     x-transition:enter-start="opacity-0 translate-y-3"

@@ -1,6 +1,46 @@
 // DER adaptado del Sistema de Bienestar Estudiantil (UPTP)
-// Generado desde el esquema real tras ejecutar las migraciones (2026-10-21).
+// Generado desde el esquema real tras ejecutar las migraciones (2026-12-17).
 // Tipos expresados como en el DER del profesor (PostgreSQL): en MySQL timestamptz = timestamp y jsonb = json.
+
+Table actividad_bienestar {
+  id_acb bigint [primary key, increment]
+  mod_id bigint [not null]
+  tab_id bigint
+  laa_id bigint
+  sed_id bigint [not null]
+  use_id bigint [not null]
+  nombre_acb varchar(255) [not null]
+  descripcion_acb text
+  lugar_acb varchar(255)
+  tipo_acb varchar(25) [not null, default: 'esporadica']
+  fecha_inicio_acb date [not null]
+  fecha_fin_acb date [not null]
+  dias_semana_acb varchar(80)
+  con_inscripcion_acb boolean [not null, default: true]
+  publicar_homepage_acb boolean [not null, default: false]
+  alcance_acb varchar(30) [not null, default: 'todos']
+  prg_id bigint
+  seccion_acb varchar(50)
+  created_at timestamptz
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+}
+
+Table actividad_deportiva {
+  id_acd bigint [primary key, increment]
+  nombre_acd varchar(150) [not null]
+  descripcion_acd text
+  tipo_acd varchar(30) [not null, default: 'programada']
+  created_at timestamptz
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+}
 
 Table archivos {
   id bigint [primary key, increment]
@@ -13,6 +53,27 @@ Table archivos {
   estado varchar(255) [not null]
   created_at timestamptz
   updated_at timestamptz
+}
+
+Table asistencia_actividad_bienestar {
+  id_aab bigint [primary key, increment]
+  sab_id bigint [not null]
+  per_id bigint [not null]
+  iab_id bigint
+  ied_id bigint
+  prg_id bigint
+  semestre_aab varchar(30)
+  estado_aab varchar(20) [not null, default: 'presente']
+  created_at timestamptz
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+
+  indexes {
+    (sab_id, per_id) [unique]
+  }
 }
 
 Table avance_sesion {
@@ -83,6 +144,39 @@ Table bitacora_sistema {
   nivel_bis varchar(20) [not null, default: 'info']
   session_id_bis varchar(64)
   created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+}
+
+Table bloque_actividad_bienestar {
+  id_bab bigint [primary key, increment]
+  acb_id bigint [not null]
+  dia_semana_bab varchar(20)
+  fecha_especifica_bab date
+  hora_inicio_bab time [not null]
+  hora_fin_bab time [not null]
+  cupo_maximo_bab integer
+  observaciones_bab text
+  estado_bab varchar(25) [not null, default: 'activo']
+  motivo_cancelacion_bab varchar(255)
+  use_id bigint [not null]
+  created_at timestamptz
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+}
+
+Table bloque_actividad_deporte {
+  id_bad bigint [primary key, increment]
+  bab_id bigint [not null, unique]
+  acd_id bigint [not null]
+  epd_id bigint [not null]
+  created_at timestamptz
   updated_at timestamptz
   status_id bigint [not null, default: 1]
   deleted_at timestamptz
@@ -183,6 +277,13 @@ Table cita_psicologica {
   deleted_at timestamptz
   created_id bigint
   updated_id bigint
+  laa_id bigint
+  tipo_cita_cps varchar(30) [not null, default: 'regular']
+  ocp_id bigint
+  fecha_propuesta_paciente_cps date
+  hora_propuesta_paciente_cps time
+  motivo_posponer_cps text
+  exige_exposicion_motivos_cps boolean [not null, default: false]
 }
 
 Table compra {
@@ -195,6 +296,21 @@ Table compra {
   sed_id bigint [not null]
   use_id bigint
   mod_id bigint
+  created_at timestamptz
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+}
+
+Table condicion_atencion_persona {
+  id_coa bigint [primary key, increment]
+  per_id bigint [not null, unique]
+  tiene_condicion_coa boolean [not null, default: false]
+  tipo_condicion_coa varchar(150)
+  detalle_condicion_coa text
+  requiere_acompanante_coa boolean [not null, default: false]
   created_at timestamptz
   updated_at timestamptz
   status_id bigint [not null, default: 1]
@@ -245,9 +361,12 @@ Table consulta_enfermedad {
 Table consulta_medica {
   id_cme bigint [primary key, increment]
   fecha_cme date
+  tipo_atencion_cme enum('consulta','enfermeria','emergencia') [not null, default: 'consulta']
   motivo_cme text [not null]
-  observaciones_cme text [not null]
-  diagnostico_cme text [not null]
+  motivo_emergencia_cme text
+  observaciones_cme text
+  diagnostico_cme text
+  motivo_registro_tardio_cme text
   paciente_per_id bigint [not null]
   medico_per_id bigint [not null]
   csr_id bigint [not null]
@@ -301,12 +420,33 @@ Table consumo_diario_detalle {
   updated_id bigint
 }
 
-Table conversations {
-  id bigint [primary key, increment]
-  user_one_id bigint [not null]
-  user_two_id bigint [not null]
+Table conversation_participants {
+  id_cpa bigint [primary key, increment]
+  conversation_id bigint [not null]
+  use_id bigint [not null]
+  es_admin_grupo boolean [not null, default: false]
+  ultimo_leido_at timestamptz
   created_at timestamptz
   updated_at timestamptz
+
+  indexes {
+    (conversation_id, use_id) [unique]
+  }
+}
+
+Table conversations {
+  id bigint [primary key, increment]
+  user_one_id bigint
+  user_two_id bigint
+  created_at timestamptz
+  updated_at timestamptz
+  es_grupo boolean [not null, default: false]
+  nombre_grupo varchar(150)
+  descripcion_grupo varchar(255)
+  tipo_grupo varchar(40)
+  mod_id bigint
+  sed_id bigint
+  creado_por_use_id bigint
 
   indexes {
     (user_one_id, user_two_id) [unique]
@@ -383,15 +523,33 @@ Table detalle_compra {
   updated_id bigint
 }
 
+Table detalle_prestamo_deportivo {
+  id_dpd bigint [primary key, increment]
+  cantidad_dpd numeric(12,2) [not null]
+  cantidad_devuelta_dpd numeric(12,2) [not null, default: 0.00]
+  cantidad_danada_dpd numeric(12,2) [not null, default: 0.00]
+  cantidad_consumida_dpd numeric(12,2) [not null, default: 0.00]
+  cantidad_perdida_dpd numeric(12,2) [not null, default: 0.00]
+  prd_id bigint [not null]
+  pdt_id bigint [not null]
+  lot_id bigint [not null]
+  created_at timestamptz
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+}
+
 Table detalle_receta_medica {
   id_drm bigint [primary key, increment]
-  cantidad_drm numeric(14,2) [not null]
+  cantidad_drm numeric(14,2) [not null, default: 0.00]
   cantidad_prescrita_drm numeric(10,2) [not null]
-  unidad_prescrita_drm varchar(100) [not null]
-  equivalencia_ml_drm numeric(10,2) [not null]
-  frecuencia_drm varchar(100) [not null]
-  fecha_inicio_drm date [not null]
-  fecha_fin_drm date [not null]
+  unidad_prescrita_drm varchar(100)
+  equivalencia_ml_drm numeric(10,2) [not null, default: 0.00]
+  frecuencia_drm varchar(100)
+  fecha_inicio_drm date
+  fecha_fin_drm date
   instrucciones_drm text
   rme_id bigint [not null]
   pdt_id bigint [not null]
@@ -493,6 +651,56 @@ Table envase_primario {
   updated_id bigint
 }
 
+Table envase_tipo_producto {
+  id_etp bigint [primary key, increment]
+  enp_id bigint [not null]
+  tpr_id bigint [not null]
+  created_at timestamptz
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+
+  indexes {
+    (enp_id, tpr_id) [unique]
+  }
+}
+
+Table equipo_torneo_deportivo {
+  id_etd bigint [primary key, increment]
+  nombre_equipo_etd varchar(150) [not null]
+  estado_etd varchar(20) [not null, default: 'inscrito']
+  tde_id bigint [not null]
+  prg_id bigint
+  uni_id bigint
+  lider_delegacion_etd varchar(190)
+  created_at timestamptz
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+
+  indexes {
+    (tde_id, prg_id) [unique]
+  }
+}
+
+Table espacio_deportivo {
+  id_epd bigint [primary key, increment]
+  nombre_epd varchar(150) [not null]
+  descripcion_epd text
+  ubicacion_epd varchar(255)
+  sed_id bigint [not null]
+  created_at timestamptz
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+}
+
 Table estado {
   id_esd bigint [primary key, increment]
   nombre_esd varchar(255) [not null]
@@ -534,6 +742,23 @@ Table estado_animo_diario {
   }
 }
 
+Table familiar_comunidad {
+  id_fco bigint [primary key, increment]
+  familiar_per_id bigint [not null, unique]
+  titular_per_id bigint [not null]
+  parentesco_fco varchar(50) [not null]
+  estado_autorizacion_fco varchar(25) [not null, default: 'pendiente']
+  autorizado_por_use_id bigint
+  autorizado_en_fco timestamptz
+  observacion_fco text
+  created_at timestamptz
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+}
+
 Table grupo_horario_atencion {
   id_gha bigint [primary key, increment]
   nombre_gha varchar(100) [not null]
@@ -544,6 +769,7 @@ Table grupo_horario_atencion {
   deleted_at timestamptz
   created_id bigint
   updated_id bigint
+  laa_id bigint
 }
 
 Table historia_clinica {
@@ -594,7 +820,7 @@ Table historia_segmento_personalizado {
   titulo_hsm varchar(255)
   subtitulo_hsm varchar(255)
   icono_hsm varchar(255)
-  contenido_hsm text
+  contenido_hsm longtext
   orden_hsm integer [not null, default: 0]
   hsp_id bigint [not null]
   created_at timestamptz
@@ -648,6 +874,68 @@ Table horario_ruta_transporte {
   deleted_at timestamptz
   created_id bigint
   updated_id bigint
+}
+
+Table informe_psicologico {
+  id_ips bigint [primary key, increment]
+  codigo_ips varchar(40) [not null, unique]
+  paciente_use_id bigint [not null]
+  psicologo_use_id bigint [not null]
+  cps_id bigint
+  ocp_id bigint
+  laa_id bigint
+  tipo_informe_ips varchar(35) [not null, default: 'resumen_atencion']
+  solicitado_por_ips varchar(35) [not null, default: 'paciente']
+  motivo_referencia_ips text
+  resumen_emitible_ips text [not null]
+  recomendaciones_ips text
+  estado_ips varchar(25) [not null, default: 'emitido']
+  enviado_bienestar_ips boolean [not null, default: true]
+  correo_destino_ips varchar(255)
+  enviado_correo_en_ips timestamptz
+  created_at timestamptz
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+}
+
+Table inscripcion_actividad_bienestar {
+  id_iab bigint [primary key, increment]
+  bab_id bigint [not null]
+  per_id bigint [not null]
+  fecha_registro_iab date [not null]
+  origen_iab varchar(30) [not null, default: 'manual']
+  estado_iab varchar(25) [not null, default: 'inscrito']
+  observaciones_iab text
+  use_id bigint
+  created_at timestamptz
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+
+  indexes {
+    (bab_id, per_id) [unique]
+  }
+}
+
+Table integrante_equipo_deporte {
+  id_ied bigint [primary key, increment]
+  etd_id bigint [not null]
+  per_id bigint [not null]
+  created_at timestamptz
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+
+  indexes {
+    (etd_id, per_id) [unique]
+  }
 }
 
 Table inventario_sede_lote {
@@ -740,6 +1028,8 @@ Table log_gps_transporte {
   heading_lgt numeric(6,2)
   registrado_en_lgt timestamptz
   origen_lgt varchar(50) [not null, default: 'app_conductor']
+  es_desvio_lgt boolean [not null, default: false]
+  tramo_desvio_lgt smallint
   vjt_id bigint [not null]
   created_at timestamptz
   updated_at timestamptz
@@ -770,11 +1060,17 @@ Table lote {
 Table mantenimiento_vehiculo {
   id_mnv bigint [primary key, increment]
   tipo_mnv varchar(20) [not null, default: 'preventivo']
+  categoria_servicio_mnv varchar(40) [not null, default: 'general']
+  cambio_cauchos_mnv boolean [not null, default: false]
+  cantidad_cauchos_cambiados_mnv smallint
+  medida_caucho_colocado_mnv varchar(60)
+  posicion_cauchos_mnv varchar(190)
   titulo_mnv varchar(150) [not null]
   descripcion_mnv text
   costo_mnv numeric(10,2)
   fecha_mnv date [not null]
   km_al_servicio_mnv numeric(10,2)
+  km_al_llegar_mnv numeric(10,2)
   proximo_km_mnv numeric(10,2)
   proxima_fecha_mnv date
   estado_mnv varchar(20) [not null, default: 'pendiente']
@@ -892,6 +1188,27 @@ Table opcion_pregunta_beneficio {
   valor_opb varchar(255) [not null]
   orden_opb integer [not null, default: 0]
   pgb_id bigint [not null]
+  created_at timestamptz
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+}
+
+Table orientacion_cambio_pnf {
+  id_ocp bigint [primary key, increment]
+  estudiante_use_id bigint [not null]
+  psicologo_use_id bigint
+  laa_id bigint
+  prg_origen_id bigint
+  prg_destino_id bigint [not null]
+  motivo_estudiante_ocp text [not null]
+  estado_ocp varchar(30) [not null, default: 'pendiente']
+  requiere_exposicion_motivos_ocp boolean [not null, default: false]
+  exposicion_consignada_ocp boolean [not null, default: false]
+  observacion_exposicion_ocp text
+  recomendacion_final_ocp varchar(40)
   created_at timestamptz
   updated_at timestamptz
   status_id bigint [not null, default: 1]
@@ -1023,6 +1340,20 @@ Table persona_programa {
   updated_id bigint
 }
 
+Table persona_universidad_externa {
+  id_pue bigint [primary key, increment]
+  per_id bigint [not null, unique]
+  uni_id bigint [not null]
+  carrera_externa_pue varchar(190)
+  lider_delegacion_pue varchar(190)
+  created_at timestamptz
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+}
+
 Table plantilla_historia_clinica {
   id_phc bigint [primary key, increment]
   titulo_phc varchar(255) [not null]
@@ -1079,6 +1410,60 @@ Table pregunta_beneficio {
   }
 }
 
+Table preinscripcion_externa_actividad {
+  id_pea bigint [primary key, increment]
+  acb_id bigint [not null]
+  bab_id bigint
+  nacionalidad_pea varchar(1) [not null, default: 'V']
+  cedula_pea varchar(15) [not null]
+  nombres_pea varchar(150) [not null]
+  apellidos_pea varchar(150) [not null]
+  genero_pea varchar(25) [not null, default: 'NO DEFINIDO']
+  telefono_pea varchar(40) [not null]
+  correo_pea varchar(190)
+  institucion_procedencia_pea varchar(190)
+  estado_pea varchar(25) [not null, default: 'pendiente']
+  per_id_generado bigint
+  ip_origen_pea varchar(45)
+  created_at timestamptz
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+
+  indexes {
+    (acb_id, cedula_pea) [unique]
+  }
+}
+
+Table prestamo_deportivo {
+  id_prd bigint [primary key, increment]
+  fecha_prestamo_prd timestamptz [not null, default: `now()`]
+  fecha_devolucion_esperada_prd timestamptz [not null]
+  fecha_devolucion_real_prd timestamptz
+  estado_prd varchar(20) [not null, default: 'activo']
+  estado_devolucion_prd varchar(20)
+  cantidad_prd integer [not null, default: 1]
+  motivo_prd varchar(255) [not null]
+  lugar_prd varchar(255)
+  observaciones_prd text
+  pdt_id bigint [not null]
+  lot_id bigint [not null]
+  per_id bigint [not null]
+  epd_id bigint
+  sed_id bigint [not null]
+  registrado_por_use_id bigint [not null]
+  recibido_por_use_id bigint
+  created_at timestamptz
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+  tipo_prd varchar(20) [not null, default: 'deportivo']
+}
+
 Table prioridad_atencion {
   id_pat bigint [primary key, increment]
   nombre_pat varchar(100) [not null]
@@ -1129,6 +1514,7 @@ Table programa {
   deleted_at timestamptz
   created_id bigint
   updated_id bigint
+  correo_coordinacion_prg varchar(255)
 }
 
 Table proveedor {
@@ -1145,6 +1531,22 @@ Table proveedor {
   deleted_at timestamptz
   created_id bigint
   updated_id bigint
+}
+
+Table psicologo_sede {
+  id_pss bigint [primary key, increment]
+  psicologo_use_id bigint [not null]
+  sed_id bigint [not null]
+  created_at timestamptz
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+
+  indexes {
+    (psicologo_use_id, sed_id) [unique]
+  }
 }
 
 Table publicacion_reacciones {
@@ -1171,6 +1573,10 @@ Table publicaciones {
   created_at timestamptz
   updated_at timestamptz
   estatus integer [not null, default: 1]
+  publicar_homepage boolean [not null, default: false]
+  acb_id bigint
+  prg_id bigint
+  seccion_pub varchar(50)
 }
 
 Table receta {
@@ -1206,6 +1612,7 @@ Table receta_medica {
   fecha_vigencia_rme date
   descripcion_rme text
   estado_rme smallint [not null, default: 1]
+  es_orden_emergencia_rme boolean [not null, default: false]
   cme_id bigint [not null]
   paciente_per_id bigint [not null]
   medico_per_id bigint [not null]
@@ -1225,6 +1632,24 @@ Table registro_comedor {
   tipo_comida_rgc varchar(20) [not null, default: 'desayuno']
   fecha_comedor_rgc date [not null]
   hora_comedor_rgc time
+  created_at timestamptz
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+}
+
+Table representante_persona {
+  id_rpe bigint [primary key, increment]
+  per_id bigint [not null]
+  parentesco_rpe varchar(40) [not null, default: 'madre']
+  cedula_rpe varchar(20)
+  nombres_rpe varchar(150) [not null]
+  apellidos_rpe varchar(150) [not null]
+  telefono_rpe varchar(40) [not null]
+  correo_rpe varchar(190)
+  direccion_rpe varchar(255)
   created_at timestamptz
   updated_at timestamptz
   status_id bigint [not null, default: 1]
@@ -1325,6 +1750,27 @@ Table ruta_transporte {
   updated_id bigint
 }
 
+Table sancion_deportiva {
+  id_snd bigint [primary key, increment]
+  motivo_snd text [not null]
+  descripcion_snd text
+  fecha_sancion_snd date [not null]
+  fecha_levantamiento_snd date
+  estado_snd varchar(20) [not null, default: 'activa']
+  forma_levantamiento_snd varchar(20)
+  prd_id bigint [not null]
+  per_id bigint [not null]
+  lot_id bigint
+  aplicada_por_use_id bigint
+  levantada_por_use_id bigint
+  created_at timestamptz
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+}
+
 Table seccion_plantilla_historia {
   id_sph bigint [primary key, increment]
   titulo_sph varchar(255) [not null]
@@ -1353,12 +1799,33 @@ Table sede {
   correo_sed varchar(255)
   uni_id bigint
   loc_id bigint
+  es_principal_sed boolean [not null, default: false]
   created_at timestamptz
   updated_at timestamptz
   status_id bigint [not null, default: 1]
   deleted_at timestamptz
   created_id bigint
   updated_id bigint
+}
+
+Table sesion_actividad_bienestar {
+  id_sab bigint [primary key, increment]
+  bab_id bigint [not null]
+  fecha_sab date [not null]
+  cerrada_sab boolean [not null, default: false]
+  observaciones_sab text
+  cerrada_por_use_id bigint
+  cerrada_en_sab timestamptz
+  created_at timestamptz
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+
+  indexes {
+    (bab_id, fecha_sab) [unique]
+  }
 }
 
 Table sobrante_comedor {
@@ -1422,6 +1889,24 @@ Table tasa_cambio {
   updated_id bigint
 }
 
+Table tipo_actividad_bienestar {
+  id_tab bigint [primary key, increment]
+  mod_id bigint [not null]
+  nombre_tab varchar(120) [not null]
+  codigo_tab varchar(50) [not null]
+  descripcion_tab text
+  created_at timestamptz
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+
+  indexes {
+    (mod_id, codigo_tab) [unique]
+  }
+}
+
 Table tipo_beneficio_estudiantil {
   id_tbe bigint [primary key, increment]
   nombre_tbe varchar(255) [not null]
@@ -1450,6 +1935,51 @@ Table tipo_producto {
   id_tpr bigint [primary key, increment]
   nombre_tpr varchar(50) [not null, unique]
   mod_id bigint [not null]
+  created_at timestamptz
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+}
+
+Table torneo_deportivo {
+  id_tde bigint [primary key, increment]
+  nombre_tde varchar(255) [not null]
+  descripcion_tde text
+  modalidad_tde varchar(100)
+  estado_tde varchar(20) [not null, default: 'abierto']
+  bab_id bigint [not null]
+  use_id bigint [not null]
+  created_at timestamptz
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+}
+
+Table trazado_ruta_transporte {
+  id_trt bigint [primary key, increment]
+  version_trt integer [not null]
+  orden_trt integer [not null]
+  lat_trt numeric(11,7) [not null]
+  lng_trt numeric(11,7) [not null]
+  vigente_trt boolean [not null, default: true]
+  rtr_id bigint [not null]
+  vjt_id bigint
+  created_at timestamptz
+  updated_at timestamptz
+  status_id bigint [not null, default: 1]
+  deleted_at timestamptz
+  created_id bigint
+  updated_id bigint
+}
+
+Table unidad_dosis {
+  id_udo bigint [primary key, increment]
+  nombre_udo varchar(50) [not null, unique]
+  abreviatura_udo varchar(20) [not null]
   created_at timestamptz
   updated_at timestamptz
   status_id bigint [not null, default: 1]
@@ -1578,11 +2108,23 @@ Table usuario_rol {
 Table vehiculo_transporte {
   id_vtr bigint [primary key, increment]
   placa_vtr varchar(20) [not null, unique]
+  numero_unidad_vtr varchar(30)
+  serial_carroceria_vtr varchar(60) [unique]
+  serial_motor_vtr varchar(60) [unique]
+  tipo_vehiculo_vtr varchar(30) [not null, default: 'autobus']
   anio_vtr integer [not null]
   color_vtr varchar(50)
   peso_vtr numeric(8,2) [not null, default: 0.00]
   capacidad_pasajeros_vtr integer [not null, default: 0]
+  peso_promedio_pasajero_kg_vtr numeric(5,2) [not null, default: 70.00]
   cantidad_cilindros_vtr integer [not null, default: 1]
+  cilindrada_litros_vtr numeric(5,2)
+  tiene_aire_acondicionado_vtr boolean [not null, default: false]
+  recargo_consumo_aa_pct_vtr numeric(5,2) [not null, default: 0.00]
+  cantidad_ejes_vtr smallint [not null, default: 2]
+  cantidad_cauchos_vtr smallint [not null, default: 6]
+  medida_cauchos_vtr varchar(60)
+  presion_cauchos_psi_vtr smallint
   capacidad_tanque_litros_vtr numeric(8,2) [not null, default: 0.00]
   nivel_combustible_actual_vtr numeric(8,2) [not null, default: 0.00]
   consumo_urbano_vtr numeric(6,3) [not null, default: 0.000]
@@ -1593,6 +2135,7 @@ Table vehiculo_transporte {
   estado_operativo_vtr varchar(20) [not null, default: 'disponible']
   mov_id bigint [not null]
   tcb_id bigint [not null]
+  transmision_vtr varchar(20) [not null, default: 'manual']
   sed_id bigint [not null]
   created_at timestamptz
   updated_at timestamptz
@@ -1607,6 +2150,7 @@ Table viaje_transporte {
   turno_vjt varchar(100)
   firebase_id_vjt varchar(100)
   fecha_inicio_vjt timestamptz
+  fecha_fin_vjt timestamptz
   km_inicio_vjt numeric(10,2) [not null, default: 0.00]
   km_fin_vjt numeric(10,2) [not null, default: 0.00]
   distancia_km_vjt numeric(8,2) [not null, default: 0.00]
@@ -1614,7 +2158,22 @@ Table viaje_transporte {
   total_pasajeros_vjt integer [not null, default: 0]
   hubo_desvio_vjt boolean [not null, default: false]
   motivo_desvio_vjt varchar(255)
+  motivo_cancelacion_vjt varchar(500)
   estado_viaje_vjt varchar(20) [not null, default: 'programado']
+  ultima_lat_vjt numeric(11,7)
+  ultima_lng_vjt numeric(11,7)
+  ultima_velocidad_vjt numeric(6,2)
+  ultima_posicion_en_vjt timestamptz
+  ultima_recepcion_en_vjt timestamptz
+  ultimo_local_id_vjt char(36)
+  puntos_recibidos_vjt integer [not null, default: 0]
+  velocidad_max_vjt numeric(6,2) [not null, default: 0.00]
+  velocidad_promedio_vjt numeric(6,2) [not null, default: 0.00]
+  distancia_urbana_km_vjt numeric(10,3) [not null, default: 0.000]
+  distancia_carretera_km_vjt numeric(10,3) [not null, default: 0.000]
+  ralenti_horas_vjt numeric(8,4) [not null, default: 0.0000]
+  en_desvio_vjt boolean [not null, default: false]
+  tramos_desvio_vjt smallint [not null, default: 0]
   vtr_id bigint [not null]
   rtr_id bigint [not null]
   conductor_use_id bigint
@@ -1643,6 +2202,20 @@ Table vista {
   updated_id bigint
 }
 
+Ref: actividad_bienestar.laa_id > lapso_academico.id_laa
+Ref: actividad_bienestar.mod_id > modulo.id_mod
+Ref: actividad_bienestar.prg_id > programa.id_prg
+Ref: actividad_bienestar.sed_id > sede.id_sed
+Ref: actividad_bienestar.status_id > status.id_sta
+Ref: actividad_bienestar.tab_id > tipo_actividad_bienestar.id_tab
+Ref: actividad_bienestar.use_id > user.id_use
+Ref: actividad_deportiva.status_id > status.id_sta
+Ref: asistencia_actividad_bienestar.iab_id > inscripcion_actividad_bienestar.id_iab
+Ref: asistencia_actividad_bienestar.ied_id > integrante_equipo_deporte.id_ied
+Ref: asistencia_actividad_bienestar.per_id > persona.id_per
+Ref: asistencia_actividad_bienestar.prg_id > programa.id_prg
+Ref: asistencia_actividad_bienestar.sab_id > sesion_actividad_bienestar.id_sab
+Ref: asistencia_actividad_bienestar.status_id > status.id_sta
 Ref: avance_sesion.psicologo_use_id > user.id_use
 Ref: avance_sesion.status_id > status.id_sta
 Ref: beneficio_asignado.sob_id > solicitud_beneficio.id_sob
@@ -1651,6 +2224,13 @@ Ref: beneficio_estudiantil.status_id > status.id_sta
 Ref: beneficio_estudiantil.tbe_id > tipo_beneficio_estudiantil.id_tbe
 Ref: bitacora_sistema.status_id > status.id_sta
 Ref: bitacora_sistema.use_id > user.id_use
+Ref: bloque_actividad_bienestar.acb_id > actividad_bienestar.id_acb
+Ref: bloque_actividad_bienestar.status_id > status.id_sta
+Ref: bloque_actividad_bienestar.use_id > user.id_use
+Ref: bloque_actividad_deporte.acd_id > actividad_deportiva.id_acd
+Ref: bloque_actividad_deporte.bab_id > bloque_actividad_bienestar.id_bab
+Ref: bloque_actividad_deporte.epd_id > espacio_deportivo.id_epd
+Ref: bloque_actividad_deporte.status_id > status.id_sta
 Ref: campo_nota_evolucion.psicologo_use_id > user.id_use
 Ref: campo_nota_evolucion.status_id > status.id_sta
 Ref: carga_combustible.status_id > status.id_sta
@@ -1663,6 +2243,8 @@ Ref: cita_nota_evolucion.cne_id > campo_nota_evolucion.id_cne
 Ref: cita_nota_evolucion.cps_id > cita_psicologica.id_cps
 Ref: cita_nota_evolucion.status_id > status.id_sta
 Ref: cita_psicologica.esa_id > estado_animo.id_esa
+Ref: cita_psicologica.laa_id > lapso_academico.id_laa
+Ref: cita_psicologica.ocp_id > orientacion_cambio_pnf.id_ocp
 Ref: cita_psicologica.paciente_use_id > user.id_use
 Ref: cita_psicologica.psicologo_use_id > user.id_use
 Ref: cita_psicologica.status_id > status.id_sta
@@ -1671,6 +2253,8 @@ Ref: compra.prv_id > proveedor.id_prv
 Ref: compra.sed_id > sede.id_sed
 Ref: compra.status_id > status.id_sta
 Ref: compra.use_id > user.id_use
+Ref: condicion_atencion_persona.per_id > persona.id_per
+Ref: condicion_atencion_persona.status_id > status.id_sta
 Ref: condicion_estudiante.laa_id > lapso_academico.id_laa
 Ref: condicion_estudiante.per_id > persona.id_per
 Ref: condicion_estudiante.status_id > status.id_sta
@@ -1692,6 +2276,11 @@ Ref: consumo_diario_detalle.cnd_id > consumo_diario.id_cnd
 Ref: consumo_diario_detalle.pdt_id > producto.id_pdt
 Ref: consumo_diario_detalle.status_id > status.id_sta
 Ref: consumo_diario_detalle.unm_id > unidad_medida.id_unm
+Ref: conversation_participants.conversation_id > conversations.id
+Ref: conversation_participants.use_id > user.id_use
+Ref: conversations.creado_por_use_id > user.id_use
+Ref: conversations.mod_id > modulo.id_mod
+Ref: conversations.sed_id > sede.id_sed
 Ref: conversations.user_one_id > user.id_use
 Ref: conversations.user_two_id > user.id_use
 Ref: criterio_beneficio.bes_id > beneficio_estudiantil.id_bes
@@ -1706,6 +2295,10 @@ Ref: detalle_compra.lot_id > lote.id_lot
 Ref: detalle_compra.pdt_id > producto.id_pdt
 Ref: detalle_compra.status_id > status.id_sta
 Ref: detalle_compra.unm_id > unidad_medida.id_unm
+Ref: detalle_prestamo_deportivo.lot_id > lote.id_lot
+Ref: detalle_prestamo_deportivo.pdt_id > producto.id_pdt
+Ref: detalle_prestamo_deportivo.prd_id > prestamo_deportivo.id_prd
+Ref: detalle_prestamo_deportivo.status_id > status.id_sta
 Ref: detalle_receta_medica.pdt_id > producto.id_pdt
 Ref: detalle_receta_medica.rme_id > receta_medica.id_rme
 Ref: detalle_receta_medica.status_id > status.id_sta
@@ -1729,11 +2322,25 @@ Ref: documento_solicitud_beneficio.sob_id > solicitud_beneficio.id_sob
 Ref: documento_solicitud_beneficio.status_id > status.id_sta
 Ref: enfermedad.status_id > status.id_sta
 Ref: envase_primario.status_id > status.id_sta
+Ref: envase_tipo_producto.enp_id > envase_primario.id_enp
+Ref: envase_tipo_producto.status_id > status.id_sta
+Ref: envase_tipo_producto.tpr_id > tipo_producto.id_tpr
+Ref: equipo_torneo_deportivo.prg_id > programa.id_prg
+Ref: equipo_torneo_deportivo.status_id > status.id_sta
+Ref: equipo_torneo_deportivo.tde_id > torneo_deportivo.id_tde
+Ref: equipo_torneo_deportivo.uni_id > universidad.id_uni
+Ref: espacio_deportivo.sed_id > sede.id_sed
+Ref: espacio_deportivo.status_id > status.id_sta
 Ref: estado.pai_id > pais.id_pai
 Ref: estado.status_id > status.id_sta
 Ref: estado_animo.status_id > status.id_sta
 Ref: estado_animo_diario.paciente_use_id > user.id_use
 Ref: estado_animo_diario.status_id > status.id_sta
+Ref: familiar_comunidad.autorizado_por_use_id > user.id_use
+Ref: familiar_comunidad.familiar_per_id > persona.id_per
+Ref: familiar_comunidad.status_id > status.id_sta
+Ref: familiar_comunidad.titular_per_id > persona.id_per
+Ref: grupo_horario_atencion.laa_id > lapso_academico.id_laa
 Ref: grupo_horario_atencion.psicologo_use_id > user.id_use
 Ref: grupo_horario_atencion.status_id > status.id_sta
 Ref: historia_clinica.paciente_use_id > user.id_use
@@ -1754,6 +2361,19 @@ Ref: horario_profesional.psicologo_use_id > user.id_use
 Ref: horario_profesional.status_id > status.id_sta
 Ref: horario_ruta_transporte.rtr_id > ruta_transporte.id_rtr
 Ref: horario_ruta_transporte.status_id > status.id_sta
+Ref: informe_psicologico.cps_id > cita_psicologica.id_cps
+Ref: informe_psicologico.laa_id > lapso_academico.id_laa
+Ref: informe_psicologico.ocp_id > orientacion_cambio_pnf.id_ocp
+Ref: informe_psicologico.paciente_use_id > user.id_use
+Ref: informe_psicologico.psicologo_use_id > user.id_use
+Ref: informe_psicologico.status_id > status.id_sta
+Ref: inscripcion_actividad_bienestar.bab_id > bloque_actividad_bienestar.id_bab
+Ref: inscripcion_actividad_bienestar.per_id > persona.id_per
+Ref: inscripcion_actividad_bienestar.status_id > status.id_sta
+Ref: inscripcion_actividad_bienestar.use_id > user.id_use
+Ref: integrante_equipo_deporte.etd_id > equipo_torneo_deportivo.id_etd
+Ref: integrante_equipo_deporte.per_id > persona.id_per
+Ref: integrante_equipo_deporte.status_id > status.id_sta
 Ref: inventario_sede_lote.lot_id > lote.id_lot
 Ref: inventario_sede_lote.sed_id > sede.id_sed
 Ref: inventario_sede_lote.status_id > status.id_sta
@@ -1791,6 +2411,12 @@ Ref: municipio.esd_id > estado.id_esd
 Ref: municipio.status_id > status.id_sta
 Ref: opcion_pregunta_beneficio.pgb_id > pregunta_beneficio.id_pgb
 Ref: opcion_pregunta_beneficio.status_id > status.id_sta
+Ref: orientacion_cambio_pnf.estudiante_use_id > user.id_use
+Ref: orientacion_cambio_pnf.laa_id > lapso_academico.id_laa
+Ref: orientacion_cambio_pnf.prg_destino_id > programa.id_prg
+Ref: orientacion_cambio_pnf.prg_origen_id > programa.id_prg
+Ref: orientacion_cambio_pnf.psicologo_use_id > user.id_use
+Ref: orientacion_cambio_pnf.status_id > status.id_sta
 Ref: pais.status_id > status.id_sta
 Ref: parada_transporte.status_id > status.id_sta
 Ref: parroquia.mun_id > municipio.id_mun
@@ -1809,12 +2435,27 @@ Ref: persona.status_id > status.id_sta
 Ref: persona_programa.per_id > persona.id_per
 Ref: persona_programa.prg_id > programa.id_prg
 Ref: persona_programa.status_id > status.id_sta
+Ref: persona_universidad_externa.per_id > persona.id_per
+Ref: persona_universidad_externa.status_id > status.id_sta
+Ref: persona_universidad_externa.uni_id > universidad.id_uni
 Ref: plantilla_historia_clinica.psicologo_use_id > user.id_use
 Ref: plantilla_historia_clinica.status_id > status.id_sta
 Ref: precio_producto.pdt_id > producto.id_pdt
 Ref: precio_producto.status_id > status.id_sta
 Ref: pregunta_beneficio.bes_id > beneficio_estudiantil.id_bes
 Ref: pregunta_beneficio.status_id > status.id_sta
+Ref: preinscripcion_externa_actividad.acb_id > actividad_bienestar.id_acb
+Ref: preinscripcion_externa_actividad.bab_id > bloque_actividad_bienestar.id_bab
+Ref: preinscripcion_externa_actividad.per_id_generado > persona.id_per
+Ref: preinscripcion_externa_actividad.status_id > status.id_sta
+Ref: prestamo_deportivo.epd_id > espacio_deportivo.id_epd
+Ref: prestamo_deportivo.lot_id > lote.id_lot
+Ref: prestamo_deportivo.pdt_id > producto.id_pdt
+Ref: prestamo_deportivo.per_id > persona.id_per
+Ref: prestamo_deportivo.recibido_por_use_id > user.id_use
+Ref: prestamo_deportivo.registrado_por_use_id > user.id_use
+Ref: prestamo_deportivo.sed_id > sede.id_sed
+Ref: prestamo_deportivo.status_id > status.id_sta
 Ref: prioridad_atencion.psicologo_use_id > user.id_use
 Ref: prioridad_atencion.status_id > status.id_sta
 Ref: producto.cap_id > categoria_producto.id_cap
@@ -1823,8 +2464,12 @@ Ref: producto.status_id > status.id_sta
 Ref: producto.unm_id > unidad_medida.id_unm
 Ref: programa.status_id > status.id_sta
 Ref: proveedor.status_id > status.id_sta
+Ref: psicologo_sede.psicologo_use_id > user.id_use
+Ref: psicologo_sede.sed_id > sede.id_sed
+Ref: psicologo_sede.status_id > status.id_sta
 Ref: publicacion_reacciones.paciente_id > user.id_use
 Ref: publicacion_reacciones.publicacion_id > publicaciones.id
+Ref: publicaciones.prg_id > programa.id_prg
 Ref: publicaciones.psicologo_id > user.id_use
 Ref: receta.status_id > status.id_sta
 Ref: receta_ingrediente.pdt_id > producto.id_pdt
@@ -1839,6 +2484,8 @@ Ref: registro_comedor.pep_id > persona_programa.id_pep
 Ref: registro_comedor.per_id > persona.id_per
 Ref: registro_comedor.sed_id > sede.id_sed
 Ref: registro_comedor.status_id > status.id_sta
+Ref: representante_persona.per_id > persona.id_per
+Ref: representante_persona.status_id > status.id_sta
 Ref: respuesta_solicitud_beneficio.pgb_id > pregunta_beneficio.id_pgb
 Ref: respuesta_solicitud_beneficio.sob_id > solicitud_beneficio.id_sob
 Ref: respuesta_solicitud_beneficio.status_id > status.id_sta
@@ -1855,11 +2502,20 @@ Ref: ruta_parada_transporte.rtr_id > ruta_transporte.id_rtr
 Ref: ruta_parada_transporte.status_id > status.id_sta
 Ref: ruta_transporte.sed_id > sede.id_sed
 Ref: ruta_transporte.status_id > status.id_sta
+Ref: sancion_deportiva.aplicada_por_use_id > user.id_use
+Ref: sancion_deportiva.levantada_por_use_id > user.id_use
+Ref: sancion_deportiva.lot_id > lote.id_lot
+Ref: sancion_deportiva.per_id > persona.id_per
+Ref: sancion_deportiva.prd_id > prestamo_deportivo.id_prd
+Ref: sancion_deportiva.status_id > status.id_sta
 Ref: seccion_plantilla_historia.psicologo_use_id > user.id_use
 Ref: seccion_plantilla_historia.status_id > status.id_sta
 Ref: sede.loc_id > localidad.id_loc
 Ref: sede.status_id > status.id_sta
 Ref: sede.uni_id > universidad.id_uni
+Ref: sesion_actividad_bienestar.bab_id > bloque_actividad_bienestar.id_bab
+Ref: sesion_actividad_bienestar.cerrada_por_use_id > user.id_use
+Ref: sesion_actividad_bienestar.status_id > status.id_sta
 Ref: sobrante_comedor.sed_id > sede.id_sed
 Ref: sobrante_comedor.status_id > status.id_sta
 Ref: solicitud_beneficio.bes_id > beneficio_estudiantil.id_bes
@@ -1869,10 +2525,19 @@ Ref: solicitud_beneficio.per_id > persona.id_per
 Ref: solicitud_beneficio.status_id > status.id_sta
 Ref: solicitud_beneficio.verificado_por_use_id > user.id_use
 Ref: tasa_cambio.status_id > status.id_sta
+Ref: tipo_actividad_bienestar.mod_id > modulo.id_mod
+Ref: tipo_actividad_bienestar.status_id > status.id_sta
 Ref: tipo_beneficio_estudiantil.status_id > status.id_sta
 Ref: tipo_combustible.status_id > status.id_sta
 Ref: tipo_producto.mod_id > modulo.id_mod
 Ref: tipo_producto.status_id > status.id_sta
+Ref: torneo_deportivo.bab_id > bloque_actividad_bienestar.id_bab
+Ref: torneo_deportivo.status_id > status.id_sta
+Ref: torneo_deportivo.use_id > user.id_use
+Ref: trazado_ruta_transporte.rtr_id > ruta_transporte.id_rtr
+Ref: trazado_ruta_transporte.status_id > status.id_sta
+Ref: trazado_ruta_transporte.vjt_id > viaje_transporte.id_vjt
+Ref: unidad_dosis.status_id > status.id_sta
 Ref: unidad_medida.status_id > status.id_sta
 Ref: universidad.loc_id > localidad.id_loc
 Ref: universidad.status_id > status.id_sta

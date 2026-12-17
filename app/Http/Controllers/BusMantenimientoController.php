@@ -9,20 +9,56 @@ use Illuminate\Support\Facades\Auth;
 
 class BusMantenimientoController extends Controller
 {
-    private function rules(?int $excludeId = null): array
+    private function prepararEntrada(Request $request): void
     {
+        $categoria = $request->input('categoria_servicio', 'general');
+        $cambioCauchos = $request->boolean('cambio_cauchos') || $categoria === 'cauchos';
+
+        $medida = is_string($request->input('medida_caucho_colocado'))
+            ? trim($request->input('medida_caucho_colocado'))
+            : null;
+        $posicion = is_string($request->input('posicion_cauchos'))
+            ? trim($request->input('posicion_cauchos'))
+            : null;
+
+        $request->merge([
+            'categoria_servicio'         => $categoria,
+            'cambio_cauchos'             => $cambioCauchos,
+            'cantidad_cauchos_cambiados' => $cambioCauchos && $request->filled('cantidad_cauchos_cambiados')
+                ? $request->input('cantidad_cauchos_cambiados')
+                : null,
+            'medida_caucho_colocado'     => $cambioCauchos && $medida !== '' && $medida !== null
+                ? mb_strtoupper($medida)
+                : null,
+            'posicion_cauchos'           => $cambioCauchos && $posicion !== '' && $posicion !== null
+                ? $posicion
+                : null,
+        ]);
+    }
+
+    private function rules(Request $request, ?int $excludeId = null): array
+    {
+        $categorias = implode(',', array_keys(BusMantenimiento::CATEGORIAS_SERVICIO));
+        $requiereCauchos = $request->boolean('cambio_cauchos') || $request->input('categoria_servicio') === 'cauchos';
+        $reglaCauchoReq = $requiereCauchos ? 'required' : 'nullable';
+
         return [
-            'bus_vehiculo_id' => 'required|exists:vehiculo_transporte,id_vtr',
-            'tipo'            => 'required|in:preventivo,correctivo',
-            'titulo'          => 'required|string|max:150',
-            'descripcion'     => 'nullable|string|max:2000',
-            'costo'           => 'nullable|numeric|min:0|max:9999999',
-            'fecha'           => 'required|date',
-            'km_al_servicio'  => 'nullable|numeric|min:0|max:9999999',
-            'km_al_llegar'    => 'nullable|numeric|min:0|max:9999999',
-            'proximo_km'      => 'nullable|numeric|min:0|max:9999999',
-            'proxima_fecha'   => 'nullable|date|after:fecha',
-            'estado'          => 'required|in:pendiente,en_proceso,completado',
+            'bus_vehiculo_id'            => 'required|exists:vehiculo_transporte,id_vtr',
+            'tipo'                       => 'required|in:preventivo,correctivo',
+            'categoria_servicio'         => 'required|in:' . $categorias,
+            'cambio_cauchos'             => 'boolean',
+            'cantidad_cauchos_cambiados' => $reglaCauchoReq . '|integer|min:1|max:24',
+            'medida_caucho_colocado'     => $reglaCauchoReq . '|string|max:60',
+            'posicion_cauchos'           => $reglaCauchoReq . '|string|max:190',
+            'titulo'                     => 'required|string|max:150',
+            'descripcion'                => 'nullable|string|max:2000',
+            'costo'                      => 'nullable|numeric|min:0|max:9999999',
+            'fecha'                      => 'required|date',
+            'km_al_servicio'             => 'nullable|numeric|min:0|max:9999999',
+            'km_al_llegar'               => 'nullable|numeric|min:0|max:9999999',
+            'proximo_km'                 => 'nullable|numeric|min:0|max:9999999',
+            'proxima_fecha'              => 'nullable|date|after:fecha',
+            'estado'                     => 'required|in:pendiente,en_proceso,completado',
         ];
     }
 
@@ -85,7 +121,8 @@ class BusMantenimientoController extends Controller
     {
         $mantenimientos = BusMantenimiento::listarMantenimientos(
             $request->buscar,
-            $request->input('estado')
+            $request->input('estado'),
+            $request->input('categoria_servicio')
         );
         return view('admin.transporte.maestros.bus_mantenimientos.index', compact('mantenimientos'));
     }
@@ -98,7 +135,8 @@ class BusMantenimientoController extends Controller
 
     public function store(Request $request)
     {
-        $validated = $request->validate($this->rules());
+        $this->prepararEntrada($request);
+        $validated = $request->validate($this->rules($request));
         if ($errores = $this->validarReglasNegocio($request, $validated)) {
             return redirect()->back()->withErrors($errores)->withInput();
         }
@@ -118,7 +156,8 @@ class BusMantenimientoController extends Controller
 
     public function update(Request $request, BusMantenimiento $busMantenimiento)
     {
-        $validated = $request->validate($this->rules($busMantenimiento->id_mnv));
+        $this->prepararEntrada($request);
+        $validated = $request->validate($this->rules($request, $busMantenimiento->id_mnv));
         if ($errores = $this->validarReglasNegocio($request, $validated, $busMantenimiento)) {
             return redirect()->back()->withErrors($errores)->withInput();
         }

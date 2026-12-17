@@ -38,21 +38,37 @@ class BusVehiculoApiController extends Controller
 
     private function rules(?int $excludeId = null): array
     {
+        $tipos = implode(',', array_keys(BusVehiculo::TIPOS_VEHICULO));
+        $transmisiones = implode(',', array_keys(BusVehiculo::TRANSMISIONES));
+
         return [
-            'placa'                    => 'required|string|max:20|unique:vehiculo_transporte,placa_vtr,' . ($excludeId ?? 'NULL') . ',id_vtr,deleted_at,NULL',
-            'modelo_id'                => 'required|exists:modelo_vehiculo,id_mov,deleted_at,NULL',
-            'anio'                     => 'required|integer|min:1950|max:' . ((int) date('Y') + 1),
-            'color'                    => 'required|string|max:50',
-            'peso'                     => 'nullable|numeric|min:0|max:100000',
-            'cantidad_pasajeros'       => 'required|integer|min:1|max:150',
-            'tipo_combustible_id'      => 'required|exists:tipo_combustible,id_tcb,deleted_at,NULL',
-            'cantidad_cilindros'       => 'required|integer|min:1|max:16',
-            'capacidad_tanque_litros'  => 'required|numeric|min:1|max:2000',
-            'consumo_litros_km'        => 'required|numeric|min:0.001|max:5',
-            'km_actual'                => 'required|numeric|min:0|max:9999999',
-            'km_proximo_mantenimiento' => 'nullable|numeric|min:0|max:9999999|gte:km_actual',
-            'sed_id'                   => 'required|exists:sede,id_sed',
-            'estado'                   => 'required|in:disponible,en_ruta,mantenimiento,inactivo',
+            'placa'                     => 'required|string|max:20|unique:vehiculo_transporte,placa_vtr,' . ($excludeId ?? 'NULL') . ',id_vtr,deleted_at,NULL',
+            'numero_unidad'             => 'nullable|string|max:30',
+            'serial_carroceria'         => 'nullable|string|max:60|unique:vehiculo_transporte,serial_carroceria_vtr,' . ($excludeId ?? 'NULL') . ',id_vtr,deleted_at,NULL',
+            'serial_motor'              => 'nullable|string|max:60|unique:vehiculo_transporte,serial_motor_vtr,' . ($excludeId ?? 'NULL') . ',id_vtr,deleted_at,NULL',
+            'tipo_vehiculo'             => 'nullable|in:' . $tipos,
+            'modelo_id'                 => 'required|exists:modelo_vehiculo,id_mov,deleted_at,NULL',
+            'anio'                      => 'required|integer|min:1950|max:' . ((int) date('Y') + 1),
+            'color'                     => 'required|string|max:50',
+            'peso'                      => 'nullable|numeric|min:0|max:100000',
+            'cantidad_pasajeros'        => 'required|integer|min:1|max:150',
+            'peso_promedio_pasajero_kg' => 'nullable|numeric|min:30|max:150',
+            'tipo_combustible_id'       => 'required|exists:tipo_combustible,id_tcb,deleted_at,NULL',
+            'transmision'               => 'nullable|in:' . $transmisiones,
+            'cantidad_cilindros'        => 'required|integer|min:1|max:16',
+            'cilindrada_litros'         => 'nullable|numeric|min:0.5|max:25',
+            'tiene_aire_acondicionado'  => 'nullable|boolean',
+            'recargo_consumo_aa_pct'    => 'nullable|numeric|min:0|max:100',
+            'cantidad_ejes'             => 'nullable|integer|min:2|max:6',
+            'cantidad_cauchos'          => 'nullable|integer|min:4|max:24',
+            'medida_cauchos'            => 'nullable|string|max:60',
+            'presion_cauchos_psi'       => 'nullable|integer|min:20|max:160',
+            'capacidad_tanque_litros'   => 'required|numeric|min:1|max:2000',
+            'consumo_litros_km'         => 'required|numeric|min:0.001|max:5',
+            'km_actual'                 => 'required|numeric|min:0|max:9999999',
+            'km_proximo_mantenimiento'  => 'nullable|numeric|min:0|max:9999999|gte:km_actual',
+            'sed_id'                    => 'required|exists:sede,id_sed',
+            'estado'                    => 'required|in:disponible,en_ruta,mantenimiento,inactivo',
         ];
     }
 
@@ -73,6 +89,28 @@ class BusVehiculoApiController extends Controller
             'estado_operativo_vtr'        => $validated['estado'],
             'status_id'                   => $validated['estado'] === 'inactivo' ? 2 : 1,
         ];
+
+        $opcionales = [
+            'numero_unidad'             => 'numero_unidad_vtr',
+            'serial_carroceria'         => 'serial_carroceria_vtr',
+            'serial_motor'              => 'serial_motor_vtr',
+            'tipo_vehiculo'             => 'tipo_vehiculo_vtr',
+            'transmision'               => 'transmision_vtr',
+            'cilindrada_litros'         => 'cilindrada_litros_vtr',
+            'tiene_aire_acondicionado'  => 'tiene_aire_acondicionado_vtr',
+            'recargo_consumo_aa_pct'    => 'recargo_consumo_aa_pct_vtr',
+            'cantidad_ejes'             => 'cantidad_ejes_vtr',
+            'cantidad_cauchos'          => 'cantidad_cauchos_vtr',
+            'medida_cauchos'            => 'medida_cauchos_vtr',
+            'presion_cauchos_psi'       => 'presion_cauchos_psi_vtr',
+            'peso_promedio_pasajero_kg' => 'peso_promedio_pasajero_kg_vtr',
+        ];
+
+        foreach ($opcionales as $campo => $col) {
+            if (array_key_exists($campo, $validated) && $validated[$campo] !== null && $validated[$campo] !== '') {
+                $columnas[$col] = is_string($validated[$campo]) ? trim($validated[$campo]) : $validated[$campo];
+            }
+        }
 
         if (array_key_exists('peso', $validated) && $validated['peso'] !== null) {
             $columnas['peso_vtr'] = $validated['peso'];
@@ -106,7 +144,11 @@ class BusVehiculoApiController extends Controller
             $escaped = addcslashes(mb_strtolower($buscar), '\\%_');
             $patron = "%{$escaped}%";
             $query->where(fn ($s) => $s->whereRaw('LOWER(placa_vtr) LIKE ?', [$patron])
-                ->orWhereRaw('LOWER(color_vtr) LIKE ?', [$patron]));
+                ->orWhereRaw('LOWER(color_vtr) LIKE ?', [$patron])
+                ->orWhereRaw('LOWER(numero_unidad_vtr) LIKE ?', [$patron])
+                ->orWhereRaw('LOWER(serial_carroceria_vtr) LIKE ?', [$patron])
+                ->orWhereRaw('LOWER(serial_motor_vtr) LIKE ?', [$patron])
+                ->orWhereRaw('LOWER(medida_cauchos_vtr) LIKE ?', [$patron]));
         }
 
         $vehiculos = $query

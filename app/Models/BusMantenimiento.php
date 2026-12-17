@@ -15,18 +15,32 @@ class BusMantenimiento extends Model
     use RegistraAutoria;
     use SoftDeletes;
 
+    public const CATEGORIAS_SERVICIO = [
+        'general'           => 'General / Preventivo',
+        'cauchos'           => 'Cauchos / Neumáticos',
+        'motor_fluidos'     => 'Motor y Fluidos',
+        'frenos_suspension' => 'Frenos y Suspensión',
+        'electrico'         => 'Sistema Eléctrico',
+        'carroceria'        => 'Carrocería / A/A',
+    ];
+
     public const COLUMNAS_FORMULARIO = [
-        'bus_vehiculo_id' => 'vtr_id',
-        'tipo'            => 'tipo_mnv',
-        'titulo'          => 'titulo_mnv',
-        'descripcion'     => 'descripcion_mnv',
-        'costo'           => 'costo_mnv',
-        'fecha'           => 'fecha_mnv',
-        'km_al_servicio'  => 'km_al_servicio_mnv',
-        'km_al_llegar'    => 'km_al_llegar_mnv',
-        'proximo_km'      => 'proximo_km_mnv',
-        'proxima_fecha'   => 'proxima_fecha_mnv',
-        'estado'          => 'estado_mnv',
+        'bus_vehiculo_id'            => 'vtr_id',
+        'tipo'                       => 'tipo_mnv',
+        'categoria_servicio'         => 'categoria_servicio_mnv',
+        'cambio_cauchos'             => 'cambio_cauchos_mnv',
+        'cantidad_cauchos_cambiados' => 'cantidad_cauchos_cambiados_mnv',
+        'medida_caucho_colocado'     => 'medida_caucho_colocado_mnv',
+        'posicion_cauchos'           => 'posicion_cauchos_mnv',
+        'titulo'                     => 'titulo_mnv',
+        'descripcion'                => 'descripcion_mnv',
+        'costo'                      => 'costo_mnv',
+        'fecha'                      => 'fecha_mnv',
+        'km_al_servicio'             => 'km_al_servicio_mnv',
+        'km_al_llegar'               => 'km_al_llegar_mnv',
+        'proximo_km'                 => 'proximo_km_mnv',
+        'proxima_fecha'              => 'proxima_fecha_mnv',
+        'estado'                     => 'estado_mnv',
     ];
 
     protected $relacionSede = 'vehiculo';
@@ -38,6 +52,11 @@ class BusMantenimiento extends Model
     protected $fillable = [
         'vtr_id',
         'tipo_mnv',
+        'categoria_servicio_mnv',
+        'cambio_cauchos_mnv',
+        'cantidad_cauchos_cambiados_mnv',
+        'medida_caucho_colocado_mnv',
+        'posicion_cauchos_mnv',
         'titulo_mnv',
         'descripcion_mnv',
         'costo_mnv',
@@ -52,8 +71,10 @@ class BusMantenimiento extends Model
     ];
 
     protected $casts = [
-        'fecha_mnv'         => 'date',
-        'proxima_fecha_mnv' => 'date',
+        'fecha_mnv'                      => 'date',
+        'proxima_fecha_mnv'              => 'date',
+        'cambio_cauchos_mnv'             => 'boolean',
+        'cantidad_cauchos_cambiados_mnv' => 'integer',
     ];
 
     public function vehiculo()
@@ -77,21 +98,46 @@ class BusMantenimiento extends Model
 
         foreach (self::COLUMNAS_FORMULARIO as $campo => $columna) {
             if (array_key_exists($campo, $datos)) {
-                $columnas[$columna] = $datos[$campo];
+                $valor = $datos[$campo];
+                if (is_string($valor)) {
+                    $valor = trim($valor);
+                    $valor = $valor === '' ? null : $valor;
+                }
+                $columnas[$columna] = $valor;
             }
+        }
+
+        if (isset($columnas['medida_caucho_colocado_mnv']) && is_string($columnas['medida_caucho_colocado_mnv'])) {
+            $columnas['medida_caucho_colocado_mnv'] = mb_strtoupper($columnas['medida_caucho_colocado_mnv']);
+        }
+
+        if (array_key_exists('cambio_cauchos_mnv', $columnas)) {
+            $columnas['cambio_cauchos_mnv'] = (bool) $columnas['cambio_cauchos_mnv'];
         }
 
         return $columnas;
     }
 
-    public static function listarMantenimientos($buscar = null, $estado = null)
+    public static function listarMantenimientos($buscar = null, $estado = null, $categoria = null)
     {
+        $buscarLimpiado = trim((string) $buscar);
+
         return self::query()
             ->with(['vehiculo'])
-            ->when($buscar, fn ($q) => $q->where(fn ($sub) => $sub
-                ->where('titulo_mnv', 'like', "%{$buscar}%")
-                ->orWhereHas('vehiculo', fn ($q2) => $q2->where('placa_vtr', 'like', "%{$buscar}%"))))
+            ->when($buscarLimpiado !== '', function ($q) use ($buscarLimpiado) {
+                $escaped = addcslashes(mb_strtolower($buscarLimpiado), '\\%_');
+                $patron = "%{$escaped}%";
+
+                $q->where(fn ($sub) => $sub
+                    ->whereRaw('LOWER(titulo_mnv) LIKE ?', [$patron])
+                    ->orWhereRaw('LOWER(medida_caucho_colocado_mnv) LIKE ?', [$patron])
+                    ->orWhereRaw('LOWER(posicion_cauchos_mnv) LIKE ?', [$patron])
+                    ->orWhereHas('vehiculo', fn ($q2) => $q2
+                        ->whereRaw('LOWER(placa_vtr) LIKE ?', [$patron])
+                        ->orWhereRaw('LOWER(numero_unidad_vtr) LIKE ?', [$patron])));
+            })
             ->when($estado !== null && $estado !== '', fn ($q) => $q->where('estado_mnv', $estado))
+            ->when($categoria !== null && $categoria !== '', fn ($q) => $q->where('categoria_servicio_mnv', $categoria))
             ->orderBy('fecha_mnv', 'desc')
             ->paginate(10)
             ->withQueryString();
@@ -101,7 +147,7 @@ class BusMantenimiento extends Model
     {
         return \Illuminate\Support\Facades\DB::transaction(function () use ($datos, $usuarioId) {
             $mantenimiento = self::create(array_merge(self::columnasDesdeFormulario($datos), ['use_id' => $usuarioId]));
-            self::sincronizarVehiculo((int) $mantenimiento->vtr_id, $datos);
+            self::sincronizarVehiculo((int) $mantenimiento->vtr_id, $datos, $mantenimiento);
 
             return $mantenimiento;
         });
@@ -114,7 +160,7 @@ class BusMantenimiento extends Model
             $mantenimiento->update(self::columnasDesdeFormulario($datos));
             $vehiculoNuevoId = (int) $mantenimiento->vtr_id;
 
-            self::sincronizarVehiculo($vehiculoNuevoId, $datos);
+            self::sincronizarVehiculo($vehiculoNuevoId, $datos, $mantenimiento->fresh());
 
             if ($vehiculoAnteriorId !== $vehiculoNuevoId) {
                 self::sincronizarEstadoVehiculo($vehiculoAnteriorId);
@@ -133,7 +179,7 @@ class BusMantenimiento extends Model
         });
     }
 
-    public static function sincronizarVehiculo(int $vehiculoId, array $datos = []): void
+    public static function sincronizarVehiculo(int $vehiculoId, array $datos = [], ?self $mantenimiento = null): void
     {
         $vehiculo = BusVehiculo::todasLasSedes()->whereKey($vehiculoId)->lockForUpdate()->first();
         if (! $vehiculo) {
@@ -157,6 +203,22 @@ class BusMantenimiento extends Model
 
         if (isset($datos['proximo_km']) && $datos['proximo_km'] !== '' && $datos['proximo_km'] !== null) {
             $actualizaciones['km_proximo_mantenimiento_vtr'] = (float) $datos['proximo_km'];
+        }
+
+        $estado = $datos['estado'] ?? $mantenimiento?->estado_mnv;
+        $categoria = $datos['categoria_servicio'] ?? $mantenimiento?->categoria_servicio_mnv;
+        $cambioCauchos = (bool) ($datos['cambio_cauchos'] ?? $mantenimiento?->cambio_cauchos_mnv ?? false) || $categoria === 'cauchos';
+        $medidaColocada = trim((string) ($datos['medida_caucho_colocado'] ?? $mantenimiento?->medida_caucho_colocado_mnv ?? ''));
+        $cantidadCambiada = (int) ($datos['cantidad_cauchos_cambiados'] ?? $mantenimiento?->cantidad_cauchos_cambiados_mnv ?? 0);
+
+        if ($estado === 'completado' && $cambioCauchos && $medidaColocada !== '') {
+            $medidaActualVehiculo = trim((string) ($vehiculo->medida_cauchos_vtr ?? ''));
+            $cantidadVehiculo = (int) ($vehiculo->cantidad_cauchos_vtr ?? 0);
+            $esCambioCompleto = $cantidadVehiculo > 0 && $cantidadCambiada >= $cantidadVehiculo;
+
+            if ($medidaActualVehiculo === '' || $esCambioCompleto) {
+                $actualizaciones['medida_cauchos_vtr'] = mb_strtoupper($medidaColocada);
+            }
         }
 
         $tieneEnProceso = self::todasLasSedes()

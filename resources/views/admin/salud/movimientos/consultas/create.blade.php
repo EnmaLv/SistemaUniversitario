@@ -15,7 +15,9 @@
         $tipoAtencionInicial = (string) old(
             'tipo_atencion',
             $esEdicion
-                ? $consulta->tipoAtencion()
+                ? ($consulta->esAtencionEnfermeria()
+                    ? \App\Models\salud\Consulta::TIPO_ENFERMERIA
+                    : \App\Models\salud\Consulta::TIPO_CONSULTA)
                 : ($esEnfermera
                     ? \App\Models\salud\Consulta::TIPO_ENFERMERIA
                     : \App\Models\salud\Consulta::TIPO_CONSULTA),
@@ -105,7 +107,6 @@
             'consultorioId' => $consultorioIdInicial,
             'requiereSelectConsultorio' => $mostrarSelectConsultorio,
             'motivo' => (string) old('motivo', $consulta->motivo_cme ?? ''),
-            'motivoEmergencia' => (string) old('motivo_emergencia', $consulta->motivo_emergencia_cme ?? ''),
             'fecha' => (string) $fechaValue,
             'fechaRegistro' => $fechaRegistro,
             'motivoTardio' => (string) old('motivo_registro_tardio', $consulta->motivo_registro_tardio_cme ?? ''),
@@ -212,7 +213,7 @@
                 <x-consulta-encabezado
                     :titulo="$esEdicion ? ($esEnfermera ? 'Editar atención' : 'Editar consulta') : ($esEnfermera ? 'Nueva atención' : 'Nueva consulta')"
                     :descripcion="$esEnfermera
-                        ? 'Elige la modalidad y registra la atención de enfermería o emergencia.'
+                        ? 'Registra la atención directa de enfermería.'
                         : 'Registra la atención para continuar con la receta.'"
                     :step="1" :consulta="$consulta" :solo-enfermera="$esEnfermera" />
 
@@ -222,28 +223,27 @@
                 @if (!$mostrarSelectConsultorio)
                     <input type="hidden" name="consultorio_id" id="consultorio_id" :value="consultorioId">
                 @endif
-                @if (!$esEnfermera)
+                @if ($esDoctor || $esEnfermera)
                     <input type="hidden" name="tipo_atencion" :value="tipoAtencion">
                 @endif
 
                 <div class="cx-card">
 
-                    {{-- ── Modalidad (solo visible para Enfermero/a) ── --}}
-                    @if ($esEnfermera)
+                    @if (!$esDoctor && !$esEnfermera)
                         <section class="p-4 sm:p-5 border-b border-gray-200 dark:border-gray-800"
                             aria-labelledby="sec-modalidad">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                                 <div>
                                     <h2 id="sec-modalidad" class="cx-title">Modalidad de atención</h2>
                                     <p class="text-xs cx-muted mt-0.5">
-                                        Selecciona si es una atención directa de enfermería o una emergencia con salida de inventario.
+                                        Selecciona si corresponde a una consulta médica con receta o a una atención directa de enfermería.
                                     </p>
                                 </div>
                                 <span class="cx-badge shrink-0"
-                                    :class="esEmergencia ? 'cx-badge-rose' : 'cx-badge-emerald'">
-                                    <i class="fas" :class="esEmergencia ? 'fa-kit-medical' : 'fa-user-nurse'"
+                                    :class="esEnfermeria ? 'cx-badge-emerald' : 'cx-badge-sky'">
+                                    <i class="fas" :class="esEnfermeria ? 'fa-user-nurse' : 'fa-stethoscope'"
                                         aria-hidden="true"></i>
-                                    <span x-text="esEmergencia ? 'Emergencia / Urgencia' : 'Atención de enfermería'"></span>
+                                    <span x-text="esEnfermeria ? 'Atención de enfermería' : 'Consulta médica'"></span>
                                 </span>
                             </div>
 
@@ -254,7 +254,7 @@
                                     </label>
                                     <select name="tipo_atencion" id="tipo_atencion" x-model="tipoAtencion" required
                                         class="cx-input @error('tipo_atencion') is-invalid @enderror">
-                                        @foreach ($tiposAtencionEnfermera as $valor => $etiqueta)
+                                        @foreach ($tiposAtencion ?? \App\Models\salud\Consulta::ETIQUETAS_TIPO_ATENCION as $valor => $etiqueta)
                                             <option value="{{ $valor }}">{{ $etiqueta }}</option>
                                         @endforeach
                                     </select>
@@ -265,22 +265,38 @@
                                 </div>
 
                                 <div class="p-3 rounded-xl border text-xs leading-relaxed"
-                                    :class="esEmergencia
-                                        ? 'border-rose-200 dark:border-rose-900 bg-rose-50/70 dark:bg-rose-950/25 text-rose-800 dark:text-rose-200'
-                                        : 'border-emerald-200 dark:border-emerald-900 bg-emerald-50/70 dark:bg-emerald-950/25 text-emerald-800 dark:text-emerald-200'">
+                                    :class="esEnfermeria
+                                        ? 'border-emerald-200 dark:border-emerald-900 bg-emerald-50/70 dark:bg-emerald-950/25 text-emerald-800 dark:text-emerald-200'
+                                        : 'border-sky-200 dark:border-sky-900 bg-sky-50/70 dark:bg-sky-950/25 text-sky-800 dark:text-sky-200'">
+                                    <template x-if="esConsulta">
+                                        <p>
+                                            <strong class="font-bold">Consulta médica:</strong>
+                                            requiere diagnóstico clínico y enfermedades asociadas, y continúa con <strong>Recetación</strong> y <strong>Dispensación</strong>.
+                                        </p>
+                                    </template>
                                     <template x-if="esEnfermeria">
                                         <p>
                                             <strong class="font-bold">Atención de enfermería:</strong>
                                             se registra y queda marcada como <strong>Completa</strong> de inmediato (no pasa por recetación ni dispensación).
                                         </p>
                                     </template>
-                                    <template x-if="esEmergencia">
-                                        <p>
-                                            <strong class="font-bold">Emergencia / Urgencia:</strong>
-                                            exige fundamentar la emergencia y pasa directo a <strong>Dispensación</strong> para entregar insumos/medicamentos del inventario (FIFO) sin receta médica.
-                                        </p>
-                                    </template>
                                 </div>
+                            </div>
+                        </section>
+                    @elseif ($esEnfermera)
+                        <section class="p-4 sm:p-5 border-b border-gray-200 dark:border-gray-800"
+                            aria-labelledby="sec-modalidad">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <h2 id="sec-modalidad" class="cx-title">Modalidad de atención</h2>
+                                    <p class="text-xs cx-muted mt-0.5">
+                                        Atención directa de enfermería: queda marcada como completa de inmediato sin recetación ni dispensación.
+                                    </p>
+                                </div>
+                                <span class="cx-badge cx-badge-emerald shrink-0">
+                                    <i class="fas fa-user-nurse" aria-hidden="true"></i>
+                                    <span>Atención de enfermería</span>
+                                </span>
                             </div>
                         </section>
                     @endif
@@ -502,28 +518,6 @@
                                     @enderror
                                 </div>
 
-                                {{-- Motivo / Fundamentación de Emergencia --}}
-                                <div x-show="esEmergencia" x-cloak
-                                    class="p-3.5 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50/50 dark:bg-rose-950/20">
-                                    <div class="flex items-baseline justify-between gap-3">
-                                        <label for="motivo_emergencia" class="cx-label !text-rose-800 dark:!text-rose-200">
-                                            Motivo / fundamentación de emergencia<span class="cx-req"
-                                                aria-hidden="true">*</span>
-                                        </label>
-                                        <span class="text-[10px] tabular-nums cx-faint"
-                                            x-text="`${motivoEmergencia.length}/2000`"></span>
-                                    </div>
-                                    <textarea id="motivo_emergencia" name="motivo_emergencia" rows="3" maxlength="2000"
-                                        x-model="motivoEmergencia" :required="esEmergencia" :disabled="!esEmergencia"
-                                        placeholder="Ej.: crisis hipertensiva / herida abierta que requiere atención y salida inmediata de insumos"
-                                        class="cx-input @error('motivo_emergencia') is-invalid @enderror"></textarea>
-                                    <p class="cx-hint">Obligatorio para justificar la atención de emergencia y la entrega directa en farmacia.</p>
-                                    @error('motivo_emergencia')
-                                        <p class="cx-error"><i class="fas fa-circle-exclamation mt-0.5"
-                                                aria-hidden="true"></i>{{ $message }}</p>
-                                    @enderror
-                                </div>
-
                                 <div>
                                     <label for="observaciones" class="cx-label">
                                         Observaciones<span class="cx-opt">(opcional)</span>
@@ -545,7 +539,7 @@
                             <h2 id="sec-evaluacion" class="cx-title"
                                 x-text="esConsulta ? '¿Qué tiene?' : 'Evaluación adicional'">¿Qué tiene?</h2>
                             <p class="text-xs cx-muted mt-0.5 mb-3"
-                                x-text="esConsulta ? 'Diagnóstico y enfermedades para estadísticas.' : 'Campos opcionales en atenciones de enfermería y emergencias.'">
+                                x-text="esConsulta ? 'Diagnóstico y enfermedades para estadísticas.' : 'Campos opcionales en atenciones de enfermería.'">
                                 Diagnóstico y enfermedades para estadísticas.
                             </p>
 
@@ -698,7 +692,6 @@
 
                 // Clínico
                 motivo: cfg.motivo || '',
-                motivoEmergencia: cfg.motivoEmergencia || '',
                 fecha: cfg.fecha || '',
                 fechaRegistro: cfg.fechaRegistro || '',
                 motivoTardio: cfg.motivoTardio || '',
@@ -731,17 +724,10 @@
                     return this.tipoAtencion === 'enfermeria';
                 },
 
-                get esEmergencia() {
-                    return this.tipoAtencion === 'emergencia';
-                },
-
                 get textoBotonSubmit() {
                     const esEdicion = @json($esEdicion);
                     if (this.esEnfermeria) {
                         return esEdicion ? 'Guardar cambios y finalizar' : 'Guardar y finalizar atención';
-                    }
-                    if (this.esEmergencia) {
-                        return esEdicion ? 'Guardar cambios y dispensar' : 'Guardar y pasar a dispensación';
                     }
                     return esEdicion ? 'Guardar cambios y continuar' : 'Guardar y continuar a la receta';
                 },
@@ -767,11 +753,6 @@
                     const consultorioItem = this.requiereSelectConsultorio ? [{
                         label: 'Consultorio',
                         ok: !!this.consultorioId
-                    }] : [];
-
-                    const emergenciaItem = this.esEmergencia ? [{
-                        label: 'Motivo de emergencia',
-                        ok: this.motivoEmergencia.trim().length >= 3
                     }] : [];
 
                     const clinicosConsulta = this.esConsulta ? [
@@ -803,7 +784,6 @@
                             label: this.esConsulta ? 'Motivo de la consulta' : 'Motivo de la atención',
                             ok: this.motivo.trim().length >= 3
                         },
-                        ...emergenciaItem,
                         ...clinicosConsulta,
                     ];
                 },

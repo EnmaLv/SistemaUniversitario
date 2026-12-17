@@ -1,90 +1,183 @@
 <x-app-layout>
+    @include('components.alert')
+
     <div class="fixed top-16 left-0 right-0 h-[calc(100dvh-4rem)] flex overflow-hidden transition-all duration-300"
         :class="sidebarOpen ? 'lg:left-56' : 'lg:left-16'"
         x-data="chatComponent"
         style="background-color: var(--bg-card);">
 
-        {{-- COLUMNA IZQUIERDA: LISTA --}}
         <aside class="w-80 md:w-96 flex flex-col h-full shrink-0 border-r"
             style="background-color: var(--bg-card); border-color: var(--border-color);">
 
-            <div class="px-5 pt-5 pb-3">
-                <div class="flex items-center justify-between mb-4">
+            <div class="px-5 pt-4 pb-3 border-b" style="border-color: var(--border-color);">
+                <div class="flex items-center justify-between gap-2 mb-3">
                     <h1 class="text-2xl font-black tracking-tight" style="color: var(--text-main);">
                         Chats
                     </h1>
+
+                    @if ($esStaff)
+                        <div class="flex items-center gap-1.5">
+                            <button type="button"
+                                @click="showStaffFilters = !showStaffFilters"
+                                class="px-2.5 py-2 rounded-xl border text-xs font-bold transition-colors flex items-center gap-1.5"
+                                :class="hasActiveStaffFilters || showStaffFilters
+                                    ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-300 dark:border-red-800'
+                                    : 'hover:bg-gray-100 dark:hover:bg-gray-800'"
+                                style="border-color: var(--border-color); color: var(--text-main);"
+                                title="Filtrar por Sede, Módulo, Perfil o Rol">
+                                <i class="fas fa-sliders-h text-xs"></i>
+                                <span x-show="hasActiveStaffFilters" class="w-2 h-2 rounded-full bg-red-600"></span>
+                            </button>
+
+                            <button type="button"
+                                @click="openCreateGroupModal()"
+                                class="px-3 py-2 bg-red-800 hover:bg-red-900 text-white rounded-xl font-extrabold text-xs transition-all flex items-center gap-1.5 shadow-sm">
+                                <i class="fas fa-users"></i>
+                                <span>Nuevo grupo</span>
+                            </button>
+                        </div>
+                    @endif
                 </div>
 
                 <div class="relative">
                     <input
                         type="text"
                         x-model="searchQuery"
-                        placeholder="Buscar chats o usuarios..."
+                        placeholder="{{ $esStaff ? 'Buscar chats, personas, áreas o sedes...' : 'Buscar en mis conversaciones...' }}"
                         class="w-full pl-10 pr-4 py-2.5 rounded-full border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-500 transition-all placeholder-gray-400"
-                        style="background-color: rgba(0,0,0,0.03); border-color: var(--border-color); color: var(--text-main);">
-                    <svg class="w-4 h-4 absolute left-3.5 top-3 text-gray-400" fill="none" stroke="currentColor"
-                        viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
-                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                    </svg>
+                        style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
+                    <i class="fas fa-search text-xs absolute left-3.5 top-3.5" style="color: var(--text-muted);"></i>
                 </div>
+
+                @if ($esStaff)
+                    <div x-show="showStaffFilters" x-collapse x-cloak class="mt-3 pt-3 border-t space-y-2"
+                        style="border-color: var(--border-color);">
+                        <div class="grid grid-cols-2 gap-2">
+                            <select x-model="staffFilters.sed_id" @change="onStaffFilterChange()"
+                                class="w-full rounded-xl border px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-red-500/30"
+                                style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
+                                <option value="">Todas las Sedes</option>
+                                @foreach ($sedes as $sede)
+                                    <option value="{{ $sede->id_sed }}">{{ $sede->nombre_sed }}</option>
+                                @endforeach
+                            </select>
+
+                            <select x-model="staffFilters.mod_id" @change="onStaffFilterChange()"
+                                class="w-full rounded-xl border px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-red-500/30"
+                                style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
+                                <option value="">Todos los Módulos</option>
+                                @foreach ($modulos as $modulo)
+                                    <option value="{{ $modulo->id_mod }}">{{ $modulo->nombre_mod }}</option>
+                                @endforeach
+                            </select>
+
+                            <select x-model="staffFilters.perfil_id" @change="onStaffFilterChange()"
+                                class="w-full rounded-xl border px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-red-500/30"
+                                style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
+                                <option value="">Todos los Perfiles</option>
+                                @foreach ($perfiles as $perfil)
+                                    <option value="{{ $perfil->id_perfil }}">{{ $perfil->nombre_perfil }}</option>
+                                @endforeach
+                            </select>
+
+                            <select x-model="staffFilters.rol_id" @change="onStaffFilterChange()"
+                                class="w-full rounded-xl border px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-red-500/30"
+                                style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
+                                <option value="">Todos los Roles</option>
+                                @foreach ($roles as $rol)
+                                    <option value="{{ $rol->id_rol }}">{{ $rol->nombre_rol }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="flex items-center justify-between" x-show="hasActiveStaffFilters">
+                            <span class="text-[11px] font-semibold" style="color: var(--text-muted);">
+                                Filtros activos en directorio
+                            </span>
+                            <button type="button" @click="clearStaffFilters()"
+                                class="text-[11px] font-bold text-red-700 dark:text-red-400 hover:underline">
+                                <i class="fas fa-times mr-1"></i>Limpiar filtros
+                            </button>
+                        </div>
+                    </div>
+                @endif
             </div>
 
-            <div class="px-5 flex gap-2 mb-3 overflow-x-auto no-scrollbar">
-                <button @click="filter = 'todos'"
+            <div class="px-5 pt-2.5 flex gap-2 mb-2 overflow-x-auto no-scrollbar shrink-0">
+                <button type="button" @click="filter = 'todos'"
                     :class="filter === 'todos'
-                        ? 'bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800/60'
+                        ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800/60'
                         : 'border-transparent text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'"
-                    class="px-4 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap border">
+                    class="px-3.5 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap border">
                     Todos
                 </button>
-                <button @click="filter = 'no_leidos'"
+                <button type="button" @click="filter = 'no_leidos'"
                     :class="filter === 'no_leidos'
-                        ? 'bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800/60'
+                        ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800/60'
                         : 'border-transparent text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'"
-                    class="px-4 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap border">
+                    class="px-3.5 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap border">
                     No leídos
                 </button>
+                @if ($esStaff)
+                    <button type="button" @click="filter = 'grupos'"
+                        :class="filter === 'grupos'
+                            ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800/60'
+                            : 'border-transparent text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'"
+                        class="px-3.5 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap border flex items-center gap-1">
+                        <i class="fas fa-users text-[10px]"></i>
+                        <span>Grupos</span>
+                    </button>
+                @endif
             </div>
 
             <div class="flex-1 overflow-y-auto px-2 pb-3 custom-scrollbar">
-                <template x-for="contact in allVisibleContacts" :key="contact.id">
-                    <button @click="selectContact(contact)"
+                <template x-for="contact in allVisibleContacts" :key="contact.uid">
+                    <button type="button" @click="selectContact(contact)"
                         class="w-full flex items-center gap-3 p-2.5 rounded-2xl cursor-pointer transition-all duration-150 text-left group"
-                        :class="selectedContact && selectedContact.id === contact.id
+                        :class="selectedContact && selectedContact.uid === contact.uid
                             ? 'bg-red-50 dark:bg-red-950/30'
                             : 'hover:bg-red-50/60 dark:hover:bg-red-950/20'">
 
                         <div class="relative shrink-0">
-                            <template x-if="contact.profile_photo">
-                                <div class="w-14 h-14 rounded-full overflow-hidden ring-2 shadow-sm transition-all"
-                                    :class="selectedContact && selectedContact.id === contact.id
+                            <template x-if="contact.es_grupo">
+                                <div class="w-12 h-12 rounded-full bg-gradient-to-br from-red-700 to-red-900 text-white flex items-center justify-center font-black text-sm shadow-sm ring-2 transition-all group-hover:scale-105"
+                                    :class="selectedContact && selectedContact.uid === contact.uid
                                         ? 'ring-red-300 dark:ring-red-800'
-                                        : 'ring-gray-100 dark:ring-gray-700 group-hover:ring-red-200 dark:group-hover:ring-red-800'">
-                                    <img :src="contact.profile_photo" class="w-full h-full object-cover">
+                                        : 'ring-red-200/40 dark:ring-red-900/40'">
+                                    <i class="fas fa-users text-base"></i>
                                 </div>
                             </template>
-                            <template x-if="!contact.profile_photo">
-                                <div class="w-14 h-14 rounded-full bg-gradient-to-br from-red-500 to-red-700 text-white flex items-center justify-center font-black text-base shadow-sm ring-2 transition-all group-hover:scale-105"
-                                    :class="selectedContact && selectedContact.id === contact.id
+                            <template x-if="!contact.es_grupo">
+                                <div class="w-12 h-12 rounded-full bg-gradient-to-br from-red-600 to-red-800 text-white flex items-center justify-center font-black text-sm shadow-sm ring-2 transition-all group-hover:scale-105"
+                                    :class="selectedContact && selectedContact.uid === contact.uid
                                         ? 'ring-red-300 dark:ring-red-800'
                                         : 'ring-red-200/40 dark:ring-red-900/40'"
                                     x-text="contact.avatar"></div>
                             </template>
 
                             <span x-show="contact.unreadCount > 0"
-                                class="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-red-600 rounded-full border-2 shadow-sm"
-                                style="border-color: var(--bg-card);"></span>
+                                class="absolute -bottom-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center bg-red-600 text-white text-[10px] font-bold rounded-full border-2 shadow-sm"
+                                style="border-color: var(--bg-card);"
+                                x-text="contact.unreadCount > 99 ? '99+' : contact.unreadCount"></span>
                         </div>
 
                         <div class="flex-1 min-w-0">
-                            <div class="flex items-baseline justify-between gap-2 mb-0.5">
-                                <h4 class="font-bold text-[15px] truncate" style="color: var(--text-main);"
+                            <div class="flex items-baseline justify-between gap-2">
+                                <h4 class="font-bold text-[14px] truncate" style="color: var(--text-main);"
                                     x-text="contact.name"></h4>
-                                <span class="text-[11px] text-gray-400 font-semibold shrink-0" x-text="contact.time"></span>
+                                <span class="text-[10px] font-semibold shrink-0" style="color: var(--text-muted);" x-text="contact.time"></span>
                             </div>
-                            <p class="text-[13px] truncate leading-snug"
-                                :class="(contact.unread || contact.unreadCount > 0)
+
+                            <div x-show="contact.etiqueta_identidad" class="mt-0.5 mb-0.5">
+                                <span class="inline-block max-w-full truncate rounded-md px-1.5 py-0.5 text-[10px] font-semibold border"
+                                    :class="contact.es_grupo
+                                        ? 'bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 border-amber-200/70 dark:border-amber-800/50'
+                                        : 'bg-gray-100 dark:bg-gray-800/70 text-gray-600 dark:text-gray-300 border-gray-200/70 dark:border-gray-700/60'"
+                                    x-text="contact.etiqueta_identidad"></span>
+                            </div>
+
+                            <p class="text-[12px] truncate leading-snug"
+                                :class="(contact.unreadCount || 0) > 0
                                     ? 'font-bold text-gray-900 dark:text-gray-100'
                                     : 'font-medium text-gray-500 dark:text-gray-400'"
                                 x-text="contact.lastMessage"></p>
@@ -93,33 +186,29 @@
                 </template>
 
                 <template x-if="allVisibleContacts.length === 0 && !isLoading && !isSearchingUsers">
-                    <div class="flex flex-col items-center justify-center py-16 px-6 text-center">
-                        <div class="w-16 h-16 rounded-full bg-red-50 dark:bg-red-950/30 text-red-500 flex items-center justify-center mb-3">
-                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
+                    <div class="flex flex-col items-center justify-center py-14 px-6 text-center">
+                        <div class="w-14 h-14 rounded-full bg-red-50 dark:bg-red-950/30 text-red-600 flex items-center justify-center mb-3">
+                            <i class="fas fa-comments text-xl"></i>
                         </div>
                         <p class="text-sm font-bold" style="color: var(--text-main);">
                             <span x-show="searchQuery">Sin resultados para "<span x-text="searchQuery"></span>"</span>
                             <span x-show="!searchQuery">Sin conversaciones</span>
                         </p>
-                        <p class="text-xs text-gray-400 mt-1"
+                        <p class="text-xs mt-1" style="color: var(--text-muted);"
                             x-show="searchQuery && searchQuery.length >= 2">
-                            Escribe al menos 2 letras. Solo puedes chatear con personas autorizadas.
+                            Solo se muestran personas o grupos autorizados.
                         </p>
                     </div>
                 </template>
 
                 <template x-if="isSearchingUsers">
                     <div class="flex items-center justify-center py-6">
-                        <div class="w-3 h-3 border-2 border-red-200 border-t-red-600 rounded-full animate-spin"></div>
+                        <div class="w-4 h-4 border-2 border-red-200 border-t-red-700 rounded-full animate-spin"></div>
                     </div>
                 </template>
             </div>
         </aside>
 
-        {{-- COLUMNA DERECHA: CHAT --}}
         <main class="flex-1 flex flex-col overflow-hidden relative"
             style="background-color: rgba(0,0,0,0.015);">
 
@@ -130,100 +219,104 @@
                         style="background-color: var(--bg-card); border-color: var(--border-color);">
                         <div class="flex items-center gap-3 min-w-0">
                             <div class="relative w-10 h-10 shrink-0">
-                                <template x-if="selectedContact.profile_photo">
-                                    <div class="w-10 h-10 rounded-full overflow-hidden ring-2 ring-red-100 dark:ring-red-950/40">
-                                        <img :src="selectedContact.profile_photo" class="w-full h-full object-cover">
+                                <template x-if="selectedContact.es_grupo">
+                                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-red-700 to-red-900 text-white flex items-center justify-center font-black text-sm ring-2 ring-red-100 dark:ring-red-950/40">
+                                        <i class="fas fa-users"></i>
                                     </div>
                                 </template>
-                                <template x-if="!selectedContact.profile_photo">
-                                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-red-500 to-red-700 text-white flex items-center justify-center font-black text-sm ring-2 ring-red-100 dark:ring-red-950/40"
+                                <template x-if="!selectedContact.es_grupo">
+                                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-red-600 to-red-800 text-white flex items-center justify-center font-black text-sm ring-2 ring-red-100 dark:ring-red-950/40"
                                         x-text="selectedContact.avatar"></div>
                                 </template>
                             </div>
                             <div class="min-w-0">
                                 <h2 class="font-extrabold text-[15px] leading-tight truncate"
                                     style="color: var(--text-main);" x-text="selectedContact.name"></h2>
-                                <p class="text-[11px] text-gray-400 font-semibold leading-tight">Conversación privada</p>
+                                <p class="text-[11px] font-semibold leading-tight truncate" style="color: var(--text-muted);"
+                                    x-text="selectedContact.etiqueta_identidad || (selectedContact.es_grupo ? 'Grupo de trabajo' : 'Conversación privada')"></p>
                             </div>
                         </div>
 
-                        <div class="flex items-center gap-1">
-                            <button class="w-9 h-9 rounded-full flex items-center justify-center text-gray-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400 transition-colors"
-                                title="Buscar en conversación">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                </svg>
-                            </button>
-                            <button class="w-9 h-9 rounded-full flex items-center justify-center text-gray-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400 transition-colors"
-                                title="Más opciones">
-                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                                    <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z" />
-                                </svg>
-                            </button>
+                        <div class="flex items-center gap-2">
+                            <template x-if="selectedContact.es_grupo">
+                                <button type="button"
+                                    @click="openGroupMembersModal()"
+                                    class="px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/30 transition-colors"
+                                    style="border-color: var(--border-color); color: var(--text-main);"
+                                    title="Ver integrantes del grupo">
+                                    <i class="fas fa-user-friends text-xs"></i>
+                                    <span x-text="(groupParticipants.length || selectedContact.participantes_count || 0) + ' miembros'"></span>
+                                </button>
+                            </template>
                         </div>
                     </header>
 
                     <div class="flex-1 overflow-y-auto px-4 md:px-8 py-6 no-scrollbar" id="messages-container">
 
-                        <div class="flex flex-col items-center py-8 mb-4">
-                            <template x-if="selectedContact.profile_photo">
-                                <div class="w-20 h-20 rounded-full overflow-hidden bg-red-100 dark:bg-red-950/30 shadow-xl ring-4 ring-red-50 dark:ring-red-950/20">
-                                    <img :src="selectedContact.profile_photo" class="w-full h-full object-cover">
+                        <div class="flex flex-col items-center py-6 mb-4">
+                            <template x-if="selectedContact.es_grupo">
+                                <div class="w-16 h-16 rounded-full bg-gradient-to-br from-red-700 to-red-900 flex items-center justify-center text-white text-2xl font-black mb-2 shadow-lg ring-4 ring-red-50 dark:ring-red-950/20">
+                                    <i class="fas fa-users"></i>
                                 </div>
                             </template>
-                            <template x-if="!selectedContact.profile_photo">
-                                <div class="w-20 h-20 rounded-full bg-gradient-to-br from-red-500 to-red-700 flex items-center justify-center text-white text-2xl font-black mb-3 shadow-xl ring-4 ring-red-50 dark:ring-red-950/20"
+                            <template x-if="!selectedContact.es_grupo">
+                                <div class="w-16 h-16 rounded-full bg-gradient-to-br from-red-600 to-red-800 flex items-center justify-center text-white text-xl font-black mb-2 shadow-lg ring-4 ring-red-50 dark:ring-red-950/20"
                                     x-text="selectedContact.avatar"></div>
                             </template>
-                            <h3 class="text-xl font-black mt-3" style="color: var(--text-main);"
+                            <h3 class="text-lg font-black mt-1" style="color: var(--text-main);"
                                 x-text="selectedContact.name"></h3>
-                            <p class="text-[13px] text-gray-500 dark:text-gray-400 mt-1 text-center max-w-xs">
-                                Has iniciado una conversación privada. Los mensajes son privados y seguros.
+                            <p x-show="selectedContact.etiqueta_identidad"
+                                class="text-xs font-semibold mt-1 text-center" style="color: var(--text-muted);"
+                                x-text="selectedContact.etiqueta_identidad"></p>
+                            <p class="text-[12px] mt-1 text-center max-w-md" style="color: var(--text-muted);">
+                                <span x-show="selectedContact.es_grupo"
+                                    x-text="selectedContact.descripcion_grupo || 'Espacio grupal institucional. Todos los integrantes pueden leer los mensajes enviados aquí.'"></span>
+                                <span x-show="!selectedContact.es_grupo">
+                                    Has iniciado una conversación privada. Los mensajes son privados y seguros.
+                                </span>
                             </p>
                         </div>
 
                         <div x-show="isLoading" class="flex items-center justify-center py-4">
-                            <div class="flex items-center gap-2 px-3 py-1.5 rounded-full"
-                                style="background-color: var(--bg-card);">
-                                <div class="w-3 h-3 border-2 border-red-200 border-t-red-600 rounded-full animate-spin"></div>
-                                <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Cargando</span>
+                            <div class="flex items-center gap-2 px-3 py-1.5 rounded-full border"
+                                style="background-color: var(--bg-card); border-color: var(--border-color);">
+                                <div class="w-3 h-3 border-2 border-red-200 border-t-red-700 rounded-full animate-spin"></div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--text-muted);">Cargando</span>
                             </div>
                         </div>
 
-                        <div class="space-y-2.5 max-w-4xl mx-auto">
+                        <div class="space-y-3 max-w-4xl mx-auto">
                             <template x-for="msg in messages" :key="msg.id">
                                 <div>
-                                    {{-- Recibido --}}
                                     <template x-if="!msg.is_mine">
                                         <div class="flex items-start gap-2">
-                                            <template x-if="selectedContact.profile_photo">
-                                                <div class="w-8 h-8 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-700 shrink-0 shadow-sm">
-                                                    <img :src="selectedContact.profile_photo" class="w-full h-full object-cover">
-                                                </div>
-                                            </template>
-                                            <template x-if="!selectedContact.profile_photo">
-                                                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-red-500 to-red-700 shrink-0 flex items-center justify-center text-[10px] font-black text-white shadow-sm"
-                                                    x-text="selectedContact.avatar"></div>
-                                            </template>
+                                            <div class="w-8 h-8 rounded-full bg-gradient-to-br from-red-600 to-red-800 shrink-0 flex items-center justify-center text-[10px] font-black text-white shadow-sm"
+                                                x-text="selectedContact.es_grupo ? (msg.sender_avatar || 'US') : selectedContact.avatar"></div>
 
-                                            <div class="flex flex-col items-start gap-1 max-w-[70%]">
-                                                <div class="px-4 py-2.5 rounded-3xl rounded-bl-md text-[15px] leading-relaxed break-words"
+                                            <div class="flex flex-col items-start gap-1 max-w-[75%]">
+                                                <div class="px-4 py-2.5 rounded-3xl rounded-bl-md text-[14px] leading-relaxed break-words"
                                                     style="background-color: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main);">
+                                                    <template x-if="selectedContact.es_grupo && msg.sender_name">
+                                                        <div class="flex flex-wrap items-center gap-1.5 mb-1 pb-1 border-b text-[11px]"
+                                                            style="border-color: var(--border-color);">
+                                                            <span class="font-extrabold text-red-700 dark:text-red-400" x-text="msg.sender_name"></span>
+                                                            <span x-show="msg.sender_rol" class="font-semibold" style="color: var(--text-muted);"
+                                                                x-text="'· ' + msg.sender_rol"></span>
+                                                        </div>
+                                                    </template>
                                                     <span x-text="msg.body"></span>
                                                 </div>
-                                                <span class="text-[10px] text-gray-400 font-semibold ml-1" x-text="msg.time"></span>
+                                                <span class="text-[10px] font-semibold ml-1" style="color: var(--text-muted);" x-text="msg.time"></span>
                                             </div>
                                         </div>
                                     </template>
 
-                                    {{-- Propio --}}
                                     <template x-if="msg.is_mine">
                                         <div class="flex flex-col items-end gap-1">
-                                            <div class="max-w-[70%] px-4 py-2.5 rounded-3xl rounded-br-md text-[15px] leading-relaxed break-words bg-gradient-to-br from-red-500 to-red-700 text-white shadow-md shadow-red-500/20">
+                                            <div class="max-w-[75%] px-4 py-2.5 rounded-3xl rounded-br-md text-[14px] leading-relaxed break-words bg-gradient-to-br from-red-700 to-red-900 text-white shadow-md shadow-red-900/15">
                                                 <span x-text="msg.body"></span>
                                             </div>
-                                            <span class="text-[10px] text-gray-400 font-semibold mr-1" x-text="msg.time"></span>
+                                            <span class="text-[10px] font-semibold mr-1" style="color: var(--text-muted);" x-text="msg.time"></span>
                                         </div>
                                     </template>
                                 </div>
@@ -231,29 +324,18 @@
                         </div>
                     </div>
 
-                    {{-- Input --}}
-                    <div class="px-4 md:px-8 py-4 border-t shrink-0"
+                    <div class="px-4 md:px-8 py-3.5 border-t shrink-0"
                         style="background-color: var(--bg-card); border-color: var(--border-color);">
                         <div class="flex items-end gap-2 max-w-4xl mx-auto">
-                            <button type="button"
-                                class="w-10 h-10 rounded-full flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors shrink-0"
-                                title="Adjuntar">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M12 4v16m8-8H4" />
-                                </svg>
-                            </button>
-
                             <div class="flex-1 relative" @click.outside="showEmojiPicker = false">
-
                                 <div x-show="showEmojiPicker"
                                     x-transition.opacity.duration.150ms
                                     x-cloak
                                     class="absolute bottom-full mb-2 right-0 w-[300px] rounded-2xl border shadow-xl p-3 z-50"
                                     style="background-color: var(--bg-card); border-color: var(--border-color);">
-                                    <div class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-2 px-1">Emojis frecuentes</div>
+                                    <div class="text-[10px] font-black uppercase tracking-wider mb-2 px-1" style="color: var(--text-muted);">Emojis frecuentes</div>
                                     <div class="grid grid-cols-8 gap-0.5 max-h-52 overflow-y-auto custom-scrollbar">
-                                        <template x-for="emoji in ['😀','😁','😂','🤣','😃','😄','😅','😆','😉','😊','😋','😎','😍','😘','🥰','😗','🙂','🤗','🤩','🤔','🤨','😐','😑','😶','🙄','😏','😣','😥','😮','🤐','😯','😪','😫','🥱','😴','😌','😛','😜','🤪','😝','🤤','😒','😓','😔','😕','🙃','🤑','😲','🙁','😖','😞','😟','😤','😢','😭','😦','😧','😨','😩','🤯','😬','😰','😱','🥵','🥶','😳','😵','🥴','😠','😡','🤬','😷','🤒','🤕','🤢','🤮','🤧','😇','🥳','🥺','🤠','🤡','🤥','🤫','🤭','🧐','🤓','😈','👿','👹','👺','💀','👻','👽','🤖','💩','👍','👎','👏','🙌','🙏','💪','👌','✌️','🤞','❤️','🧡','💛','💚','💙','💜','🖤','💔','💯','🔥','✨','⭐','🌟','🎉','🎊','🎁','☀️','🌙','⚡','💧','🌸','🌺','🌻','🍀']"
+                                        <template x-for="emoji in ['😀','😁','😂','🤣','😃','😄','😅','😆','😉','😊','😋','😎','😍','😘','🥰','😗','🙂','🤗','🤩','🤔','🤨','😐','😑','😶','🙄','😏','😣','😥','😮','🤐','😯','😪','😫','🥱','😴','😌','😛','😜','🤪','😝','🤤','😒','😓','😔','😕','🙃','🤑','😲','🙁','😖','😞','😟','😤','😢','😭','😦','😧','😨','😩','🤯','😬','😰','😱','🥵','🥶','😳','😵','🥴','😠','😡','🤬','😷','🤒','🤕','🤢','🤮','🤧','😇','🥳','🥺','🤠','🤡','🤥','🤫','🤭','🧐','🤓','😈','👿','👍','👎','👏','🙌','🙏','💪','👌','✌️','🤞','❤️','🧡','💛','💚','💙','💜','🖤','💔','💯','🔥','✨','⭐','🌟','🎉','🎊','🎁','☀️','🌙','⚡','💧','🌸','🌺','🌻','🍀']"
                                             :key="emoji">
                                             <button type="button"
                                                 @click="insertEmoji(emoji)"
@@ -264,30 +346,25 @@
                                 </div>
 
                                 <input type="text" x-model="newMessage" @keydown.enter="sendMessage"
-                                    placeholder="Aa"
-                                    class="w-full rounded-3xl border py-3 pl-4 pr-12 text-[15px] font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-500 transition-all placeholder-gray-400"
-                                    style="background-color: rgba(0,0,0,0.03); border-color: var(--border-color); color: var(--text-main);">
+                                    placeholder="Escribe un mensaje..."
+                                    class="w-full rounded-3xl border py-3 pl-4 pr-12 text-[14px] font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-500 transition-all placeholder-gray-400"
+                                    style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
 
                                 <button type="button"
                                     @click="showEmojiPicker = !showEmojiPicker"
                                     class="absolute right-3 top-2.5 w-8 h-8 rounded-full flex items-center justify-center transition-colors"
-                                    :class="showEmojiPicker ? 'text-red-500 bg-red-50 dark:bg-red-950/30' : 'text-gray-400 hover:text-red-500'"
+                                    :class="showEmojiPicker ? 'text-red-600 bg-red-50 dark:bg-red-950/30' : 'text-gray-400 hover:text-red-600'"
                                     title="Emojis">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                    </svg>
+                                    <i class="far fa-smile text-lg"></i>
                                 </button>
                             </div>
 
-                            <button @click="sendMessage"
+                            <button type="button" @click="sendMessage"
                                 class="w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-95 shrink-0"
                                 :class="newMessage.trim() === ''
                                     ? 'bg-gray-200 dark:bg-gray-700 text-gray-400 cursor-not-allowed'
-                                    : 'bg-gradient-to-br from-red-500 to-red-700 text-white shadow-md shadow-red-500/30 hover:shadow-lg'">
-                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                                    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path>
-                                </svg>
+                                    : 'bg-red-800 hover:bg-red-900 text-white shadow-md shadow-red-900/25'">
+                                <i class="fas fa-paper-plane text-sm"></i>
                             </button>
                         </div>
                     </div>
@@ -295,53 +372,356 @@
             </template>
 
             <template x-if="!selectedContact">
-                <div class="flex-1 flex flex-col items-center justify-center text-center p-6"
-                    style="background-color: rgba(0,0,0,0.015);">
-
-                    <div class="w-24 h-24 rounded-full flex items-center justify-center mb-6 bg-gradient-to-br from-red-50 to-red-100 dark:from-red-950/40 dark:to-red-900/20 text-red-500 shadow-lg ring-4 ring-red-100/50 dark:ring-red-950/20">
-                        <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
-                                d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                        </svg>
+                <div class="flex-1 flex flex-col items-center justify-center text-center p-6">
+                    <div class="w-24 h-24 rounded-full flex items-center justify-center mb-6 bg-gradient-to-br from-red-50 to-red-100 dark:from-red-950/40 dark:to-red-900/20 text-red-700 shadow-lg ring-4 ring-red-100/50 dark:ring-red-950/20">
+                        <i class="fas fa-comments text-4xl"></i>
                     </div>
 
                     <h2 class="text-2xl font-black tracking-tight mb-2" style="color: var(--text-main);">
                         Tus mensajes
                     </h2>
-                    <p class="text-sm max-w-md text-gray-500 dark:text-gray-400 leading-relaxed">
-                        Selecciona una conversación de la lista para chatear. Todos tus mensajes son privados y seguros.
+                    <p class="text-sm max-w-md leading-relaxed" style="color: var(--text-muted);">
+                        Selecciona una conversación o grupo de la lista para chatear.
                     </p>
 
-                    <div class="mt-8 flex items-center gap-6 text-xs text-gray-400 font-semibold">
+                    <div class="mt-8 flex items-center gap-6 text-xs font-semibold" style="color: var(--text-muted);">
                         <div class="flex items-center gap-2">
                             <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                            Cifrado seguro
+                            Comunicación institucional segura
                         </div>
                         <div class="flex items-center gap-2">
-                            <span class="w-2 h-2 rounded-full bg-red-500"></span>
-                            Solo tú y tu contacto
+                            <span class="w-2 h-2 rounded-full bg-red-600"></span>
+                            Identificación por Sede y Área
                         </div>
                     </div>
                 </div>
             </template>
         </main>
+
+        @if ($esStaff)
+            <div x-show="showCreateGroupModal" x-cloak
+                class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+                <div @click.outside="showCreateGroupModal = false"
+                    class="w-full max-w-2xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+                    style="background-color: var(--bg-card); border-color: var(--border-color);">
+
+                    <div class="px-6 py-4 border-b flex items-center justify-between" style="border-color: var(--border-color);">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-red-800 text-white flex items-center justify-center">
+                                <i class="fas fa-users"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base font-black" style="color: var(--text-main);">Crear grupo de chat</h3>
+                                <p class="text-xs" style="color: var(--text-muted);">Filtra por sede, módulo, perfil o rol para agregar integrantes.</p>
+                            </div>
+                        </div>
+                        <button type="button" @click="showCreateGroupModal = false"
+                            class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800"
+                            style="color: var(--text-muted);">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+
+                    <div class="p-6 overflow-y-auto custom-scrollbar space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold mb-1" style="color: var(--text-main);">
+                                    Nombre del grupo <span class="text-red-600">*</span>
+                                </label>
+                                <input type="text" x-model="groupForm.nombre_grupo" maxlength="120"
+                                    placeholder="Ej. Bienestar Estudiantil Acarigua"
+                                    class="w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500/30"
+                                    style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold mb-1" style="color: var(--text-main);">Tipo de grupo</label>
+                                <select x-model="groupForm.tipo_grupo"
+                                    class="w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500/30"
+                                    style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
+                                    <option value="bienestar">Bienestar Estudiantil</option>
+                                    <option value="psicologos">Psicólogos</option>
+                                    <option value="coordinadores">Coordinadores</option>
+                                    <option value="administrativos">Administrativos</option>
+                                    <option value="docentes">Docentes</option>
+                                    <option value="estudiantes">Estudiantes</option>
+                                    <option value="mixto">Mixto</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold mb-1" style="color: var(--text-main);">Sede (opcional)</label>
+                                <select x-model="groupForm.sed_id"
+                                    class="w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500/30"
+                                    style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
+                                    <option value="">Todas / Institucional</option>
+                                    @foreach ($sedes as $sede)
+                                        <option value="{{ $sede->id_sed }}">{{ $sede->nombre_sed }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold mb-1" style="color: var(--text-main);">Módulo / Área (opcional)</label>
+                                <select x-model="groupForm.mod_id"
+                                    class="w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500/30"
+                                    style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
+                                    <option value="">General</option>
+                                    @foreach ($modulos as $modulo)
+                                        <option value="{{ $modulo->id_mod }}">{{ $modulo->nombre_mod }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold mb-1" style="color: var(--text-main);">Descripción (opcional)</label>
+                            <input type="text" x-model="groupForm.descripcion_grupo" maxlength="255"
+                                placeholder="Propósito o tema del grupo..."
+                                class="w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500/30"
+                                style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
+                        </div>
+
+                        <div class="pt-2 border-t" style="border-color: var(--border-color);">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--text-main);">
+                                    Integrantes seleccionados (<span x-text="groupForm.miembros.length"></span>)
+                                </span>
+                                <button type="button" x-show="groupForm.miembros.length > 0"
+                                    @click="groupForm.miembros = []"
+                                    class="text-xs font-bold text-red-700 dark:text-red-400 hover:underline">
+                                    Limpiar selección
+                                </button>
+                            </div>
+
+                            <div class="flex flex-wrap gap-1.5 mb-3" x-show="groupForm.miembros.length > 0">
+                                <template x-for="m in groupForm.miembros" :key="m.id">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800">
+                                        <span x-text="m.name"></span>
+                                        <button type="button" @click="toggleGroupMember(m)" class="hover:text-red-600">
+                                            <i class="fas fa-times text-[10px]"></i>
+                                        </button>
+                                    </span>
+                                </template>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-5 gap-2 mb-2">
+                                <input type="text" x-model="groupSearch.q" @input.debounce.300ms="searchUsersForGroup()"
+                                    placeholder="Buscar nombre o cédula..."
+                                    class="md:col-span-2 rounded-xl border px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-red-500/30"
+                                    style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
+
+                                <select x-model="groupSearch.sed_id" @change="searchUsersForGroup()"
+                                    class="rounded-xl border px-2 py-1.5 text-xs"
+                                    style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
+                                    <option value="">Sede</option>
+                                    @foreach ($sedes as $sede)
+                                        <option value="{{ $sede->id_sed }}">{{ $sede->nombre_sed }}</option>
+                                    @endforeach
+                                </select>
+
+                                <select x-model="groupSearch.mod_id" @change="searchUsersForGroup()"
+                                    class="rounded-xl border px-2 py-1.5 text-xs"
+                                    style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
+                                    <option value="">Módulo</option>
+                                    @foreach ($modulos as $modulo)
+                                        <option value="{{ $modulo->id_mod }}">{{ $modulo->nombre_mod }}</option>
+                                    @endforeach
+                                </select>
+
+                                <select x-model="groupSearch.rol_id" @change="searchUsersForGroup()"
+                                    class="rounded-xl border px-2 py-1.5 text-xs"
+                                    style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
+                                    <option value="">Rol</option>
+                                    @foreach ($roles as $rol)
+                                        <option value="{{ $rol->id_rol }}">{{ $rol->nombre_rol }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 mb-2">
+                                <select x-model="groupSearch.perfil_id" @change="searchUsersForGroup()"
+                                    class="rounded-xl border px-2 py-1.5 text-xs"
+                                    style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
+                                    <option value="">Todos los perfiles</option>
+                                    @foreach ($perfiles as $perfil)
+                                        <option value="{{ $perfil->id_perfil }}">{{ $perfil->nombre_perfil }}</option>
+                                    @endforeach
+                                </select>
+
+                                <button type="button"
+                                    @click="selectAllFilteredForGroup()"
+                                    x-show="groupSearchResults.length > 0"
+                                    class="px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-red-50 dark:hover:bg-red-950/30 text-red-800 dark:text-red-300"
+                                    style="border-color: var(--border-color);">
+                                    <i class="fas fa-check-double"></i>
+                                    <span>Seleccionar todos los filtrados (<span x-text="groupSearchResults.length"></span>)</span>
+                                </button>
+                            </div>
+
+                            <div class="max-h-52 overflow-y-auto custom-scrollbar rounded-xl border divide-y"
+                                style="border-color: var(--border-color);">
+                                <template x-if="isSearchingGroupUsers">
+                                    <div class="py-6 text-center text-xs" style="color: var(--text-muted);">
+                                        <i class="fas fa-spinner fa-spin mr-1"></i> Buscando usuarios...
+                                    </div>
+                                </template>
+
+                                <template x-if="!isSearchingGroupUsers && groupSearchResults.length === 0">
+                                    <div class="py-6 text-center text-xs" style="color: var(--text-muted);">
+                                        Escribe un nombre o elige un filtro (Sede, Módulo, Perfil o Rol) para listar usuarios.
+                                    </div>
+                                </template>
+
+                                <template x-for="u in groupSearchResults" :key="u.id">
+                                    <button type="button" @click="toggleGroupMember(u)"
+                                        class="w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-red-50/50 dark:hover:bg-red-950/20 transition-colors">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <div class="w-8 h-8 rounded-full bg-red-800 text-white text-xs font-black flex items-center justify-center shrink-0"
+                                                x-text="u.avatar"></div>
+                                            <div class="min-w-0">
+                                                <p class="text-xs font-bold truncate" style="color: var(--text-main);" x-text="u.full_name || u.name"></p>
+                                                <p class="text-[11px] truncate" style="color: var(--text-muted);" x-text="u.etiqueta_identidad"></p>
+                                            </div>
+                                        </div>
+                                        <span class="w-5 h-5 rounded-md border flex items-center justify-center shrink-0"
+                                            :class="isGroupMemberSelected(u.id) ? 'bg-red-800 border-red-800 text-white' : ''"
+                                            style="border-color: var(--border-color);">
+                                            <i x-show="isGroupMemberSelected(u.id)" class="fas fa-check text-[10px]"></i>
+                                        </span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+
+                        <p x-show="groupError" class="text-xs font-bold text-red-600" x-text="groupError"></p>
+                    </div>
+
+                    <div class="px-6 py-4 border-t flex items-center justify-end gap-2" style="border-color: var(--border-color);">
+                        <button type="button" @click="showCreateGroupModal = false"
+                            class="px-4 py-2 rounded-xl border text-xs font-bold"
+                            style="border-color: var(--border-color); color: var(--text-main);">
+                            Cancelar
+                        </button>
+                        <button type="button" @click="submitCreateGroup()" :disabled="isCreatingGroup"
+                            class="px-5 py-2 bg-red-800 hover:bg-red-900 text-white rounded-xl font-extrabold text-xs transition-all disabled:opacity-50 flex items-center gap-2">
+                            <i class="fas fa-spinner fa-spin" x-show="isCreatingGroup"></i>
+                            <span>Crear grupo</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        @endif
+
+        <div x-show="showGroupMembersModal" x-cloak
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+            <div @click.outside="showGroupMembersModal = false"
+                class="w-full max-w-lg rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+                style="background-color: var(--bg-card); border-color: var(--border-color);">
+
+                <div class="px-5 py-4 border-b flex items-center justify-between" style="border-color: var(--border-color);">
+                    <div>
+                        <h3 class="text-base font-black" style="color: var(--text-main);"
+                            x-text="selectedContact ? selectedContact.name : 'Integrantes'"></h3>
+                        <p class="text-xs" style="color: var(--text-muted);"
+                            x-text="groupParticipants.length + ' integrantes en el grupo'"></p>
+                    </div>
+                    <button type="button" @click="showGroupMembersModal = false"
+                        class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800"
+                        style="color: var(--text-muted);">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <div class="p-5 overflow-y-auto custom-scrollbar space-y-4">
+                    @if ($esStaff)
+                        <template x-if="selectedContact && selectedContact.es_admin_grupo">
+                            <div class="p-3 rounded-xl border space-y-2" style="border-color: var(--border-color);">
+                                <div class="text-xs font-extrabold flex items-center gap-1.5" style="color: var(--text-main);">
+                                    <i class="fas fa-user-plus text-red-700"></i>
+                                    <span>Agregar integrante al grupo</span>
+                                </div>
+                                <input type="text" x-model="addMemberQuery" @input.debounce.300ms="searchUsersToAddToGroup()"
+                                    placeholder="Buscar usuario para agregar..."
+                                    class="w-full rounded-xl border px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-red-500/30"
+                                    style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
+                                <div x-show="addMemberResults.length > 0" class="max-h-36 overflow-y-auto custom-scrollbar divide-y rounded-lg border"
+                                    style="border-color: var(--border-color);">
+                                    <template x-for="cand in addMemberResults" :key="cand.id">
+                                        <div class="px-2.5 py-1.5 flex items-center justify-between gap-2">
+                                            <div class="min-w-0">
+                                                <p class="text-xs font-bold truncate" style="color: var(--text-main);" x-text="cand.full_name || cand.name"></p>
+                                                <p class="text-[10px] truncate" style="color: var(--text-muted);" x-text="cand.etiqueta_identidad"></p>
+                                            </div>
+                                            <button type="button" @click="addMemberToActiveGroup(cand.id)"
+                                                class="px-2.5 py-1 bg-red-800 hover:bg-red-900 text-white rounded-xl font-extrabold text-[11px] shrink-0">
+                                                Agregar
+                                            </button>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                    @endif
+
+                    <div class="divide-y rounded-xl border" style="border-color: var(--border-color);">
+                        <template x-for="member in groupParticipants" :key="member.id">
+                            <div class="px-3 py-2.5 flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <div class="w-9 h-9 rounded-full bg-red-800 text-white text-xs font-black flex items-center justify-center shrink-0"
+                                        x-text="member.avatar"></div>
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-1.5">
+                                            <p class="text-xs font-bold truncate" style="color: var(--text-main);" x-text="member.full_name || member.name"></p>
+                                            <span x-show="member.es_admin_grupo"
+                                                class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800">
+                                                Admin
+                                            </span>
+                                        </div>
+                                        <p class="text-[11px] truncate" style="color: var(--text-muted);" x-text="member.etiqueta_identidad"></p>
+                                    </div>
+                                </div>
+
+                                @if ($esStaff)
+                                    <template x-if="selectedContact && selectedContact.es_admin_grupo && member.id != authUserId">
+                                        <button type="button" @click="removeOrLeaveGroup(member.id)"
+                                            class="w-7 h-7 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center justify-center shrink-0"
+                                            title="Quitar del grupo">
+                                            <i class="fas fa-user-minus text-xs"></i>
+                                        </button>
+                                    </template>
+                                @endif
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                @if ($esStaff)
+                    <div class="px-5 py-3 border-t flex items-center justify-between" style="border-color: var(--border-color);">
+                        <button type="button" @click="removeOrLeaveGroup(authUserId)"
+                            class="text-xs font-bold text-red-700 dark:text-red-400 hover:underline flex items-center gap-1.5">
+                            <i class="fas fa-sign-out-alt"></i>
+                            <span>Salir del grupo</span>
+                        </button>
+                        <button type="button" @click="showGroupMembersModal = false"
+                            class="px-4 py-1.5 rounded-xl border text-xs font-bold"
+                            style="border-color: var(--border-color); color: var(--text-main);">
+                            Cerrar
+                        </button>
+                    </div>
+                @endif
+            </div>
+        </div>
     </div>
 
     <style>
         .custom-scrollbar::-webkit-scrollbar { width: 5px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
         .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: #e1e1e1;
+            background: #d1d5db;
             border-radius: 10px;
-            border: 2px solid transparent;
-            background-clip: content-box;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-            background: #d0d0d0;
-            background-clip: content-box;
         }
         .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: #4b5563; }
-        .dark .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #6b7280; }
         .no-scrollbar::-webkit-scrollbar { display: none !important; }
         .no-scrollbar { -ms-overflow-style: none !important; scrollbar-width: none !important; }
         [x-cloak] { display: none !important; }
@@ -351,6 +731,8 @@
 <script>
     document.addEventListener('alpine:init', () => {
         Alpine.data('chatComponent', () => ({
+            authUserId: {{ auth()->id() ?? 'null' }},
+            esStaff: @json($esStaff),
             selectedContact: null,
             searchQuery: '',
             contacts: @json($contactsData),
@@ -361,54 +743,129 @@
             currentEchoChannel: null,
             showEmojiPicker: false,
 
-            // Búsqueda global
             searchResults: [],
             isSearchingUsers: false,
 
-            /* ---------- getters ---------- */
+            showStaffFilters: false,
+            staffFilters: {
+                sed_id: '',
+                mod_id: '',
+                perfil_id: '',
+                rol_id: '',
+            },
+
+            showCreateGroupModal: false,
+            isCreatingGroup: false,
+            groupError: '',
+            groupForm: {
+                nombre_grupo: '',
+                descripcion_grupo: '',
+                tipo_grupo: 'mixto',
+                sed_id: '',
+                mod_id: '',
+                miembros: [],
+            },
+            groupSearch: {
+                q: '',
+                sed_id: '',
+                mod_id: '',
+                perfil_id: '',
+                rol_id: '',
+            },
+            groupSearchResults: [],
+            isSearchingGroupUsers: false,
+
+            showGroupMembersModal: false,
+            groupParticipants: [],
+            addMemberQuery: '',
+            addMemberResults: [],
+
+            get hasActiveStaffFilters() {
+                return Boolean(
+                    this.staffFilters.sed_id ||
+                    this.staffFilters.mod_id ||
+                    this.staffFilters.perfil_id ||
+                    this.staffFilters.rol_id
+                );
+            },
+
             get filteredContacts() {
                 let list = this.contacts;
+
                 if (this.filter === 'no_leidos') {
                     list = list.filter(c => (c.unreadCount || 0) > 0);
+                } else if (this.filter === 'grupos') {
+                    list = list.filter(c => Boolean(c.es_grupo));
                 }
+
+                if (this.esStaff) {
+                    if (this.staffFilters.sed_id) {
+                        list = list.filter(c => String(c.sede_id || '') === String(this.staffFilters.sed_id));
+                    }
+                    if (this.staffFilters.mod_id) {
+                        const modId = Number(this.staffFilters.mod_id);
+                        list = list.filter(c => Array.isArray(c.modulos_ids) && c.modulos_ids.includes(modId));
+                    }
+                    if (this.staffFilters.perfil_id) {
+                        list = list.filter(c => String(c.perfil_id || '') === String(this.staffFilters.perfil_id));
+                    }
+                    if (this.staffFilters.rol_id) {
+                        const rolId = Number(this.staffFilters.rol_id);
+                        list = list.filter(c => Array.isArray(c.rol_ids) && c.rol_ids.includes(rolId));
+                    }
+                }
+
                 const q = (this.searchQuery || '').trim().toLowerCase();
                 if (!q) return list;
+
                 return list.filter(c =>
                     (c.name || '').toLowerCase().includes(q) ||
+                    (c.full_name || '').toLowerCase().includes(q) ||
+                    (c.etiqueta_identidad || '').toLowerCase().includes(q) ||
                     (c.lastMessage || '').toLowerCase().includes(q)
                 );
             },
 
             get allVisibleContacts() {
-                const q = (this.searchQuery || '').trim();
-                if (!q) return this.filteredContacts;
+                if (!this.esStaff) {
+                    return this.filteredContacts;
+                }
 
-                const localIds = new Set(this.filteredContacts.map(c => String(c.id)));
-                const extra = this.searchResults.filter(r => !localIds.has(String(r.id)));
+                const q = (this.searchQuery || '').trim();
+                if (!q && !this.hasActiveStaffFilters) {
+                    return this.filteredContacts;
+                }
+
+                const localUids = new Set(this.filteredContacts.map(c => String(c.uid)));
+                const extra = this.searchResults.filter(r => !localUids.has(String(r.uid)));
                 return [...this.filteredContacts, ...extra];
             },
 
-            /* ---------- init ---------- */
             init() {
-                // debounce manual de búsqueda (UNA sola vez)
                 let t = null;
-                this.$watch('searchQuery', (val) => {
+                this.$watch('searchQuery', () => {
                     clearTimeout(t);
-                    t = setTimeout(() => this.buscarGlobal(val), 300);
+                    t = setTimeout(() => this.buscarGlobal(), 300);
                 });
 
-                // notificaciones globales
-                if (window.Echo) {
-                    window.Echo.private('App.Models.Usuario.' + {{ auth()->id() ?? 'null' }})
+                if (window.Echo && this.authUserId) {
+                    window.Echo.private('App.Models.Usuario.' + this.authUserId)
                         .listen('.MessageSent', (e) => {
-                            if (!this.selectedContact || this.selectedContact.id != e.sender_id) {
-                                let idx = this.contacts.findIndex(c => c.id == e.sender_id);
+                            const isSelectedSame = this.selectedContact && (
+                                (!this.selectedContact.es_grupo && this.selectedContact.id == e.sender_id) ||
+                                (this.selectedContact.conversation_id && this.selectedContact.conversation_id == e.conversation_id)
+                            );
+
+                            if (!isSelectedSame) {
+                                let idx = this.contacts.findIndex(c =>
+                                    (c.conversation_id && c.conversation_id == e.conversation_id) ||
+                                    (!c.es_grupo && c.id == e.sender_id)
+                                );
                                 if (idx !== -1) {
                                     let c = this.contacts[idx];
                                     c.lastMessage = e.body;
                                     c.time = e.time;
                                     c.unreadCount = (c.unreadCount || 0) + 1;
-
                                     this.contacts.splice(idx, 1);
                                     this.contacts.unshift(c);
                                     this.contacts = [...this.contacts];
@@ -421,7 +878,7 @@
                 }
 
                 setInterval(() => {
-                    if (this.selectedContact) {
+                    if (this.selectedContact && !this.selectedContact.es_grupo) {
                         axios.post('/mensajes/ping', {
                             chat_activo_use_id: this.selectedContact.id
                         }).catch(() => {});
@@ -429,30 +886,57 @@
                 }, 30000);
             },
 
-            /* ---------- búsqueda server-side ---------- */
-            buscarGlobal(query) {
-                const q = (query || '').trim();
+            onStaffFilterChange() {
+                this.buscarGlobal();
+            },
+
+            clearStaffFilters() {
+                this.staffFilters = { sed_id: '', mod_id: '', perfil_id: '', rol_id: '' };
                 this.searchResults = [];
-                if (q.length < 2) return;
-                if (this.filteredContacts.length > 0) return; // ya hay locales
+            },
+
+            buscarGlobal() {
+                if (!this.esStaff) {
+                    this.searchResults = [];
+                    return;
+                }
+
+                const q = (this.searchQuery || '').trim();
+                if (!this.hasActiveStaffFilters && q.length < 2) {
+                    this.searchResults = [];
+                    return;
+                }
+
+                if (this.filter === 'grupos' || this.filter === 'no_leidos') {
+                    this.searchResults = [];
+                    return;
+                }
 
                 this.isSearchingUsers = true;
-                axios.get('/mensajes/buscar-usuarios', { params: { q } })
+                axios.get('/mensajes/buscar-usuarios', {
+                    params: {
+                        q,
+                        sed_id: this.staffFilters.sed_id || undefined,
+                        mod_id: this.staffFilters.mod_id || undefined,
+                        perfil_id: this.staffFilters.perfil_id || undefined,
+                        rol_id: this.staffFilters.rol_id || undefined,
+                    }
+                })
                     .then(res => { this.searchResults = res.data || []; })
                     .catch(() => { this.searchResults = []; })
                     .finally(() => { this.isSearchingUsers = false; });
             },
 
-            /* ---------- acciones ---------- */
             selectContact(contact) {
                 this.selectedContact = contact;
                 contact.unreadCount = 0;
                 this.messages = [];
+                this.groupParticipants = [];
                 this.fetchMessages();
 
                 if (contact.is_new) {
                     contact.is_new = false;
-                    const exists = this.contacts.some(c => String(c.id) === String(contact.id));
+                    const exists = this.contacts.some(c => String(c.uid) === String(contact.uid));
                     if (!exists) this.contacts = [contact, ...this.contacts];
                 }
                 if (window.recalculateChatBadge) {
@@ -461,51 +945,251 @@
             },
 
             fetchMessages() {
+                if (!this.selectedContact) return;
                 this.isLoading = true;
-                if (this.currentEchoChannel) window.Echo.leave(this.currentEchoChannel);
+                if (this.currentEchoChannel && window.Echo) {
+                    window.Echo.leave(this.currentEchoChannel);
+                }
+
+                if (this.selectedContact.es_grupo) {
+                    const groupId = this.selectedContact.conversation_id || this.selectedContact.id;
+                    axios.get(`/mensajes/grupos/${groupId}`)
+                        .then(response => {
+                            this.messages = response.data.messages || [];
+                            this.groupParticipants = response.data.participantes || [];
+                            if (typeof response.data.es_admin_grupo !== 'undefined') {
+                                this.selectedContact.es_admin_grupo = response.data.es_admin_grupo;
+                            }
+                            this.selectedContact.participantes_count = this.groupParticipants.length;
+                            this.scrollToBottom();
+                            this.suscribirEchoCanal(response.data.conversation_id, true);
+                        })
+                        .finally(() => { this.isLoading = false; });
+                    return;
+                }
 
                 axios.post('/mensajes/ping', { chat_activo_use_id: this.selectedContact.id }).catch(() => {});
                 axios.get(`/mensajes/${this.selectedContact.id}`)
                     .then(response => {
-                        this.messages = response.data.messages;
+                        this.messages = response.data.messages || [];
                         const convId = response.data.conversation_id;
+                        this.selectedContact.conversation_id = convId;
                         this.scrollToBottom();
-                        this.currentEchoChannel = 'chat.' + convId;
-                        if (window.Echo) {
-                            window.Echo.private(this.currentEchoChannel)
-                                .listen('.MessageSent', (e) => {
-                                    if (e.sender_id != {{ auth()->id() ?? 'null' }}) {
-                                        this.messages.push({ id: e.id, body: e.body, is_mine: false, time: e.time });
-                                        this.scrollToBottom();
-                                    }
-                                });
-                        }
+                        this.suscribirEchoCanal(convId, false);
                     })
                     .finally(() => { this.isLoading = false; });
             },
 
+            suscribirEchoCanal(convId, esGrupo) {
+                if (!window.Echo || !convId) return;
+                this.currentEchoChannel = 'chat.' + convId;
+                window.Echo.private(this.currentEchoChannel)
+                    .listen('.MessageSent', (e) => {
+                        if (e.sender_id != this.authUserId) {
+                            let senderInfo = null;
+                            if (esGrupo) {
+                                senderInfo = this.groupParticipants.find(p => p.id == e.sender_id) || null;
+                            }
+                            this.messages.push({
+                                id: e.id,
+                                body: e.body,
+                                sender_id: e.sender_id,
+                                sender_name: senderInfo ? senderInfo.name : 'Miembro',
+                                sender_rol: senderInfo ? (senderInfo.roles_texto || senderInfo.perfil_nombre || '') : '',
+                                sender_avatar: senderInfo ? senderInfo.avatar : 'US',
+                                is_mine: false,
+                                time: e.time,
+                            });
+                            this.scrollToBottom();
+                        }
+                    });
+            },
+
             sendMessage() {
                 if (!this.newMessage.trim() || !this.selectedContact) return;
-                let text = this.newMessage;
+                const text = this.newMessage;
                 this.newMessage = '';
 
-                axios.post(`/mensajes/${this.selectedContact.id}`, { body: text })
+                const url = this.selectedContact.es_grupo
+                    ? `/mensajes/grupos/${this.selectedContact.conversation_id || this.selectedContact.id}`
+                    : `/mensajes/${this.selectedContact.id}`;
+
+                axios.post(url, { body: text })
                     .then(response => {
                         this.messages.push(response.data);
                         this.messages = [...this.messages];
                         this.scrollToBottom();
 
-                        let idx = this.contacts.findIndex(c => c.id === this.selectedContact.id);
+                        const preview = this.selectedContact.es_grupo ? ('Tú: ' + text) : text;
+                        let idx = this.contacts.findIndex(c => c.uid === this.selectedContact.uid);
                         if (idx !== -1) {
                             let c = this.contacts[idx];
-                            c.lastMessage = text;
+                            c.lastMessage = preview;
                             c.time = 'Ahora';
                             this.contacts.splice(idx, 1);
                             this.contacts.unshift(c);
                             this.contacts = [...this.contacts];
                         } else {
-                            this.contacts = [{ ...this.selectedContact, lastMessage: text, time: 'Ahora' }, ...this.contacts];
+                            this.contacts = [{ ...this.selectedContact, lastMessage: preview, time: 'Ahora' }, ...this.contacts];
                         }
+                    })
+                    .catch(() => {
+                        this.newMessage = text;
+                    });
+            },
+
+            openCreateGroupModal() {
+                this.groupError = '';
+                this.groupForm = {
+                    nombre_grupo: '',
+                    descripcion_grupo: '',
+                    tipo_grupo: 'mixto',
+                    sed_id: '',
+                    mod_id: '',
+                    miembros: [],
+                };
+                this.groupSearch = { q: '', sed_id: '', mod_id: '', perfil_id: '', rol_id: '' };
+                this.groupSearchResults = [];
+                this.showCreateGroupModal = true;
+            },
+
+            searchUsersForGroup() {
+                const hasFilter = Boolean(
+                    this.groupSearch.sed_id ||
+                    this.groupSearch.mod_id ||
+                    this.groupSearch.perfil_id ||
+                    this.groupSearch.rol_id
+                );
+                const q = (this.groupSearch.q || '').trim();
+                if (!hasFilter && q.length < 2) {
+                    this.groupSearchResults = [];
+                    return;
+                }
+
+                this.isSearchingGroupUsers = true;
+                axios.get('/mensajes/buscar-usuarios', {
+                    params: {
+                        para_grupo: 1,
+                        q,
+                        sed_id: this.groupSearch.sed_id || undefined,
+                        mod_id: this.groupSearch.mod_id || undefined,
+                        perfil_id: this.groupSearch.perfil_id || undefined,
+                        rol_id: this.groupSearch.rol_id || undefined,
+                    }
+                })
+                    .then(res => { this.groupSearchResults = res.data || []; })
+                    .catch(() => { this.groupSearchResults = []; })
+                    .finally(() => { this.isSearchingGroupUsers = false; });
+            },
+
+            isGroupMemberSelected(userId) {
+                return this.groupForm.miembros.some(m => String(m.id) === String(userId));
+            },
+
+            toggleGroupMember(user) {
+                const idx = this.groupForm.miembros.findIndex(m => String(m.id) === String(user.id));
+                if (idx !== -1) {
+                    this.groupForm.miembros.splice(idx, 1);
+                } else {
+                    this.groupForm.miembros.push({
+                        id: user.id,
+                        name: user.name || user.full_name,
+                    });
+                }
+            },
+
+            selectAllFilteredForGroup() {
+                for (const u of this.groupSearchResults) {
+                    if (!this.isGroupMemberSelected(u.id)) {
+                        this.groupForm.miembros.push({
+                            id: u.id,
+                            name: u.name || u.full_name,
+                        });
+                    }
+                }
+            },
+
+            submitCreateGroup() {
+                this.groupError = '';
+                if (!this.groupForm.nombre_grupo.trim()) {
+                    this.groupError = 'Ingresa un nombre para el grupo.';
+                    return;
+                }
+                if (this.groupForm.miembros.length === 0) {
+                    this.groupError = 'Selecciona al menos un integrante.';
+                    return;
+                }
+
+                this.isCreatingGroup = true;
+                axios.post('/mensajes/grupos', {
+                    nombre_grupo: this.groupForm.nombre_grupo.trim(),
+                    descripcion_grupo: this.groupForm.descripcion_grupo.trim() || null,
+                    tipo_grupo: this.groupForm.tipo_grupo || 'mixto',
+                    sed_id: this.groupForm.sed_id || null,
+                    mod_id: this.groupForm.mod_id || null,
+                    miembros: this.groupForm.miembros.map(m => m.id),
+                })
+                    .then(res => {
+                        const nuevoGrupo = res.data.group;
+                        this.contacts = [nuevoGrupo, ...this.contacts];
+                        this.showCreateGroupModal = false;
+                        this.selectContact(nuevoGrupo);
+                    })
+                    .catch(err => {
+                        this.groupError = err?.response?.data?.error || 'No se pudo crear el grupo.';
+                    })
+                    .finally(() => {
+                        this.isCreatingGroup = false;
+                    });
+            },
+
+            openGroupMembersModal() {
+                this.addMemberQuery = '';
+                this.addMemberResults = [];
+                this.showGroupMembersModal = true;
+            },
+
+            searchUsersToAddToGroup() {
+                const q = (this.addMemberQuery || '').trim();
+                if (q.length < 2) {
+                    this.addMemberResults = [];
+                    return;
+                }
+                const existingIds = new Set(this.groupParticipants.map(p => String(p.id)));
+                axios.get('/mensajes/buscar-usuarios', {
+                    params: { para_grupo: 1, q }
+                }).then(res => {
+                    this.addMemberResults = (res.data || []).filter(u => !existingIds.has(String(u.id)));
+                }).catch(() => {
+                    this.addMemberResults = [];
+                });
+            },
+
+            addMemberToActiveGroup(memberUserId) {
+                if (!this.selectedContact || !this.selectedContact.es_grupo) return;
+                const groupId = this.selectedContact.conversation_id || this.selectedContact.id;
+                axios.post(`/mensajes/grupos/${groupId}/miembros`, {
+                    miembros: [memberUserId]
+                }).then(res => {
+                    this.groupParticipants = res.data.participantes || [];
+                    this.selectedContact.participantes_count = this.groupParticipants.length;
+                    this.addMemberResults = this.addMemberResults.filter(u => u.id != memberUserId);
+                });
+            },
+
+            removeOrLeaveGroup(memberUserId) {
+                if (!this.selectedContact || !this.selectedContact.es_grupo) return;
+                const groupId = this.selectedContact.conversation_id || this.selectedContact.id;
+                axios.delete(`/mensajes/grupos/${groupId}/miembros/${memberUserId}`)
+                    .then(res => {
+                        if (res.data.left) {
+                            this.contacts = this.contacts.filter(c => c.uid !== this.selectedContact.uid);
+                            this.selectedContact = null;
+                            this.showGroupMembersModal = false;
+                            return;
+                        }
+                        this.groupParticipants = res.data.participantes || [];
+                        this.selectedContact.participantes_count = this.groupParticipants.length;
                     });
             },
 

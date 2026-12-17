@@ -11,8 +11,16 @@ Broadcast::channel('chat.{conversationId}', function ($user, $conversationId) {
         ->where('id', $conversationId)
         ->first();
 
-    if (!$conversation) {
+    if (! $conversation) {
         return false;
+    }
+
+    if (! empty($conversation->es_grupo)) {
+        return \Illuminate\Support\Facades\Schema::hasTable('conversation_participants')
+            && \Illuminate\Support\Facades\DB::table('conversation_participants')
+                ->where('conversation_id', $conversationId)
+                ->where('use_id', $user->id_use)
+                ->exists();
     }
 
     return (int) $user->id_use === (int) $conversation->user_one_id

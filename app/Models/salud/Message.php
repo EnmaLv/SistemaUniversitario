@@ -2,8 +2,8 @@
 
 namespace App\Models\salud;
 
-use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class Message
 {
@@ -11,7 +11,8 @@ class Message
     {
         return DB::table('messages')
             ->where('conversation_id', $conversationId)
-            ->latest('created_at')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->first();
     }
 
@@ -36,13 +37,17 @@ class Message
     {
         try {
             DB::beginTransaction();
+            $ahora = now();
             $id = DB::table('messages')->insertGetId([
                 'conversation_id' => $conversationId,
-                'sender_id' => $senderId,
-                'body' => $body,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+                'sender_id'       => $senderId,
+                'body'            => $body,
+                'created_at'      => $ahora,
+                'updated_at'      => $ahora,
+            ], 'id');
+            DB::table('conversations')
+                ->where('id', $conversationId)
+                ->update(['updated_at' => $ahora]);
             $msg = DB::table('messages')->where('id', $id)->first();
             DB::commit();
             return $msg;
@@ -50,6 +55,17 @@ class Message
             DB::rollBack();
             throw $e;
         }
+    }
+
+    public static function contarNoLeidosGrupo(int $conversationId, int $userId, ?string $ultimoLeidoAt): int
+    {
+        $limite = $ultimoLeidoAt ?: '1970-01-01 00:00:00';
+
+        return DB::table('messages')
+            ->where('conversation_id', $conversationId)
+            ->where('sender_id', '!=', $userId)
+            ->where('created_at', '>', $limite)
+            ->count();
     }
 
     public static function obtenerConversacion($conversationId)
@@ -66,7 +82,7 @@ class Message
     {
         return DB::table('user')->where('id_use', $userId)->update([
             'ultima_actividad_chat_use' => now(),
-            'chat_activo_use_id' => $chatActivoId,
+            'chat_activo_use_id'        => $chatActivoId,
         ]);
     }
 
@@ -99,17 +115,17 @@ class Message
                 ->where('id', $pendiente->id)
                 ->update([
                     'cantidad_mensajes' => $pendiente->cantidad_mensajes + 1,
-                    'updated_at' => now(),
+                    'updated_at'        => now(),
                 ]);
         } else {
             DB::table('chat_notificaciones_pendientes')->insert([
-                'sender_id' => $senderId,
-                'receiver_id' => $receiverId,
+                'sender_id'         => $senderId,
+                'receiver_id'       => $receiverId,
                 'cantidad_mensajes' => 1,
-                'programado_para' => now()->addMinutes(2), // 2 minutos de espera
-                'estado' => 'pendiente',
-                'created_at' => now(),
-                'updated_at' => now(),
+                'programado_para'   => now()->addMinutes(2),
+                'estado'            => 'pendiente',
+                'created_at'        => now(),
+                'updated_at'        => now(),
             ]);
         }
     }
@@ -121,7 +137,7 @@ class Message
             ->where('sender_id', $senderId)
             ->where('estado', 'pendiente')
             ->update([
-                'estado' => 'cancelada',
+                'estado'     => 'cancelada',
                 'updated_at' => now(),
             ]);
     }
@@ -139,7 +155,7 @@ class Message
         return DB::table('chat_notificaciones_pendientes')
             ->where('id', $id)
             ->update([
-                'estado' => $estado,
+                'estado'     => $estado,
                 'updated_at' => now(),
             ]);
     }

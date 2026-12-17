@@ -10,7 +10,7 @@ use Illuminate\Validation\Validator;
 use Throwable;
 
 /**
- * Paso 1: alta y edición de consultas y atenciones de enfermería/emergencia.
+ * Paso 1: alta y edición de consultas y atenciones de enfermería.
  */
 class ConsultaRequest extends FormRequest
 {
@@ -25,6 +25,10 @@ class ConsultaRequest extends FormRequest
         $consulta = $this->route('consulta');
 
         if ($consulta instanceof Consulta && $consulta->exists) {
+            if ($consulta->esEmergencia()) {
+                return false;
+            }
+
             return $consulta->esConsultaMedica()
                 ? $usuario->puedeGestionarConsultaYReceta()
                 : ($usuario->esAdminSalud() || $usuario->esEnfermeraSalud());
@@ -52,7 +56,8 @@ class ConsultaRequest extends FormRequest
 
         if ($usuario->esEnfermeraSalud() && !$usuario->esAdminSalud()) {
             $this->merge([
-                'medico_id' => $usuario->per_id,
+                'medico_id'     => $usuario->per_id,
+                'tipo_atencion' => Consulta::TIPO_ENFERMERIA,
             ]);
 
             return;
@@ -60,8 +65,8 @@ class ConsultaRequest extends FormRequest
 
         if (!$this->filled('tipo_atencion')) {
             $consulta = $this->route('consulta');
-            $tipoDefault = ($consulta instanceof Consulta && $consulta->exists)
-                ? $consulta->tipoAtencion()
+            $tipoDefault = ($consulta instanceof Consulta && $consulta->exists && $consulta->esAtencionEnfermeria())
+                ? Consulta::TIPO_ENFERMERIA
                 : Consulta::TIPO_CONSULTA;
 
             $this->merge([
@@ -78,11 +83,11 @@ class ConsultaRequest extends FormRequest
             return Consulta::TIPO_CONSULTA;
         }
 
-        $tipo = (string) $this->input('tipo_atencion', '');
-
         if ($usuario && $usuario->esEnfermeraSalud() && !$usuario->esAdminSalud()) {
-            return $tipo;
+            return Consulta::TIPO_ENFERMERIA;
         }
+
+        $tipo = (string) $this->input('tipo_atencion', '');
 
         if ($tipo !== '') {
             return $tipo;
@@ -90,8 +95,8 @@ class ConsultaRequest extends FormRequest
 
         $consulta = $this->route('consulta');
 
-        return $consulta instanceof Consulta && $consulta->exists
-            ? $consulta->tipoAtencion()
+        return $consulta instanceof Consulta && $consulta->exists && $consulta->esAtencionEnfermeria()
+            ? Consulta::TIPO_ENFERMERIA
             : Consulta::TIPO_CONSULTA;
     }
 
@@ -106,8 +111,7 @@ class ConsultaRequest extends FormRequest
             default                                                               => Consulta::TIPOS_ATENCION,
         };
 
-        $esConsulta   = $tipo === Consulta::TIPO_CONSULTA;
-        $esEmergencia = $tipo === Consulta::TIPO_EMERGENCIA;
+        $esConsulta = $tipo === Consulta::TIPO_CONSULTA;
 
         return [
             'tipo_atencion'          => ['required', 'string', Rule::in($tiposPermitidos)],
@@ -116,9 +120,6 @@ class ConsultaRequest extends FormRequest
             'consultorio_id'         => ['required', 'integer', 'exists:consultorio,id_csr'],
             'fecha'                  => ['required', 'date', 'before_or_equal:today'],
             'motivo'                 => ['required', 'string', 'min:3', 'max:1000'],
-            'motivo_emergencia'      => $esEmergencia
-                ? ['required', 'string', 'min:3', 'max:2000']
-                : ['nullable', 'string', 'max:2000'],
             'diagnostico'            => $esConsulta
                 ? ['required', 'string', 'min:3', 'max:2000']
                 : ['nullable', 'string', 'min:3', 'max:2000'],
@@ -178,8 +179,6 @@ class ConsultaRequest extends FormRequest
             'tipo_atencion.in'          => 'La modalidad de atención seleccionada no está permitida para su rol.',
             'medico_id.different'       => 'El responsable no puede ser el mismo paciente.',
             'fecha.before_or_equal'     => 'La fecha de atención no puede ser futura.',
-            'motivo_emergencia.required' => 'Debe indicar el motivo o fundamentación de la emergencia.',
-            'motivo_emergencia.min'      => 'El motivo o fundamentación de la emergencia debe tener al menos :min caracteres.',
             'enfermedades.required'     => 'Debe seleccionar al menos una enfermedad.',
             'enfermedades.min'          => 'Debe seleccionar al menos una enfermedad.',
             'enfermedades.*.distinct'   => 'Hay enfermedades repetidas.',
@@ -196,7 +195,6 @@ class ConsultaRequest extends FormRequest
             'consultorio_id'         => 'consultorio',
             'fecha'                  => 'fecha de atención',
             'motivo'                 => 'motivo',
-            'motivo_emergencia'      => 'motivo o fundamentación de emergencia',
             'diagnostico'            => 'diagnóstico',
             'observaciones'          => 'observaciones',
             'motivo_registro_tardio' => 'motivo del registro tardío',
@@ -219,9 +217,6 @@ class ConsultaRequest extends FormRequest
             'fecha_cme'                  => $datos['fecha'],
             'tipo_atencion_cme'          => $tipo,
             'motivo_cme'                 => $datos['motivo'],
-            'motivo_emergencia_cme'      => $tipo === Consulta::TIPO_EMERGENCIA
-                ? trim((string) ($datos['motivo_emergencia'] ?? ''))
-                : null,
             'diagnostico_cme'            => filled($datos['diagnostico'] ?? null)
                 ? $datos['diagnostico']
                 : null,

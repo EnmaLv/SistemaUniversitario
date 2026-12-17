@@ -9,12 +9,14 @@ use Illuminate\Support\Collection;
 class CalculoCombustibleService
 {
     private const RESULTADO_VACIO = [
-        'distancia_km'        => 0.0,
-        'distancia_urbana_km' => 0.0,
+        'distancia_km'           => 0.0,
+        'distancia_urbana_km'    => 0.0,
         'distancia_carretera_km' => 0.0,
         'tiempo_ralenti_horas'   => 0.0,
         'litros_gastados'        => 0.0,
         'factor_carga'           => 1.0,
+        'recargo_aa'             => 1.0,
+        'masa_pasajeros_kg'      => 0.0,
         'fuente'                 => 'gps',
         'puntos_gps_usados'      => 0,
     ];
@@ -55,15 +57,19 @@ class CalculoCombustibleService
         }
 
         $distanciaTotal = $distanciaUrbana + $distanciaCarretera;
+        $factorTransmisionUrbano = ($vehiculo->transmision_vtr ?? 'manual') === 'automatica' ? 1.03 : 1.0;
 
-        $litrosPorDistancia = ($distanciaUrbana * (float) $vehiculo->consumo_urbano_vtr)
+        $litrosPorDistancia = ($distanciaUrbana * (float) $vehiculo->consumo_urbano_vtr * $factorTransmisionUrbano)
             + ($distanciaCarretera * (float) $vehiculo->consumo_carretera_vtr);
 
         $litrosPorRalenti = $tiempoRalentiHoras * (float) $vehiculo->consumo_ralenti_vtr;
 
-        $factorCarga = $this->calcularFactorCarga($vehiculo, (int) $viaje->total_pasajeros_vjt);
+        $pasajeros = (int) $viaje->total_pasajeros_vjt;
+        $masaPasajerosKg = $this->calcularMasaPasajerosKg($vehiculo, $pasajeros);
+        $factorCarga = $this->calcularFactorCarga($vehiculo, $pasajeros);
+        $recargoAA = $this->calcularRecargoAA($vehiculo);
 
-        $litrosGastados = max(0, ($litrosPorDistancia + $litrosPorRalenti) * $factorCarga);
+        $litrosGastados = max(0, ($litrosPorDistancia + $litrosPorRalenti) * $factorCarga * $recargoAA);
 
         return [
             'distancia_km'           => round($distanciaTotal, 2),
@@ -72,6 +78,8 @@ class CalculoCombustibleService
             'tiempo_ralenti_horas'   => round($tiempoRalentiHoras, 4),
             'litros_gastados'        => round($litrosGastados, 2),
             'factor_carga'           => round($factorCarga, 4),
+            'recargo_aa'             => round($recargoAA, 4),
+            'masa_pasajeros_kg'      => round($masaPasajerosKg, 2),
             'fuente'                 => 'gps',
             'puntos_gps_usados'      => $puntosUsados,
         ];
@@ -85,9 +93,12 @@ class CalculoCombustibleService
             ? $distanciaReferencia
             : (float) ($viaje->busRuta->distancia_km_rtr ?? 0);
 
-        $factorCarga = $this->calcularFactorCarga($vehiculo, (int) $viaje->total_pasajeros_vjt);
+        $pasajeros = (int) $viaje->total_pasajeros_vjt;
+        $masaPasajerosKg = $this->calcularMasaPasajerosKg($vehiculo, $pasajeros);
+        $factorCarga = $this->calcularFactorCarga($vehiculo, $pasajeros);
+        $recargoAA = $this->calcularRecargoAA($vehiculo);
 
-        $litrosGastados = max(0, $distanciaPlanificada * (float) $vehiculo->consumo_carretera_vtr * $factorCarga);
+        $litrosGastados = max(0, $distanciaPlanificada * (float) $vehiculo->consumo_carretera_vtr * $factorCarga * $recargoAA);
 
         return [
             'distancia_km'           => round($distanciaPlanificada, 2),
@@ -96,6 +107,8 @@ class CalculoCombustibleService
             'tiempo_ralenti_horas'   => 0.0,
             'litros_gastados'        => round($litrosGastados, 2),
             'factor_carga'           => round($factorCarga, 4),
+            'recargo_aa'             => round($recargoAA, 4),
+            'masa_pasajeros_kg'      => round($masaPasajerosKg, 2),
             'fuente'                 => 'ruta_planificada',
             'puntos_gps_usados'      => 0,
         ];
@@ -179,18 +192,53 @@ class CalculoCombustibleService
         return $radioTierraKm * $c;
     }
 
-    private function calcularFactorCarga($vehiculo, int $pasajeros): float
+    private function calcularPesoVehiculoKg($vehiculo): float
     {
-        $pesoVehiculo = (float) $vehiculo->peso_vtr;
+        $pesoVehiculo = (float) ($vehiculo->peso_vtr ?? 0);
 
         if ($pesoVehiculo <= 0) {
+            return 6000.0;
+        }
+
+        if ($pesoVehiculo < 100) {
+            return $pesoVehiculo * 1000.0;
+        }
+
+        return $pesoVehiculo;
+    }
+
+    private function calcularMasaPasajerosKg($vehiculo, int $pasajeros): float
+    {
+        if ($pasajeros <= 0) {
+            return 0.0;
+        }
+
+        $pesoPorPasajero = (float) ($vehiculo->peso_promedio_pasajero_kg_vtr ?: 70);
+
+        return $pasajeros * $pesoPorPasajero;
+    }
+
+    private function calcularRecargoAA($vehiculo): float
+    {
+        if (! ($vehiculo->tiene_aire_acondicionado_vtr ?? false)) {
             return 1.0;
         }
 
-        $pesoEstudianteKg = (float) config('transporte.peso_estudiante_kg', 60);
-        $multiplicador    = (float) config('transporte.factor_peso_multiplicador', 0.3);
+        $pct = (float) ($vehiculo->recargo_consumo_aa_pct_vtr ?? 0);
+        if ($pct <= 0) {
+            $pct = 8.0;
+        }
 
-        $pesoExtraFraccion = ($pasajeros * $pesoEstudianteKg) / $pesoVehiculo;
+        return 1 + ($pct / 100);
+    }
+
+    private function calcularFactorCarga($vehiculo, int $pasajeros): float
+    {
+        $pesoVehiculoKg = $this->calcularPesoVehiculoKg($vehiculo);
+        $masaPasajerosKg = $this->calcularMasaPasajerosKg($vehiculo, $pasajeros);
+        $multiplicador = (float) config('transporte.factor_peso_multiplicador', 0.3);
+
+        $pesoExtraFraccion = $masaPasajerosKg / $pesoVehiculoKg;
 
         return 1 + ($pesoExtraFraccion * $multiplicador);
     }

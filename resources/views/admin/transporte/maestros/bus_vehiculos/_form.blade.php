@@ -10,66 +10,165 @@
 
     $esEdicion = !is_null($vehiculo);
 
-    // Valor viejo o del modelo
     $v = fn(string $campo, $default = null) =>
         old($campo, optional($vehiculo)->{\App\Models\BusVehiculo::COLUMNAS_FORMULARIO[$campo] ?? $campo} ?? $default);
+
+    $puedeElegirSede = \App\Support\Sedes\SedeActiva::puedeElegir(auth()->user()) && $sedes->isNotEmpty();
 @endphp
 
-<div style="background-color: var(--bg-card); border-color: var(--border-color);"
+<div x-data="vehiculoForm({
+        esEdicion: @json($esEdicion),
+        tipoVehiculo: @json((string) $v('tipo_vehiculo', 'autobus')),
+        cantidadEjes: @json((string) $v('cantidad_ejes', 2)),
+        cantidadCauchos: @json((string) $v('cantidad_cauchos', 6)),
+        medidaCauchos: @json((string) ($v('medida_cauchos') ?? ($esEdicion ? '' : '295/80 R22.5'))),
+        presionPsi: @json((string) ($v('presion_cauchos_psi') ?? ($esEdicion ? '' : '110'))),
+        cantidadPasajeros: @json((string) ($v('cantidad_pasajeros') ?? '')),
+        peso: @json((string) ($v('peso') ?? '')),
+        tieneAA: @json((bool) $v('tiene_aire_acondicionado', false)),
+        recargoAA: @json((string) ($v('recargo_consumo_aa_pct') ?? '0')),
+        capacidadTanque: @json((string) ($v('capacidad_tanque_litros') ?? '')),
+        nivelCombustible: @json((string) ($v('nivel_combustible_actual', 0) ?? '0')),
+    })"
+    style="background-color: var(--bg-card); border-color: var(--border-color);"
     class="rounded-2xl border shadow-sm p-4 sm:p-6 mb-8">
 
-    <form action="{{ $action }}" method="POST" class="rd-prevent-double-submit">
+    <form action="{{ $action }}" method="POST" class="rd-prevent-double-submit space-y-8">
         @csrf
         @if ($metodo !== 'POST')
             @method($metodo)
         @endif
 
-        <div class="flex flex-col gap-6">
+        {{-- Sección 1: Identificación y Carrocería --}}
+        <section class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b" style="border-color: var(--border-color);">
+                <h2 class="text-sm font-black uppercase tracking-wider flex items-center gap-2" style="color: var(--text-main);">
+                    <i class="fas fa-id-card text-red-700"></i>
+                    <span>Identificación y Carrocería</span>
+                </h2>
+                <button type="button" @click="aplicarSugeridosPorTipo(true)"
+                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border text-[11px] font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
+                    style="border-color: var(--border-color); color: var(--text-main);">
+                    <i class="fas fa-magic text-red-700"></i>
+                    <span>Aplicar valores sugeridos al tipo</span>
+                </button>
+            </div>
 
-            {{-- Fila 1: Placa, Modelo, Año, Color --}}
             <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        Tipo de Vehículo
+                    </label>
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
+                            style="border-color: var(--border-color);">
+                            <i class="fas fa-bus text-sm"></i>
+                        </span>
+                        <select name="tipo_vehiculo" x-model="tipoVehiculo" @change="aplicarSugeridosPorTipo(false)"
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
+                            @foreach (\App\Models\BusVehiculo::TIPOS_VEHICULO as $clave => $etiqueta)
+                                <option value="{{ $clave }}" {{ $v('tipo_vehiculo', 'autobus') === $clave ? 'selected' : '' }}>
+                                    {{ $etiqueta }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    @error('tipo_vehiculo')
+                        <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                    @enderror
+                </div>
 
                 <div class="md:col-span-3">
-                    <label class="block text-[16px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        Número de Unidad <span class="normal-case font-medium text-gray-400">(opcional)</span>
+                    </label>
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
+                            style="border-color: var(--border-color);">
+                            <i class="fas fa-hashtag text-sm"></i>
+                        </span>
+                        <input type="text" name="numero_unidad" placeholder="Ej: UNID-01" maxlength="30"
+                            value="{{ $v('numero_unidad') }}"
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none uppercase">
+                    </div>
+                    @error('numero_unidad')
+                        <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
                         Placa
                     </label>
-                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
-                        style="border-color: var(--border-color);">
-                        <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
                             style="border-color: var(--border-color);">
-                            <i class="fas fa-id-card text-sm"></i>
+                            <i class="fas fa-id-badge text-sm"></i>
                         </span>
                         <input type="text" name="placa" placeholder="Ej: ABC-123" maxlength="20"
                             value="{{ $v('placa') }}"
-                            style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
-                            class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all @error('placa') is-invalid @enderror">
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none uppercase">
                     </div>
                     @error('placa')
                         <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
                     @enderror
                 </div>
 
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        Año
+                    </label>
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
+                            style="border-color: var(--border-color);">
+                            <i class="fas fa-calendar text-sm"></i>
+                        </span>
+                        <select name="anio"
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
+                            <option value="">Selecciona el año</option>
+                            @for ($year = 1990; $year <= date('Y'); $year++)
+                                <option value="{{ $year }}" {{ $v('anio') == $year ? 'selected' : '' }}>
+                                    {{ $year }}
+                                </option>
+                            @endfor
+                        </select>
+                    </div>
+                    @error('anio')
+                        <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                    @enderror
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
                 <div class="md:col-span-4">
                     <div class="flex justify-between items-end mb-1.5">
-                        <label class="block text-[16px] font-black uppercase tracking-wider dark:text-gray-400">
+                        <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">
                             Modelo
                         </label>
                         @canRoute('admin.transporte.maestros.bus_modelos.store')
                         <button type="button" data-toggle="modal" data-target="#modalAddModelo"
-                            class="text-[10px] font-bold text-rose-700 hover:text-rose-800 transition-colors flex items-center gap-1">
+                            class="text-[11px] font-bold text-red-700 hover:text-red-800 transition-colors flex items-center gap-1">
                             <i class="fas fa-plus-circle"></i> Añadir
                         </button>
                         @endcanRoute
                     </div>
-                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
-                        style="border-color: var(--border-color);">
-                        <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
                             style="border-color: var(--border-color);">
                             <i class="fas fa-car text-sm"></i>
                         </span>
                         <select id="selectModelo" name="modelo_id"
-                            style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
-                            class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all @error('modelo_id') is-invalid @enderror">
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
                             <option value="" selected disabled>-- Seleccione --</option>
                             @foreach ($modelos as $modelo)
                                 <option value="{{ $modelo->id_mov }}"
@@ -85,39 +184,12 @@
                 </div>
 
                 <div class="md:col-span-2">
-                    <label class="block text-[16px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
-                        Año
-                    </label>
-                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
-                        style="border-color: var(--border-color);">
-                        <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
-                            style="border-color: var(--border-color);">
-                            <i class="fas fa-calendar text-sm"></i>
-                        </span>
-                        <select name="anio"
-                            style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
-                            class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all @error('anio') is-invalid @enderror">
-                            <option value="">Selecciona el año</option>
-                            @for ($year = 1990; $year <= date('Y'); $year++)
-                                <option value="{{ $year }}"
-                                    {{ $v('anio') == $year ? 'selected' : '' }}>
-                                    {{ $year }}
-                                </option>
-                            @endfor
-                        </select>
-                    </div>
-                    @error('anio')
-                        <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div class="md:col-span-3">
-                    <label class="block text-[16px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
                         Color
                     </label>
-                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
-                        style="border-color: var(--border-color);">
-                        <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
                             style="border-color: var(--border-color);">
                             <i class="fas fa-palette text-sm"></i>
                         </span>
@@ -125,34 +197,71 @@
                             inputmode="text" pattern="[A-Za-zÁÉÍÓÚáéíóúÑñ\s-]+"
                             value="{{ $v('color') }}"
                             oninput="this.value = this.value.replace(/[0-9]/g, '').replace(/\s{2,}/g, ' ')"
-                            style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
-                            class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all @error('color') is-invalid @enderror">
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
                     </div>
                     @error('color')
                         <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
                     @enderror
                 </div>
+
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        Serial de Carrocería (VIN) <span class="normal-case font-medium text-gray-400">(opcional)</span>
+                    </label>
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
+                            style="border-color: var(--border-color);">
+                            <i class="fas fa-barcode text-sm"></i>
+                        </span>
+                        <input type="text" name="serial_carroceria" placeholder="Ej: 8X9CHASSIS001234" maxlength="60"
+                            value="{{ $v('serial_carroceria') }}"
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none uppercase">
+                    </div>
+                    @error('serial_carroceria')
+                        <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        Serial de Motor <span class="normal-case font-medium text-gray-400">(opcional)</span>
+                    </label>
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
+                            style="border-color: var(--border-color);">
+                            <i class="fas fa-cogs text-sm"></i>
+                        </span>
+                        <input type="text" name="serial_motor" placeholder="Ej: MTR-998877" maxlength="60"
+                            value="{{ $v('serial_motor') }}"
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none uppercase">
+                    </div>
+                    @error('serial_motor')
+                        <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                    @enderror
+                </div>
             </div>
 
-            {{-- Fila 2: Peso, Pasajeros, Cilindros --}}
             <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
-
                 <div class="md:col-span-4">
-                    <label class="block text-[16px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
-                        Peso del Vehículo
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        Peso del Vehículo (Kg)
                     </label>
-                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
-                        style="border-color: var(--border-color);">
-                        <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
                             style="border-color: var(--border-color);">
                             <i class="fas fa-weight-hanging text-sm"></i>
                         </span>
-                        <input type="text" name="peso" placeholder="Ej: 3500" maxlength="10"
-                            value="{{ $v('peso') }}"
-                            oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*?)\..*/g, '$1');"
-                            style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
-                            class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all @error('peso') is-invalid @enderror">
-                        <span class="px-3 bg-gray-50 dark:bg-black/20 text-xs font-bold text-gray-500 border-l flex items-center"
+                        <input type="number" step="0.01" min="500" max="50000" name="peso" placeholder="Ej: 9500"
+                            x-model="peso" @input="touched.peso = true"
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
+                        <span class="px-3 text-xs font-bold border-l flex items-center"
                             style="border-color: var(--border-color); color: var(--text-main);">
                             Kg
                         </span>
@@ -163,20 +272,19 @@
                 </div>
 
                 <div class="md:col-span-4">
-                    <label class="block text-[16px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
-                        Cantidad de Pasajeros
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        Capacidad de Pasajeros
                     </label>
-                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
-                        style="border-color: var(--border-color);">
-                        <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
                             style="border-color: var(--border-color);">
                             <i class="fas fa-users text-sm"></i>
                         </span>
-                        <input type="number" name="cantidad_pasajeros" placeholder="Ej: 40" min="1"
-                            value="{{ $v('cantidad_pasajeros') }}"
-                            oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,3)"
-                            style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
-                            class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all @error('cantidad_pasajeros') is-invalid @enderror">
+                        <input type="number" name="cantidad_pasajeros" placeholder="Ej: 45" min="1" max="150"
+                            x-model="cantidadPasajeros" @input="touched.pasajeros = true"
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
                     </div>
                     @error('cantidad_pasajeros')
                         <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
@@ -184,51 +292,63 @@
                 </div>
 
                 <div class="md:col-span-4">
-                    <label class="block text-[16px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
-                        Cantidad de Cilindros
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        Peso Promedio Pasajero (Kg)
                     </label>
-                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
-                        style="border-color: var(--border-color);">
-                        <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
                             style="border-color: var(--border-color);">
-                            <i class="fas fa-plug text-sm"></i>
+                            <i class="fas fa-user-check text-sm"></i>
                         </span>
-                        <input type="number" name="cantidad_cilindros" placeholder="Ej: 4" min="1"
-                            value="{{ $v('cantidad_cilindros', 1) }}"
-                            oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,2)"
-                            style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
-                            class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all @error('cantidad_cilindros') is-invalid @enderror">
+                        <input type="number" step="0.5" min="30" max="150" name="peso_promedio_pasajero_kg"
+                            placeholder="70.00"
+                            value="{{ $v('peso_promedio_pasajero_kg', '70.00') }}"
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
+                        <span class="px-3 text-xs font-bold border-l flex items-center"
+                            style="border-color: var(--border-color); color: var(--text-main);">
+                            Kg/pas
+                        </span>
                     </div>
-                    @error('cantidad_cilindros')
+                    @error('peso_promedio_pasajero_kg')
                         <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
                     @enderror
                 </div>
             </div>
+        </section>
 
-            {{-- Fila 3: Combustible, Capacidad, Nivel Actual, Sede --}}
+        {{-- Sección 2: Motor, Transmisión y Combustible --}}
+        <section class="space-y-4">
+            <div class="pb-2 border-b" style="border-color: var(--border-color);">
+                <h2 class="text-sm font-black uppercase tracking-wider flex items-center gap-2" style="color: var(--text-main);">
+                    <i class="fas fa-gas-pump text-red-700"></i>
+                    <span>Motor, Transmisión y Combustible</span>
+                </h2>
+            </div>
+
             <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
-
                 <div class="md:col-span-3">
                     <div class="flex justify-between items-end mb-1.5">
-                        <label class="block text-[16px] font-black uppercase tracking-wider dark:text-gray-400">
+                        <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">
                             Tipo de Combustible
                         </label>
                         @canRoute('admin.transporte.maestros.bus_tipo_combustibles.store')
                         <button type="button" data-toggle="modal" data-target="#modalAddCombustible"
-                            class="text-[10px] font-bold text-rose-700 hover:text-rose-800 transition-colors flex items-center gap-1">
+                            class="text-[11px] font-bold text-red-700 hover:text-red-800 transition-colors flex items-center gap-1">
                             <i class="fas fa-plus-circle"></i> Añadir
                         </button>
                         @endcanRoute
                     </div>
-                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
-                        style="border-color: var(--border-color);">
-                        <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
                             style="border-color: var(--border-color);">
                             <i class="fas fa-gas-pump text-sm"></i>
                         </span>
                         <select id="selectCombustible" name="tipo_combustible_id"
-                            style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
-                            class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all @error('tipo_combustible_id') is-invalid @enderror">
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
                             <option value="" selected disabled>-- Seleccione --</option>
                             @foreach ($tipos as $tipo)
                                 <option value="{{ $tipo->id_tcb }}"
@@ -244,21 +364,92 @@
                 </div>
 
                 <div class="md:col-span-3">
-                    <label class="block text-[16px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        Transmisión
+                    </label>
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
+                            style="border-color: var(--border-color);">
+                            <i class="fas fa-sliders-h text-sm"></i>
+                        </span>
+                        <select name="transmision"
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
+                            @foreach (\App\Models\BusVehiculo::TRANSMISIONES as $clave => $etiqueta)
+                                <option value="{{ $clave }}" {{ $v('transmision', 'manual') === $clave ? 'selected' : '' }}>
+                                    {{ $etiqueta }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    @error('transmision')
+                        <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        Cantidad de Cilindros
+                    </label>
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
+                            style="border-color: var(--border-color);">
+                            <i class="fas fa-plug text-sm"></i>
+                        </span>
+                        <input type="number" name="cantidad_cilindros" placeholder="Ej: 6" min="1" max="16"
+                            value="{{ $v('cantidad_cilindros', 4) }}"
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
+                    </div>
+                    @error('cantidad_cilindros')
+                        <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        Cilindrada (Litros) <span class="normal-case font-medium text-gray-400">(opcional)</span>
+                    </label>
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
+                            style="border-color: var(--border-color);">
+                            <i class="fas fa-tachometer-alt text-sm"></i>
+                        </span>
+                        <input type="number" step="0.1" min="0.5" max="25" name="cilindrada_litros"
+                            placeholder="Ej: 5.9"
+                            value="{{ $v('cilindrada_litros') }}"
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
+                        <span class="px-3 text-xs font-bold border-l flex items-center"
+                            style="border-color: var(--border-color); color: var(--text-main);">
+                            L
+                        </span>
+                    </div>
+                    @error('cilindrada_litros')
+                        <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                    @enderror
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
                         Capacidad Tanque (L)
                     </label>
-                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
-                        style="border-color: var(--border-color);">
-                        <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3 text-gray-400 border-r"
                             style="border-color: var(--border-color);">
                             <i class="fas fa-fill-drip text-sm"></i>
                         </span>
-                        <input type="text" inputmode="decimal" id="capacidad_tanque" name="capacidad_tanque_litros"
-                            step="0.01" placeholder="Ej: 120.00" min="0"
-                            value="{{ $v('capacidad_tanque_litros') }}"
-                            oninput="this.value=this.value.replace(/[^0-9.]/g,'').slice(0,6); actualizarNivelCombustible();"
-                            style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
-                            class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all @error('capacidad_tanque_litros') is-invalid @enderror">
+                        <input type="number" step="0.01" min="1" max="1000" id="capacidad_tanque" name="capacidad_tanque_litros"
+                            placeholder="Ej: 200"
+                            x-model="capacidadTanque"
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
                     </div>
                     @error('capacidad_tanque_litros')
                         <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
@@ -266,125 +457,49 @@
                 </div>
 
                 <div class="md:col-span-3">
-                    <label class="block text-[16px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
-                        Nivel de Combustible (L)
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        Nivel Actual (L)
                     </label>
-                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
-                        style="border-color: var(--border-color);">
-                        <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3 text-gray-400 border-r"
                             style="border-color: var(--border-color);">
                             <i class="fas fa-battery-half text-sm"></i>
                         </span>
-                        <input type="text" inputmode="decimal" id="nivel_combustible" name="nivel_combustible_actual"
-                            step="0.01" placeholder="Ej: 80.00" min="0"
-                            value="{{ $v('nivel_combustible_actual', 0) }}"
-                            oninput="this.value=this.value.replace(/[^0-9.]/g,'').slice(0,6); actualizarNivelCombustible();"
-                            style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
-                            class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all @error('nivel_combustible_actual') is-invalid @enderror">
+                        <input type="number" step="0.01" min="0" max="1000" id="nivel_combustible" name="nivel_combustible_actual"
+                            placeholder="Ej: 80.00"
+                            x-model="nivelCombustible"
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
                     </div>
-                    {{-- Barra visual de nivel --}}
                     <div class="mt-2 flex items-center gap-2">
                         <div class="flex-1 h-1.5 rounded-full bg-gray-200 dark:bg-gray-800 overflow-hidden">
-                            <div id="barraNivel" class="h-full rounded-full bg-emerald-500 transition-all duration-300"
-                                style="width: 0%;"></div>
+                            <div class="h-full rounded-full transition-all duration-300"
+                                :class="colorBarraCombustible"
+                                :style="'width: ' + porcentajeCombustible + '%'"></div>
                         </div>
-                        <span id="textoNivel"
-                            class="text-[10px] font-bold text-gray-500 dark:text-gray-400 min-w-[38px] text-right">
-                            0%
-                        </span>
+                        <span class="text-[10px] font-bold text-gray-500 dark:text-gray-400 min-w-[38px] text-right"
+                            x-text="Math.round(porcentajeCombustible) + '%'"></span>
                     </div>
                     @error('nivel_combustible_actual')
                         <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
                     @enderror
                 </div>
 
-                <div class="md:col-span-3">
-                    <label class="block text-[16px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
-                        Estado Operativo
-                    </label>
-                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
-                        style="border-color: var(--border-color);">
-                        <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
-                            style="border-color: var(--border-color);">
-                            <i class="fas fa-info-circle text-sm"></i>
-                        </span>
-                        <select name="estado"
-                            style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
-                            class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all @error('estado') is-invalid @enderror">
-                            <option value="disponible"   {{ $v('estado') == 'disponible'   ? 'selected' : '' }}>Disponible</option>
-                            <option value="mantenimiento"{{ $v('estado') == 'mantenimiento'? 'selected' : '' }}>Mantenimiento</option>
-                            <option value="inactivo"     {{ $v('estado') == 'inactivo'     ? 'selected' : '' }}>Inactivo</option>
-                        </select>
-                    </div>
-                    @error('estado')
-                        <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
-                    @enderror
-                </div>
-            </div>
-
-            {{-- Fila 4: Estado --}}
-            
-
-            {{-- Fila 5: Kilometrajes y consumos --}}
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
-
-                <div class="md:col-span-3">
-                    <label class="block text-[16px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
-                        KM Actual
-                    </label>
-                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
-                        style="border-color: var(--border-color);">
-                        <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
-                            style="border-color: var(--border-color);">
-                            <i class="fas fa-road text-sm"></i>
-                        </span>
-                        <input type="text" inputmode="decimal" name="km_actual" step="0.01"
-                            placeholder="Ej: 50000.00" value="{{ $v('km_actual') }}"
-                            oninput="this.value=this.value.replace(/[^0-9.]/g,'').slice(0,9)"
-                            style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
-                            class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all @error('km_actual') is-invalid @enderror">
-                    </div>
-                    @error('km_actual')
-                        <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div class="md:col-span-3">
-                    <label class="block text-[16px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
-                        KM Próx. Mantenimiento
-                    </label>
-                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
-                        style="border-color: var(--border-color);">
-                        <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
-                            style="border-color: var(--border-color);">
-                            <i class="fas fa-wrench text-sm"></i>
-                        </span>
-                        <input type="text" inputmode="decimal" name="km_proximo_mantenimiento" step="0.01"
-                            placeholder="Ej: 55000.00" value="{{ $v('km_proximo_mantenimiento') }}"
-                            oninput="this.value=this.value.replace(/[^0-9.]/g,'').slice(0,9)"
-                            style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
-                            class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all @error('km_proximo_mantenimiento') is-invalid @enderror">
-                    </div>
-                    @error('km_proximo_mantenimiento')
-                        <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
-                    @enderror
-                </div>
-
                 <div class="md:col-span-2">
-                    <label class="block text-[16px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
                         Urbano (L/km)
                     </label>
-                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
-                        style="border-color: var(--border-color);">
-                        <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3 text-gray-400 border-r"
                             style="border-color: var(--border-color);">
                             <i class="fas fa-city text-sm"></i>
                         </span>
-                        <input type="text" inputmode="decimal" name="consumo_urbano" step="0.001"
+                        <input type="number" step="0.001" min="0.001" max="5" name="consumo_urbano"
                             placeholder="Ej: 0.350" value="{{ $v('consumo_urbano') }}"
-                            oninput="this.value=this.value.replace(/[^0-9.]/g,'').slice(0,6)"
-                            style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
-                            class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all @error('consumo_urbano') is-invalid @enderror">
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
                     </div>
                     @error('consumo_urbano')
                         <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
@@ -392,41 +507,39 @@
                 </div>
 
                 <div class="md:col-span-2">
-                    <label class="block text-[16px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
                         Carretera (L/km)
                     </label>
-                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
-                        style="border-color: var(--border-color);">
-                        <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3 text-gray-400 border-r"
                             style="border-color: var(--border-color);">
                             <i class="fas fa-route text-sm"></i>
                         </span>
-                        <input type="text" inputmode="decimal" name="consumo_carretera" step="0.001"
+                        <input type="number" step="0.001" min="0.001" max="5" name="consumo_carretera"
                             placeholder="Ej: 0.280" value="{{ $v('consumo_carretera') }}"
-                            oninput="this.value=this.value.replace(/[^0-9.]/g,'').slice(0,6)"
-                            style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
-                            class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all @error('consumo_carretera') is-invalid @enderror">
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
                     </div>
                     @error('consumo_carretera')
                         <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
                     @enderror
                 </div>
 
-                <div class="md:col-span-2">
-                    <label class="block text-[16px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
                         Ralentí (L/h)
                     </label>
-                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
-                        style="border-color: var(--border-color);">
-                        <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3 text-gray-400 border-r"
                             style="border-color: var(--border-color);">
                             <i class="fas fa-clock text-sm"></i>
                         </span>
-                        <input type="text" inputmode="decimal" name="consumo_relenti" step="0.001"
+                        <input type="number" step="0.001" min="0.001" max="50" name="consumo_relenti"
                             placeholder="Ej: 1.500" value="{{ $v('consumo_relenti') }}"
-                            oninput="this.value=this.value.replace(/[^0-9.]/g,'').slice(0,6)"
-                            style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
-                            class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all @error('consumo_relenti') is-invalid @enderror">
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
                     </div>
                     @error('consumo_relenti')
                         <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
@@ -434,9 +547,257 @@
                 </div>
             </div>
 
-        </div>
+            <div class="rounded-xl border p-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-center"
+                style="border-color: var(--border-color); background-color: rgba(0,0,0,0.015);">
+                <div class="md:col-span-7 flex items-center gap-3">
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" name="tiene_aire_acondicionado" value="1"
+                            x-model="tieneAA"
+                            @change="if (tieneAA && (!recargoAA || parseFloat(recargoAA) === 0)) { recargoAA = '8.00'; }"
+                            class="sr-only peer">
+                        <div class="w-11 h-6 bg-gray-300 dark:bg-gray-700 rounded-full peer peer-checked:bg-red-800 transition-colors relative after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+                    </label>
+                    <div>
+                        <p class="text-sm font-bold flex items-center gap-1.5" style="color: var(--text-main);">
+                            <i class="fas fa-snowflake text-sky-600"></i>
+                            <span>Posee Aire Acondicionado (A/A)</span>
+                        </p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">
+                            Se aplicará un recargo porcentual al cálculo de combustible estimado por viaje.
+                        </p>
+                    </div>
+                </div>
 
-        <div class="mt-8 pt-6 border-t flex items-center justify-end gap-3"
+                <div class="md:col-span-5" x-show="tieneAA" x-transition>
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        Recargo Consumo A/A (%)
+                    </label>
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
+                            style="border-color: var(--border-color);">
+                            <i class="fas fa-percent text-sm"></i>
+                        </span>
+                        <input type="number" step="0.5" min="0" max="100" name="recargo_consumo_aa_pct"
+                            x-model="recargoAA" placeholder="Ej: 10.00"
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
+                        <span class="px-3 text-xs font-bold border-l flex items-center"
+                            style="border-color: var(--border-color); color: var(--text-main);">
+                            %
+                        </span>
+                    </div>
+                    <p class="mt-1 text-[11px] text-gray-400">Si se deja en 0, el sistema aplica 8% por defecto.</p>
+                    @error('recargo_consumo_aa_pct')
+                        <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                    @enderror
+                </div>
+            </div>
+        </section>
+
+        {{-- Sección 3: Ejes y Neumáticos (Cauchos) --}}
+        <section class="space-y-4">
+            <div class="pb-2 border-b" style="border-color: var(--border-color);">
+                <h2 class="text-sm font-black uppercase tracking-wider flex items-center gap-2" style="color: var(--text-main);">
+                    <i class="fas fa-circle-notch text-red-700"></i>
+                    <span>Ejes y Neumáticos (Cauchos)</span>
+                </h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        Cantidad de Ejes
+                    </label>
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
+                            style="border-color: var(--border-color);">
+                            <i class="fas fa-arrows-alt-h text-sm"></i>
+                        </span>
+                        <input type="number" name="cantidad_ejes" min="2" max="6"
+                            x-model="cantidadEjes" @input="touched.ejes = true"
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
+                    </div>
+                    @error('cantidad_ejes')
+                        <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        Cantidad de Cauchos
+                    </label>
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
+                            style="border-color: var(--border-color);">
+                            <i class="fas fa-compact-disc text-sm"></i>
+                        </span>
+                        <input type="number" name="cantidad_cauchos" min="4" max="24"
+                            x-model="cantidadCauchos" @input="touched.cauchos = true"
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
+                    </div>
+                    @error('cantidad_cauchos')
+                        <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        Medida de Cauchos <span class="normal-case font-medium text-gray-400">(opcional)</span>
+                    </label>
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
+                            style="border-color: var(--border-color);">
+                            <i class="fas fa-ruler-combined text-sm"></i>
+                        </span>
+                        <input type="text" name="medida_cauchos" placeholder="Ej: 295/80 R22.5" maxlength="60"
+                            x-model="medidaCauchos" @input="touched.medida = true"
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none uppercase">
+                    </div>
+                    @error('medida_cauchos')
+                        <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        Presión Recomendada (PSI) <span class="normal-case font-medium text-gray-400">(opcional)</span>
+                    </label>
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
+                            style="border-color: var(--border-color);">
+                            <i class="fas fa-gauge text-sm"></i>
+                        </span>
+                        <input type="number" name="presion_cauchos_psi" min="20" max="160" placeholder="Ej: 110"
+                            x-model="presionPsi" @input="touched.psi = true"
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
+                        <span class="px-3 text-xs font-bold border-l flex items-center"
+                            style="border-color: var(--border-color); color: var(--text-main);">
+                            PSI
+                        </span>
+                    </div>
+                    @error('presion_cauchos_psi')
+                        <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                    @enderror
+                </div>
+            </div>
+        </section>
+
+        {{-- Sección 4: Kilometraje y Operación --}}
+        <section class="space-y-4">
+            <div class="pb-2 border-b" style="border-color: var(--border-color);">
+                <h2 class="text-sm font-black uppercase tracking-wider flex items-center gap-2" style="color: var(--text-main);">
+                    <i class="fas fa-road text-red-700"></i>
+                    <span>Kilometraje y Operación</span>
+                </h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        KM Actual
+                    </label>
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
+                            style="border-color: var(--border-color);">
+                            <i class="fas fa-road text-sm"></i>
+                        </span>
+                        <input type="number" step="0.01" min="0" max="9999999" name="km_actual"
+                            placeholder="Ej: 50000.00" value="{{ $v('km_actual') }}"
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
+                    </div>
+                    @error('km_actual')
+                        <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        KM Próx. Mantenimiento
+                    </label>
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
+                            style="border-color: var(--border-color);">
+                            <i class="fas fa-wrench text-sm"></i>
+                        </span>
+                        <input type="number" step="0.01" min="0" max="9999999" name="km_proximo_mantenimiento"
+                            placeholder="Ej: 55000.00" value="{{ $v('km_proximo_mantenimiento') }}"
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
+                    </div>
+                    @error('km_proximo_mantenimiento')
+                        <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="{{ $puedeElegirSede ? 'md:col-span-3' : 'md:col-span-6' }}">
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        Estado Operativo
+                    </label>
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                        style="background-color: var(--input-bg); border-color: var(--input-border);">
+                        <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
+                            style="border-color: var(--border-color);">
+                            <i class="fas fa-info-circle text-sm"></i>
+                        </span>
+                        <select name="estado"
+                            style="color: var(--text-main);"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
+                            <option value="disponible" {{ $v('estado', 'disponible') == 'disponible' ? 'selected' : '' }}>Disponible</option>
+                            @if ($v('estado') === 'en_ruta')
+                                <option value="en_ruta" selected>En Ruta</option>
+                            @endif
+                            <option value="mantenimiento" {{ $v('estado') == 'mantenimiento' ? 'selected' : '' }}>Mantenimiento</option>
+                            <option value="inactivo" {{ $v('estado') == 'inactivo' ? 'selected' : '' }}>Inactivo</option>
+                        </select>
+                    </div>
+                    @error('estado')
+                        <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                @if ($puedeElegirSede)
+                    <div class="md:col-span-3">
+                        <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                            Sede
+                        </label>
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                            style="background-color: var(--input-bg); border-color: var(--input-border);">
+                            <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
+                                style="border-color: var(--border-color);">
+                                <i class="fas fa-building text-sm"></i>
+                            </span>
+                            <select name="sed_id"
+                                style="color: var(--text-main);"
+                                class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
+                                <option value="">-- Sede actual --</option>
+                                @foreach ($sedes as $sede)
+                                    <option value="{{ $sede->id_sed }}" {{ $v('sed_id') == $sede->id_sed ? 'selected' : '' }}>
+                                        {{ $sede->nombre_sed }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        @error('sed_id')
+                            <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+                @endif
+            </div>
+        </section>
+
+        <div class="pt-6 border-t flex items-center justify-end gap-3"
             style="border-color: var(--border-color);">
             <a href="{{ $rutaVolver }}"
                 class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border text-sm font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
@@ -445,7 +806,7 @@
             </a>
 
             <button type="submit"
-                class="rd-submit-btn inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-white font-bold text-sm shadow-md active:scale-95 transition-all bg-red-800 hover:bg-red-900">
+                class="rd-submit-btn inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-white font-extrabold text-sm shadow-md active:scale-95 transition-all bg-red-800 hover:bg-red-900">
                 <i class="fas fa-check text-xs"></i>
                 {{ $esEdicion ? 'Actualizar' : 'Guardar' }}
             </button>
@@ -453,31 +814,31 @@
     </form>
 </div>
 
-{{-- ======================= MODAL: Nuevo Modelo ======================= --}}
+{{-- Modal: Nuevo Modelo --}}
 <div id="modalAddModelo" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4 overflow-y-auto">
     <div class="relative w-full max-w-md rounded-2xl border shadow-xl transition-all"
         style="background-color: var(--bg-card); border-color: var(--border-color);">
 
         <div class="flex items-center justify-between p-4 sm:p-5 border-b" style="border-color: var(--border-color);">
             <h5 class="text-base font-extrabold uppercase tracking-wider flex items-center gap-2" style="color: var(--text-main);">
-                <i class="fas fa-car text-rose-700"></i> Nuevo Modelo
+                <i class="fas fa-car text-red-700"></i> Nuevo Modelo
             </h5>
             <button type="button" onclick="closeModal('modalAddModelo')"
                 class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors text-2xl font-bold leading-none"
-                aria-label="Close">&times;</button>
+                aria-label="Cerrar">&times;</button>
         </div>
 
         <div class="p-4 sm:p-6 space-y-4">
             <div>
-                <label class="block text-[14px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">Marca</label>
-                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
-                    style="border-color: var(--border-color);">
-                    <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">Marca</label>
+                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                    style="background-color: var(--input-bg); border-color: var(--input-border);">
+                    <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
                         style="border-color: var(--border-color);">
                         <i class="fas fa-industry text-sm"></i>
                     </span>
-                    <select id="newModeloMarca" style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
-                        class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
+                    <select id="newModeloMarca" style="color: var(--text-main);"
+                        class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
                         <option value="">-- Seleccione una marca --</option>
                         @foreach ($marcas as $marca)
                             <option value="{{ $marca->id_mav }}">{{ $marca->nombre_mav }}</option>
@@ -488,33 +849,33 @@
             </div>
 
             <div>
-                <label class="block text-[14px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">Nombre del Modelo</label>
-                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
-                    style="border-color: var(--border-color);">
-                    <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">Nombre del Modelo</label>
+                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                    style="background-color: var(--input-bg); border-color: var(--input-border);">
+                    <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
                         style="border-color: var(--border-color);">
                         <i class="fas fa-tag text-sm"></i>
                     </span>
-                    <input type="text" id="newModeloNombre" placeholder="Ej: Corolla" maxlength="100"
-                        style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
-                        class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
+                    <input type="text" id="newModeloNombre" placeholder="Ej: NPR / Coaster" maxlength="100"
+                        style="color: var(--text-main);"
+                        class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
                 </div>
                 <div id="errorModeloNombre" class="mt-1.5 text-xs font-semibold text-rose-500" style="display:none;"></div>
             </div>
 
             <div>
-                <label class="block text-[14px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
+                <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
                     Descripción <span class="text-xs font-normal lowercase text-gray-400">(opcional)</span>
                 </label>
-                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
-                    style="border-color: var(--border-color);">
-                    <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                    style="background-color: var(--input-bg); border-color: var(--input-border);">
+                    <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
                         style="border-color: var(--border-color);">
                         <i class="fas fa-align-left text-sm"></i>
                     </span>
-                    <input type="text" id="newModeloDescripcion" placeholder="Ej: Sedán compacto" maxlength="255"
-                        style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
-                        class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
+                    <input type="text" id="newModeloDescripcion" placeholder="Ej: Autobús interurbano" maxlength="255"
+                        style="color: var(--text-main);"
+                        class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
                 </div>
             </div>
         </div>
@@ -526,56 +887,56 @@
                 Cancelar
             </button>
             <button type="button" id="btnGuardarModelo"
-                class="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-xl text-white font-bold text-sm shadow-md active:scale-95 transition-all bg-red-800 hover:bg-red-900">
+                class="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-xl text-white font-extrabold text-sm shadow-md active:scale-95 transition-all bg-red-800 hover:bg-red-900">
                 <i class="fas fa-check text-xs"></i> Guardar y Seleccionar
             </button>
         </div>
     </div>
 </div>
 
-{{-- ======================= MODAL: Nuevo Combustible ======================= --}}
+{{-- Modal: Nuevo Combustible --}}
 <div id="modalAddCombustible" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4 overflow-y-auto">
     <div class="relative w-full max-w-md rounded-2xl border shadow-xl transition-all"
         style="background-color: var(--bg-card); border-color: var(--border-color);">
 
         <div class="flex items-center justify-between p-4 sm:p-5 border-b" style="border-color: var(--border-color);">
             <h5 class="text-base font-extrabold uppercase tracking-wider flex items-center gap-2" style="color: var(--text-main);">
-                <i class="fas fa-gas-pump text-rose-700"></i> Nuevo Tipo de Combustible
+                <i class="fas fa-gas-pump text-red-700"></i> Nuevo Tipo de Combustible
             </h5>
             <button type="button" onclick="closeModal('modalAddCombustible')"
                 class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors text-2xl font-bold leading-none"
-                aria-label="Close">&times;</button>
+                aria-label="Cerrar">&times;</button>
         </div>
 
         <div class="p-4 sm:p-6 space-y-4">
             <div>
-                <label class="block text-[14px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">Nombre</label>
-                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
-                    style="border-color: var(--border-color);">
-                    <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">Nombre</label>
+                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                    style="background-color: var(--input-bg); border-color: var(--input-border);">
+                    <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
                         style="border-color: var(--border-color);">
                         <i class="fas fa-gas-pump text-sm"></i>
                     </span>
-                    <input type="text" id="newCombustibleNombre" placeholder="Ej: Gasolina" maxlength="100"
-                        style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
-                        class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
+                    <input type="text" id="newCombustibleNombre" placeholder="Ej: Gasoil / Diésel" maxlength="100"
+                        style="color: var(--text-main);"
+                        class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
                 </div>
                 <div id="errorCombustibleNombre" class="mt-1.5 text-xs font-semibold text-rose-500" style="display:none;"></div>
             </div>
 
             <div>
-                <label class="block text-[14px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
+                <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
                     Descripción <span class="text-xs font-normal lowercase text-gray-400">(opcional)</span>
                 </label>
-                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
-                    style="border-color: var(--border-color);">
-                    <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                    style="background-color: var(--input-bg); border-color: var(--input-border);">
+                    <span class="flex items-center justify-center px-3.5 text-gray-400 border-r"
                         style="border-color: var(--border-color);">
                         <i class="fas fa-align-left text-sm"></i>
                     </span>
-                    <input type="text" id="newCombustibleDescripcion" placeholder="Ej: Combustible de 95 octanos" maxlength="255"
-                        style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
-                        class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
+                    <input type="text" id="newCombustibleDescripcion" placeholder="Ej: Diésel automotriz" maxlength="255"
+                        style="color: var(--text-main);"
+                        class="w-full px-3 py-2.5 text-sm font-medium bg-transparent border-none focus:ring-0 focus:outline-none">
                 </div>
             </div>
         </div>
@@ -587,7 +948,7 @@
                 Cancelar
             </button>
             <button type="button" id="btnGuardarCombustible"
-                class="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-xl text-white font-bold text-sm shadow-md active:scale-95 transition-all bg-red-800 hover:bg-red-900">
+                class="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-xl text-white font-extrabold text-sm shadow-md active:scale-95 transition-all bg-red-800 hover:bg-red-900">
                 <i class="fas fa-check text-xs"></i> Guardar y Seleccionar
             </button>
         </div>
@@ -595,6 +956,74 @@
 </div>
 
 <script>
+    function vehiculoForm(inicial) {
+        const sugeridosPorTipo = {
+            autobus:   { ejes: '2', cauchos: '6', medida: '295/80 R22.5', psi: '110', pasajeros: '45', peso: '9500' },
+            minibus:   { ejes: '2', cauchos: '6', medida: '215/75 R17.5', psi: '90',  pasajeros: '28', peso: '5500' },
+            van:       { ejes: '2', cauchos: '4', medida: '225/70 R15C',  psi: '65',  pasajeros: '15', peso: '2800' },
+            camioneta: { ejes: '2', cauchos: '4', medida: '265/70 R17',   psi: '38',  pasajeros: '5',  peso: '2200' },
+            sedan:     { ejes: '2', cauchos: '4', medida: '205/55 R16',   psi: '33',  pasajeros: '5',  peso: '1450' },
+        };
+
+        return {
+            esEdicion: Boolean(inicial.esEdicion),
+            tipoVehiculo: inicial.tipoVehiculo || 'autobus',
+            cantidadEjes: inicial.cantidadEjes || '2',
+            cantidadCauchos: inicial.cantidadCauchos || '6',
+            medidaCauchos: inicial.medidaCauchos || '',
+            presionPsi: inicial.presionPsi || '',
+            cantidadPasajeros: inicial.cantidadPasajeros || '',
+            peso: inicial.peso || '',
+            tieneAA: Boolean(inicial.tieneAA),
+            recargoAA: inicial.recargoAA || '0',
+            capacidadTanque: inicial.capacidadTanque || '',
+            nivelCombustible: inicial.nivelCombustible || '0',
+            touched: {
+                ejes: Boolean(inicial.esEdicion),
+                cauchos: Boolean(inicial.esEdicion),
+                medida: Boolean(inicial.esEdicion && inicial.medidaCauchos),
+                psi: Boolean(inicial.esEdicion && inicial.presionPsi),
+                pasajeros: Boolean(inicial.esEdicion && inicial.cantidadPasajeros),
+                peso: Boolean(inicial.esEdicion && inicial.peso),
+            },
+            get porcentajeCombustible() {
+                const cap = parseFloat(this.capacidadTanque) || 0;
+                const niv = parseFloat(this.nivelCombustible) || 0;
+                if (cap <= 0) return 0;
+                return Math.min(100, Math.max(0, (niv / cap) * 100));
+            },
+            get colorBarraCombustible() {
+                const pct = this.porcentajeCombustible;
+                if (pct < 20) return 'bg-rose-500';
+                if (pct < 50) return 'bg-amber-500';
+                return 'bg-emerald-500';
+            },
+            aplicarSugeridosPorTipo(forzar = false) {
+                const preset = sugeridosPorTipo[this.tipoVehiculo];
+                if (!preset) return;
+
+                if (forzar || (!this.esEdicion && !this.touched.ejes) || this.cantidadEjes === '') {
+                    this.cantidadEjes = preset.ejes;
+                }
+                if (forzar || (!this.esEdicion && !this.touched.cauchos) || this.cantidadCauchos === '') {
+                    this.cantidadCauchos = preset.cauchos;
+                }
+                if (forzar || (!this.esEdicion && !this.touched.medida) || this.medidaCauchos === '') {
+                    this.medidaCauchos = preset.medida;
+                }
+                if (forzar || (!this.esEdicion && !this.touched.psi) || this.presionPsi === '') {
+                    this.presionPsi = preset.psi;
+                }
+                if (forzar || (!this.esEdicion && !this.touched.pasajeros) || this.cantidadPasajeros === '') {
+                    this.cantidadPasajeros = preset.pasajeros;
+                }
+                if (forzar || (!this.esEdicion && !this.touched.peso) || this.peso === '') {
+                    this.peso = preset.peso;
+                }
+            },
+        };
+    }
+
     const CSRF = '{{ csrf_token() }}';
 
     function openModal(id) {
@@ -625,29 +1054,6 @@
         });
     }
 
-    // ===== Barra de nivel de combustible =====
-    function actualizarNivelCombustible() {
-        const cap   = parseFloat(document.getElementById('capacidad_tanque')?.value) || 0;
-        const nivel = parseFloat(document.getElementById('nivel_combustible')?.value) || 0;
-        const barra = document.getElementById('barraNivel');
-        const texto = document.getElementById('textoNivel');
-        if (!barra || !texto) return;
-
-        let pct = 0;
-        if (cap > 0) {
-            pct = Math.min(100, Math.max(0, (nivel / cap) * 100));
-        }
-        barra.style.width = pct + '%';
-        texto.textContent = Math.round(pct) + '%';
-
-        barra.classList.remove('bg-emerald-500', 'bg-amber-500', 'bg-rose-500');
-        if (pct < 20)      barra.classList.add('bg-rose-500');
-        else if (pct < 50) barra.classList.add('bg-amber-500');
-        else               barra.classList.add('bg-emerald-500');
-    }
-    document.addEventListener('DOMContentLoaded', actualizarNivelCombustible);
-
-    // ===== Modal: guardar Modelo =====
     document.getElementById('btnGuardarModelo')?.addEventListener('click', function() {
         const marca       = document.getElementById('newModeloMarca').value;
         const nombre      = document.getElementById('newModeloNombre').value.trim();
@@ -690,7 +1096,6 @@
         });
     });
 
-    // ===== Modal: guardar Combustible =====
     document.getElementById('btnGuardarCombustible')?.addEventListener('click', function() {
         const nombre      = document.getElementById('newCombustibleNombre').value.trim();
         const descripcion = document.getElementById('newCombustibleDescripcion').value.trim();
@@ -726,32 +1131,15 @@
         });
     });
 
-    // ===== Validaciones inline =====
-    const reglasInput = {
-        placa:                      { max: 20, msg: 'Máximo 20 caracteres.' },
-        color:                      { max: 50, msg: 'Máximo 50 caracteres.' },
-        peso:                       { min: 0.1, max: 100000, msg: 'Ingrese un peso válido.' },
-        cantidad_pasajeros:         { min: 1, max: 150, msg: 'Entre 1 y 150 pasajeros.' },
-        cantidad_cilindros:         { min: 1, max: 10, msg: 'Entre 1 y 10 Cilindros.' },
-        capacidad_tanque_litros:    { min: 1, max: 1000, msg: 'Entre 1 y 1000 litros.' },
-        consumo_urbano:             { min: 0.001, max: 5, msg: 'Entre 0.001 y 5 L/km.' },
-        consumo_carretera:          { min: 0.001, max: 5, msg: 'Entre 0.001 y 5 L/km.' },
-        consumo_relenti:            { min: 0.001, max: 50, msg: 'Entre 0.001 y 50 L/h.' },
-        km_actual:                  { min: 0, max: 9999999, msg: 'Máximo 9,999,999 km.' },
-        km_proximo_mantenimiento:   { min: 0, max: 9999999, msg: 'Máximo 9,999,999 km.' },
-    };
-
     function mostrarErrorInline(input, msg) {
         limpiarErrorInline(input);
-        input.classList.add('border-red-300', 'is-invalid');
         const container = input.parentElement.parentElement;
         const div = document.createElement('div');
         div.className = 'text-rose-500 text-xs font-semibold mt-1 error-inline';
-        div.innerHTML = `<b>${msg}</b>`;
+        div.textContent = msg;
         container.appendChild(div);
     }
     function limpiarErrorInline(input) {
-        input.classList.remove('border-red-300', 'is-invalid');
         const container = input.parentElement.parentElement;
         const prev = container.querySelector('.error-inline');
         if (prev) prev.remove();
@@ -797,23 +1185,6 @@
     });
     document.addEventListener('DOMContentLoaded', validarNivelTanque);
 
-    Object.keys(reglasInput).forEach(function(name) {
-        const input = document.querySelector(`[name="${name}"]`);
-        if (!input) return;
-        const regla = reglasInput[name];
-        input.addEventListener('input', function() {
-            const val = this.value.trim();
-            if (!val) { limpiarErrorInline(this); return; }
-            if (regla.max && typeof regla.min === 'undefined') {
-                val.length > regla.max ? mostrarErrorInline(this, regla.msg) : limpiarErrorInline(this);
-            } else {
-                const num = parseFloat(val);
-                (num < regla.min || num > regla.max) ? mostrarErrorInline(this, regla.msg) : limpiarErrorInline(this);
-            }
-        });
-    });
-
-    // ===== Verificación de placa en tiempo real =====
     let placaTimer = null;
     const inputPlaca = document.querySelector('[name="placa"]');
     const excludeId  = {{ $vehiculo->id_vtr ?? 'null' }};

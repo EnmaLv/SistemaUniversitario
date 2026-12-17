@@ -86,7 +86,7 @@ class ImplementosMaterialesTest extends SeguridadTestCase
         ], 'id_pdt');
     }
 
-    public function test_se_siembran_las_categorias_de_ambos_tipos(): void
+    public function test_se_siembran_las_categorias_de_implementos_deportivos_y_material_oficina_esta_inactivo(): void
     {
         (new CategoriaSeeder())->sembrarComplementarias();
 
@@ -99,110 +99,120 @@ class ImplementosMaterialesTest extends SeguridadTestCase
             $this->assertContains($nombre, $nombres(TipoProducto::IMPLEMENTO_DEPORTIVO));
         }
 
-        foreach (['Escritura', 'Papelería', 'Marcadores'] as $nombre) {
-            $this->assertContains($nombre, $nombres(TipoProducto::MATERIAL_OFICINA));
+        $this->assertNull(TipoProducto::idPorNombre(TipoProducto::MATERIAL_OFICINA));
+
+        $oficina = DB::table('tipo_producto')
+            ->whereRaw('LOWER(nombre_tpr) = ?', [mb_strtolower(TipoProducto::MATERIAL_OFICINA)])
+            ->first();
+
+        if ($oficina !== null) {
+            $this->assertSame(2, (int) $oficina->status_id);
+            $this->assertNotNull($oficina->deleted_at);
         }
     }
 
-    public function test_se_crea_un_producto_de_cada_tipo_desde_la_misma_vista(): void
+    public function test_solo_ofrece_implemento_deportivo_y_rechaza_oficina(): void
     {
         $deportiva = $this->categoria(TipoProducto::IMPLEMENTO_DEPORTIVO);
-        $oficina = $this->categoria(TipoProducto::MATERIAL_OFICINA);
 
         $formulario = $this->get(route('admin.deportes.implementos.create', ['tipo' => 'oficina']))->assertOk();
-        $this->assertSame('oficina', $formulario->viewData('tipoInicial'));
-        $formulario->assertSee('Implemento deportivo')->assertSee('Material de oficina');
+        $this->assertNull($formulario->viewData('tipoInicial'));
+        $formulario->assertSee('Implemento deportivo')->assertDontSee('Material de oficina');
 
-        $this->post(route('admin.deportes.implementos.store'), $this->datos('deportivo', $deportiva, 'IMM CONO'))
-            ->assertSessionHasNoErrors();
-        $this->post(route('admin.deportes.implementos.store'), $this->datos('oficina', $oficina, 'IMM MARCADOR', [
+        $this->post(route('admin.deportes.implementos.store'), $this->datos('deportivo', $deportiva, 'IMM CONO', [
             'presentacion_id' => $this->envase('CAJA'), 'unidades_presentacion_pdt' => 12,
         ]))->assertSessionHasNoErrors();
 
-        $cono = $this->producto('IMM CONO');
-        $marcador = $this->producto('IMM MARCADOR');
-        $this->assertTrue(TipoProducto::productoEsDeTipo((int) $cono->id_pdt, TipoProducto::IMPLEMENTO_DEPORTIVO));
-        $this->assertTrue(TipoProducto::productoEsDeTipo((int) $marcador->id_pdt, TipoProducto::MATERIAL_OFICINA));
-        $this->assertSame(TipoProducto::idUnidadDelArea(), (int) $marcador->unm_id);
+        $this->post(route('admin.deportes.implementos.store'), $this->datos('oficina', $deportiva, 'IMM OFICINA RECHAZADO'))
+            ->assertSessionHasErrors('tipo');
 
-        $this->get(route('admin.deportes.implementos.edit', $marcador->id_pdt))
+        $cono = $this->producto('IMM CONO');
+        $this->assertNotNull($cono);
+        $this->assertNull($this->producto('IMM OFICINA RECHAZADO'));
+        $this->assertTrue(TipoProducto::productoEsDeTipo((int) $cono->id_pdt, TipoProducto::IMPLEMENTO_DEPORTIVO));
+        $this->assertSame(TipoProducto::idUnidadDelArea(), (int) $cono->unm_id);
+
+        $this->get(route('admin.deportes.implementos.edit', $cono->id_pdt))
             ->assertOk()
-            ->assertViewHas('tipoInicial', 'oficina');
+            ->assertSee('Implemento deportivo')
+            ->assertDontSee('Material de oficina')
+            ->assertViewHas('tipoInicial', 'deportivo');
     }
 
     public function test_el_tipo_es_obligatorio_y_la_categoria_y_la_caja_deben_ser_de_ese_tipo(): void
     {
         $deportiva = $this->categoria(TipoProducto::IMPLEMENTO_DEPORTIVO);
-        $oficina = $this->categoria(TipoProducto::MATERIAL_OFICINA);
+        $alimento = $this->categoria(TipoProducto::ALIMENTO);
 
         $sinTipo = $this->datos('deportivo', $deportiva, 'IMM SIN TIPO');
         unset($sinTipo['tipo']);
         $this->post(route('admin.deportes.implementos.store'), $sinTipo)->assertSessionHasErrors('tipo');
+        $this->post(route('admin.deportes.implementos.store'), $this->datos('oficina', $deportiva, 'IMM OFICINA'))->assertSessionHasErrors('tipo');
         $this->post(route('admin.deportes.implementos.store'), $this->datos('medicamento', $deportiva, 'IMM RARO'))->assertSessionHasErrors('tipo');
-        $this->post(route('admin.deportes.implementos.store'), $this->datos('oficina', $deportiva, 'IMM CRUZADO'))->assertSessionHasErrors('categoria_id');
+        $this->post(route('admin.deportes.implementos.store'), $this->datos('deportivo', $alimento, 'IMM CRUZADO'))->assertSessionHasErrors('categoria_id');
         $this->post(route('admin.deportes.implementos.store'), $this->datos('deportivo', $deportiva, 'IMM RESMA MAL', [
             'presentacion_id' => $this->envase('RESMA'), 'unidades_presentacion_pdt' => 500,
         ]))->assertSessionHasErrors('presentacion_id');
 
-        foreach (['IMM SIN TIPO', 'IMM RARO', 'IMM CRUZADO', 'IMM RESMA MAL'] as $nombre) {
+        foreach (['IMM SIN TIPO', 'IMM OFICINA', 'IMM RARO', 'IMM CRUZADO', 'IMM RESMA MAL'] as $nombre) {
             $this->assertNull($this->producto($nombre));
         }
 
-        $this->post(route('admin.deportes.implementos.store'), $this->datos('oficina', $oficina, 'IMM PAPEL', [
-            'presentacion_id' => $this->envase('RESMA'), 'unidades_presentacion_pdt' => 500,
+        $this->post(route('admin.deportes.implementos.store'), $this->datos('deportivo', $deportiva, 'IMM PAQUETE OK', [
+            'presentacion_id' => $this->envase('PAQUETE'), 'unidades_presentacion_pdt' => 6,
         ]))->assertSessionHasNoErrors();
-        $this->assertNotNull($this->producto('IMM PAPEL'));
+        $this->assertNotNull($this->producto('IMM PAQUETE OK'));
     }
 
-    public function test_el_listado_filtra_por_tipo_y_categoria_y_muestra_la_existencia_de_la_sede_activa(): void
+    public function test_el_listado_filtra_por_categoria_y_muestra_la_existencia_de_la_sede_activa(): void
     {
         $balon = $this->crearProducto(TipoProducto::IMPLEMENTO_DEPORTIVO, 'IMM BALON');
-        $lapiz = $this->crearProducto(TipoProducto::MATERIAL_OFICINA, 'IMM LAPIZ');
-        $categoriaLapiz = (int) DB::table('producto')->where('id_pdt', $lapiz)->value('cap_id');
+        $cono = $this->crearProducto(TipoProducto::IMPLEMENTO_DEPORTIVO, 'IMM CONO');
+        $categoriaBalon = (int) DB::table('producto')->where('id_pdt', $balon)->value('cap_id');
+        $categoriaCono = (int) DB::table('producto')->where('id_pdt', $cono)->value('cap_id');
+
         $lote = DB::table('lote')->insertGetId([
             'codigo_lote_lot' => 'IMM-' . $this->sufijo, 'fecha_entrada_lot' => now()->toDateString(),
-            'pdt_id' => $lapiz, 'status_id' => 1, 'created_at' => now(), 'updated_at' => now(),
+            'pdt_id' => $balon, 'status_id' => 1, 'created_at' => now(), 'updated_at' => now(),
         ], 'id_lot');
         app(ServicioInventario::class)->entrada($lote, $this->sedeA(), 5, 5);
         app(ServicioInventario::class)->entrada($lote, $this->sedeB(), 7, 7);
 
-        $this->get(route('admin.deportes.implementos.index', ['buscar' => $this->sufijo, 'tipo' => 'oficina', 'categoria' => $categoriaLapiz]))
-            ->assertOk()
-            ->assertSee('IMM LAPIZ ' . $this->sufijo)
-            ->assertDontSee('IMM BALON ' . $this->sufijo);
-
-        $this->get(route('admin.deportes.implementos.index', ['buscar' => $this->sufijo, 'tipo' => 'deportivo', 'categoria' => $categoriaLapiz]))
+        $this->get(route('admin.deportes.implementos.index', ['buscar' => $this->sufijo, 'categoria' => $categoriaBalon]))
             ->assertOk()
             ->assertSee('IMM BALON ' . $this->sufijo)
-            ->assertDontSee('IMM LAPIZ ' . $this->sufijo);
+            ->assertDontSee('IMM CONO ' . $this->sufijo);
 
-        $enA = $this->get(route('admin.deportes.implementos.index', ['buscar' => 'IMM LAPIZ ' . $this->sufijo]))->assertOk()->viewData('productos');
+        $this->get(route('admin.deportes.implementos.index', ['buscar' => $this->sufijo, 'categoria' => $categoriaCono]))
+            ->assertOk()
+            ->assertSee('IMM CONO ' . $this->sufijo)
+            ->assertDontSee('IMM BALON ' . $this->sufijo);
+
+        $enA = $this->get(route('admin.deportes.implementos.index', ['buscar' => 'IMM BALON ' . $this->sufijo]))->assertOk()->viewData('productos');
         $this->assertEquals(5, (float) $enA->first()->existencia_convertida);
 
         $this->entrarComo($this->admin, $this->sedeB());
-        $enB = $this->get(route('admin.deportes.implementos.index', ['buscar' => 'IMM LAPIZ ' . $this->sufijo]))->assertOk()->viewData('productos');
+        $enB = $this->get(route('admin.deportes.implementos.index', ['buscar' => 'IMM BALON ' . $this->sufijo]))->assertOk()->viewData('productos');
         $this->assertEquals(7, (float) $enB->first()->existencia_convertida);
-        $this->assertNotNull($balon);
     }
 
-    public function test_las_rutas_viejas_de_material_de_oficina_redirigen_a_la_vista_unificada(): void
-    {
-        $lapiz = $this->crearProducto(TipoProducto::MATERIAL_OFICINA, 'IMM LAPIZ');
-
-        $this->get(route('admin.maestros.material_oficina.index', ['buscar' => 'lapiz']))
-            ->assertRedirect(route('admin.deportes.implementos.index', ['buscar' => 'lapiz', 'tipo' => 'oficina']));
-        $this->get(route('admin.maestros.material_oficina.create'))
-            ->assertRedirect(route('admin.deportes.implementos.create', ['tipo' => 'oficina']));
-        $this->get(route('admin.maestros.material_oficina.edit', $lapiz))
-            ->assertRedirect(route('admin.deportes.implementos.edit', $lapiz));
-        $this->get(route('admin.maestros.productos.edit', $lapiz))
-            ->assertRedirect(route('admin.deportes.implementos.edit', $lapiz));
-    }
-
-    public function test_compras_ofrece_ambos_tipos_en_administracion_y_deporte(): void
+    public function test_las_rutas_viejas_de_material_de_oficina_redirigen_a_implementos_deportivos(): void
     {
         $balon = $this->crearProducto(TipoProducto::IMPLEMENTO_DEPORTIVO, 'IMM BALON');
-        $lapiz = $this->crearProducto(TipoProducto::MATERIAL_OFICINA, 'IMM LAPIZ');
+
+        $this->get(route('admin.maestros.material_oficina.index', ['buscar' => 'balon']))
+            ->assertRedirect(route('admin.deportes.implementos.index'));
+        $this->get(route('admin.maestros.material_oficina.create'))
+            ->assertRedirect(route('admin.deportes.implementos.index'));
+        $this->get(route('admin.maestros.material_oficina.edit', $balon))
+            ->assertRedirect(route('admin.deportes.implementos.index'));
+        $this->get(route('admin.maestros.productos.edit', $balon))
+            ->assertRedirect(route('admin.deportes.implementos.edit', $balon));
+    }
+
+    public function test_compras_ofrece_implementos_deportivos_en_administracion_y_deporte(): void
+    {
+        $balon = $this->crearProducto(TipoProducto::IMPLEMENTO_DEPORTIVO, 'IMM BALON');
         $proveedor = DB::table('proveedor')->insertGetId([
             'empresa_prv' => 'PROVEEDOR IMM', 'telefono_prv' => '0424', 'email_prv' => 'imm' . random_int(1, 99999) . '@x.test',
             'created_at' => now(), 'updated_at' => now(),
@@ -220,7 +230,6 @@ class ImplementosMaterialesTest extends SeguridadTestCase
                 ->map(fn ($id) => (int) $id);
 
             $this->assertTrue($ofrecidos->contains($balon), "Compras de {$modulo} no ofrece implementos deportivos.");
-            $this->assertTrue($ofrecidos->contains($lapiz), "Compras de {$modulo} no ofrece material de oficina.");
         }
     }
 

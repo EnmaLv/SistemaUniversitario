@@ -2,194 +2,569 @@
 
 namespace App\Http\Controllers\salud;
 
-use App\Models\Usuario;
-use App\Http\Controllers\Controller;
 use App\Events\MessageSent;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\DB;
-use Carbon\Carbon;
+use App\Http\Controllers\Controller;
 use App\Models\salud\Conversation;
 use App\Models\salud\Message;
 use App\Models\salud\Notification as SaludNotification;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class ChatController extends Controller
 {
-    /* ============================================================
-     |  LISTA DE CONTACTOS (solo los que pueden chatear contigo)
-     * ============================================================ */
-    private function getContactsData()
+    private function formatearContactoGrupo(object $grupo, int $userId, bool $esSuperAdmin, ?object $ultimoMensaje, string $remitenteCorto = ''): array
     {
-        /** @var Usuario $user */
-        $user = Auth::user();
-        $userId = $user->id_use;
-        $isPsicologo = $user->tieneRol(['psicologo', 'administrador']);
-        $contacts = $user->obtenerContactosParaChat($userId, $isPsicologo);
+        $sedeEtiqueta = $grupo->sede_nombre
+            ? (stripos($grupo->sede_nombre, 'sede') === 0 ? $grupo->sede_nombre : 'Sede ' . $grupo->sede_nombre)
+            : null;
 
-        return $contacts->map(function ($contact) use ($userId) {
-            $conversation = Conversation::obtenerConversacion($userId, $contact->id_use);
-            $lastMessage  = $conversation ? Message::obtenerUltimoMensaje($conversation->id) : null;
+        $tipoLabel = $grupo->tipo_grupo ? ucfirst((string) $grupo->tipo_grupo) : null;
+        $etiqueta = implode(' · ', array_values(array_filter([
+            'Grupo',
+            $grupo->mod_nombre ?: $tipoLabel,
+            $sedeEtiqueta,
+            ($grupo->participantes_count ?? 0) . ' miembros',
+        ], fn ($v) => $v !== null && $v !== '')));
 
-            $unreadCount = $conversation
-                ? DB::table('messages')->where('conversation_id', $conversation->id)
-                    ->where('sender_id', $contact->id_use)
+        $lastMessageTexto = $grupo->descripcion_grupo ?: 'Grupo creado';
+        if ($ultimoMensaje) {
+            $prefijo = $remitenteCorto !== '' ? $remitenteCorto . ': ' : '';
+            $lastMessageTexto = $prefijo . $ultimoMensaje->body;
+        }
+
+        $fechaBase = $ultimoMensaje ? $ultimoMensaje->created_at : $grupo->created_at;
+
+        return [
+            'uid'                 => 'g_' . $grupo->id,
+            'id'                  => (int) $grupo->id,
+            'conversation_id'     => (int) $grupo->id,
+            'es_grupo'            => true,
+            'name'                => $grupo->nombre_grupo,
+            'nombre_grupo'        => $grupo->nombre_grupo,
+            'descripcion_grupo'   => $grupo->descripcion_grupo,
+            'tipo_grupo'          => $grupo->tipo_grupo,
+            'mod_id'              => $grupo->mod_id ? (int) $grupo->mod_id : null,
+            'mod_nombre'          => $grupo->mod_nombre,
+            'sed_id'              => $grupo->sed_id ? (int) $grupo->sed_id : null,
+            'sede_id'             => $grupo->sed_id ? (int) $grupo->sed_id : null,
+            'sede_nombre'         => $grupo->sede_nombre,
+            'perfil_id'           => null,
+            'perfil_nombre'       => null,
+            'rol_ids'             => [],
+            'roles_texto'         => 'Grupo',
+            'modulos_ids'         => $grupo->mod_id ? [(int) $grupo->mod_id] : [],
+            'modulos_texto'       => $grupo->mod_nombre ?? '',
+            'etiqueta_identidad'  => $etiqueta,
+            'es_staff'            => false,
+            'es_admin_grupo'      => (bool) ($grupo->es_admin_grupo ?? false) || $esSuperAdmin,
+            'participantes_count' => (int) ($grupo->participantes_count ?? 0),
+            'avatar'              => strtoupper(mb_substr((string) $grupo->nombre_grupo, 0, 2)),
+            'lastMessage'         => $lastMessageTexto,
+            'time'                => $fechaBase ? Carbon::parse($fechaBase)->diffForHumans() : '',
+            'last_message_time'   => $fechaBase ? Carbon::parse($fechaBase)->timestamp : 0,
+            'unreadCount'         => Message::contarNoLeidosGrupo((int) $grupo->id, $userId, $grupo->ultimo_leido_at ?? null),
+            'status'              => 'Grupo',
+            'is_new'              => false,
+        ];
+    }
+
+    private function getContactsData(?Request $request = null)
+    {
+        $userId = (int) Auth::id();
+        $esStaff = Conversation::esStaffUsuario($userId);
+        $esSuperAdmin = Conversation::esSuperAdminUsuario($userId);
+
+        $contactIds = Conversation::obtenerIdsContactosPermitidos($userId);
+        $identidades = Conversation::obtenerIdentidadesUsuarios($contactIds);
+
+        $convsPorOtroUsuario = [];
+        if (!empty($contactIds)) {
+            $convs = DB::table('conversations')
+                ->where('es_grupo', false)
+                ->where(function ($q) use ($userId) {
+                    $q->where('user_one_id', $userId)
+                      ->orWhere('user_two_id', $userId);
+                })
+                ->get(['id', 'user_one_id', 'user_two_id']);
+
+            $convIds = $convs->pluck('id')->all();
+            $ultimosPorConv = [];
+            $noLeidosPorConv = [];
+
+            if (!empty($convIds)) {
+                $mensajesRecientes = DB::table('messages')
+                    ->whereIn('conversation_id', $convIds)
+                    ->orderByDesc('created_at')
+                    ->orderByDesc('id')
+                    ->get(['id', 'conversation_id', 'sender_id', 'body', 'created_at']);
+
+                foreach ($mensajesRecientes as $m) {
+                    if (!isset($ultimosPorConv[$m->conversation_id])) {
+                        $ultimosPorConv[$m->conversation_id] = $m;
+                    }
+                }
+
+                $noLeidosRaw = DB::table('messages')
+                    ->whereIn('conversation_id', $convIds)
+                    ->where('sender_id', '!=', $userId)
                     ->whereNull('read_at')
-                    ->count()
-                : 0;
+                    ->select('conversation_id', DB::raw('COUNT(*) as total'))
+                    ->groupBy('conversation_id')
+                    ->pluck('total', 'conversation_id');
 
-            return [
-                'id'                => $contact->id_use,
-                'name'              => $contact->name,
-                'avatar'            => strtoupper(substr($contact->name, 0, 2)),
-                'lastMessage'       => $lastMessage ? $lastMessage->body : 'Inicia una conversación',
-                'time'              => $lastMessage ? Carbon::parse($lastMessage->created_at)->diffForHumans() : '',
-                'last_message_time' => $lastMessage ? Carbon::parse($lastMessage->created_at)->timestamp : 0,
-                'unreadCount'       => $unreadCount,
-                'status'            => 'Conectado',
-                'is_new'            => false,
-            ];
-        })->sortByDesc('last_message_time')->values();
+                foreach ($noLeidosRaw as $cId => $total) {
+                    $noLeidosPorConv[(int) $cId] = (int) $total;
+                }
+            }
+
+            foreach ($convs as $c) {
+                $otroId = (int) $c->user_one_id === $userId ? (int) $c->user_two_id : (int) $c->user_one_id;
+                $convsPorOtroUsuario[$otroId] = [
+                    'conversation_id' => (int) $c->id,
+                    'lastMessage'     => $ultimosPorConv[$c->id] ?? null,
+                    'unreadCount'     => $noLeidosPorConv[(int) $c->id] ?? 0,
+                ];
+            }
+        }
+
+        $items = collect();
+
+        foreach ($identidades as $uid => $info) {
+            $convData = $convsPorOtroUsuario[$uid] ?? null;
+            $lastMsg = $convData['lastMessage'] ?? null;
+
+            $items->push([
+                'uid'                => 'u_' . $uid,
+                'id'                 => $uid,
+                'conversation_id'    => $convData['conversation_id'] ?? null,
+                'es_grupo'           => false,
+                'name'               => $info['name'],
+                'full_name'          => $info['full_name'],
+                'avatar'             => $info['avatar'],
+                'sede_id'            => $info['sede_id'],
+                'sede_nombre'        => $info['sede_nombre'],
+                'perfil_id'          => $info['perfil_id'],
+                'perfil_nombre'      => $info['perfil_nombre'],
+                'rol_ids'            => $info['rol_ids'],
+                'roles_texto'        => $info['roles_texto'],
+                'modulos_ids'        => $info['modulos_ids'],
+                'modulos_texto'      => $info['modulos_texto'],
+                'etiqueta_identidad' => $info['etiqueta_identidad'],
+                'es_staff'           => $info['es_staff'],
+                'lastMessage'        => $lastMsg ? $lastMsg->body : 'Inicia una conversación',
+                'time'               => $lastMsg ? Carbon::parse($lastMsg->created_at)->diffForHumans() : '',
+                'last_message_time'  => $lastMsg ? Carbon::parse($lastMsg->created_at)->timestamp : 0,
+                'unreadCount'        => $convData['unreadCount'] ?? 0,
+                'status'             => 'Conectado',
+                'is_new'             => false,
+            ]);
+        }
+
+        $grupos = Conversation::obtenerGruposUsuario($userId);
+        if ($grupos->isNotEmpty()) {
+            $groupIds = $grupos->pluck('id')->all();
+            $ultimosGrupoRaw = DB::table('messages')
+                ->whereIn('conversation_id', $groupIds)
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->get(['id', 'conversation_id', 'sender_id', 'body', 'created_at']);
+
+            $ultimosPorGrupo = [];
+            $senderIds = [];
+            foreach ($ultimosGrupoRaw as $m) {
+                if (!isset($ultimosPorGrupo[$m->conversation_id])) {
+                    $ultimosPorGrupo[$m->conversation_id] = $m;
+                    $senderIds[] = (int) $m->sender_id;
+                }
+            }
+
+            $senderIdentidades = Conversation::obtenerIdentidadesUsuarios($senderIds);
+
+            foreach ($grupos as $g) {
+                $lastMsg = $ultimosPorGrupo[$g->id] ?? null;
+                $remitenteCorto = '';
+                if ($lastMsg) {
+                    $remitenteCorto = (int) $lastMsg->sender_id === $userId
+                        ? 'Tú'
+                        : ($senderIdentidades[(int) $lastMsg->sender_id]['name'] ?? 'Usuario');
+                }
+                $items->push($this->formatearContactoGrupo($g, $userId, $esSuperAdmin, $lastMsg, $remitenteCorto));
+            }
+        }
+
+        if ($esStaff && $request !== null) {
+            $q = mb_strtolower(trim((string) $request->query('q', '')));
+            $sedId = $request->filled('sed_id') ? (int) $request->query('sed_id') : null;
+            $modId = $request->filled('mod_id') ? (int) $request->query('mod_id') : null;
+            $perfilId = $request->filled('perfil_id') ? (int) $request->query('perfil_id') : null;
+            $rolId = $request->filled('rol_id') ? (int) $request->query('rol_id') : null;
+            $tipo = trim((string) $request->query('tipo', ''));
+
+            $items = $items->filter(function ($item) use ($q, $sedId, $modId, $perfilId, $rolId, $tipo) {
+                if ($tipo === 'grupos' && !$item['es_grupo']) {
+                    return false;
+                }
+                if ($tipo === 'no_leidos' && ($item['unreadCount'] ?? 0) <= 0) {
+                    return false;
+                }
+                if ($tipo === 'staff' && ($item['es_grupo'] || !$item['es_staff'])) {
+                    return false;
+                }
+                if ($tipo === 'estudiantes' && ($item['es_grupo'] || $item['es_staff'])) {
+                    return false;
+                }
+                if ($sedId !== null && (int) ($item['sede_id'] ?? 0) !== $sedId) {
+                    return false;
+                }
+                if ($modId !== null && !in_array($modId, $item['modulos_ids'] ?? [], true)) {
+                    return false;
+                }
+                if ($perfilId !== null && (int) ($item['perfil_id'] ?? 0) !== $perfilId) {
+                    return false;
+                }
+                if ($rolId !== null && !in_array($rolId, $item['rol_ids'] ?? [], true)) {
+                    return false;
+                }
+                if ($q !== '') {
+                    $haystack = mb_strtolower(implode(' ', [
+                        $item['name'] ?? '',
+                        $item['full_name'] ?? '',
+                        $item['etiqueta_identidad'] ?? '',
+                        $item['lastMessage'] ?? '',
+                    ]));
+                    if (!str_contains($haystack, $q)) {
+                        return false;
+                    }
+                }
+                return true;
+            });
+        }
+
+        return $items->sortByDesc('last_message_time')->values();
     }
 
     public function index()
     {
+        $userId = (int) Auth::id();
+        $esStaff = Conversation::esStaffUsuario($userId);
         $contactsData = $this->getContactsData();
-        return view('chat.index', compact('contactsData'));
+
+        if ($esStaff) {
+            $sedes = DB::table('sede')
+                ->where('status_id', 1)
+                ->whereNull('deleted_at')
+                ->orderBy('nombre_sed')
+                ->get(['id_sed', 'nombre_sed']);
+
+            $modulos = DB::table('modulo')
+                ->where('status_id', 1)
+                ->whereNull('deleted_at')
+                ->orderBy('orden_mod')
+                ->orderBy('nombre_mod')
+                ->get(['id_mod', 'key_mod', 'nombre_mod']);
+
+            $perfiles = DB::table('perfil')
+                ->where('status_id', 1)
+                ->whereNull('deleted_at')
+                ->orderBy('nombre_perfil')
+                ->get(['id_perfil', 'nombre_perfil']);
+
+            $roles = DB::table('rol')
+                ->where('status_id', 1)
+                ->whereNull('deleted_at')
+                ->orderBy('nombre_rol')
+                ->get(['id_rol', 'nombre_rol', 'slug_rol']);
+        } else {
+            $sedes = collect();
+            $modulos = collect();
+            $perfiles = collect();
+            $roles = collect();
+        }
+
+        return view('chat.index', compact('contactsData', 'sedes', 'modulos', 'perfiles', 'roles', 'esStaff'));
     }
 
-    public function fetchContacts()
+    public function fetchContacts(Request $request)
     {
-        return response()->json($this->getContactsData());
+        return response()->json($this->getContactsData($request));
     }
 
-    /* ============================================================
-     |  BUSCAR USUARIOS (para staff/admin, ignora si hay conversación previa)
-     * ============================================================ */
     public function buscarUsuarios(Request $request)
     {
-        $q = trim($request->query('q', ''));
-        if (mb_strlen($q) < 2) {
+        $userId = (int) Auth::id();
+        if (!Conversation::esStaffUsuario($userId)) {
             return response()->json([]);
         }
 
-        /** @var Usuario $user */
-        $user   = Auth::user();
-        $userId = $user->id_use;
+        $q = trim((string) $request->query('q', ''));
+        $sedId = $request->filled('sed_id') ? (int) $request->query('sed_id') : null;
+        $modId = $request->filled('mod_id') ? (int) $request->query('mod_id') : null;
+        $perfilId = $request->filled('perfil_id') ? (int) $request->query('perfil_id') : null;
+        $rolId = $request->filled('rol_id') ? (int) $request->query('rol_id') : null;
+        $tipo = trim((string) $request->query('tipo', ''));
+        $paraGrupo = $request->boolean('para_grupo');
 
-        // Solo staff puede buscar globalmente
-        $roleSlugs = $user->roles
-            ->pluck('slug_rol')
-            ->map(fn ($s) => strtolower((string) $s))
-            ->toArray();
+        $hayFiltros = $sedId !== null
+            || $modId !== null
+            || $perfilId !== null
+            || $rolId !== null
+            || ($tipo !== '' && $tipo !== 'todos');
 
-        $isStaff = !in_array('paciente', $roleSlugs, true)
-                && !in_array('becario', $roleSlugs, true);
-
-        if (!$isStaff) {
+        if (!$hayFiltros && mb_strlen($q) < 2) {
             return response()->json([]);
         }
 
-        $like = '%' . mb_strtolower($q, 'UTF-8') . '%';
-
-        $results = DB::table('user')
+        $query = DB::table('user')
             ->join('persona', 'user.per_id', '=', 'persona.id_per')
-            ->select(
-                'user.id_use as id',
-                'user.username_use',
-                DB::raw("TRIM(CONCAT(COALESCE(persona.nombres_per,''),' ',COALESCE(persona.apellidos_per,''))) as name")
-            )
             ->where('user.id_use', '!=', $userId)
-            ->where(function ($q) use ($like) {
-                $q->whereRaw("LOWER(COALESCE(persona.nombres_per,'')) LIKE ?",   [$like])
-                  ->orWhereRaw("LOWER(COALESCE(persona.apellidos_per,'')) LIKE ?", [$like])
-                  ->orWhereRaw("LOWER(CONCAT(COALESCE(persona.nombres_per,''),' ',COALESCE(persona.apellidos_per,''))) LIKE ?", [$like])
-                  ->orWhereRaw("LOWER(COALESCE(user.username_use,'')) LIKE ?",       [$like]);
-            })
+            ->where('user.status_id', 1)
+            ->whereNull('user.deleted_at')
+            ->where('persona.status_id', 1)
+            ->whereNull('persona.deleted_at');
+
+        if ($q !== '') {
+            $like = '%' . mb_strtolower($q, 'UTF-8') . '%';
+            $query->where(function ($sub) use ($like) {
+                $sub->whereRaw("LOWER(COALESCE(persona.nombres_per,'')) LIKE ?", [$like])
+                    ->orWhereRaw("LOWER(COALESCE(persona.apellidos_per,'')) LIKE ?", [$like])
+                    ->orWhereRaw("LOWER(CONCAT(COALESCE(persona.nombres_per,''),' ',COALESCE(persona.apellidos_per,''))) LIKE ?", [$like])
+                    ->orWhereRaw("LOWER(COALESCE(user.username_use,'')) LIKE ?", [$like])
+                    ->orWhereRaw("LOWER(COALESCE(persona.cedula_per,'')) LIKE ?", [$like]);
+            });
+        }
+
+        if ($sedId !== null) {
+            $query->where('persona.sed_id', $sedId);
+        }
+
+        if ($perfilId !== null) {
+            $query->where('persona.id_perfil', $perfilId);
+        }
+
+        if ($rolId !== null) {
+            $query->whereExists(function ($sub) use ($rolId) {
+                $sub->select(DB::raw(1))
+                    ->from('usuario_rol')
+                    ->whereColumn('usuario_rol.use_id', 'user.id_use')
+                    ->where('usuario_rol.rol_id', $rolId)
+                    ->where('usuario_rol.status_id', 1)
+                    ->whereNull('usuario_rol.deleted_at');
+            });
+        }
+
+        if ($modId !== null) {
+            $esModuloAdmin = DB::table('modulo')
+                ->where('id_mod', $modId)
+                ->where('key_mod', 'administracion')
+                ->exists();
+            $superAdminSlugs = array_map('mb_strtolower', (array) config('permisos.roles_superadmin', []));
+
+            $query->where(function ($modFilter) use ($modId, $esModuloAdmin, $superAdminSlugs) {
+                $modFilter->whereExists(function ($sub) use ($modId) {
+                    $sub->select(DB::raw(1))
+                        ->from('usuario_rol')
+                        ->join('rol_modulo', 'usuario_rol.rol_id', '=', 'rol_modulo.rol_id')
+                        ->whereColumn('usuario_rol.use_id', 'user.id_use')
+                        ->where('usuario_rol.status_id', 1)
+                        ->whereNull('usuario_rol.deleted_at')
+                        ->whereNull('rol_modulo.deleted_at')
+                        ->where('rol_modulo.mod_id', $modId);
+                })->orWhereExists(function ($sub) use ($modId) {
+                    $sub->select(DB::raw(1))
+                        ->from('usuario_modulo')
+                        ->whereColumn('usuario_modulo.use_id', 'user.id_use')
+                        ->where('usuario_modulo.mod_id', $modId)
+                        ->where('usuario_modulo.status_id', 1)
+                        ->whereNull('usuario_modulo.deleted_at');
+                });
+
+                if ($esModuloAdmin && !empty($superAdminSlugs)) {
+                    $modFilter->orWhereExists(function ($sub) use ($superAdminSlugs) {
+                        $sub->select(DB::raw(1))
+                            ->from('usuario_rol')
+                            ->join('rol', 'usuario_rol.rol_id', '=', 'rol.id_rol')
+                            ->whereColumn('usuario_rol.use_id', 'user.id_use')
+                            ->where('usuario_rol.status_id', 1)
+                            ->whereNull('usuario_rol.deleted_at')
+                            ->where('rol.status_id', 1)
+                            ->whereNull('rol.deleted_at')
+                            ->whereIn(DB::raw("LOWER(COALESCE(rol.slug_rol, ''))"), $superAdminSlugs);
+                    });
+                }
+            });
+        }
+
+        if ($tipo === 'staff') {
+            $query->whereExists(function ($sub) {
+                $sub->select(DB::raw(1))
+                    ->from('usuario_rol')
+                    ->join('rol', 'usuario_rol.rol_id', '=', 'rol.id_rol')
+                    ->whereColumn('usuario_rol.use_id', 'user.id_use')
+                    ->where('usuario_rol.status_id', 1)
+                    ->whereNull('usuario_rol.deleted_at')
+                    ->where('rol.status_id', 1)
+                    ->whereNull('rol.deleted_at')
+                    ->whereNotIn(DB::raw("LOWER(COALESCE(rol.slug_rol, ''))"), ['paciente', 'becario']);
+            });
+        } elseif ($tipo === 'estudiantes') {
+            $query->whereNotExists(function ($sub) {
+                $sub->select(DB::raw(1))
+                    ->from('usuario_rol')
+                    ->join('rol', 'usuario_rol.rol_id', '=', 'rol.id_rol')
+                    ->whereColumn('usuario_rol.use_id', 'user.id_use')
+                    ->where('usuario_rol.status_id', 1)
+                    ->whereNull('usuario_rol.deleted_at')
+                    ->where('rol.status_id', 1)
+                    ->whereNull('rol.deleted_at')
+                    ->whereNotIn(DB::raw("LOWER(COALESCE(rol.slug_rol, ''))"), ['paciente', 'becario']);
+            });
+        }
+
+        if (!$paraGrupo && !Conversation::esStaffAutorizadoEstudiantes($userId)) {
+            $esPsicologo = Conversation::esPsicologoUsuario($userId);
+
+            $query->where(function ($alcance) use ($userId, $esPsicologo) {
+                $alcance->whereExists(function ($sub) {
+                    $sub->select(DB::raw(1))
+                        ->from('usuario_rol')
+                        ->join('rol', 'usuario_rol.rol_id', '=', 'rol.id_rol')
+                        ->whereColumn('usuario_rol.use_id', 'user.id_use')
+                        ->where('usuario_rol.status_id', 1)
+                        ->whereNull('usuario_rol.deleted_at')
+                        ->where('rol.status_id', 1)
+                        ->whereNull('rol.deleted_at')
+                        ->whereNotIn(DB::raw("LOWER(COALESCE(rol.slug_rol, ''))"), ['paciente', 'becario']);
+                })->orWhereExists(function ($sub) use ($userId) {
+                    $sub->select(DB::raw(1))
+                        ->from('conversations')
+                        ->where('conversations.es_grupo', false)
+                        ->where(function ($pair) use ($userId) {
+                            $pair->where(function ($p1) use ($userId) {
+                                $p1->where('conversations.user_one_id', $userId)
+                                   ->whereColumn('conversations.user_two_id', 'user.id_use');
+                            })->orWhere(function ($p2) use ($userId) {
+                                $p2->where('conversations.user_two_id', $userId)
+                                   ->whereColumn('conversations.user_one_id', 'user.id_use');
+                            });
+                        });
+                });
+
+                if ($esPsicologo) {
+                    $alcance->orWhereExists(function ($sub) use ($userId) {
+                        $sub->select(DB::raw(1))
+                            ->from('cita_psicologica')
+                            ->where('cita_psicologica.psicologo_use_id', $userId)
+                            ->whereColumn('cita_psicologica.paciente_use_id', 'user.id_use')
+                            ->whereNull('cita_psicologica.deleted_at');
+                    });
+                }
+            });
+        }
+
+        $limit = ($hayFiltros || $paraGrupo) ? 100 : 30;
+        $userIds = $query
             ->orderBy('persona.nombres_per')
-            ->limit(20)
-            ->get();
+            ->orderBy('persona.apellidos_per')
+            ->limit($limit)
+            ->pluck('user.id_use')
+            ->map(fn ($id) => (int) $id)
+            ->all();
 
-        $rolesPorUsuario = DB::table('usuario_rol')
-            ->join('rol', 'usuario_rol.rol_id', '=', 'rol.id_rol')
-            ->whereIn('usuario_rol.use_id', $results->pluck('id'))
-            ->get(['usuario_rol.use_id', 'rol.nombre_rol'])
-            ->groupBy('use_id')
-            ->map(fn ($filas) => $filas->pluck('nombre_rol')->unique()->implode(', '));
+        if (empty($userIds)) {
+            return response()->json([]);
+        }
 
-        // Marcar quiénes ya están en la lista de contactos
-        $contactIds = $this->getContactsData()->pluck('id')->toArray();
+        $identidades = Conversation::obtenerIdentidadesUsuarios($userIds);
+        $contactIds = Conversation::obtenerIdsContactosPermitidos($userId);
 
-        return response()->json($results->map(function ($u) use ($contactIds, $rolesPorUsuario) {
-            $firstName    = explode(' ', trim($u->name))[0] ?? '';
-            $firstLastName = explode(' ', trim($u->name))[1] ?? '';
-            return [
-                'id'         => $u->id,
-                'name'       => trim($firstName . ' ' . $firstLastName) ?: $u->name,
-                'full_name'  => $u->name,
-                'avatar'     => strtoupper(mb_substr($u->name, 0, 2)),
-                'roles'      => $rolesPorUsuario[$u->id] ?? '',
-                'lastMessage'=> 'Inicia una conversación',
-                'time'       => '',
-                'unreadCount'=> 0,
-                'last_message_time' => 0,
-                'is_new'     => !in_array($u->id, $contactIds, true),
+        $salida = [];
+        foreach ($userIds as $uid) {
+            if (!isset($identidades[$uid])) {
+                continue;
+            }
+            $info = $identidades[$uid];
+            $salida[] = [
+                'uid'                => 'u_' . $uid,
+                'id'                 => $uid,
+                'es_grupo'           => false,
+                'name'               => $info['name'],
+                'full_name'          => $info['full_name'],
+                'avatar'             => $info['avatar'],
+                'sede_id'            => $info['sede_id'],
+                'sede_nombre'        => $info['sede_nombre'],
+                'perfil_id'          => $info['perfil_id'],
+                'perfil_nombre'      => $info['perfil_nombre'],
+                'rol_ids'            => $info['rol_ids'],
+                'roles_texto'        => $info['roles_texto'],
+                'roles'              => $info['roles_texto'],
+                'modulos_ids'        => $info['modulos_ids'],
+                'modulos_texto'      => $info['modulos_texto'],
+                'etiqueta_identidad' => $info['etiqueta_identidad'],
+                'es_staff'           => $info['es_staff'],
+                'lastMessage'        => 'Inicia una conversación',
+                'time'               => '',
+                'unreadCount'        => 0,
+                'last_message_time'  => 0,
+                'is_new'             => !in_array($uid, $contactIds, true),
             ];
-        }));
+        }
+
+        return response()->json($salida);
     }
 
-    /* ============================================================
-     |  AUTORIZACIÓN CENTRAL
-     * ============================================================ */
     private function puedeEscribirA(int $userId, int $targetUserId): bool
     {
-        if ($userId === $targetUserId) return false;
-
-        $current = Usuario::with('roles')->find($userId);
-        $target  = Usuario::with('roles')->find($targetUserId);
-        if (!$current || !$target) return false;
-
-        $currentRoles = $current->roles->pluck('slug_rol')->map(fn ($s) => strtolower((string) $s))->toArray();
-        $targetRoles  = $target->roles->pluck('slug_rol')->map(fn ($s) => strtolower((string) $s))->toArray();
-
-        $isPacienteOBecario = in_array('paciente', $currentRoles, true)
-                           || in_array('becario', $currentRoles, true);
-
-        // Paciente/becario → solo con psicólogos con cita
-        if ($isPacienteOBecario) {
-            return DB::table('cita_psicologica')
-                ->where('paciente_use_id', $userId)
-                ->where('psicologo_use_id', $targetUserId)
-                ->exists();
+        if ($userId === $targetUserId) {
+            return false;
         }
 
-        $targetEsStaff = !in_array('paciente', $targetRoles, true)
-                      && !in_array('becario', $targetRoles, true);
+        $activos = DB::table('user')
+            ->whereIn('id_use', [$userId, $targetUserId])
+            ->where('status_id', 1)
+            ->whereNull('deleted_at')
+            ->count();
 
-        // Staff ↔ Staff
-        if ($targetEsStaff) return true;
+        if ($activos < 2) {
+            return false;
+        }
 
-        if (in_array('psicologo', $currentRoles, true) || in_array('administrador', $currentRoles, true)) {
-            // Admin: puede escribir a cualquiera
-            if (in_array('administrador', $currentRoles, true)) {
+        $currentEsStaff = Conversation::esStaffUsuario($userId);
+        $targetEsStaff = Conversation::esStaffUsuario($targetUserId);
+
+        if (!$currentEsStaff) {
+            if (Conversation::tienenCitaPsicologica($userId, $targetUserId)) {
                 return true;
             }
-            return DB::table('cita_psicologica')->where('paciente_use_id', $targetUserId)->where('psicologo_use_id', $userId)->exists();
+            if ($targetEsStaff && Conversation::staffYaEscribioAEstudiante($targetUserId, $userId)) {
+                return true;
+            }
+            return false;
+        }
+
+        if ($targetEsStaff) {
+            return true;
+        }
+
+        if (Conversation::esStaffAutorizadoEstudiantes($userId)) {
+            return true;
+        }
+
+        if (Conversation::esPsicologoUsuario($userId)) {
+            return Conversation::tienenCitaPsicologica($targetUserId, $userId)
+                || Conversation::obtenerConversacion($userId, $targetUserId) !== null;
         }
 
         return false;
     }
 
-    /* ============================================================
-     |  PING / MENSAJES / ENVÍO
-     * ============================================================ */
     public function ping(Request $request)
     {
         $request->validate(['chat_activo_use_id' => 'required|integer']);
 
-        /** @var Usuario $user */
-        $user   = Auth::user();
-        $userId = $user->id_use;
+        $userId = (int) Auth::id();
         $target = (int) $request->chat_activo_use_id;
 
         if ($this->puedeEscribirA($userId, $target)) {
@@ -202,27 +577,27 @@ class ChatController extends Controller
 
     public function fetchMessages($targetUserId)
     {
-        /** @var Usuario $user */
-        $user = Auth::user();
-        $userId = $user->id_use;
+        $userId = (int) Auth::id();
+        $targetId = (int) $targetUserId;
 
-        if (!$this->puedeEscribirA($userId, (int) $targetUserId)) {
+        if (!$this->puedeEscribirA($userId, $targetId)) {
             return response()->json(['error' => 'No autorizado'], 403);
         }
 
-        $conversation = Conversation::obtenerOUCrearConversacion($userId, $targetUserId);
+        $conversation = Conversation::obtenerOUCrearConversacion($userId, $targetId);
 
-        Message::marcarLeidos($conversation->id, $targetUserId);
-        SaludNotification::limpiarNotificacionesMensajes($userId, $targetUserId);
-        Message::cancelarNotificacionesPendientes($userId, $targetUserId);
+        Message::marcarLeidos($conversation->id, $targetId);
+        SaludNotification::limpiarNotificacionesMensajes($userId, $targetId);
+        Message::cancelarNotificacionesPendientes($userId, $targetId);
 
         $rawMessages = Conversation::obtenerMensajes($conversation->id);
         $messages = $rawMessages->map(function ($msg) use ($userId) {
             return [
-                'id'      => $msg->id,
-                'body'    => $msg->body,
-                'is_mine' => $msg->sender_id === $userId,
-                'time'    => Carbon::parse($msg->created_at)->format('h:i A'),
+                'id'        => $msg->id,
+                'body'      => $msg->body,
+                'sender_id' => (int) $msg->sender_id,
+                'is_mine'   => (int) $msg->sender_id === $userId,
+                'time'      => Carbon::parse($msg->created_at)->format('h:i A'),
             ];
         });
 
@@ -236,28 +611,201 @@ class ChatController extends Controller
     {
         $request->validate(['body' => 'required|string']);
 
-        /** @var Usuario $user */
-        $user   = Auth::user();
-        $userId = $user->id_use;
+        $userId = (int) Auth::id();
+        $targetId = (int) $targetUserId;
 
-        if (!$this->puedeEscribirA($userId, (int) $targetUserId)) {
+        if (!$this->puedeEscribirA($userId, $targetId)) {
             return response()->json(['error' => 'No tienes permiso para iniciar esta conversación.'], 403);
         }
 
-        $conversation = Conversation::obtenerOUCrearConversacion($userId, $targetUserId);
-        $message      = Message::crearMensaje($conversation->id, $userId, $request->body);
+        $conversation = Conversation::obtenerOUCrearConversacion($userId, $targetId);
+        $message = Message::crearMensaje($conversation->id, $userId, $request->body);
 
         try {
             broadcast(new MessageSent($message))->toOthers();
         } catch (\Throwable $e) {
-            Log::error("Error broadcasting message: " . $e->getMessage());
+            Log::error('Error broadcasting message: ' . $e->getMessage());
         }
 
         return response()->json([
-            'id'      => $message->id,
-            'body'    => $message->body,
-            'is_mine' => true,
-            'time'    => Carbon::parse($message->created_at)->format('h:i A'),
+            'id'        => $message->id,
+            'body'      => $message->body,
+            'sender_id' => $userId,
+            'is_mine'   => true,
+            'time'      => Carbon::parse($message->created_at)->format('h:i A'),
+        ]);
+    }
+
+    public function crearGrupo(Request $request)
+    {
+        $userId = (int) Auth::id();
+        if (!Conversation::esStaffUsuario($userId)) {
+            return response()->json(['error' => 'No autorizado para crear grupos.'], 403);
+        }
+
+        $validated = $request->validate([
+            'nombre_grupo'      => 'required|string|max:120',
+            'descripcion_grupo' => 'nullable|string|max:255',
+            'tipo_grupo'        => 'nullable|string|max:40',
+            'mod_id'            => 'nullable|integer|exists:modulo,id_mod',
+            'sed_id'            => 'nullable|integer|exists:sede,id_sed',
+            'miembros'          => 'required|array|min:1',
+            'miembros.*'        => 'integer|exists:user,id_use',
+        ]);
+
+        $conversationId = Conversation::crearGrupo($validated, $userId, $validated['miembros']);
+        $grupo = Conversation::obtenerGrupoPorId($conversationId);
+        $participantes = Conversation::obtenerParticipantesGrupo($conversationId);
+        $grupo->participantes_count = $participantes->count();
+        $grupo->es_admin_grupo = true;
+        $grupo->ultimo_leido_at = now();
+
+        $esSuperAdmin = Conversation::esSuperAdminUsuario($userId);
+
+        return response()->json([
+            'group'         => $this->formatearContactoGrupo($grupo, $userId, $esSuperAdmin, null),
+            'participantes' => $participantes,
+        ], 201);
+    }
+
+    public function fetchGroupMessages(int $conversationId)
+    {
+        $userId = (int) Auth::id();
+        $grupo = Conversation::obtenerGrupoPorId($conversationId);
+        if (!$grupo) {
+            return response()->json(['error' => 'Grupo no encontrado.'], 404);
+        }
+
+        if (!Conversation::esParticipanteGrupo($conversationId, $userId)) {
+            return response()->json(['error' => 'No perteneces a este grupo.'], 403);
+        }
+
+        Conversation::marcarGrupoLeido($conversationId, $userId);
+
+        $rawMessages = Conversation::obtenerMensajes($conversationId);
+        $senderIds = $rawMessages->pluck('sender_id')->map(fn ($id) => (int) $id)->unique()->values()->all();
+        $identidades = Conversation::obtenerIdentidadesUsuarios($senderIds);
+
+        $messages = $rawMessages->map(function ($msg) use ($userId, $identidades) {
+            $sid = (int) $msg->sender_id;
+            $remitente = $identidades[$sid] ?? null;
+
+            return [
+                'id'              => $msg->id,
+                'body'            => $msg->body,
+                'sender_id'       => $sid,
+                'sender_name'     => $remitente['name'] ?? 'Usuario',
+                'sender_rol'      => $remitente ? ($remitente['roles_texto'] ?: ($remitente['perfil_nombre'] ?? '')) : '',
+                'sender_etiqueta' => $remitente['etiqueta_identidad'] ?? '',
+                'sender_avatar'   => $remitente['avatar'] ?? 'US',
+                'is_mine'         => $sid === $userId,
+                'time'            => Carbon::parse($msg->created_at)->format('h:i A'),
+            ];
+        });
+
+        $participantes = Conversation::obtenerParticipantesGrupo($conversationId);
+        $esAdminGrupo = Conversation::esAdminGrupo($conversationId, $userId)
+            || Conversation::esSuperAdminUsuario($userId);
+
+        return response()->json([
+            'messages'        => $messages,
+            'conversation_id' => $conversationId,
+            'es_admin_grupo'  => $esAdminGrupo,
+            'participantes'   => $participantes,
+        ]);
+    }
+
+    public function sendGroupMessage(Request $request, int $conversationId)
+    {
+        $request->validate(['body' => 'required|string']);
+
+        $userId = (int) Auth::id();
+        $grupo = Conversation::obtenerGrupoPorId($conversationId);
+        if (!$grupo) {
+            return response()->json(['error' => 'Grupo no encontrado.'], 404);
+        }
+
+        if (!Conversation::esParticipanteGrupo($conversationId, $userId)) {
+            return response()->json(['error' => 'No perteneces a este grupo.'], 403);
+        }
+
+        $message = Message::crearMensaje($conversationId, $userId, $request->body);
+        Conversation::marcarGrupoLeido($conversationId, $userId);
+
+        try {
+            broadcast(new MessageSent($message))->toOthers();
+        } catch (\Throwable $e) {
+            Log::error('Error broadcasting group message: ' . $e->getMessage());
+        }
+
+        $identidades = Conversation::obtenerIdentidadesUsuarios([$userId]);
+        $remitente = $identidades[$userId] ?? null;
+
+        return response()->json([
+            'id'              => $message->id,
+            'body'            => $message->body,
+            'sender_id'       => $userId,
+            'sender_name'     => $remitente['name'] ?? 'Usuario',
+            'sender_rol'      => $remitente ? ($remitente['roles_texto'] ?: ($remitente['perfil_nombre'] ?? '')) : '',
+            'sender_etiqueta' => $remitente['etiqueta_identidad'] ?? '',
+            'sender_avatar'   => $remitente['avatar'] ?? 'US',
+            'is_mine'         => true,
+            'time'            => Carbon::parse($message->created_at)->format('h:i A'),
+        ]);
+    }
+
+    public function agregarMiembrosGrupo(Request $request, int $conversationId)
+    {
+        $userId = (int) Auth::id();
+        $grupo = Conversation::obtenerGrupoPorId($conversationId);
+        if (!$grupo) {
+            return response()->json(['error' => 'Grupo no encontrado.'], 404);
+        }
+
+        $esAdmin = Conversation::esAdminGrupo($conversationId, $userId)
+            || Conversation::esSuperAdminUsuario($userId);
+
+        if (!$esAdmin) {
+            return response()->json(['error' => 'Solo administradores del grupo pueden agregar miembros.'], 403);
+        }
+
+        $validated = $request->validate([
+            'miembros'   => 'required|array|min:1',
+            'miembros.*' => 'integer|exists:user,id_use',
+        ]);
+
+        Conversation::agregarMiembrosGrupo($conversationId, $validated['miembros']);
+
+        return response()->json([
+            'participantes' => Conversation::obtenerParticipantesGrupo($conversationId),
+        ]);
+    }
+
+    public function salirOEliminarMiembroGrupo(Request $request, int $conversationId, int $memberUserId)
+    {
+        $userId = (int) Auth::id();
+        $grupo = Conversation::obtenerGrupoPorId($conversationId);
+        if (!$grupo) {
+            return response()->json(['error' => 'Grupo no encontrado.'], 404);
+        }
+
+        if (!Conversation::esParticipanteGrupo($conversationId, $userId) && !Conversation::esSuperAdminUsuario($userId)) {
+            return response()->json(['error' => 'No perteneces a este grupo.'], 403);
+        }
+
+        $esAdmin = Conversation::esAdminGrupo($conversationId, $userId)
+            || Conversation::esSuperAdminUsuario($userId);
+
+        if ($userId !== $memberUserId && !$esAdmin) {
+            return response()->json(['error' => 'No tienes permiso para eliminar a este miembro.'], 403);
+        }
+
+        Conversation::eliminarMiembroGrupo($conversationId, $memberUserId);
+
+        return response()->json([
+            'status'        => 'ok',
+            'left'          => $userId === $memberUserId,
+            'participantes' => Conversation::obtenerParticipantesGrupo($conversationId),
         ]);
     }
 }

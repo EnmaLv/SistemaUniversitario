@@ -14,7 +14,7 @@
                             @if (auth()->user()->esDoctorSalud() && !auth()->user()->puedeDispensar())
                                 Consulta → Recetación
                             @elseif (auth()->user()->esEnfermeraSalud() && !auth()->user()->puedeGestionarConsultaYReceta())
-                                Atención de enfermería · Emergencias · Dispensación
+                                Atención de enfermería · Dispensación
                             @else
                                 Consulta → Recetación → Dispensación
                             @endif
@@ -325,21 +325,19 @@
                                                     $data,
                                                 );
                                                 $pendingTitle = 'Ir a recetación (Paso 2)';
-                                            } elseif ($paso === 'dispensacion' && $puedeDispensar) {
+                                            } elseif ($paso === 'dispensacion' && $puedeDispensar && $data->esConsultaMedica() && $data->receta) {
                                                 $pendingUrl = route(
                                                     'admin.salud.movimientos.consultas.dispensacion',
                                                     $data,
                                                 );
-                                                $pendingTitle = $data->esEmergencia()
-                                                    ? 'Ir a dispensación de emergencia'
-                                                    : 'Ir a dispensación (Paso 3)';
+                                                $pendingTitle = 'Ir a dispensación (Paso 3)';
                                             }
 
-                                            // Mostrar "Ver Más" si ya está completa, o si tiene receta médica / emergencia y el usuario no dispensa
+                                            // Mostrar "Ver Más" si ya está completa, si es histórica o si tiene receta médica y el usuario no dispensa
                                             $mostrarShow =
                                                 $paso === 'completa' ||
                                                 ($data->tieneRecetaMedica() && !$puedeDispensar) ||
-                                                ($data->esEmergencia() && !$puedeDispensar);
+                                                $data->esEmergencia();
                                         @endphp
 
                                         <x-table-actions :id="$data->id_cme" :base-url="route('admin.salud.movimientos.consultas.index')" :show="$mostrarShow"

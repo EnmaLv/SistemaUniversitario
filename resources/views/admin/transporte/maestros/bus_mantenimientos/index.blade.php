@@ -31,14 +31,25 @@
                         <div class="relative flex-1">
                             <i class="fas fa-search absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-400 pointer-events-none"></i>
                             <input type="text" name="buscar" value="{{ request('buscar') }}"
-                                placeholder="Buscar título o placa..."
-                                style="background-color: var(--input-bg); border-color: var(--border-color); color: var(--text-main);"
+                                placeholder="Buscar título, placa, unidad, medida o posición de caucho..."
+                                style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);"
                                 class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500 transition-all">
                         </div>
 
+                        <select name="categoria_servicio" onchange="this.form.submit()"
+                            style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);"
+                            class="w-full lg:w-52 px-3.5 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500 transition-all">
+                            <option value="">Todas las categorías</option>
+                            @foreach(\App\Models\BusMantenimiento::CATEGORIAS_SERVICIO as $clave => $etiqueta)
+                                <option value="{{ $clave }}" {{ request('categoria_servicio') == $clave ? 'selected' : '' }}>
+                                    {{ $etiqueta }}
+                                </option>
+                            @endforeach
+                        </select>
+
                         <select name="estado" onchange="this.form.submit()"
-                            style="background-color: var(--input-bg); border-color: var(--border-color); color: var(--text-main);"
-                            class="w-full lg:w-48 px-3.5 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500 transition-all">
+                            style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);"
+                            class="w-full lg:w-44 px-3.5 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500 transition-all">
                             <option value="">Todos los estados</option>
                             <option value="pendiente"  {{ request('estado') == 'pendiente'  ? 'selected' : '' }}>Pendiente</option>
                             <option value="en_proceso" {{ request('estado') == 'en_proceso' ? 'selected' : '' }}>En Proceso</option>
@@ -46,7 +57,7 @@
                         </select>
 
                         <button type="submit"
-                            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm transition-all shrink-0">
+                            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-extrabold text-sm transition-all shrink-0">
                             <i class="fas fa-search text-xs"></i>
                             <span>Buscar</span>
                         </button>
@@ -56,32 +67,60 @@
                 <div class="overflow-x-auto" id="printArea">
                     <table class="w-full text-left border-collapse">
                         <thead>
-                            <tr class="bg-gray-50/50 dark:bg-black/20 border-b border-gray-100 dark:border-gray-800 text-[13px] font-black uppercase tracking-wider">
-                                <th class="px-6 py-4 text-center" style="width:80px;">#</th>
-                                <th class="px-6 py-4 text-center">Vehículo</th>
-                                <th class="px-6 py-4 text-center">Título</th>
-                                <th class="px-6 py-4 text-center">Tipo</th>
-                                <th class="px-6 py-4 text-center">Fecha</th>
-                                <th class="px-6 py-4 text-center">Costo</th>
-                                <th class="px-6 py-4 text-center">Estado</th>
-                                <th class="px-6 py-4 text-center" style="width:120px;">Acciones</th>
+                            <tr class="bg-gray-50/50 dark:bg-black/20 border-b border-gray-100 dark:border-gray-800 text-[12px] font-black uppercase tracking-wider">
+                                <th class="px-5 py-4 text-center" style="width:70px;">#</th>
+                                <th class="px-5 py-4 text-left">Vehículo</th>
+                                <th class="px-5 py-4 text-left">Servicio / Detalle</th>
+                                <th class="px-5 py-4 text-center">Tipo</th>
+                                <th class="px-5 py-4 text-center">Fecha</th>
+                                <th class="px-5 py-4 text-center">Costo</th>
+                                <th class="px-5 py-4 text-center">Estado</th>
+                                <th class="px-5 py-4 text-center" style="width:140px;">Acciones</th>
                             </tr>
                         </thead>
                         <tbody class="text-xs font-medium">
                             @forelse($mantenimientos as $m)
+                                @php
+                                    $categoriaLabel = \App\Models\BusMantenimiento::CATEGORIAS_SERVICIO[$m->categoria_servicio_mnv ?? 'general'] ?? 'General';
+                                @endphp
                                 <x-table-row :id="$m->id_mnv" class="border-b" style="border-color: var(--border-color);">
-                                    <td class="px-6 py-4 text-center whitespace-nowrap">
+                                    <td class="px-5 py-4 text-center whitespace-nowrap">
                                         <span class="inline-flex items-center px-3 py-1 text-[12px] font-black rounded-lg text-gray-600 dark:text-gray-300 border border-gray-300 dark:border-gray-800">
                                             {{ ($mantenimientos->currentPage() - 1) * $mantenimientos->perPage() + $loop->iteration }}
                                         </span>
                                     </td>
-                                    <td class="px-6 py-4 text-center whitespace-nowrap font-bold" style="color: var(--text-main);">
-                                        {{ $m->vehiculo->placa_vtr ?? '-' }}
+                                    <td class="px-5 py-4 whitespace-nowrap font-bold" style="color: var(--text-main);">
+                                        <div>{{ $m->vehiculo->placa_vtr ?? '-' }}</div>
+                                        @if($m->vehiculo?->numero_unidad_vtr)
+                                            <div class="text-[11px] font-medium text-gray-500 dark:text-gray-400">
+                                                {{ $m->vehiculo->numero_unidad_vtr }}
+                                            </div>
+                                        @endif
                                     </td>
-                                    <td class="px-6 py-4 text-center whitespace-nowrap" style="color: var(--text-main);">
-                                        {{ $m->titulo_mnv }}
+                                    <td class="px-5 py-4" style="color: var(--text-main);">
+                                        <div class="font-bold">{{ $m->titulo_mnv }}</div>
+                                        <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300">
+                                                <i class="fas fa-tools text-[9px]"></i>
+                                                {{ $categoriaLabel }}
+                                            </span>
+                                            @if($m->cambio_cauchos_mnv)
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-900">
+                                                    <i class="fas fa-compact-disc"></i>
+                                                    {{ $m->cantidad_cauchos_cambiados_mnv ?? 0 }} caucho(s)
+                                                    @if($m->medida_caucho_colocado_mnv)
+                                                        · {{ $m->medida_caucho_colocado_mnv }}
+                                                    @endif
+                                                </span>
+                                            @endif
+                                        </div>
+                                        @if($m->cambio_cauchos_mnv && $m->posicion_cauchos_mnv)
+                                            <div class="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">
+                                                Posición: {{ $m->posicion_cauchos_mnv }}
+                                            </div>
+                                        @endif
                                     </td>
-                                    <td class="px-6 py-4 text-center whitespace-nowrap">
+                                    <td class="px-5 py-4 text-center whitespace-nowrap">
                                         @if($m->tipo_mnv === 'preventivo')
                                             <span class="inline-flex items-center gap-1 px-3 py-1 text-[10px] font-black rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900">
                                                 Preventivo
@@ -92,13 +131,13 @@
                                             </span>
                                         @endif
                                     </td>
-                                    <td class="px-6 py-4 text-center whitespace-nowrap text-gray-500 dark:text-gray-400">
+                                    <td class="px-5 py-4 text-center whitespace-nowrap text-gray-500 dark:text-gray-400">
                                         {{ $m->fecha_mnv->format('d/m/Y') }}
                                     </td>
-                                    <td class="px-6 py-4 text-center whitespace-nowrap font-bold" style="color: var(--text-main);">
+                                    <td class="px-5 py-4 text-center whitespace-nowrap font-bold" style="color: var(--text-main);">
                                         {{ $m->costo_mnv ? number_format($m->costo_mnv, 2) : '-' }}
                                     </td>
-                                    <td class="px-6 py-4 text-center whitespace-nowrap">
+                                    <td class="px-5 py-4 text-center whitespace-nowrap">
                                         {!! $m->estado_badge !!}
                                     </td>
                                     <x-table-actions :id="$m->id_mnv" baseUrl="admin/transporte/maestros/bus_mantenimientos" :show="false" :edit="false" :toggle="false">

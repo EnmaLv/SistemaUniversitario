@@ -9,7 +9,7 @@
             <p class="mt-1 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
                 Bienvenido <span
                     class="font-bold">{{ auth()->user()->persona->nombres_per ?? auth()->user()->name }}</span>.
-                Gestione los viajes activos y programados.
+                Gestione la flota vehicular, especificaciones técnicas y neumáticos.
             </p>
         </div>
 
@@ -18,7 +18,7 @@
             <a href="{{ route('admin.transporte.maestros.bus_vehiculos.create') }}"
                 class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-extrabold text-sm shadow-lg active:scale-95 transition-all">
                 <i class="fas fa-bus text-xs"></i>
-                <span>Nuevo Vehiculo</span>
+                <span>Nuevo Vehículo</span>
             </a>
             @endcanRoute
         </div>
@@ -32,12 +32,12 @@
 
             <div class="relative w-full lg:w-48 shrink-0">
                 <select name="estado" onchange="this.form.submit()"
-                    style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
+                    style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);"
                     class="w-full py-2.5 px-3 rounded-xl border text-xs font-bold focus:outline-none focus:ring-2 focus:ring-red-500 transition-all">
                     <option value="todos" {{ request('estado') == 'todos' || !request('estado') ? 'selected' : '' }}>
                         Todos los estados</option>
-                    <option value="disponible" {{ request('estado') == 'disponible' ? 'selected' : '' }}>Disponible
-                    </option>
+                    <option value="disponible" {{ request('estado') == 'disponible' ? 'selected' : '' }}>Disponible</option>
+                    <option value="en_ruta" {{ request('estado') == 'en_ruta' ? 'selected' : '' }}>En Ruta</option>
                     <option value="mantenimiento" {{ request('estado') == 'mantenimiento' ? 'selected' : '' }}>Mantenimiento</option>
                 </select>
             </div>
@@ -47,8 +47,8 @@
                     <i class="fas fa-search text-sm"></i>
                 </div>
                 <input type="text" name="buscar" value="{{ request('buscar') }}"
-                    placeholder="Buscar placa o color..."
-                    style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
+                    placeholder="Buscar placa, unidad, serial, color o caucho..."
+                    style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);"
                     class="w-full pl-10 pr-10 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500 transition-all">
                 <button type="submit"
                     class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-red-600 transition-colors">
@@ -56,7 +56,7 @@
                 </button>
             </div>
         </form>
-        <div class="flex items-center gap-2 px-3 py-2 rounded-xl border "
+        <div class="flex items-center gap-2 px-3 py-2 rounded-xl border shrink-0"
             style="border-color: var(--border-color);">
             <span
                 class="text-[11px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">Activos</span>
@@ -76,68 +76,100 @@
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr
-                        class="bg-gray-50/50 dark:bg-black/20 border-b border-gray-100 dark:border-gray-800 text-[13px] font-black uppercase tracking-wider">
-                        <th class="px-6 py-4 text-center" style="width:60px">#</th>
-                        <th class="px-6 py-4 text-center">Placa</th>
-                        <th class="px-6 py-4 text-center">Marca / Modelo</th>
-                        <th class="px-6 py-4 text-center">Año / Color</th>
-                        <th class="px-6 py-4 text-center">Peso</th>
-                        <th class="px-6 py-4 text-center">Combustible</th>
-                        <th class="px-6 py-4 text-center">Capacidad</th>
-                        <th class="px-6 py-4 text-center">Estado</th>
-                        <th style="width:150px" class="px-6 py-4 text-center">Acciones</th>
+                        class="bg-gray-50/50 dark:bg-black/20 border-b border-gray-100 dark:border-gray-800 text-[12px] font-black uppercase tracking-wider">
+                        <th class="px-5 py-4 text-center" style="width:60px">#</th>
+                        <th class="px-5 py-4 text-left">Unidad / Placa</th>
+                        <th class="px-5 py-4 text-left">Marca / Modelo</th>
+                        <th class="px-5 py-4 text-left">Especificaciones</th>
+                        <th class="px-5 py-4 text-center">Cauchos</th>
+                        <th class="px-5 py-4 text-center">Combustible / A/A</th>
+                        <th class="px-5 py-4 text-center">Capacidad</th>
+                        <th class="px-5 py-4 text-center">Estado</th>
+                        <th style="width:150px" class="px-5 py-4 text-center">Acciones</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-gray-800/60 text-xs font-medium">
                     @forelse($vehiculos as $vehiculo)
+                        @php
+                            $tipoLabel = \App\Models\BusVehiculo::TIPOS_VEHICULO[$vehiculo->tipo_vehiculo_vtr ?? 'autobus'] ?? ucfirst((string) $vehiculo->tipo_vehiculo_vtr);
+                            $transLabel = \App\Models\BusVehiculo::TRANSMISIONES[$vehiculo->transmision_vtr ?? 'manual'] ?? ucfirst((string) $vehiculo->transmision_vtr);
+                        @endphp
                         <x-table-row :id="$vehiculo->id_vtr">
-                            <td class="px-6 py-4 text-center whitespace-nowrap">
+                            <td class="px-5 py-4 text-center whitespace-nowrap">
                                 <span
                                     class="inline-flex items-center px-3 py-1 text-[12px] font-black rounded-lg text-gray-600 dark:text-gray-300 border border-gray-300 dark:border-gray-800">
                                     {{ ($vehiculos->currentPage() - 1) * $vehiculos->perPage() + $loop->iteration }}
                                 </span>
                             </td>
 
-                            <td class="px-6 py-4 text-center whitespace-nowrap font-bold"
-                                style="color: var(--text-main);">
-                                <span class="inline-flex items-center gap-1.5">
+                            <td class="px-5 py-4 whitespace-nowrap">
+                                <div class="flex items-center gap-2 font-bold" style="color: var(--text-main);">
                                     <i class="fas fa-bus text-red-600 dark:text-red-500"></i>
-                                    {{ $vehiculo->placa_vtr }}
-                                </span>
+                                    <span>{{ $vehiculo->placa_vtr }}</span>
+                                </div>
+                                <div class="mt-0.5 flex items-center gap-1.5 text-[11px]" style="color: var(--text-muted, #64748b);">
+                                    @if($vehiculo->numero_unidad_vtr)
+                                        <span class="px-1.5 py-0.5 rounded bg-gray-100 dark:bg-white/10 font-bold">{{ $vehiculo->numero_unidad_vtr }}</span>
+                                    @endif
+                                    <span>{{ $tipoLabel }}</span>
+                                </div>
                             </td>
 
-                            <td class="px-6 py-4 text-center whitespace-nowrap">
+                            <td class="px-5 py-4 whitespace-nowrap">
                                 <div class="font-bold" style="color: var(--text-main);">
                                     {{ $vehiculo->modelo->busMarca->nombre_mav ?? '-' }} /
                                     {{ $vehiculo->modelo->nombre_mov ?? '-' }}
                                 </div>
-
-                            </td>
-
-                            <td class="px-6 py-4 text-center whitespace-nowrap">
-                                <div class="font-bold" style="color: var(--text-main);">
-                                    {{ $vehiculo->anio_vtr }} - <small class="text-muted">{{ $vehiculo->color_vtr }}</small>
+                                <div class="text-[11px] mt-0.5 text-gray-500 dark:text-gray-400">
+                                    {{ $vehiculo->anio_vtr }} · {{ $vehiculo->color_vtr }}
                                 </div>
                             </td>
 
-                            <td class="px-6 py-4 text-center whitespace-nowrap">
-                                {{ $vehiculo->peso_vtr }}
+                            <td class="px-5 py-4 whitespace-nowrap">
+                                <div class="font-semibold" style="color: var(--text-main);">
+                                    {{ number_format((float) $vehiculo->peso_vtr, 0) }} kg · {{ $transLabel }}
+                                </div>
+                                <div class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+                                    {{ $vehiculo->cantidad_cilindros_vtr }} cil.
+                                    @if($vehiculo->cilindrada_litros_vtr)
+                                        · {{ number_format((float) $vehiculo->cilindrada_litros_vtr, 1) }} L
+                                    @endif
+                                </div>
                             </td>
 
-                            <td class="px-6 py-4 text-center whitespace-nowrap">
+                            <td class="px-5 py-4 text-center whitespace-nowrap">
+                                <div class="font-bold" style="color: var(--text-main);">
+                                    {{ $vehiculo->cantidad_cauchos_vtr ?? 6 }} uds ({{ $vehiculo->cantidad_ejes_vtr ?? 2 }} ejes)
+                                </div>
+                                <div class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+                                    {{ $vehiculo->medida_cauchos_vtr ?: 'Sin medida' }}
+                                    @if($vehiculo->presion_cauchos_psi_vtr)
+                                        · {{ $vehiculo->presion_cauchos_psi_vtr }} PSI
+                                    @endif
+                                </div>
+                            </td>
+
+                            <td class="px-5 py-4 text-center whitespace-nowrap">
                                 <span
                                     title="Urbano: {{ $vehiculo->consumo_urbano_vtr }} L/km | Carretera: {{ $vehiculo->consumo_carretera_vtr }} L/km | Ralentí: {{ $vehiculo->consumo_ralenti_vtr }} L/h">
-                                    {{ $vehiculo->tipoCombustible->nombre_tcb ?? '-' }} <i
-                                        class="fas fa-info-circle text-muted" style="font-size:0.8rem;"></i>
+                                    {{ $vehiculo->tipoCombustible->nombre_tcb ?? '-' }}
+                                    <i class="fas fa-info-circle text-gray-400 text-xs"></i>
                                 </span>
+                                @if($vehiculo->tiene_aire_acondicionado_vtr)
+                                    <div class="mt-1">
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-900">
+                                            <i class="fas fa-snowflake"></i> A/A +{{ number_format((float) ($vehiculo->recargo_consumo_aa_pct_vtr > 0 ? $vehiculo->recargo_consumo_aa_pct_vtr : 8), 0) }}%
+                                        </span>
+                                    </div>
+                                @endif
                             </td>
 
-                            <td class="px-6 py-4 text-center whitespace-nowrap font-semibold font-bold"
+                            <td class="px-5 py-4 text-center whitespace-nowrap font-bold"
                                 style="color: var(--text-main);">
                                 {{ $vehiculo->capacidad_pasajeros_vtr }} pas.
                             </td>
 
-                            <td class="px-6 py-4 text-center whitespace-nowrap">
+                            <td class="px-5 py-4 text-center whitespace-nowrap">
                                 {!! $vehiculo->estado_badge !!}
                             </td>
 
@@ -147,13 +179,13 @@
                         </x-table-row>
                     @empty
                         <tr>
-                            <td colspan="9" class="text-center py-4">No hay vehículos registrados.</td>
+                            <td colspan="9" class="px-6 py-10 text-center text-gray-400 font-semibold">No hay vehículos registrados.</td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
 
-            <div class="mt-3 d-flex justify-content-center">
+            <div class="mt-4 flex justify-center border-t p-4" style="border-color: var(--border-color);">
                 {{ $vehiculos->onEachSide(1)->links('components.pagination') }}
             </div>
         </div>
