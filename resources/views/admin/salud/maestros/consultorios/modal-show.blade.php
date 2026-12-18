@@ -16,7 +16,7 @@
         {{-- Header --}}
         <div class="flex items-center justify-between px-5 py-4 border-b" style="border-color: var(--border-color);">
             <h3 class="flex items-center gap-2 text-base font-extrabold tracking-tight" style="color: var(--text-main);">
-                <i class="fas fa-info-circle text-sky-600"></i>
+                <i class="fas fa-info-circle text-red-600"></i>
                 <span>Detalles del Consultorio</span>
             </h3>
             <button type="button" onclick="closeModalShowConsultorio('{{ $modalId }}')"

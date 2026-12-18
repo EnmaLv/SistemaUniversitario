@@ -18,13 +18,13 @@
                     @if ($esBienestar)
                         <a href="{{ route('admin.psicologia.maestros.informes.bienestar') }}"
                             class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-bold text-sm shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 active:scale-95 transition-all">
-                            <i class="fas fa-inbox text-indigo-600 dark:text-indigo-400"></i>
+                            <i class="fas fa-inbox text-red-600 dark:text-red-400"></i>
                             <span>Bandeja Bienestar</span>
                         </a>
                     @endif
                     @if ($esPsicologo)
                         <a href="{{ route('admin.psicologia.maestros.informes.create') }}"
-                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-indigo-600 hover:bg-indigo-700' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                             <i class="fas fa-plus text-xs"></i>
                             <span>Emitir Nuevo Informe</span>
                         </a>
@@ -71,7 +71,7 @@
                         </div>
                         <div class="md:col-span-3 flex justify-end">
                             <button type="submit"
-                                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-indigo-600 hover:bg-indigo-700' }} text-white text-xs font-extrabold shadow-md active:scale-95 transition-all">
+                                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900' }} text-white text-xs font-extrabold shadow-md active:scale-95 transition-all">
                                 <i class="fas fa-file-signature text-xs"></i>
                                 <span>Solicitar Informe Psicológico</span>
                             </button>
@@ -92,7 +92,7 @@
                             </label>
                             <select name="estado_ips"
                                 style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                class="w-full px-3 py-2 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-indigo-500' }} transition-all">
+                                class="w-full px-3 py-2 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-red-500' }} transition-all">
                                 <option value="">Todos</option>
                                 <option value="solicitado" {{ request('estado_ips') === 'solicitado' ? 'selected' : '' }}>Solicitados (Pendientes)</option>
                                 <option value="emitido" {{ request('estado_ips') === 'emitido' ? 'selected' : '' }}>Emitidos</option>
@@ -105,7 +105,7 @@
                             </label>
                             <select name="tipo_informe_ips"
                                 style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                class="w-full px-3 py-2 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-indigo-500' }} transition-all">
+                                class="w-full px-3 py-2 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-red-500' }} transition-all">
                                 <option value="">Todos</option>
                                 <option value="resumen_atencion" {{ request('tipo_informe_ips') === 'resumen_atencion' ? 'selected' : '' }}>Resumen de Atención</option>
                                 <option value="cambio_pnf" {{ request('tipo_informe_ips') === 'cambio_pnf' ? 'selected' : '' }}>Cambio de PNF</option>
@@ -115,7 +115,7 @@
 
                         <div class="flex gap-2 mb-0.5">
                             <button type="submit"
-                                class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl {{ $btnClass ?? 'bg-indigo-600 hover:bg-indigo-700' }} text-white font-extrabold text-xs shadow-md active:scale-95 transition-all">
+                                class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900' }} text-white font-extrabold text-xs shadow-md active:scale-95 transition-all">
                                 <i class="fas fa-check text-[10px]"></i> Aplicar
                             </button>
                             <a href="{{ route('admin.psicologia.maestros.informes.index') }}"
@@ -177,7 +177,7 @@
                                     <x-table-actions :id="$inf->id_ips">
                                         <a href="{{ route('admin.psicologia.maestros.informes.show', $inf->id_ips) }}"
                                             onclick="event.stopPropagation()"
-                                            class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-sky-500 hover:bg-sky-100 dark:hover:bg-sky-950/50 transition-colors"
+                                            class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-100 dark:hover:bg-red-950/50 transition-colors"
                                             title="{{ ($esPsicologo && $inf->estado_ips === 'solicitado') ? 'Redactar y Emitir' : 'Ver' }}">
                                             <i class="fas fa-eye text-xs"></i>
                                         </a>

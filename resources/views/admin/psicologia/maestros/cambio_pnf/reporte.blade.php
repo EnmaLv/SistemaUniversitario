@@ -96,11 +96,11 @@
                 </div>
                 <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="rounded-2xl border p-4">
                     <p class="text-[10px] font-bold uppercase text-gray-400">En Evaluación</p>
-                    <p class="text-2xl font-black mt-1 text-sky-600">{{ $resumen['en_evaluacion'] }}</p>
+                    <p class="text-2xl font-black mt-1 text-red-600">{{ $resumen['en_evaluacion'] }}</p>
                 </div>
                 <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="rounded-2xl border p-4">
                     <p class="text-[10px] font-bold uppercase text-gray-400">Informe Emitido</p>
-                    <p class="text-2xl font-black mt-1 text-indigo-600">{{ $resumen['informe_emitido'] }}</p>
+                    <p class="text-2xl font-black mt-1 text-red-600">{{ $resumen['informe_emitido'] }}</p>
                 </div>
                 <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="rounded-2xl border p-4">
                     <p class="text-[10px] font-bold uppercase text-gray-400">Completados</p>
@@ -119,7 +119,7 @@
                         @forelse ($resumen['por_transicion'] as $label => $cnt)
                             <div class="flex justify-between items-center py-1.5 border-b" style="border-color: var(--border-color);">
                                 <span class="font-bold">{{ $label }}</span>
-                                <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-black">{{ $cnt }}</span>
+                                <span class="px-2.5 py-0.5 rounded-full bg-red-50 text-red-700 font-black">{{ $cnt }}</span>
                             </div>
                         @empty
                             <p class="text-gray-400">Sin datos.</p>

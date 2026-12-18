@@ -1,7 +1,7 @@
 @php
     $moduloActivo = session('modulo_activo', 'general');
-    $esPsicologia = in_array($moduloActivo, ['psicologia', 'salud']);
-    $primaryColorHex = $esPsicologia ? '#2563eb' : '#dc2626';
+    $esPsicologia = false;
+    $primaryColorHex = '#dc2626';
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-modulo="{{ $moduloActivo }}">
@@ -117,28 +117,6 @@
             --text-main: #f8fafc;
             --input-bg: #160c0e;
             --input-border: #271418;
-        }
-
-        html[data-modulo="psicologia"],
-        html[data-modulo="salud"] {
-            --color-primary: #2563eb;
-            --color-primary-alpha: rgba(37, 99, 235, 0.25);
-            --header-sidebar-bg: #0f172a;
-            --header-sidebar-border: #1e293b;
-            --sidebar-active-bg: #1e3a8a;
-        }
-
-        html.dark[data-modulo="psicologia"],
-        html.dark[data-modulo="salud"] {
-            --header-sidebar-bg: #0b0f19;
-            --header-sidebar-border: #1e293b;
-            --sidebar-active-bg: #1e3a8a;
-
-            --bg-body: #090d16;
-            --bg-card: #0f172a;
-            --border-color: #1e293b;
-            --input-bg: #0f172a;
-            --input-border: #1e293b;
         }
 
         body {
@@ -401,37 +379,37 @@
             color: var(--text-main) !important;
         }
 
-        /* Normalize older Tailwind utility palettes in general modules. */
-        html.dark:not([data-modulo="psicologia"]):not([data-modulo="salud"]) main [class~="bg-white"],
-        html.dark:not([data-modulo="psicologia"]):not([data-modulo="salud"]) main [class~="dark:bg-slate-900"],
-        html.dark:not([data-modulo="psicologia"]):not([data-modulo="salud"]) main [class~="dark:bg-slate-800"],
-        html.dark:not([data-modulo="psicologia"]):not([data-modulo="salud"]) main [class~="dark:bg-slate-800/80"] {
+        /* Normalize older Tailwind utility palettes across all modules. */
+        html.dark main [class~="bg-white"],
+        html.dark main [class~="dark:bg-slate-900"],
+        html.dark main [class~="dark:bg-slate-800"],
+        html.dark main [class~="dark:bg-slate-800/80"] {
             background-color: var(--bg-card) !important;
         }
 
-        html.dark:not([data-modulo="psicologia"]):not([data-modulo="salud"]) main [class~="bg-slate-50"],
-        html.dark:not([data-modulo="psicologia"]):not([data-modulo="salud"]) main [class~="dark:bg-slate-700"],
-        html.dark:not([data-modulo="psicologia"]):not([data-modulo="salud"]) main [class~="dark:bg-gray-800"] {
+        html.dark main [class~="bg-slate-50"],
+        html.dark main [class~="dark:bg-slate-700"],
+        html.dark main [class~="dark:bg-gray-800"] {
             background-color: var(--input-bg) !important;
         }
 
-        html.dark:not([data-modulo="psicologia"]):not([data-modulo="salud"]) main [class~="border-slate-200"],
-        html.dark:not([data-modulo="psicologia"]):not([data-modulo="salud"]) main [class~="dark:border-slate-700"],
-        html.dark:not([data-modulo="psicologia"]):not([data-modulo="salud"]) main [class~="dark:border-slate-800"] {
+        html.dark main [class~="border-slate-200"],
+        html.dark main [class~="dark:border-slate-700"],
+        html.dark main [class~="dark:border-slate-800"] {
             border-color: var(--border-color) !important;
         }
 
-        html.dark:not([data-modulo="psicologia"]):not([data-modulo="salud"]) main [class~="text-slate-900"],
-        html.dark:not([data-modulo="psicologia"]):not([data-modulo="salud"]) main [class~="text-slate-700"],
-        html.dark:not([data-modulo="psicologia"]):not([data-modulo="salud"]) main [class~="text-slate-600"],
-        html.dark:not([data-modulo="psicologia"]):not([data-modulo="salud"]) main [class~="dark:text-slate-100"],
-        html.dark:not([data-modulo="psicologia"]):not([data-modulo="salud"]) main [class~="dark:text-slate-200"],
-        html.dark:not([data-modulo="psicologia"]):not([data-modulo="salud"]) main [class~="dark:text-slate-300"] {
+        html.dark main [class~="text-slate-900"],
+        html.dark main [class~="text-slate-700"],
+        html.dark main [class~="text-slate-600"],
+        html.dark main [class~="dark:text-slate-100"],
+        html.dark main [class~="dark:text-slate-200"],
+        html.dark main [class~="dark:text-slate-300"] {
             color: var(--text-main) !important;
         }
 
-        html.dark:not([data-modulo="psicologia"]):not([data-modulo="salud"]) main [class~="hover:text-sky-600"]:hover,
-        html.dark:not([data-modulo="psicologia"]):not([data-modulo="salud"]) main [class~="hover:border-sky-300"]:hover {
+        html.dark main [class~="hover:text-sky-600"]:hover,
+        html.dark main [class~="hover:border-sky-300"]:hover {
             color: var(--color-primary) !important;
             border-color: var(--color-primary) !important;
         }

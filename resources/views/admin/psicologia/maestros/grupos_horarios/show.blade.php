@@ -7,11 +7,11 @@
             <div class="flex space-x-2">
                 @canRoute('admin.psicologia.maestros.grupos_horarios.edit')
                 @if(!empty($tieneCitasPendientes))
-                    <button type="button" disabled class="bg-blue-500 text-white font-bold py-2 px-4 rounded opacity-50 cursor-not-allowed" title="No puedes editar mientras tengas citas pendientes">
+                    <button type="button" disabled class="bg-red-700 text-white font-bold py-2 px-4 rounded opacity-50 cursor-not-allowed" title="No puedes editar mientras tengas citas pendientes">
                         Editar Grupo
                     </button>
                 @else
-                    <a href="{{ route('admin.psicologia.maestros.grupos_horarios.edit', $grupoHorario->id_gha) }}" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded transition">
+                    <a href="{{ route('admin.psicologia.maestros.grupos_horarios.edit', $grupoHorario->id_gha) }}" class="bg-red-700 hover:bg-red-900 text-white font-bold py-2 px-4 rounded transition">
                         Editar Grupo
                     </a>
                 @endif
@@ -25,7 +25,7 @@
 
     <div class="py-10">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white dark:bg-gray-800 shadow-xl rounded-3xl border-t-8 border-blue-600 overflow-hidden">
+            <div class="bg-white dark:bg-gray-800 shadow-xl rounded-3xl border-t-8 border-red-600 overflow-hidden">
                 <div class="p-6">
                     {{-- ================================Estado del Grupo================================== --}}
                     <div class="mb-6">

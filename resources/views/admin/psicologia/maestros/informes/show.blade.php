@@ -109,9 +109,9 @@
 
                         <div class="flex flex-wrap gap-2">
                             <button type="button" onclick="document.getElementById('correo_destino_input').value='{{ $correoBienestarDefault }}'"
-                                class="px-3.5 py-2 rounded-xl border text-xs font-bold hover:bg-indigo-50 dark:hover:bg-indigo-950/30"
+                                class="px-3.5 py-2 rounded-xl border text-xs font-bold hover:bg-red-50 dark:hover:bg-red-950/30"
                                 style="border-color: var(--border-color);">
-                                <i class="fas fa-building mr-1 text-indigo-600"></i> Bienestar Estudiantil ({{ $correoBienestarDefault ?: 'No configurado' }})
+                                <i class="fas fa-building mr-1 text-red-600"></i> Bienestar Estudiantil ({{ $correoBienestarDefault ?: 'No configurado' }})
                             </button>
                             @if (!empty($correoCoordinacionPnf))
                                 <button type="button" onclick="document.getElementById('correo_destino_input').value='{{ $correoCoordinacionPnf }}'"

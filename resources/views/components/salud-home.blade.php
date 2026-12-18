@@ -8,8 +8,8 @@
     $programas = $saludData['programas'] ?? collect();
 
     $themeColor = 'sky';
-    $btnClass = 'bg-sky-600 hover:bg-sky-700';
-    $focusRingClass = 'focus:ring-sky-500/20 focus:border-sky-500';
+    $btnClass = 'bg-red-800 hover:bg-red-900';
+    $focusRingClass = 'focus:ring-red-500/20 focus:border-red-500';
 @endphp
 @include('components.alert')
 
@@ -86,7 +86,7 @@
                 <button @click="openExport = false; window.dashboardApp.exportar('word', 'completo');"
                     class="flex items-center gap-3 p-2.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors text-left w-full">
                     <div
-                        class="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-sky-600 flex items-center justify-center shrink-0">
+                        class="w-7 h-7 rounded-lg bg-red-50 dark:bg-red-950/50 text-red-600 flex items-center justify-center shrink-0">
                         <i class="fas fa-file-word text-xs"></i>
                     </div>
                     <div class="flex flex-col"><span class="text-xs font-bold"
@@ -323,10 +323,10 @@
         <div x-show="seleccionadas.length > 0" x-cloak class="flex flex-wrap gap-1.5 mb-1.5">
             <template x-for="item in seleccionadas" :key="item.id">
                 <span
-                    class="inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-lg text-[10px] font-semibold border border-sky-300 dark:border-sky-700 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300">
+                    class="inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-lg text-[10px] font-semibold border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300">
                     <span x-text="item.nombre" class="max-w-[120px] truncate"></span>
                     <button type="button" @click="remover(item.id)"
-                        class="text-sky-500 hover:text-rose-500 rounded p-0.5 transition-colors">
+                        class="text-red-500 hover:text-rose-500 rounded p-0.5 transition-colors">
                         <i class="fas fa-times text-[9px]"></i>
                     </button>
                 </span>
@@ -354,7 +354,7 @@
             style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);">
             <template x-for="item in resultados" :key="item.id">
                 <div @click="seleccionar(item)"
-                    class="px-3 py-2 text-xs cursor-pointer flex justify-between items-center hover:bg-emerald-sky-50 dark:hover:bg-sky-950/40 transition-colors">
+                    class="px-3 py-2 text-xs cursor-pointer flex justify-between items-center hover:bg-emerald-red-50 dark:hover:bg-red-950/40 transition-colors">
                     <span class="font-medium truncate mr-2" x-text="item.nombre"></span>
                     <span class="text-[10px] text-gray-400 font-mono shrink-0" x-text="item.codigo || ''"></span>
                 </div>
@@ -421,7 +421,7 @@
     <div style="background-color: var(--bg-card); border-color: var(--border-color);"
         class="p-4 rounded-2xl border shadow-sm text-center">
         <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Recetas</p>
-        <p class="text-2xl font-black text-indigo-600 dark:text-indigo-400" id="kpiRecetas">—</p>
+        <p class="text-2xl font-black text-red-600 dark:text-red-400" id="kpiRecetas">—</p>
     </div>
     <div style="background-color: var(--bg-card); border-color: var(--border-color);"
         class="p-4 rounded-2xl border shadow-sm text-center">
@@ -431,7 +431,7 @@
     <div style="background-color: var(--bg-card); border-color: var(--border-color);"
         class="p-4 rounded-2xl border shadow-sm text-center">
         <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Hora Pico</p>
-        <p class="text-lg font-black text-sky-600 dark:text-sky-400" id="kpiHoraPico">—</p>
+        <p class="text-lg font-black text-red-600 dark:text-red-400" id="kpiHoraPico">—</p>
     </div>
     <div style="background-color: var(--bg-card); border-color: var(--border-color);"
         class="p-4 rounded-2xl border shadow-sm text-center">
@@ -672,8 +672,8 @@
 
         const COLORS = {
             sky: {
-                bg: 'rgba(14,165,233,0.15)',
-                border: '#0ea5e9'
+                bg: 'rgba(153, 27, 27,0.15)',
+                border: '#dc2626'
             },
             emerald: {
                 bg: 'rgba(16,185,129,0.15)',
@@ -692,16 +692,16 @@
                 border: '#8b5cf6'
             },
             indigo: {
-                bg: 'rgba(99,102,241,0.15)',
-                border: '#6366f1'
+                bg: 'rgba(153, 27, 27,0.15)',
+                border: '#dc2626'
             },
             cyan: {
                 bg: 'rgba(6,182,212,0.15)',
-                border: '#06b6d4'
+                border: '#e11d48'
             },
         };
 
-        const PALETTE = ['#0ea5e9', '#10b981', '#f59e0b', '#f43f5e', '#8b5cf6', '#6366f1', '#06b6d4', '#ec4899',
+        const PALETTE = ['#dc2626', '#10b981', '#f59e0b', '#f43f5e', '#8b5cf6', '#dc2626', '#e11d48', '#ec4899',
             '#84cc16', '#f97316'
         ];
 

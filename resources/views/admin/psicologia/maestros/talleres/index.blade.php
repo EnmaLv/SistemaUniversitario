@@ -18,11 +18,11 @@
                     @if ($esGestor)
                         <a href="{{ route('admin.psicologia.maestros.talleres.reporte') }}"
                             class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-bold text-sm shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 active:scale-95 transition-all">
-                            <i class="fas fa-chart-bar text-indigo-600 dark:text-indigo-400"></i>
+                            <i class="fas fa-chart-bar text-red-600 dark:text-red-400"></i>
                             <span>Estadísticas de Asistencia</span>
                         </a>
                         <a href="{{ route('admin.psicologia.maestros.talleres.create') }}"
-                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-indigo-600 hover:bg-indigo-700' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                             <i class="fas fa-plus text-xs"></i>
                             <span>Nuevo Taller</span>
                         </a>
@@ -46,12 +46,12 @@
                     <input type="text" name="buscar" value="{{ request('buscar') }}"
                         placeholder="Buscar taller por nombre..."
                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-indigo-500' }} transition-all">
+                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-red-500' }} transition-all">
                 </form>
 
                 <div class="flex items-center gap-3 shrink-0">
                     <button type="button" id="filtersToggle"
-                        class="w-10 h-10 flex items-center justify-center rounded-xl border border-gray-200 dark:border-gray-800/50 text-gray-600 dark:text-gray-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-600 hover:border-indigo-300 dark:hover:border-indigo-800 shadow-sm active:scale-95 transition-all"
+                        class="w-10 h-10 flex items-center justify-center rounded-xl border border-gray-200 dark:border-gray-800/50 text-gray-600 dark:text-gray-300 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-600 hover:border-red-300 dark:hover:border-red-800 shadow-sm active:scale-95 transition-all"
                         title="Filtros">
                         <i class="fas fa-filter text-sm"></i>
                     </button>
@@ -71,7 +71,7 @@
                         </label>
                         <select name="tab_id"
                             style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                            class="w-full px-3 py-2 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-indigo-500' }} transition-all">
+                            class="w-full px-3 py-2 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-red-500' }} transition-all">
                             <option value="">Todos</option>
                             @foreach ($tipos as $tipo)
                                 <option value="{{ $tipo->id_tab }}" {{ (string) request('tab_id') === (string) $tipo->id_tab ? 'selected' : '' }}>{{ $tipo->nombre_tab }}</option>
@@ -86,7 +86,7 @@
                             </label>
                             <select name="alcance_acb"
                                 style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                class="w-full px-3 py-2 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-indigo-500' }} transition-all">
+                                class="w-full px-3 py-2 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-red-500' }} transition-all">
                                 <option value="">Todas</option>
                                 <option value="todos" {{ request('alcance_acb') === 'todos' ? 'selected' : '' }}>Público</option>
                                 <option value="programa_seccion" {{ request('alcance_acb') === 'programa_seccion' ? 'selected' : '' }}>Segmentado PNF/Sección</option>
@@ -101,7 +101,7 @@
                         </label>
                         <select name="laa_id"
                             style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                            class="w-full px-3 py-2 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-indigo-500' }} transition-all">
+                            class="w-full px-3 py-2 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-red-500' }} transition-all">
                             <option value="">Todos</option>
                             @foreach ($lapsos as $lap)
                                 <option value="{{ $lap->id_laa }}" {{ (string) request('laa_id') === (string) $lap->id_laa ? 'selected' : '' }}>{{ $lap->codigo_laa }}</option>
@@ -111,7 +111,7 @@
 
                     <div class="flex gap-2 mb-0.5">
                         <button type="submit"
-                            class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl {{ $btnClass ?? 'bg-indigo-600 hover:bg-indigo-700' }} text-white font-extrabold text-xs shadow-md active:scale-95 transition-all">
+                            class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900' }} text-white font-extrabold text-xs shadow-md active:scale-95 transition-all">
                             <i class="fas fa-check text-[10px]"></i> Aplicar
                         </button>
                         <a href="{{ route('admin.psicologia.maestros.talleres.index') }}"
@@ -150,7 +150,7 @@
 
                                     <td class="px-6 py-4 text-center whitespace-nowrap">
                                         <div class="flex flex-col items-center gap-1">
-                                            <span class="px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                                            <span class="px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300 border border-red-200 dark:border-red-800">
                                                 {{ $taller->nombre_tab ?? 'Taller' }}
                                             </span>
                                             <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase
@@ -187,7 +187,7 @@
 
                                     <td class="px-6 py-4 text-center whitespace-nowrap">
                                         @if ($esGestor)
-                                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300 border border-red-200 dark:border-red-800">
                                                 <i class="fas fa-users"></i> {{ $taller->total_preregistrados }} pre-registrado(s)
                                             </span>
                                         @elseif (!empty($taller->con_inscripcion_acb) && $taller->alcance_acb !== 'interno')
@@ -208,7 +208,7 @@
                                     <x-table-actions :id="$taller->id_acb">
                                         <a href="{{ route('admin.psicologia.maestros.talleres.show', $taller->id_acb) }}"
                                             onclick="event.stopPropagation()"
-                                            class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-sky-500 hover:bg-sky-100 dark:hover:bg-sky-950/50 transition-colors"
+                                            class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-100 dark:hover:bg-red-950/50 transition-colors"
                                             title="Detalles">
                                             <i class="fas fa-eye text-xs"></i>
                                         </a>

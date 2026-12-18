@@ -19,18 +19,18 @@
                     @if ($esStaff)
                         <a href="{{ route('admin.psicologia.maestros.cambio_pnf.reporte') }}"
                             class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-bold text-sm shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 active:scale-95 transition-all">
-                            <i class="fas fa-chart-bar text-indigo-600 dark:text-indigo-400"></i>
+                            <i class="fas fa-chart-bar text-red-600 dark:text-red-400"></i>
                             <span>Reporte General</span>
                         </a>
                     @else
                         <a href="{{ route('admin.psicologia.maestros.citas.index') }}"
                             class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-bold text-sm shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 active:scale-95 transition-all">
-                            <i class="fas fa-calendar-alt text-indigo-600 dark:text-indigo-400"></i>
+                            <i class="fas fa-calendar-alt text-red-600 dark:text-red-400"></i>
                             <span>Mis Citas</span>
                         </a>
                         @if (empty($tieneCitaActiva))
                             <a href="{{ route('admin.psicologia.maestros.cambio_pnf.create') }}"
-                                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-indigo-600 hover:bg-indigo-700' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                                 <i class="fas fa-plus text-xs"></i>
                                 <span>Solicitar Cambio de PNF</span>
                             </a>
@@ -43,7 +43,7 @@
                 <div style="background-color: var(--bg-card); border-color: var(--border-color);"
                     class="rounded-2xl border p-4 mb-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
                     <div class="flex items-center gap-3">
-                        <span class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                        <span class="w-9 h-9 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 flex items-center justify-center">
                             <i class="fas fa-calendar-check"></i>
                         </span>
                         <div>
@@ -84,12 +84,12 @@
                         <input type="text" name="buscar" value="{{ request('buscar') }}"
                             placeholder="Buscar estudiante por nombre, apellido o cédula..."
                             style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                            class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-indigo-500' }} transition-all">
+                            class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-red-500' }} transition-all">
                     </form>
 
                     <div class="flex items-center gap-3 shrink-0">
                         <button type="button" id="filtersToggle"
-                            class="w-10 h-10 flex items-center justify-center rounded-xl border border-gray-200 dark:border-gray-800/50 text-gray-600 dark:text-gray-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-600 hover:border-indigo-300 dark:hover:border-indigo-800 shadow-sm active:scale-95 transition-all"
+                            class="w-10 h-10 flex items-center justify-center rounded-xl border border-gray-200 dark:border-gray-800/50 text-gray-600 dark:text-gray-300 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-600 hover:border-red-300 dark:hover:border-red-800 shadow-sm active:scale-95 transition-all"
                             title="Filtros">
                             <i class="fas fa-filter text-sm"></i>
                         </button>
@@ -109,7 +109,7 @@
                             </label>
                             <select name="estado_ocp"
                                 style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                class="w-full px-3 py-2 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-indigo-500' }} transition-all">
+                                class="w-full px-3 py-2 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-red-500' }} transition-all">
                                 <option value="">Todos</option>
                                 <option value="pendiente" {{ request('estado_ocp') === 'pendiente' ? 'selected' : '' }}>Pendiente</option>
                                 <option value="en_evaluacion" {{ request('estado_ocp') === 'en_evaluacion' ? 'selected' : '' }}>En evaluación</option>
@@ -124,7 +124,7 @@
                             </label>
                             <select name="laa_id"
                                 style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                class="w-full px-3 py-2 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-indigo-500' }} transition-all">
+                                class="w-full px-3 py-2 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-red-500' }} transition-all">
                                 <option value="">Todos</option>
                                 @foreach ($lapsos as $lap)
                                     <option value="{{ $lap->id_laa }}" {{ (string) request('laa_id') === (string) $lap->id_laa ? 'selected' : '' }}>
@@ -136,7 +136,7 @@
 
                         <div class="flex gap-2 mb-0.5">
                             <button type="submit"
-                                class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl {{ $btnClass ?? 'bg-indigo-600 hover:bg-indigo-700' }} text-white font-extrabold text-xs shadow-md active:scale-95 transition-all">
+                                class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900' }} text-white font-extrabold text-xs shadow-md active:scale-95 transition-all">
                                 <i class="fas fa-check text-[10px]"></i> Aplicar
                             </button>
                             <a href="{{ route('admin.psicologia.maestros.cambio_pnf.index') }}"
@@ -184,7 +184,7 @@
                                     <td class="px-6 py-4 text-center">
                                         <p class="font-bold" style="color: var(--text-main);">
                                             {{ optional($caso->programaOrigen)->nombre_prg ?? 'Sin PNF origen' }}
-                                            <i class="fas fa-arrow-right mx-1 text-indigo-600 dark:text-indigo-400"></i>
+                                            <i class="fas fa-arrow-right mx-1 text-red-600 dark:text-red-400"></i>
                                             {{ optional($caso->programaDestino)->nombre_prg ?? 'N/A' }}
                                         </p>
                                         <p class="text-[11px] text-gray-500 dark:text-gray-400 line-clamp-1 max-w-xs mx-auto">{{ $caso->motivo_estudiante_ocp }}</p>
@@ -211,7 +211,7 @@
                                         @endif
                                     </td>
                                     <td class="px-6 py-4 text-center whitespace-nowrap">
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-black uppercase bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-black uppercase bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300 border border-red-200 dark:border-red-800">
                                             {{ str_replace('_', ' ', $caso->estado_ocp) }}
                                         </span>
                                         @if ($caso->recomendacion_final_ocp)
@@ -224,7 +224,7 @@
                                     <x-table-actions :id="$caso->id_ocp">
                                         <a href="{{ route('admin.psicologia.maestros.cambio_pnf.show', $caso->id_ocp) }}"
                                             onclick="event.stopPropagation()"
-                                            class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-sky-500 hover:bg-sky-100 dark:hover:bg-sky-950/50 transition-colors"
+                                            class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-100 dark:hover:bg-red-950/50 transition-colors"
                                             title="Ver caso">
                                             <i class="fas fa-eye text-xs"></i>
                                         </a>

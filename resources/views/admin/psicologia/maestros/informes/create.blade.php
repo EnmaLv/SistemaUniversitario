@@ -33,7 +33,7 @@
             @if (!empty($ocp))
                 <div style="background-color: var(--bg-card); border-color: var(--border-color);"
                     class="rounded-2xl border p-4 text-xs space-y-1">
-                    <p class="font-extrabold uppercase text-indigo-600"><i class="fas fa-exchange-alt mr-1"></i> Vinculado a Caso Cambio de PNF #{{ $ocp->id_ocp }}</p>
+                    <p class="font-extrabold uppercase text-red-600"><i class="fas fa-exchange-alt mr-1"></i> Vinculado a Caso Cambio de PNF #{{ $ocp->id_ocp }}</p>
                     <p><strong>Transición:</strong> {{ optional($ocp->programaOrigen)->nombre_prg ?? 'Sin PNF origen' }} → {{ optional($ocp->programaDestino)->nombre_prg ?? '-' }}</p>
                 </div>
             @endif

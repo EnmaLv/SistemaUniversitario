@@ -3,7 +3,7 @@
     $esPsicologia = in_array($moduloActivo, ['psicologia', 'psicología', 'mental']);
     $themeColor = $esPsicologia ? 'indigo' : 'red';
     $btnClass = $esPsicologia ? 'bg-red-800 hover:bg-red-900 text-white' : 'bg-red-800 hover:bg-red-900 text-white';
-    $focusRingClass = 'focus:ring-indigo-500/20 focus:border-indigo-500';
+    $focusRingClass = 'focus:ring-red-500/20 focus:border-red-500';
 @endphp
 
 <x-app-layout>
@@ -15,7 +15,7 @@
                 <div style="background-color: var(--bg-card); border-color: var(--border-color);"
                     class="rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
                     <div class="flex items-center gap-3">
-                        <span class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                        <span class="w-9 h-9 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 flex items-center justify-center">
                             <i class="fas fa-calendar-check"></i>
                         </span>
                         <div>
@@ -35,7 +35,7 @@
                 <div style="background-color: var(--bg-card); border-color: var(--border-color);"
                     class="rounded-2xl border shadow-sm p-8 sm:p-12 text-center max-w-2xl mx-auto">
                     <div
-                        class="w-16 h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto mb-4 text-2xl border border-indigo-100 dark:border-indigo-900/30">
+                        class="w-16 h-16 rounded-2xl bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto mb-4 text-2xl border border-red-100 dark:border-red-900/30">
                         <i class="fas fa-clock"></i>
                     </div>
                     <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight mb-2" style="color: var(--text-main);">
@@ -96,7 +96,7 @@
                             <div class="p-4 sm:p-6 border-b" style="border-color: var(--border-color);">
                                 <div class="flex items-center gap-3">
                                     <div
-                                        class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-black text-xs border border-indigo-100 dark:border-indigo-900/30">
+                                        class="w-8 h-8 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 flex items-center justify-center font-black text-xs border border-red-100 dark:border-red-900/30">
                                         1
                                     </div>
                                     <div>
@@ -124,7 +124,7 @@
                                             $initials = strtoupper($initialN . $initialA);
                                         @endphp
                                         <button type="button"
-                                            class="psicologo-card group relative flex items-center gap-3.5 p-3.5 sm:p-4 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/30 hover:border-indigo-400 transition-all duration-200 text-left cursor-pointer"
+                                            class="psicologo-card group relative flex items-center gap-3.5 p-3.5 sm:p-4 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/30 hover:border-red-400 transition-all duration-200 text-left cursor-pointer"
                                             data-psicologo-id="{{ $psicologo->id_use }}"
                                             data-psicologo-name="{{ $fullName }}">
                                             <div class="flex-shrink-0">
@@ -134,7 +134,7 @@
                                                         alt="{{ $fullName }}">
                                                 @else
                                                     <div
-                                                        class="w-12 h-12 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-sm border border-indigo-100 dark:border-indigo-900/30 shadow-sm">
+                                                        class="w-12 h-12 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 flex items-center justify-center font-bold text-sm border border-red-100 dark:border-red-900/30 shadow-sm">
                                                         {{ $initials }}
                                                     </div>
                                                 @endif
@@ -148,7 +148,7 @@
                                                 </p>
                                             </div>
                                             <div
-                                                class="psicologo-check hidden flex-shrink-0 w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs shadow-sm">
+                                                class="psicologo-check hidden flex-shrink-0 w-6 h-6 rounded-lg bg-red-800 text-white flex items-center justify-center text-xs shadow-sm">
                                                 <i class="fas fa-check"></i>
                                             </div>
                                         </button>
@@ -163,7 +163,7 @@
                             <div class="p-4 sm:p-6 border-b" style="border-color: var(--border-color);">
                                 <div class="flex items-center gap-3">
                                     <div
-                                        class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-black text-xs border border-indigo-100 dark:border-indigo-900/30">
+                                        class="w-8 h-8 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 flex items-center justify-center font-black text-xs border border-red-100 dark:border-red-900/30">
                                         2
                                     </div>
                                     <div>
@@ -201,7 +201,7 @@
                             <div class="p-4 sm:p-6 border-b" style="border-color: var(--border-color);">
                                 <div class="flex items-center gap-3">
                                     <div
-                                        class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-black text-xs border border-indigo-100 dark:border-indigo-900/30">
+                                        class="w-8 h-8 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 flex items-center justify-center font-black text-xs border border-red-100 dark:border-red-900/30">
                                         3
                                     </div>
                                     <div>
@@ -228,7 +228,7 @@
                             <div class="p-4 sm:p-6 border-b" style="border-color: var(--border-color);">
                                 <div class="flex items-center gap-3">
                                     <div
-                                        class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-black text-xs border border-indigo-100 dark:border-indigo-900/30">
+                                        class="w-8 h-8 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 flex items-center justify-center font-black text-xs border border-red-100 dark:border-red-900/30">
                                         4
                                     </div>
                                     <div>
@@ -391,11 +391,11 @@
             document.querySelectorAll('.psicologo-card').forEach(card => {
                 card.addEventListener('click', function() {
                     document.querySelectorAll('.psicologo-card').forEach(c => {
-                        c.classList.remove('border-indigo-500', 'bg-indigo-50/40', 'ring-2', 'ring-indigo-500/30');
+                        c.classList.remove('border-red-500', 'bg-red-50/40', 'ring-2', 'ring-red-500/30');
                         c.querySelector('.psicologo-check')?.classList.add('hidden');
                     });
 
-                    this.classList.add('border-indigo-500', 'bg-indigo-50/40', 'ring-2', 'ring-indigo-500/30');
+                    this.classList.add('border-red-500', 'bg-red-50/40', 'ring-2', 'ring-red-500/30');
                     this.querySelector('.psicologo-check')?.classList.remove('hidden');
 
                     state.psicologoId = this.dataset.psicologoId;
@@ -474,7 +474,7 @@
                     } else if (isSelected) {
                         baseClasses += 'bg-red-800 text-white shadow-md ring-2 ring-red-800/30 cursor-pointer';
                     } else {
-                        baseClasses += 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 hover:border-indigo-400 cursor-pointer';
+                        baseClasses += 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 hover:border-red-400 cursor-pointer';
                     }
 
                     btn.className = baseClasses;
@@ -517,7 +517,7 @@
                     const selected = state.bloqueSeleccionado === slot;
                     btn.className = selected
                         ? 'flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 border-red-800 bg-red-800 text-white text-xs sm:text-sm font-bold shadow-md transition-all'
-                        : 'flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-200 hover:border-indigo-400 transition-all';
+                        : 'flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-200 hover:border-red-400 transition-all';
                     btn.innerHTML = `<i class="far fa-clock text-xs"></i><span>${slot}</span>`;
                     btn.addEventListener('click', () => {
                         state.bloqueSeleccionado = slot;

@@ -13,7 +13,7 @@
             @else
                 <li>
                     <a href="{{ $paginator->previousPageUrl() }}" rel="prev" 
-                       class="w-8 h-8 flex items-center justify-center text-gray-500 dark:text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-xl transition-all">
+                       class="w-8 h-8 flex items-center justify-center text-gray-500 dark:text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition-all">
                         <i class="fas fa-chevron-left text-xs"></i>
                     </a>
                 </li>
@@ -31,14 +31,14 @@
                     @foreach ($element as $page => $url)
                         @if ($page == $paginator->currentPage())
                             <li>
-                                <span class="w-8 h-8 flex items-center justify-center text-white bg-blue-600 font-bold rounded-xl shadow-md shadow-blue-500/20 text-xs" aria-current="page">
+                                <span class="w-8 h-8 flex items-center justify-center text-white bg-red-800 font-bold rounded-xl shadow-md shadow-red-500/20 text-xs" aria-current="page">
                                     {{ $page }}
                                 </span>
                             </li>
                         @else
                             <li>
                                 <a href="{{ $url }}" 
-                                   class="w-8 h-8 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 font-semibold rounded-xl transition-all text-xs">
+                                   class="w-8 h-8 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 font-semibold rounded-xl transition-all text-xs">
                                     {{ $page }}
                                 </a>
                             </li>
@@ -51,7 +51,7 @@
             @if ($paginator->hasMorePages())
                 <li>
                     <a href="{{ $paginator->nextPageUrl() }}" rel="next" 
-                       class="w-8 h-8 flex items-center justify-center text-gray-500 dark:text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-xl transition-all">
+                       class="w-8 h-8 flex items-center justify-center text-gray-500 dark:text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition-all">
                         <i class="fas fa-chevron-right text-xs"></i>
                     </a>
                 </li>

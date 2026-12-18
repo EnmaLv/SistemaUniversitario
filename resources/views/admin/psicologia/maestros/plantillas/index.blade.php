@@ -18,7 +18,7 @@
                     <div class="flex items-center gap-3">
                         @canRoute('admin.psicologia.maestros.plantillas.create')
                             <a href="{{ route('admin.psicologia.maestros.plantillas.create') }}"
-                                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-indigo-600 hover:bg-indigo-700' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                                 <i class="fas fa-plus text-xs"></i>
                                 <span>Nuevo Anexo</span>
                             </a>
@@ -35,7 +35,7 @@
                         </div>
                         <input type="text" x-model="search"
                             style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                            class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-indigo-500' }} transition-all"
+                            class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-red-500' }} transition-all"
                             placeholder="Buscar por título...">
                     </div>
                 </div>

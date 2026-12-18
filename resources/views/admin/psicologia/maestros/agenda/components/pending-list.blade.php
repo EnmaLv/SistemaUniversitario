@@ -21,20 +21,20 @@
                             'baja'
                                 => 'border-emerald-200/80 dark:border-emerald-900/50 hover:border-emerald-300 dark:hover:border-emerald-700 bg-emerald-50/20 dark:bg-emerald-950/10',
                             'media'
-                                => 'border-sky-200/80 dark:border-sky-900/50 hover:border-sky-300 dark:hover:border-sky-700 bg-sky-50/20 dark:bg-sky-950/10',
+                                => 'border-red-200/80 dark:border-red-900/50 hover:border-red-300 dark:hover:border-red-700 bg-red-50/20 dark:bg-red-950/10',
                             'alta'
                                 => 'border-amber-200/80 dark:border-amber-900/50 hover:border-amber-300 dark:hover:border-amber-700 bg-amber-50/20 dark:bg-amber-950/10',
                             'crítica'
                                 => 'border-rose-200/80 dark:border-rose-900/50 hover:border-rose-300 dark:hover:border-rose-700 bg-rose-50/20 dark:bg-rose-950/10',
                             default
-                                => 'border-indigo-200/80 dark:border-indigo-900/50 hover:border-indigo-300 dark:hover:border-indigo-700 bg-indigo-50/20 dark:bg-indigo-950/10',
+                                => 'border-red-200/80 dark:border-red-900/50 hover:border-red-300 dark:hover:border-red-700 bg-red-50/20 dark:bg-red-950/10',
                         };
                         $puntoClase = match (strtolower($cita->prioridad_texto_cps ?? 'media')) {
                             'baja' => 'bg-emerald-500 ring-emerald-100 dark:ring-emerald-950',
-                            'media' => 'bg-sky-500 ring-sky-100 dark:ring-sky-950',
+                            'media' => 'bg-red-700 ring-red-100 dark:ring-red-950',
                             'alta' => 'bg-amber-500 ring-amber-100 dark:ring-amber-950',
                             'crítica' => 'bg-rose-500 ring-rose-100 dark:ring-rose-950 animate-pulse',
-                            default => 'bg-indigo-500 ring-indigo-100 dark:ring-indigo-950',
+                            default => 'bg-red-700 ring-red-100 dark:ring-red-950',
                         };
                         $isManual =
                             in_array($cita->motivo_cps, [
@@ -64,11 +64,11 @@
                             </svg>
                             <span class="shrink-0 h-2 w-2 rounded-full ring-4 {{ $puntoClase }}"></span>
                             <span
-                                class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
+                                class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors">
                                 {{ $cita->paciente_short_name ?: 'Paciente' }}
                             </span>
                             @if (($cita->tipo_cita_cps ?? 'regular') === 'cambio_pnf' || !empty($cita->ocp_id))
-                                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 shrink-0">PNF</span>
+                                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300 shrink-0">PNF</span>
                             @endif
                             @if (!empty($cita->exige_exposicion_motivos_cps))
                                 <span title="Debe presentar Exposición de Motivos física" class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-800 shrink-0">Exp.</span>
@@ -86,7 +86,7 @@
                                     'text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800/80 bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-900/60';
                             } else {
                                 $btnClasses =
-                                    'text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800/80 bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60';
+                                    'text-red-700 dark:text-red-300 border-red-200 dark:border-red-800/80 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-900/60';
                             }
                         @endphp
 

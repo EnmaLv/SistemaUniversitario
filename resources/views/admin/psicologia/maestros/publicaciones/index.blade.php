@@ -18,7 +18,7 @@
                 <div class="flex items-center gap-3">
                     @canRoute('admin.psicologia.maestros.publicaciones.create')
                         <a href="{{ route('admin.psicologia.maestros.publicaciones.create') }}"
-                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-indigo-600 hover:bg-indigo-700' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                             <i class="fas fa-plus text-xs"></i>
                             <span>Nuevo Anuncio</span>
                         </a>
@@ -60,7 +60,7 @@
                                                 <button type="button"
                                                     onclick="event.stopPropagation()"
                                                     @click="$dispatch('open-image-modal', '{{ route('media.publicaciones', basename($pub->media_path)) }}')"
-                                                    class="inline-flex items-center gap-1 text-[10px] font-bold text-sky-600 dark:text-sky-400 hover:underline mt-0.5">
+                                                    class="inline-flex items-center gap-1 text-[10px] font-bold text-red-600 dark:text-red-400 hover:underline mt-0.5">
                                                     <i class="fas fa-image"></i> Ver imagen
                                                 </button>
                                             @endif
@@ -84,7 +84,7 @@
                                                 class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider
                                                 {{ $pub->alcance === 'todos'
                                                     ? 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
-                                                    : 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800' }}">
+                                                    : 'bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800' }}">
                                                 <i class="fas {{ $pub->alcance === 'todos' ? 'fa-globe' : ($pub->alcance === 'programa_seccion' ? 'fa-graduation-cap' : 'fa-users') }} text-[9px]"></i>
                                                 @if ($pub->alcance === 'todos')
                                                     Público
@@ -105,7 +105,7 @@
                                     </td>
 
                                     <td class="px-6 py-4 text-center whitespace-nowrap">
-                                        <span class="inline-flex items-center gap-1.5 font-bold text-indigo-600 dark:text-indigo-400">
+                                        <span class="inline-flex items-center gap-1.5 font-bold text-red-600 dark:text-red-400">
                                             <i class="fas fa-thumbs-up"></i>
                                             <span>{{ (int) ($pub->reacciones_count ?? 0) }} Me interesa</span>
                                         </span>

@@ -7,10 +7,9 @@
 @php
     $isSalud = (int) $tipoProductoId === 1;
 
-    // Colores según el módulo
-    $btnBgClass    = $isSalud ? 'bg-red-800 hover:bg-red-900' : 'bg-sky-600 hover:bg-sky-700';
-    $focusRingClass = $isSalud ? 'focus-within:ring-red-500' : 'focus-within:ring-sky-500';
-    $iconColorClass = $isSalud ? 'text-red-800' : 'text-sky-600';
+    $btnBgClass    = 'bg-red-800 hover:bg-red-900';
+    $focusRingClass = 'focus-within:ring-red-500';
+    $iconColorClass = 'text-red-800';
 @endphp
 
 <div id="{{ $modalId }}"

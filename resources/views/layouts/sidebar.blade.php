@@ -8,7 +8,7 @@
     $moduloActivo = session('modulo_activo');
     $modulosPermitidos = session('modulos_permitidos', []);
 
-    $isPsico = $esPsicologia ?? in_array($moduloActivo, ['psicologia', 'salud']);
+    $isPsico = false;
     $sidebarHover = $isPsico ? 'hover:bg-indigo-600/30' : 'hover:bg-[#623739]';
     $btnSelectBg = $isPsico
         ? 'bg-indigo-600/20 hover:bg-indigo-600/40 border-indigo-500/30'

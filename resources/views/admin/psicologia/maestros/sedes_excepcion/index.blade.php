@@ -26,7 +26,7 @@
                     <input type="text" name="buscar" value="{{ $buscar }}"
                         placeholder="Buscar psicólogo por nombre, apellido o cédula..."
                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-indigo-500' }} transition-all">
+                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-red-500' }} transition-all">
                 </form>
             </div>
 
@@ -78,7 +78,7 @@
                                                 @endphp
                                                 <label
                                                     style="border-color: {{ $esBase ? '#059669' : 'var(--border-color)' }}; background-color: rgba(0,0,0,0.015);"
-                                                    class="flex items-center justify-between gap-2 rounded-xl border px-3 py-2 {{ $esBase || ! $puedeEditar ? 'cursor-default' : 'cursor-pointer hover:border-indigo-500' }}">
+                                                    class="flex items-center justify-between gap-2 rounded-xl border px-3 py-2 {{ $esBase || ! $puedeEditar ? 'cursor-default' : 'cursor-pointer hover:border-red-500' }}">
                                                     <span class="flex items-center gap-2">
                                                         <input type="checkbox"
                                                             form="form-sede-{{ $psicologo->id_use }}"
@@ -86,7 +86,7 @@
                                                             value="{{ $sede->id_sed }}"
                                                             {{ $estaMarcada ? 'checked' : '' }}
                                                             {{ $esBase || ! $puedeEditar ? 'disabled' : '' }}
-                                                            class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 disabled:opacity-60">
+                                                            class="rounded border-gray-300 text-red-600 focus:ring-red-500 disabled:opacity-60">
                                                         <span class="text-xs font-bold" style="color: var(--text-main);">
                                                             {{ $sede->nombre_sed }}
                                                         </span>
@@ -97,7 +97,7 @@
                                                             Base
                                                         </span>
                                                     @elseif (in_array((int) $sede->id_sed, $sedesAdicionalesIds, true))
-                                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black uppercase bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300">
+                                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black uppercase bg-red-100 text-red-800 dark:bg-red-950/50 dark:text-red-300">
                                                             Excepción
                                                         </span>
                                                     @endif
