@@ -15,26 +15,7 @@ class RecetaIngredienteController extends Controller
 {
     public function index(Request $request)
     {
-        $buscar = $request->input('buscar');
-        $estado = $request->input('estado', 1);
-
-        $query = Receta::with('recetaIngredientes');
-
-        if ($buscar) {
-            $query->where(function ($q) use ($buscar) {
-                $q->where('nombre_rct', 'like', "%{$buscar}%");
-            });
-        }
-
-        if ($estado !== null && $estado !== '') {
-            $query->where('status_id', (int) $estado === 1 ? Receta::STATUS_ACTIVO : Receta::STATUS_INACTIVO);
-        } else {
-            $query->where('status_id', Receta::STATUS_ACTIVO);
-        }
-
-        $recetas = $query->orderBy('id_rct', 'desc')->paginate(10)->withQueryString();
-
-        return view('admin.maestros.receta_ingredientes.index', compact('recetas', 'buscar', 'estado'));
+        return redirect()->route('admin.maestros.recetas.index', $request->query());
     }
 
     private function productosAlimento()
@@ -46,10 +27,7 @@ class RecetaIngredienteController extends Controller
 
     public function create()
     {
-        $recetas = Receta::activos()->get();
-        $productos = $this->productosAlimento();
-        $unidades = Unidad::all();
-        return view('admin.maestros.receta_ingredientes.create', compact('recetas', 'productos', 'unidades'));
+        return redirect()->route('admin.maestros.recetas.create');
     }
 
     public function store(Request $request)
@@ -107,17 +85,7 @@ class RecetaIngredienteController extends Controller
 
     public function edit($recetaId)
     {
-        $receta = Receta::with('recetaIngredientes.producto', 'recetaIngredientes.unidad')
-            ->findOrFail($recetaId);
-
-        $productos = $this->productosAlimento();
-        $unidades = Unidad::all();
-
-        return view('admin.maestros.receta_ingredientes.edit', compact(
-            'receta',
-            'productos',
-            'unidades'
-        ));
+        return redirect()->route('admin.maestros.recetas.edit', $recetaId);
     }
 
     public function update(Request $request, $recetaId)

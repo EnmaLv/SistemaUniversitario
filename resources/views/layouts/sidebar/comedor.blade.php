@@ -19,41 +19,14 @@
 </div>
 
 @canMenu(array_merge($kRecetas, $kIngredientes))
-<div class="flex flex-col">
-    <button @click="activeSection = (activeSection === 'recetas' ? '' : 'recetas')"
-        class="w-full flex items-center justify-between h-10 rounded-lg px-3 gap-2 text-white/90 hover:bg-[#623739] hover:text-white transition-all"
-        :class="sidebarOpen ? 'px-3' : 'justify-center px-0'" title="Recetas y Platos">
-        <div class="flex items-center gap-2.5 min-w-0">
-            <i class="fas fa-utensils text-base w-5 text-center flex-shrink-0 text-white"></i>
-            <span class="text-sm font-medium truncate" :class="sidebarOpen ? 'block' : 'hidden'">
-                Recetas y Platos
-            </span>
-        </div>
-        <svg class="h-4 w-4 flex-shrink-0 transition-transform duration-200 text-white"
-            :class="[activeSection === 'recetas' ? 'rotate-180' : '', sidebarOpen ? 'block' : 'hidden']" fill="none"
-            stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-        </svg>
-    </button>
-    <div x-show="activeSection === 'recetas' && sidebarOpen" x-collapse class="pl-9 pr-2 py-1 space-y-1">
-        @canMenu($kRecetas)
-        <a href="{{ url('admin/maestros/recetas') }}"
-            class="flex items-center gap-2 py-1.5 px-2 text-xs rounded-lg text-white/80 hover:text-white hover:bg-[#623739] truncate"
-            title="Recetas">
-            <i class="fas fa-book-open w-4 text-center flex-shrink-0"></i>
-            <span class="truncate">Recetas</span>
-        </a>
-        @endcanMenu
-        @canMenu($kIngredientes)
-        <a href="{{ url('admin/maestros/receta_ingredientes') }}"
-            class="flex items-center gap-2 py-1.5 px-2 text-xs rounded-lg text-white/80 hover:text-white hover:bg-[#623739] truncate"
-            title="Ingredientes">
-            <i class="fas fa-carrot w-4 text-center flex-shrink-0"></i>
-            <span class="truncate">Ingredientes</span>
-        </a>
-        @endcanMenu
-    </div>
-</div>
+<a href="{{ url('admin/maestros/recetas') }}"
+    class="w-full flex items-center h-10 rounded-lg px-3 gap-2.5 text-white/90 hover:bg-[#623739] hover:text-white transition-all min-w-0 {{ request()->routeIs('admin.maestros.recetas.*') || request()->routeIs('admin.maestros.receta_ingredientes.*') ? 'bg-[#623739] text-white font-semibold' : '' }}"
+    :class="sidebarOpen ? 'px-3' : 'justify-center px-0'" title="Recetas y Platos">
+    <i class="fas fa-utensils text-base w-5 text-center flex-shrink-0 text-white"></i>
+    <span class="text-sm font-medium truncate" :class="sidebarOpen ? 'block' : 'hidden'">
+        Recetas y Platos
+    </span>
+</a>
 @endcanMenu
 
 @canMenu(array_merge($kRegComida, $kRegDiario))
