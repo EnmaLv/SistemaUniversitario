@@ -161,17 +161,17 @@
                 <div id="printArea" class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
-                            <tr class="bg-gray-50/50 dark:bg-black/20 border-b border-gray-100 dark:border-gray-800 text-[13px] font-black uppercase tracking-wider">
-                                <th class="px-6 py-4 text-center">#</th>
-                                <th class="px-6 py-4 text-center">Código lote</th>
-                                <th class="px-6 py-4 text-center">Producto</th>
-                                <th class="px-6 py-4 text-center">Proveedor</th>
-                                <th class="px-6 py-4 text-center">Entrada</th>
-                                <th class="px-6 py-4 text-center">Vencimiento</th>
-                                <th class="px-6 py-4 text-center">Días restantes</th>
-                                <th class="px-6 py-4 text-center">Unidades</th>
-                                <th class="px-6 py-4 text-center">Gramos</th>
-                                <th class="px-6 py-4 text-center">Estado</th>
+                            <tr class="bg-gray-50/50 dark:bg-black/20 border-b border-gray-100 dark:border-gray-800 text-[11px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                                <th class="px-2.5 py-3.5 text-center">#</th>
+                                <th class="px-2.5 py-3.5 text-center">Lote</th>
+                                <th class="px-2.5 py-3.5 text-left">Producto</th>
+                                <th class="px-2.5 py-3.5 text-left">Proveedor</th>
+                                <th class="px-2.5 py-3.5 text-center">Entrada</th>
+                                <th class="px-2.5 py-3.5 text-center">Vencimiento</th>
+                                <th class="px-2.5 py-3.5 text-center">Restante</th>
+                                <th class="px-2.5 py-3.5 text-center">Unid.</th>
+                                <th class="px-2.5 py-3.5 text-center">Gramos</th>
+                                <th class="px-2.5 py-3.5 text-center">Estado</th>
                             </tr>
                         </thead>
 
@@ -184,32 +184,32 @@
                                 @endphp
 
                                 <x-table-row :id="$lote->id_lot ?? $loop->iteration">
-                                    <td class="px-6 py-4 text-center whitespace-nowrap">
-                                        <span class="inline-flex items-center px-3 py-1 text-[12px] font-black rounded-lg text-gray-600 dark:text-gray-300 border border-gray-300 dark:border-gray-800">
+                                    <td class="px-2.5 py-3 text-center whitespace-nowrap">
+                                        <span class="inline-flex items-center px-2 py-0.5 text-[11px] font-black rounded-lg text-gray-600 dark:text-gray-300 border border-gray-300 dark:border-gray-800">
                                             {{ ($lotes->currentPage() - 1) * $lotes->perPage() + $loop->iteration }}
                                         </span>
                                     </td>
 
-                                    <td class="px-6 py-4 text-center whitespace-nowrap">
-                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-black rounded-md border border-gray-300 dark:border-gray-800 font-mono text-gray-600 dark:text-gray-300">
-                                            <i class="fas fa-barcode text-[10px] opacity-60"></i>
+                                    <td class="px-2.5 py-3 text-center whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-black rounded-md border border-gray-300 dark:border-gray-800 font-mono text-gray-600 dark:text-gray-300">
+                                            <i class="fas fa-barcode text-[9px] opacity-60"></i>
                                             {{ $lote->codigo_lote_lot }}
                                         </span>
                                     </td>
 
-                                    <td class="px-6 py-4 text-center whitespace-nowrap font-bold" style="color: var(--text-main);">
+                                    <td class="px-2.5 py-3 font-bold max-w-[150px] truncate" title="{{ $lote->producto->nombre_pdt ?? '—' }}" style="color: var(--text-main);">
                                         {{ $lote->producto->nombre_pdt ?? '—' }}
                                     </td>
 
-                                    <td class="px-6 py-4 text-center whitespace-nowrap text-gray-500 dark:text-gray-400">
+                                    <td class="px-2.5 py-3 text-gray-500 dark:text-gray-400 max-w-[120px] truncate" title="{{ $lote->proveedor->nombre_contacto_prv ?? '—' }}">
                                         {{ $lote->proveedor->nombre_contacto_prv ?? '—' }}
                                     </td>
 
-                                    <td class="px-6 py-4 text-center whitespace-nowrap text-gray-500 dark:text-gray-400">
+                                    <td class="px-2.5 py-3 text-center whitespace-nowrap text-gray-500 dark:text-gray-400 tabular-nums">
                                         {{ \Carbon\Carbon::parse($lote->fecha_entrada_lot)->format('d/m/Y') }}
                                     </td>
 
-                                    <td class="px-6 py-4 text-center whitespace-nowrap text-gray-500 dark:text-gray-400">
+                                    <td class="px-2.5 py-3 text-center whitespace-nowrap text-gray-500 dark:text-gray-400 tabular-nums">
                                         @if ($lote->no_aplica_vencimiento)
                                             <span class="italic text-gray-400">—</span>
                                         @else
@@ -217,26 +217,26 @@
                                         @endif
                                     </td>
 
-                                    <td class="px-6 py-4 text-center whitespace-nowrap">
+                                    <td class="px-2.5 py-3 text-center whitespace-nowrap">
                                         @if ($lote->no_aplica_vencimiento)
                                             <span class="italic text-gray-400">—</span>
                                         @else
-                                            <span class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-black rounded-md border border-gray-300 dark:border-gray-800 text-gray-600 dark:text-gray-300">
-                                                <i class="fas fa-hourglass-half text-[10px] opacity-60"></i>
-                                                {{ round($lote->days_to_expire) }} días
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-black rounded-md border border-gray-300 dark:border-gray-800 text-gray-600 dark:text-gray-300 tabular-nums">
+                                                <i class="fas fa-hourglass-half text-[9px] opacity-60"></i>
+                                                {{ round($lote->days_to_expire) }}d
                                             </span>
                                         @endif
                                     </td>
 
-                                    <td class="px-6 py-4 text-center whitespace-nowrap font-black tabular-nums" style="color: var(--text-main);">
+                                    <td class="px-2.5 py-3 text-center whitespace-nowrap font-black tabular-nums" style="color: var(--text-main);">
                                         {{ round($lote->cantidad_sede) }}
                                     </td>
 
-                                    <td class="px-6 py-4 text-center whitespace-nowrap text-gray-500 dark:text-gray-400 tabular-nums">
-                                        {{ round($lote->cantidad_gramos_sede) }} g
+                                    <td class="px-2.5 py-3 text-center whitespace-nowrap text-gray-500 dark:text-gray-400 tabular-nums">
+                                        {{ number_format(round($lote->cantidad_gramos_sede), 0, ',', '.') }} g
                                     </td>
 
-                                    <td class="px-6 py-4 text-center whitespace-nowrap">
+                                    <td class="px-2.5 py-3 text-center whitespace-nowrap">
                                         @if ($lote->no_aplica_vencimiento)
                                             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider rounded-md border border-gray-300 dark:border-gray-700 text-gray-500 dark:text-gray-400">
                                                 <i class="fas fa-minus-circle"></i>
