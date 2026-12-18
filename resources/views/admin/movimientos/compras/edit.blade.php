@@ -1,112 +1,81 @@
 <x-app-layout>
-    @include('components.alert')
+    <div class="pt-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            @include('components.alert')
 
-    @if ($errors->any())
-        <div class="mb-4 p-4 rounded-2xl border border-rose-200 bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:border-rose-900 dark:text-rose-300 text-sm">
-            <p class="font-bold flex items-center gap-2"><i class="fas fa-exclamation-circle"></i> Revisa lo siguiente:</p>
-            <ul class="mt-1 list-disc list-inside text-xs">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
-    @if ($motivoSinCompra && $compra->estado_compra_cmp !== \App\Models\Compra::ESTADO_FINALIZADA)
-        <div class="mb-4 p-4 rounded-2xl border border-amber-200 bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:border-amber-900 dark:text-amber-300 text-sm flex items-start gap-3">
-            <i class="fas fa-store-alt mt-0.5"></i>
-            <span>{{ $motivoSinCompra }}</span>
-        </div>
-    @endif
-
-    <div
-        class="rounded-2xl border shadow-sm p-4 sm:p-6 mb-6"
-        style="
-            background-color: var(--bg-card);
-            border-color: var(--border-color);
-        ">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div class="flex items-center gap-4">
-                <div
-                    class="w-14 h-14 rounded-2xl bg-red-800 flex items-center justify-center text-white shadow-lg shadow-red-800/20 shrink-0">
-                    <i class="fas fa-shopping-cart text-xl"></i>
+            @if ($errors->any())
+                <div class="mb-4 p-4 rounded-2xl border border-rose-200 bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:border-rose-900 dark:text-rose-300 text-sm">
+                    <p class="font-bold flex items-center gap-2"><i class="fas fa-exclamation-circle"></i> Revisa lo siguiente:</p>
+                    <ul class="mt-1 list-disc list-inside text-xs">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
                 </div>
+            @endif
 
-                <div>
-                    <h1
-                        class="text-2xl sm:text-3xl font-extrabold tracking-tight"
-                        style="color: var(--text-main);">
+            @if ($motivoSinCompra && $compra->estado_compra_cmp !== \App\Models\Compra::ESTADO_FINALIZADA)
+                <div class="mb-4 p-4 rounded-2xl border border-amber-200 bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:border-amber-900 dark:text-amber-300 text-sm flex items-start gap-3">
+                    <i class="fas fa-store-alt mt-0.5"></i>
+                    <span>{{ $motivoSinCompra }}</span>
+                </div>
+            @endif
+
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                <div class="min-w-0">
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight break-words" style="color: var(--text-main);">
                         Requisición #{{ $compra->id_cmp }}
                     </h1>
-                    <p class="mt-0.5 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
-                        Agrega los productos, envía el pedido al proveedor y, cuando llegue, recíbelo para repartirlo entre las sedes
-                        <span class="mx-1">·</span>
-                        {{ \Carbon\Carbon::parse($compra->fecha_compra_cmp)->format('d/m/Y') }}
+                    <p class="mt-1 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
+                        Agrega los productos, envía el pedido al proveedor y, cuando llegue, recíbelo para repartirlo entre las sedes · {{ \Carbon\Carbon::parse($compra->fecha_compra_cmp)->format('d/m/Y') }}
                     </p>
                 </div>
-            </div>
 
-            <div class="flex items-center gap-3">
+                <div class="flex flex-wrap items-center gap-3 shrink-0">
+                    <div class="text-right hidden sm:block">
+                        <span class="block text-[10px] uppercase font-bold tracking-wider text-gray-400">
+                            Estado actual
+                        </span>
+                        <span class="text-sm font-extrabold" style="color: var(--text-main);">
+                            {{ $compra->estado_compra_cmp }}
+                        </span>
+                    </div>
 
-                <div class="text-right hidden sm:block">
-                    <span class="block text-[10px] uppercase font-bold tracking-wider text-gray-400">
-                        Estado actual
-                    </span>
-
-                    <span
-                        class="text-sm font-extrabold"
-                        style="color: var(--text-main);">
-                        {{ $compra->estado_compra_cmp }}
-                    </span>
+                    @if ($compra->estado_compra_cmp == 'Pendiente')
+                        @canRoute('admin.movimientos.compras.cancelar')
+                            <form action="{{ route('admin.movimientos.compras.cancelar', $compra) }}" method="POST">
+                                @csrf
+                                <button type="submit"
+                                    class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border text-xs font-bold transition-all hover:bg-red-50 dark:hover:bg-red-950/20"
+                                    style="border-color: var(--border-color); color: var(--text-main);"
+                                    onclick="confirmDelete(event, this)">
+                                    <i class="fas fa-arrow-left text-[10px]"></i>
+                                    Cancelar y volver
+                                </button>
+                            </form>
+                        @endcanRoute
+                    @elseif ($compra->estado_compra_cmp === \App\Models\Compra::ESTADO_FINALIZADA)
+                        <a href="{{ route('admin.movimientos.compras.show', $compra->id_cmp) }}"
+                            class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border text-xs font-bold transition-all hover:bg-gray-50 dark:hover:bg-white/5"
+                            style="border-color: var(--border-color); color: var(--text-main);">
+                            <i class="fas fa-eye text-[10px]"></i>
+                            Ver cómo se repartió
+                        </a>
+                    @elseif ($compra->estado_compra_cmp == 'Enviado al proveedor')
+                        <a href="{{ url('admin/movimientos/compras') }}"
+                            class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border text-xs font-bold transition-all hover:bg-gray-50 dark:hover:bg-white/5"
+                            style="border-color: var(--border-color); color: var(--text-main);">
+                            <i class="fas fa-arrow-left text-[10px]"></i>
+                            Volver
+                        </a>
+                    @endif
                 </div>
-
-                @if ($compra->estado_compra_cmp == 'Pendiente')
-
-                    @canRoute('admin.movimientos.compras.cancelar')
-                        <form
-                            action="{{ route('admin.movimientos.compras.cancelar', $compra) }}"
-                            method="POST">
-
-                            @csrf
-                            <button
-                                type="submit"
-                                class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-bold transition-all hover:bg-red-50 dark:hover:bg-red-950/20"
-                                style="
-                                    border-color: var(--border-color);
-                                    color: var(--text-main);
-                                "
-                                onclick="confirmDelete(event, this)">
-
-                                <i class="fas fa-arrow-left text-[10px]"></i>
-                                Cancelar y volver
-                            </button>
-                        </form>
-                    @endcanRoute
-                @elseif ($compra->estado_compra_cmp === \App\Models\Compra::ESTADO_FINALIZADA)
-                    <a href="{{ route('admin.movimientos.compras.show', $compra->id_cmp) }}"
-                        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-bold transition-all hover:bg-gray-50 dark:hover:bg-white/5"
-                        style="border-color: var(--border-color); color: var(--text-main);">
-                        <i class="fas fa-eye text-[10px]"></i>
-                        Ver cómo se repartió
-                    </a>
-                @elseif ($compra->estado_compra_cmp == 'Enviado al proveedor')
-                    <a
-                        href="{{ url('admin/movimientos/compras') }}"
-                        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-bold transition-all hover:bg-gray-50 dark:hover:bg-white/5"
-                        style="
-                            border-color: var(--border-color);
-                            color: var(--text-main);
-                        ">
-                        <i class="fas fa-arrow-left text-[10px]"></i>
-                        Volver
-                    </a>
-                @endif
             </div>
         </div>
     </div>
 
-    <div class="pb-10">
-        <div class="max-w-[1400px] mx-auto px-2 sm:px-4 lg:px-6">
+    <div class="pb-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             @php
                 $pasoActual = match ($compra->estado_compra_cmp) {
                     'Pendiente' => 2,
