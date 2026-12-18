@@ -1,66 +1,65 @@
 <x-app-layout>
-    <div class="py-2">
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+    <div class="pt-6 pb-12 min-h-[calc(100vh-4rem)]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
-            <div class="p-6 sm:p-8 text-gray-900 dark:text-gray-100">
-                @include('components.alert')
+            @include('components.alert')
 
-                @if (!empty($lapsoActivo))
-                    <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-                        class="mb-5 rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
-                        <div class="flex items-center gap-3">
-                            <span class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-                                <i class="fas fa-calendar-check"></i>
-                            </span>
-                            <div>
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Lapso Académico Vigente</p>
-                                <p class="text-sm font-extrabold" style="color: var(--text-main);">
-                                    {{ $lapsoActivo->codigo_laa }} · {{ \Carbon\Carbon::parse($lapsoActivo->fecha_inicio_laa)->format('d/m/Y') }} al {{ \Carbon\Carbon::parse($lapsoActivo->fecha_fin_laa)->format('d/m/Y') }}
-                                </p>
-                            </div>
+            @if (!empty($lapsoActivo))
+                <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                    class="mb-5 rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                    <div class="flex items-center gap-3">
+                        <span class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                            <i class="fas fa-calendar-check"></i>
+                        </span>
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Lapso Académico Vigente</p>
+                            <p class="text-sm font-extrabold" style="color: var(--text-main);">
+                                {{ $lapsoActivo->codigo_laa }} · {{ \Carbon\Carbon::parse($lapsoActivo->fecha_inicio_laa)->format('d/m/Y') }} al {{ \Carbon\Carbon::parse($lapsoActivo->fecha_fin_laa)->format('d/m/Y') }}
+                            </p>
                         </div>
                     </div>
-                @endif
-                <div>
+                </div>
+            @endif
+            <div>
 
-                    <div id="activeAppointmentsView">
-                        <div class="mb-2 flex flex-wrap justify-between items-center gap-4 pb-6">
-                            <div class="flex-shrink-0">
-                                <h3
-                                    class="text-3xl font-black text-gray-900 dark:text-white tracking-tight whitespace-nowrap">
-                                    {{ auth()->user()->tieneRol('psicologo') ? 'Gestión Global de Citas' : 'Mis Citas' }}
-                                </h3>
-                                <p class="mt-1 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">Recorrido
-                                    clínico completo</p>
-                            </div>
-
-                            @if (!auth()->user()->tieneRol('psicologo'))
-                                <div class="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0 ml-auto">
-                                    <button onclick="toggleHistoryView(true)"
-                                        class="w-10 h-10 flex items-center justify-center rounded-2xl bg-slate-50 dark:bg-gray-700 text-slate-400 dark:text-gray-400 hover:text-blue-700 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-gray-600 transition-all"
-                                        title="Ver historial de sesiones">
-                                        <i class="fas fa-history"></i>
-                                    </button>
-                                    <a href="{{ route('admin.psicologia.maestros.cambio_pnf.index') }}"
-                                        class="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3.5 py-2 border rounded-xl text-xs font-bold hover:bg-gray-50 dark:hover:bg-gray-800 transition-all"
-                                        style="border-color: var(--border-color); color: var(--text-main);">
-                                        <i class="fas fa-exchange-alt text-xs text-indigo-600"></i>
-                                        <span>Cambio de PNF</span>
-                                    </a>
-                                    <a href="{{ route('admin.psicologia.maestros.informes.index') }}"
-                                        class="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3.5 py-2 border rounded-xl text-xs font-bold hover:bg-gray-50 dark:hover:bg-gray-800 transition-all"
-                                        style="border-color: var(--border-color); color: var(--text-main);">
-                                        <i class="fas fa-file-medical-alt text-xs text-emerald-600"></i>
-                                        <span>Solicitar Informe</span>
-                                    </a>
-                                    @canRoute('admin.psicologia.maestros.citas.create')
-                                    <a href="{{ route('admin.psicologia.maestros.citas.create') }}"
-                                        class="inline-flex shrink-0 whitespace-nowrap items-center px-4 py-2 sm:px-5 sm:py-2.5 bg-red-800 hover:bg-red-900 text-white text-sm font-extrabold rounded-xl transition-all shadow-md">+
-                                        Solicitar cita</a>
-                                    @endcanRoute
-                                </div>
-                            @endif
+                <div id="activeAppointmentsView">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                        <div>
+                            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
+                                {{ auth()->user()->tieneRol('psicologo') ? 'Gestión Global de Citas' : 'Mis Citas' }}
+                            </h1>
+                            <p class="mt-1 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
+                                Recorrido clínico completo
+                            </p>
                         </div>
+
+                        @if (!auth()->user()->tieneRol('psicologo'))
+                            <div class="flex flex-wrap items-center gap-3">
+                                <button type="button" onclick="toggleHistoryView(true)"
+                                    class="w-10 h-10 flex items-center justify-center rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 active:scale-95 transition-all"
+                                    title="Ver historial de sesiones">
+                                    <i class="fas fa-history text-sm"></i>
+                                </button>
+                                <a href="{{ route('admin.psicologia.maestros.cambio_pnf.index') }}"
+                                    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-bold text-sm shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 active:scale-95 transition-all">
+                                    <i class="fas fa-exchange-alt text-xs text-indigo-600 dark:text-indigo-400"></i>
+                                    <span>Cambio de PNF</span>
+                                </a>
+                                <a href="{{ route('admin.psicologia.maestros.informes.index') }}"
+                                    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-bold text-sm shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 active:scale-95 transition-all">
+                                    <i class="fas fa-file-medical-alt text-xs text-emerald-600 dark:text-emerald-400"></i>
+                                    <span>Solicitar Informe</span>
+                                </a>
+                                @canRoute('admin.psicologia.maestros.citas.create')
+                                    <a href="{{ route('admin.psicologia.maestros.citas.create') }}"
+                                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-indigo-600 hover:bg-indigo-700' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                                        <i class="fas fa-plus text-xs"></i>
+                                        <span>Solicitar cita</span>
+                                    </a>
+                                @endcanRoute
+                            </div>
+                        @endif
+                    </div>
 
 
 
@@ -87,32 +86,30 @@
 
                         <div id="citasCardsContainer" class="{{ $citasActivas->isEmpty() ? 'hidden' : '' }}">
 
-                            <div
-                                class="rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden">
+                            <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                                class="rounded-2xl border shadow-sm overflow-hidden">
                                 <div class="overflow-x-auto">
-                                    <table style="background-color: var(--bg-card); border-color: var(--border-color);"
-                                        class="w-full text-left border-collapse">
+                                    <table class="w-full text-left border-collapse">
                                         <thead>
                                             <tr
-                                                class="bg-gray-50/50 dark:bg-black/20 border-b border-gray-100 dark:border-gray-800 text-[11px] font-black uppercase tracking-wider text-gray-400">
-                                                <th class="px-6 py-4">Fecha / Hora</th>
+                                                class="bg-gray-50/50 dark:bg-black/20 border-b border-gray-100 dark:border-gray-800 text-[13px] font-black uppercase tracking-wider">
+                                                <th class="px-6 py-4 text-center">Fecha / Hora</th>
                                                 @if (auth()->user()->tieneRol('psicologo'))
-                                                    <th class="px-6 py-4">Paciente</th>
+                                                    <th class="px-6 py-4 text-center">Paciente</th>
                                                 @endif
-                                                <th class="px-6 py-4">Psicólogo</th>
-                                                <th class="px-6 py-4">Motivo</th>
+                                                <th class="px-6 py-4 text-center">Psicólogo</th>
+                                                <th class="px-6 py-4 text-center">Motivo</th>
                                                 <th class="px-6 py-4 text-center">Estado</th>
-                                                <th class="px-6 py-4 text-right">Acciones</th>
+                                                <th class="px-6 py-4 text-center">Acciones</th>
                                             </tr>
                                         </thead>
                                         <tbody
                                             class="divide-y divide-gray-100 dark:divide-gray-800/60 text-xs font-medium">
                                             @foreach ($citasActivas as $cita)
-                                                <tr id="cita-card-{{ $cita->id_cps }}"
-                                                    class="hover:bg-gray-50/60 dark:hover:bg-white/[0.02] transition-colors"
+                                                <x-table-row :id="$cita->id_cps" id="cita-card-{{ $cita->id_cps }}"
                                                     data-ajax-remove-card="true">
 
-                                                    <td class="px-6 py-4 whitespace-nowrap">
+                                                    <td class="px-6 py-4 whitespace-nowrap text-center">
                                                         @php
                                                             $bloqueConfirmado = $cita->bloque_propuesto_cps;
                                                             if ($bloqueConfirmado) {
@@ -150,17 +147,10 @@
                                                                 }
                                                             }
                                                         @endphp
-                                                        <div class="flex flex-col gap-0.5">
+                                                        <div class="flex flex-col items-center gap-0.5">
                                                             <span
-                                                                class="font-black text-sm text-slate-800 dark:text-white flex items-center gap-1.5">
-                                                                <svg class="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0"
-                                                                    fill="none" stroke="currentColor"
-                                                                    viewBox="0 0 24 24">
-                                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                                        stroke-width="2"
-                                                                        d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
-                                                                    </path>
-                                                                </svg>
+                                                                class="font-bold text-sm flex items-center gap-1.5"
+                                                                style="color: var(--text-main);">
                                                                 @if ($cita->fecha_cps)
                                                                     {{ ucfirst(\Carbon\Carbon::parse($cita->fecha_cps)->locale('es')->translatedFormat('l, d M Y')) }}
                                                                 @else
@@ -169,13 +159,13 @@
                                                             </span>
                                                             @if ($bloqueConfirmado)
                                                                 <span
-                                                                    class="text-[11px] font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1">
+                                                                    class="text-[11px] font-bold text-sky-600 dark:text-sky-400 flex items-center gap-1">
                                                                     <i class="far fa-clock text-[10px]"></i>
                                                                     {{ $bloqueConfirmado }}
                                                                 </span>
                                                             @elseif ($cita->hora_cps)
                                                                 <span
-                                                                    class="text-[11px] font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1">
+                                                                    class="text-[11px] font-bold text-sky-600 dark:text-sky-400 flex items-center gap-1">
                                                                     <i class="far fa-clock text-[10px]"></i>
                                                                     {{ \Carbon\Carbon::parse($cita->hora_cps)->format('g:i A') }}
                                                                 </span>
@@ -194,87 +184,96 @@
                                                     </td>
 
                                                     @if (auth()->user()->tieneRol('psicologo'))
-                                                        <td class="px-6 py-4 whitespace-nowrap">
-                                                            <span
-                                                                class="font-bold text-slate-700 dark:text-gray-300">{{ optional($cita->paciente->persona)->nombres_per ? trim($cita->paciente->persona->nombres_per . ' ' . ($cita->paciente->persona->apellidos_per ?? '')) : 'N/A' }}</span>
+                                                        <td class="px-6 py-4 whitespace-nowrap text-center">
+                                                            <span class="font-bold" style="color: var(--text-main);">
+                                                                {{ optional($cita->paciente->persona)->nombres_per ? trim($cita->paciente->persona->nombres_per . ' ' . ($cita->paciente->persona->apellidos_per ?? '')) : 'N/A' }}
+                                                            </span>
                                                         </td>
                                                     @endif
 
-                                                    <td class="px-6 py-4 whitespace-nowrap">
-                                                        <div class="flex items-center gap-2">
+                                                    <td class="px-6 py-4 whitespace-nowrap text-center">
+                                                        <div class="inline-flex items-center justify-center gap-2">
                                                             <span
-                                                                class="w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-400 flex items-center justify-center text-[10px] font-black shrink-0">{{ substr(optional($cita->psicologo->persona)->nombres_per ?: 'N', 0, 1) }}</span>
-                                                            <span class="font-bold text-slate-700 dark:text-gray-300">
+                                                                class="w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-400 flex items-center justify-center text-[10px] font-black shrink-0">{{ substr(optional($cita->psicologo->persona)->nombres_per ?: 'N', 0, 1) }}</span>
+                                                            <span class="font-bold" style="color: var(--text-main);">
                                                                 {{ optional($cita->psicologo->persona)->nombres_per ?: 'No asignado' }}
                                                                 {{ optional($cita->psicologo->persona)->apellidos_per ?: '' }}
                                                             </span>
                                                         </div>
                                                     </td>
 
-                                                    <td class="px-6 py-4 max-w-[200px]">
-                                                        <p class="text-slate-600 dark:text-gray-300 italic truncate">
+                                                    <td class="px-6 py-4 max-w-[200px] text-center">
+                                                        <p class="text-gray-500 dark:text-gray-400 italic truncate">
                                                             "{{ $cita->motivo_cps ?: 'Sin motivo' }}"</p>
                                                     </td>
 
                                                     <td class="px-6 py-4 whitespace-nowrap text-center">
                                                         <span
-                                                            class="inline-flex items-center px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest border
+                                                            class="inline-flex items-center px-3 py-1 rounded-xl text-[10px] font-black uppercase tracking-widest border
                                                             {{ $cita->estado_cita_cps === 'confirmada' ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800' }}">
                                                             {{ ucfirst($cita->estado_cita_cps ?: 'pendiente') }}
                                                         </span>
                                                     </td>
 
-                                                    <td class="px-6 py-4 whitespace-nowrap text-right">
-                                                        <div class="flex items-center justify-end gap-2">
-                                                            @php
-                                                                $esCambioPnf = ($cita->tipo_cita_cps === 'cambio_pnf' || !empty($cita->ocp_id));
-                                                                $esPaciente = auth()->user()->tieneRol(['paciente']) && (int) $cita->paciente_use_id === (int) auth()->id();
-                                                                $citaPasada = false;
-                                                                if ($cita->estado_cita_cps === 'confirmada' && $cita->fecha_cps && $cita->hora_cps) {
-                                                                    $fechaSolo = $cita->fecha_cps instanceof \Carbon\Carbon
-                                                                        ? $cita->fecha_cps->format('Y-m-d')
-                                                                        : substr((string) $cita->fecha_cps, 0, 10);
-                                                                    $fechaHoraCita = \Carbon\Carbon::parse($fechaSolo . ' ' . $cita->hora_cps);
-                                                                    if ($fechaHoraCita->isPast()) {
-                                                                        $citaPasada = true;
-                                                                    }
-                                                                }
-                                                                $puedePosponer = $esPaciente && $cita->estado_cita_cps === 'confirmada' && !$citaPasada;
-                                                                $puedeCancelar = !$citaPasada && (!$esPaciente || !$esCambioPnf);
-                                                            @endphp
+                                                    @php
+                                                        $esCambioPnf = ($cita->tipo_cita_cps === 'cambio_pnf' || !empty($cita->ocp_id));
+                                                        $esPaciente = auth()->user()->tieneRol(['paciente']) && (int) $cita->paciente_use_id === (int) auth()->id();
+                                                        $citaPasada = false;
+                                                        if ($cita->estado_cita_cps === 'confirmada' && $cita->fecha_cps && $cita->hora_cps) {
+                                                            $fechaSolo = $cita->fecha_cps instanceof \Carbon\Carbon
+                                                                ? $cita->fecha_cps->format('Y-m-d')
+                                                                : substr((string) $cita->fecha_cps, 0, 10);
+                                                            $fechaHoraCita = \Carbon\Carbon::parse($fechaSolo . ' ' . $cita->hora_cps);
+                                                            if ($fechaHoraCita->isPast()) {
+                                                                $citaPasada = true;
+                                                            }
+                                                        }
+                                                        $puedePosponer = $esPaciente && $cita->estado_cita_cps === 'confirmada' && !$citaPasada;
+                                                        $puedeCancelar = !$citaPasada && (!$esPaciente || !$esCambioPnf);
+                                                    @endphp
 
+                                                    @if (!$puedePosponer && !$puedeCancelar && $esPaciente && $esCambioPnf)
+                                                        <td class="px-6 py-4 whitespace-nowrap text-center">
+                                                            <span class="inline-flex items-center gap-1 text-[10px] text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 px-2.5 py-1 rounded-lg font-bold border border-indigo-200 dark:border-indigo-800"
+                                                                title="Las citas de Cambio de PNF no se pueden cancelar">
+                                                                <i class="fas fa-lock text-[9px]"></i>No cancelable
+                                                            </span>
+                                                        </td>
+                                                    @elseif (!$puedePosponer && !$puedeCancelar && $citaPasada)
+                                                        <td class="px-6 py-4 whitespace-nowrap text-center">
+                                                            <span
+                                                                class="text-[10px] text-gray-400 bg-gray-100 dark:bg-gray-800 px-2.5 py-1 rounded-lg font-bold uppercase tracking-wide whitespace-nowrap">Cita
+                                                                pasada</span>
+                                                        </td>
+                                                    @else
+                                                        <x-table-actions :id="$cita->id_cps">
                                                             @if ($puedePosponer)
                                                                 <button type="button"
-                                                                    onclick="openPatientPosponerModal('{{ route('admin.psicologia.maestros.citas.solicitar_posponer', $cita->id_cps) }}', {{ $cita->psicologo_use_id }})"
-                                                                    class="px-3 py-1.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 hover:bg-amber-100 text-[11px] font-bold inline-flex items-center gap-1.5 transition-all active:scale-95"
-                                                                    title="Solicitar posponer cita">
-                                                                    <i class="fas fa-calendar-alt text-[10px]"></i>
-                                                                    <span>Posponer</span>
+                                                                    onclick="event.stopPropagation(); openPatientPosponerModal('{{ route('admin.psicologia.maestros.citas.solicitar_posponer', $cita->id_cps) }}', {{ $cita->psicologo_use_id }})"
+                                                                    class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-amber-500 hover:bg-amber-100 dark:hover:bg-amber-950/50 transition-colors"
+                                                                    title="Posponer">
+                                                                    <i class="fas fa-calendar-alt text-xs"></i>
                                                                 </button>
                                                             @endif
 
                                                             @if ($puedeCancelar)
                                                                 @canRoute('admin.psicologia.maestros.citas.cancel')
-                                                                <button type="button"
-                                                                    onclick="openPatientCancelModal('{{ route('admin.psicologia.maestros.citas.cancel', $cita->id_cps) }}', '{{ $cita->id_cps }}')"
-                                                                    class="w-9 h-9 rounded-xl border border-gray-200 dark:border-gray-700/60 dark:hover:border-red-700/60 text-gray-400 hover:text-rose-600 hover:bg-rose-600/10 hover:border-rose-300 inline-flex items-center justify-center transition-all active:scale-95"
-                                                                    title="Cancelar cita">
-                                                                    <i class="fas fa-trash"></i>
-                                                                </button>
+                                                                    <button type="button"
+                                                                        onclick="event.stopPropagation(); openPatientCancelModal('{{ route('admin.psicologia.maestros.citas.cancel', $cita->id_cps) }}', '{{ $cita->id_cps }}')"
+                                                                        class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-950/50 transition-colors"
+                                                                        title="Cancelar cita">
+                                                                        <i class="fas fa-trash-alt text-xs"></i>
+                                                                    </button>
                                                                 @endcanRoute
                                                             @elseif ($esPaciente && $esCambioPnf)
-                                                                <span class="text-[10px] text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 px-2.5 py-1 rounded-lg font-bold border border-indigo-200 dark:border-indigo-800"
+                                                                <span class="inline-flex items-center gap-1 text-[10px] text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 px-2 py-1 rounded-lg font-bold border border-indigo-200 dark:border-indigo-800 whitespace-nowrap"
                                                                     title="Las citas de Cambio de PNF no se pueden cancelar">
-                                                                    <i class="fas fa-lock text-[9px] mr-1"></i>No cancelable
+                                                                    <i class="fas fa-lock text-[9px]"></i>No cancelable
                                                                 </span>
-                                                            @elseif ($citaPasada)
-                                                                <span
-                                                                    class="text-[10px] text-slate-400 bg-slate-100 dark:bg-gray-700 px-2 py-1 rounded-lg font-bold uppercase tracking-wide whitespace-nowrap">Cita
-                                                                    pasada</span>
                                                             @endif
-                                                        </div>
-                                                    </td>
-                                                </tr>
+                                                        </x-table-actions>
+                                                    @endif
+                                                </x-table-row>
 
                                                 @if (isset($cita->propuesta_estado_cps) && $cita->propuesta_estado_cps === 'pospuesta_por_paciente')
                                                     <tr class="bg-amber-50/70 dark:bg-amber-950/20 border-b border-amber-100 dark:border-amber-900/40">
@@ -336,51 +335,45 @@
                     <div id="historyAppointmentsView"
                         class="hidden animate-in fade-in slide-in-from-right-4 duration-500">
 
-                        <div class="mb-2 flex flex-col sm:flex-row justify-between items-center pb-6">
-                            <div class="flex items-center gap-4">
-
-                                <div class="">
-                                    <h3
-                                        class="text-3xl font-black text-gray-900 dark:text-white tracking-tight whitespace-nowrap">
-                                        Historial de Sesiones</h3>
-                                    <p class="mt-1 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
-                                        Recorrido clínico completo</p>
-                                </div>
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                            <div>
+                                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
+                                    Historial de Sesiones
+                                </h1>
+                                <p class="mt-1 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
+                                    Recorrido clínico completo
+                                </p>
                             </div>
-                            <div class="mt-4 sm:mt-0 flex items-center gap-3">
+                            <div class="flex items-center gap-3">
                                 <span id="historyCount"
-                                    class="text-[10px] font-black text-slate-300 dark:text-gray-600 uppercase tracking-widest">TOTAL:
+                                    class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest">TOTAL:
                                     0 REGISTROS</span>
-                                <button onclick="toggleHistoryView(false)"
-                                    class="w-10 h-10 flex items-center justify-center rounded-2xl bg-slate-50 dark:bg-gray-700 text-slate-400 dark:text-gray-400 hover:text-blue-700 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-gray-600 transition-all">
-                                    <i class="fa-solid fa-calendar-days"></i>
+                                <button type="button" onclick="toggleHistoryView(false)"
+                                    class="w-10 h-10 flex items-center justify-center rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 active:scale-95 transition-all"
+                                    title="Volver a citas">
+                                    <i class="fa-solid fa-calendar-days text-sm"></i>
                                 </button>
                                 <button type="button"
                                     onclick="document.getElementById('patientFilterModal').classList.remove('hidden'); document.getElementById('patientFilterModal').classList.add('flex');"
-                                    class="flex items-center gap-2 bg-blue-800 hover:bg-blue-700 text-white px-4 h-10 rounded-xl shadow-sm transition-all"
+                                    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl {{ $btnClass ?? 'bg-indigo-600 hover:bg-indigo-700' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all"
                                     title="Filtrar Fechas">
-                                    <svg class="w-4 h-4 opacity-80 flex-shrink-0" fill="none"
-                                        stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
-                                            d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z">
-                                        </path>
-                                    </svg>
-                                    <span class="text-[10px] font-black uppercase tracking-wide">Filtrar</span>
+                                    <i class="fas fa-filter text-xs"></i>
+                                    <span>Filtrar</span>
                                 </button>
                             </div>
                         </div>
 
-                        <div class="rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden">
+                        <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                            class="rounded-2xl border shadow-sm overflow-hidden">
                             <div class="overflow-x-auto">
-                                <table style="background-color: var(--bg-card); border-color: var(--border-color);"
-                                    class="w-full text-left border-collapse">
+                                <table class="w-full text-left border-collapse">
                                     <thead>
                                         <tr
-                                            class="bg-gray-50/50 dark:bg-black/20 border-b border-gray-100 dark:border-gray-800 text-[11px] font-black uppercase tracking-wider text-gray-400">
-                                            <th class="px-6 py-4">Psicólogo</th>
-                                            <th class="px-6 py-4">Fecha y Hora</th>
+                                            class="bg-gray-50/50 dark:bg-black/20 border-b border-gray-100 dark:border-gray-800 text-[13px] font-black uppercase tracking-wider">
+                                            <th class="px-6 py-4 text-center">Psicólogo</th>
+                                            <th class="px-6 py-4 text-center">Fecha y Hora</th>
                                             <th class="px-6 py-4 text-center">Estado</th>
-                                            <th class="px-6 py-4 text-right">Acciones</th>
+                                            <th class="px-6 py-4 text-center">Acciones</th>
                                         </tr>
                                     </thead>
                                     <tbody id="historyTableBody"
@@ -395,7 +388,6 @@
                     </div>
 
                 </div>
-            </div>
         </div>
     </div>
 

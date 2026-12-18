@@ -14,13 +14,15 @@
                     </p>
                 </div>
 
-                @canRoute('admin.maestros.recetas.create')
-                <a href="{{ route('admin.maestros.recetas.create') }}"
-                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-extrabold text-sm shadow-lg active:scale-95 transition-all">
-                    <i class="fas fa-plus text-xs"></i>
-                    <span>Nueva Receta</span>
-                </a>
-                @endcanRoute
+                <div class="flex items-center gap-3">
+                    @canRoute('admin.maestros.recetas.create')
+                    <a href="{{ route('admin.maestros.recetas.create') }}"
+                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                        <i class="fas fa-plus text-xs"></i>
+                        <span>Nueva Receta</span>
+                    </a>
+                    @endcanRoute
+                </div>
             </div>
 
             <div style="background-color: var(--bg-card); border-color: var(--border-color);"
@@ -33,7 +35,7 @@
                     <input type="text" name="buscar" value="{{ request('buscar') }}"
                         placeholder="Buscar receta..."
                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500 transition-all">
+                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all">
                 </form>
 
                 <div class="flex items-center gap-3 shrink-0">

@@ -16,33 +16,33 @@
     $tabInicial = request('tab') === 'preinscripciones' || (! $bloque && $pendientesPre > 0) ? 'preinscripciones' : 'inscritos';
 @endphp
 <x-app-layout>
-
-    @include('components.alert')
-
     <div class="pt-6 pb-12 min-h-[calc(100vh-4rem)]" x-data="{ tab: @js($tabInicial) }">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+            @include('components.alert')
+
+            {{-- Encabezado de la página --}}
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
                 <div>
-                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color:var(--text-main);">
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
                         Inscripciones
                     </h1>
                     <p class="mt-1 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
-                        <i class="fas fa-user-plus mr-1" style="color:var(--color-primary)"></i>
                         Anota manualmente a rezagados por cédula y gestiona las preinscripciones externas recibidas desde el Homepage.
                     </p>
                 </div>
 
-                <div class="inline-flex rounded-xl border p-1" style="background-color:var(--bg-card);border-color:var(--border-color);">
+                <div class="inline-flex rounded-xl border p-1 shadow-sm" style="background-color: var(--bg-card); border-color: var(--border-color);">
                     <button type="button" @click="tab = 'inscritos'"
                         :class="tab === 'inscritos' ? 'bg-red-800 text-white shadow' : ''"
                         class="rounded-lg px-4 py-2 text-xs font-extrabold transition-all"
-                        :style="tab === 'inscritos' ? '' : 'color:var(--text-main);'">
+                        :style="tab === 'inscritos' ? '' : 'color: var(--text-main);'">
                         <i class="fas fa-users mr-1"></i> Inscritos e inscripción manual
                     </button>
                     <button type="button" @click="tab = 'preinscripciones'"
                         :class="tab === 'preinscripciones' ? 'bg-red-800 text-white shadow' : ''"
                         class="rounded-lg px-4 py-2 text-xs font-extrabold transition-all"
-                        :style="tab === 'preinscripciones' ? '' : 'color:var(--text-main);'">
+                        :style="tab === 'preinscripciones' ? '' : 'color: var(--text-main);'">
                         <i class="fas fa-user-clock mr-1"></i> Preinscripciones externas recibidas
                         @if ($pendientesPre > 0)
                             <span class="ml-1 inline-flex items-center justify-center rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-gray-900">{{ $pendientesPre }}</span>
@@ -183,28 +183,29 @@
                             @endif
                         </div>
 
-                        <div class="lg:col-span-2 rounded-2xl border shadow-sm overflow-hidden" style="background-color:var(--bg-card);border-color:var(--border-color);">
-                            <div class="flex items-center justify-between border-b p-4" style="border-color:var(--border-color);">
-                                <h3 class="text-lg font-extrabold" style="color:var(--text-main);">Inscritos</h3>
+                        <div class="lg:col-span-2 rounded-2xl border shadow-sm overflow-hidden" style="background-color: var(--bg-card); border-color: var(--border-color);">
+                            <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 px-6 py-4">
+                                <h3 class="text-base font-extrabold" style="color: var(--text-main);">Inscritos</h3>
                                 @canRoute('admin.deportes.calendarios.show')
-                                <a href="{{ route('admin.deportes.calendarios.show', $bloque->acb_id) }}" class="inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold" style="border-color:var(--border-color);color:var(--text-main);">
+                                <a href="{{ route('admin.deportes.calendarios.show', $bloque->acb_id) }}"
+                                    class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-bold text-xs shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 active:scale-95 transition-all">
                                     <i class="fas fa-clipboard-check text-[10px]"></i> Ver eventos y asistencia
                                 </a>
                                 @endcanRoute
                             </div>
                             <div class="overflow-x-auto">
-                                <table class="w-full table-fixed border-collapse text-left">
+                                <table class="w-full text-left border-collapse">
                                     <thead>
-                                        <tr class="border-b text-[12px] font-black uppercase tracking-wider" style="border-color:var(--border-color);color:var(--text-main);">
-                                            <th class="w-[115px] px-3 py-3">Cédula</th>
-                                            <th class="w-[26%] px-3 py-3">Nombre</th>
-                                            <th class="w-[18%] px-3 py-3">Perfil / Origen</th>
-                                            <th class="w-[95px] px-3 py-3 text-center">Inscrito</th>
-                                            <th class="w-[105px] px-3 py-3 text-center">Estado</th>
-                                            <th class="w-[90px] px-3 py-3 text-center">Acciones</th>
+                                        <tr class="bg-gray-50/50 dark:bg-black/20 border-b border-gray-100 dark:border-gray-800 text-[13px] font-black uppercase tracking-wider">
+                                            <th class="px-6 py-4 text-center">Cédula</th>
+                                            <th class="px-6 py-4 text-center">Nombre</th>
+                                            <th class="px-6 py-4 text-center">Perfil / Origen</th>
+                                            <th class="px-6 py-4 text-center">Inscrito</th>
+                                            <th class="px-6 py-4 text-center">Estado</th>
+                                            <th class="px-6 py-4 text-center">Acciones</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
+                                    <tbody class="divide-y divide-gray-100 dark:divide-gray-800/60 text-xs font-medium">
                                         @forelse ($inscripciones as $inscripcion)
                                             @php
                                                 [$etiquetaEstado] = $estados[$inscripcion->estado_iab] ?? [$inscripcion->estado_iab];
@@ -216,38 +217,48 @@
                                                     default      => 'border border-gray-200 bg-gray-100 text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400',
                                                 };
                                             @endphp
-                                            <tr class="border-b text-sm {{ $inscripcion->estaVigente() ? '' : 'opacity-60' }}" style="border-color:var(--border-color);color:var(--text-main);">
-                                                <td class="whitespace-nowrap px-3 py-3 font-mono text-xs">{{ $inscripcion->persona?->cedula_per }}</td>
-                                                <td class="px-3 py-3 font-semibold">
+                                            <x-table-row :id="$inscripcion->id_iab" class="{{ $inscripcion->estaVigente() ? '' : 'opacity-60' }}">
+                                                <td class="px-6 py-4 text-center whitespace-nowrap font-mono text-xs" style="color: var(--text-main);">
+                                                    {{ $inscripcion->persona?->cedula_per }}
+                                                </td>
+                                                <td class="px-6 py-4 text-center font-bold" style="color: var(--text-main);">
                                                     {{ $inscripcion->persona ? \App\Support\Deportes\ServicioInscripcion::nombre($inscripcion->persona) : '-' }}
                                                     @if ($inscripcion->observaciones_iab)
-                                                        <span class="block text-xs font-normal" style="color:var(--text-muted);">{{ \Illuminate\Support\Str::limit($inscripcion->observaciones_iab, 60) }}</span>
+                                                        <span class="block text-[11px] font-normal text-gray-500 dark:text-gray-400">{{ \Illuminate\Support\Str::limit($inscripcion->observaciones_iab, 60) }}</span>
                                                     @endif
                                                 </td>
-                                                <td class="px-3 py-3 text-xs" style="color:var(--text-muted);">
+                                                <td class="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
                                                     {{ $inscripcion->persona?->perfil?->nombre_perfil ?? '-' }}
                                                     <span class="block text-[10px] font-bold uppercase">{{ $inscripcion->etiquetaOrigen() }}</span>
                                                 </td>
-                                                <td class="whitespace-nowrap px-3 py-3 text-center text-xs" style="color:var(--text-muted);">{{ $inscripcion->fecha_registro_iab?->format('d/m/Y') }}</td>
-                                                <td class="px-3 py-3 text-center"><span class="inline-flex rounded-lg px-2 py-1 text-[10px] font-black uppercase {{ $claseEstado }}">{{ $etiquetaEstado }}</span></td>
-                                                <td class="px-3 py-3 text-center">
+                                                <td class="px-6 py-4 text-center whitespace-nowrap text-gray-500 dark:text-gray-400">
+                                                    {{ $inscripcion->fecha_registro_iab?->format('d/m/Y') }}
+                                                </td>
+                                                <td class="px-6 py-4 text-center whitespace-nowrap">
+                                                    <span class="inline-flex rounded-lg px-2.5 py-1 text-[10px] font-black uppercase {{ $claseEstado }}">{{ $etiquetaEstado }}</span>
+                                                </td>
+                                                <x-table-actions :id="$inscripcion->id_iab" :show="false" :edit="false" :toggle="false">
                                                     @if ($inscripcion->estaVigente())
                                                         @canRoute('admin.deportes.inscripciones.destroy')
                                                         <form method="POST" action="{{ route('admin.deportes.inscripciones.destroy', $inscripcion->id_iab) }}" class="inline"
                                                             data-confirmar="¿Retirar la inscripción?" data-confirmar-texto="Se liberará el cupo. El historial de asistencia se conserva." data-confirmar-boton="Sí, retirar">
                                                             @csrf
                                                             @method('DELETE')
-                                                            <button type="submit" class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold text-red-700 hover:bg-red-50">
-                                                                <i class="fas fa-user-minus text-[10px]"></i> Retirar
+                                                            <button type="submit" onclick="event.stopPropagation()"
+                                                                class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-950/50 transition-colors"
+                                                                title="Retirar">
+                                                                <i class="fas fa-trash-alt text-xs"></i>
                                                             </button>
                                                         </form>
                                                         @endcanRoute
                                                     @endif
-                                                </td>
-                                            </tr>
+                                                </x-table-actions>
+                                            </x-table-row>
                                         @empty
                                             <tr>
-                                                <td colspan="6" class="px-6 py-10 text-center text-sm" style="color:var(--text-muted);">Aún no hay inscritos. Escribe una cédula en el recuadro "Inscribir persona" para anotar a la primera.</td>
+                                                <td colspan="6" class="px-6 py-12 text-center text-gray-400 dark:text-gray-500 font-bold text-xs uppercase tracking-wider">
+                                                    Aún no hay inscritos. Escribe una cédula en el recuadro "Inscribir persona" para anotar a la primera.
+                                                </td>
                                             </tr>
                                         @endforelse
                                     </tbody>
@@ -259,56 +270,56 @@
             </div>
 
             <div x-show="tab === 'preinscripciones'" x-cloak>
-                <div class="rounded-2xl border shadow-sm overflow-hidden" style="background-color:var(--bg-card);border-color:var(--border-color);">
-                    <div class="border-b p-4" style="border-color:var(--border-color);">
-                        <h3 class="text-lg font-extrabold" style="color:var(--text-main);">
-                            <i class="fas fa-user-clock mr-1" style="color:var(--color-primary);"></i> Preinscripciones externas recibidas
+                <div class="rounded-2xl border shadow-sm overflow-hidden" style="background-color: var(--bg-card); border-color: var(--border-color);">
+                    <div class="border-b border-gray-100 dark:border-gray-800 px-6 py-4">
+                        <h3 class="text-base font-extrabold" style="color: var(--text-main);">
+                            Preinscripciones externas recibidas
                         </h3>
-                        <p class="text-xs" style="color:var(--text-muted);">
+                        <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
                             Al confirmar una preinscripción, el sistema registra o vincula a la persona con perfil <strong>Estudiante externo</strong> (sin crear usuario de intranet) e inserta su inscripción formal ocupando un cupo.
                         </p>
                     </div>
 
                     <div class="overflow-x-auto">
-                        <table class="w-full border-collapse text-left">
+                        <table class="w-full text-left border-collapse">
                             <thead>
-                                <tr class="border-b text-[12px] font-black uppercase tracking-wider" style="border-color:var(--border-color);color:var(--text-main);">
-                                    <th class="px-4 py-3">Solicitante</th>
-                                    <th class="px-4 py-3">Actividad y bloque</th>
-                                    <th class="px-4 py-3">Contacto y procedencia</th>
-                                    <th class="px-4 py-3 text-center">Estado</th>
-                                    <th class="px-4 py-3 text-center">Acciones</th>
+                                <tr class="bg-gray-50/50 dark:bg-black/20 border-b border-gray-100 dark:border-gray-800 text-[13px] font-black uppercase tracking-wider">
+                                    <th class="px-6 py-4 text-center">Solicitante</th>
+                                    <th class="px-6 py-4 text-center">Actividad y bloque</th>
+                                    <th class="px-6 py-4 text-center">Contacto y procedencia</th>
+                                    <th class="px-6 py-4 text-center">Estado</th>
+                                    <th class="px-6 py-4 text-center">Acciones</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y" style="border-color:var(--border-color);">
+                            <tbody class="divide-y divide-gray-100 dark:divide-gray-800/60 text-xs font-medium">
                                 @forelse ($preinscripciones as $pre)
                                     @php
                                         $clasePre = match ($pre->estado_pea) {
-                                            'confirmada' => 'border border-emerald-200 bg-emerald-50 text-emerald-700',
-                                            'descartada' => 'border border-gray-200 bg-gray-100 text-gray-600',
-                                            default      => 'border border-amber-200 bg-amber-50 text-amber-800',
+                                            'confirmada' => 'border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300',
+                                            'descartada' => 'border border-gray-200 bg-gray-100 text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400',
+                                            default      => 'border border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300',
                                         };
                                     @endphp
-                                    <tr class="text-sm" style="color:var(--text-main);">
-                                        <td class="px-4 py-3">
-                                            <p class="font-bold">{{ $pre->nombreCompleto() }}</p>
-                                            <p class="font-mono text-xs" style="color:var(--text-muted);">
+                                    <x-table-row :id="$pre->id_pea">
+                                        <td class="px-6 py-4 text-center">
+                                            <p class="font-bold" style="color: var(--text-main);">{{ $pre->nombreCompleto() }}</p>
+                                            <p class="font-mono text-[11px] text-gray-500 dark:text-gray-400">
                                                 {{ $pre->nacionalidad_pea }}-{{ $pre->cedula_pea }} · {{ $pre->genero_pea }}
                                                 @if ($pre->fecha_nacimiento_pea)
                                                     · Nac. {{ $pre->fecha_nacimiento_pea->format('d/m/Y') }}
                                                 @endif
                                             </p>
                                         </td>
-                                        <td class="px-4 py-3 text-xs">
-                                            <p class="font-bold">{{ $pre->actividadBienestar?->nombre_acb ?? '-' }}</p>
-                                            <p style="color:var(--text-muted);">
+                                        <td class="px-6 py-4 text-center">
+                                            <p class="font-bold" style="color: var(--text-main);">{{ $pre->actividadBienestar?->nombre_acb ?? '-' }}</p>
+                                            <p class="text-gray-500 dark:text-gray-400">
                                                 {{ $pre->bloque?->detalleDeporte?->actividadDeportiva?->nombre_acd ?? 'Bloque asignado' }}
                                                 @if ($pre->bloque)
                                                     · {{ $pre->bloque->horas() }}
                                                 @endif
                                             </p>
                                         </td>
-                                        <td class="px-4 py-3 text-xs" style="color:var(--text-muted);">
+                                        <td class="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
                                             <p><i class="fas fa-phone mr-1"></i> {{ $pre->telefono_pea }}</p>
                                             @if ($pre->correo_pea)
                                                 <p><i class="fas fa-envelope mr-1"></i> {{ $pre->correo_pea }}</p>
@@ -317,44 +328,47 @@
                                                 <p><i class="fas fa-building mr-1"></i> {{ $pre->institucion_procedencia_pea }}</p>
                                             @endif
                                         </td>
-                                        <td class="px-4 py-3 text-center">
+                                        <td class="px-6 py-4 text-center whitespace-nowrap">
                                             <span class="inline-flex rounded-lg px-2.5 py-1 text-[10px] font-black uppercase {{ $clasePre }}">{{ $pre->estado_pea }}</span>
-                                        </td>
-                                        <td class="px-4 py-3 text-center">
-                                            @if ($pre->estaPendiente())
-                                                <div class="flex flex-wrap items-center justify-center gap-2">
-                                                    @if (\Illuminate\Support\Facades\Route::has('admin.deportes.inscripciones.preinscripciones.confirmar'))
-                                                        @canRoute('admin.deportes.inscripciones.preinscripciones.confirmar')
-                                                        <form method="POST" action="{{ route('admin.deportes.inscripciones.preinscripciones.confirmar', $pre->id_pea) }}"
-                                                            data-confirmar="¿Confirmar e inscribir a {{ $pre->nombreCompleto() }}?" data-confirmar-texto="Se creará su ficha de participante externo (sin usuario) y ocupará un cupo." data-confirmar-boton="Sí, confirmar">
-                                                            @csrf
-                                                            <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-emerald-800">
-                                                                <i class="fas fa-check text-[10px]"></i> Confirmar
-                                                            </button>
-                                                        </form>
-                                                        @endcanRoute
-                                                    @endif
-                                                    @if (\Illuminate\Support\Facades\Route::has('admin.deportes.inscripciones.preinscripciones.descartar'))
-                                                        @canRoute('admin.deportes.inscripciones.preinscripciones.descartar')
-                                                        <form method="POST" action="{{ route('admin.deportes.inscripciones.preinscripciones.descartar', $pre->id_pea) }}"
-                                                            data-confirmar="¿Descartar preinscripción?" data-confirmar-texto="El solicitante no ocupará cupo en la actividad." data-confirmar-boton="Sí, descartar">
-                                                            @csrf
-                                                            @method('DELETE')
-                                                            <button type="submit" class="inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50" style="border-color:var(--border-color);">
-                                                                <i class="fas fa-times text-[10px]"></i> Descartar
-                                                            </button>
-                                                        </form>
-                                                        @endcanRoute
-                                                    @endif
-                                                </div>
-                                            @else
-                                                <span class="text-xs" style="color:var(--text-muted);">{{ $pre->updated_at?->format('d/m/Y') }}</span>
+                                            @if (! $pre->estaPendiente() && $pre->updated_at)
+                                                <div class="mt-1 text-[10px] text-gray-400">{{ $pre->updated_at->format('d/m/Y') }}</div>
                                             @endif
                                         </td>
-                                    </tr>
+                                        <x-table-actions :id="$pre->id_pea" :show="false" :edit="false" :toggle="false">
+                                            @if ($pre->estaPendiente())
+                                                @if (\Illuminate\Support\Facades\Route::has('admin.deportes.inscripciones.preinscripciones.confirmar'))
+                                                    @canRoute('admin.deportes.inscripciones.preinscripciones.confirmar')
+                                                    <form method="POST" action="{{ route('admin.deportes.inscripciones.preinscripciones.confirmar', $pre->id_pea) }}" class="inline"
+                                                        data-confirmar="¿Confirmar e inscribir a {{ $pre->nombreCompleto() }}?" data-confirmar-texto="Se creará su ficha de participante externo (sin usuario) y ocupará un cupo." data-confirmar-boton="Sí, confirmar">
+                                                        @csrf
+                                                        <button type="submit" onclick="event.stopPropagation()"
+                                                            class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-emerald-500 hover:bg-emerald-100 dark:hover:bg-emerald-950/50 transition-colors"
+                                                            title="Confirmar">
+                                                            <i class="fas fa-check text-xs"></i>
+                                                        </button>
+                                                    </form>
+                                                    @endcanRoute
+                                                @endif
+                                                @if (\Illuminate\Support\Facades\Route::has('admin.deportes.inscripciones.preinscripciones.descartar'))
+                                                    @canRoute('admin.deportes.inscripciones.preinscripciones.descartar')
+                                                    <form method="POST" action="{{ route('admin.deportes.inscripciones.preinscripciones.descartar', $pre->id_pea) }}" class="inline"
+                                                        data-confirmar="¿Descartar preinscripción?" data-confirmar-texto="El solicitante no ocupará cupo en la actividad." data-confirmar-boton="Sí, descartar">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" onclick="event.stopPropagation()"
+                                                            class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-950/50 transition-colors"
+                                                            title="Descartar">
+                                                            <i class="fas fa-trash-alt text-xs"></i>
+                                                        </button>
+                                                    </form>
+                                                    @endcanRoute
+                                                @endif
+                                            @endif
+                                        </x-table-actions>
+                                    </x-table-row>
                                 @empty
                                     <tr>
-                                        <td colspan="5" class="px-6 py-10 text-center text-sm" style="color:var(--text-muted);">
+                                        <td colspan="5" class="px-6 py-12 text-center text-gray-400 dark:text-gray-500 font-bold text-xs uppercase tracking-wider">
                                             No hay preinscripciones externas recibidas{{ $bloque ? ' para este bloque' : '' }}.
                                         </td>
                                     </tr>

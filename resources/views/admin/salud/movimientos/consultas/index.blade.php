@@ -79,7 +79,7 @@
 
                 {{-- Filtros colapsables --}}
                 <div id="filters" style="background-color: var(--bg-card); border-color: var(--border-color);"
-                    class="{{ request('rango_fechas') || request('medico_id') || request('consultorio_id') || request('estado') || request('tipo_atencion') ? '' : 'hidden' }} p-4 rounded-2xl border shadow-sm mb-3">
+                    class="{{ request('rango_fechas') || request('medico_id') || request('consultorio_id') || request('estado') || request('tipo_atencion') ? '' : 'hidden' }} p-3 rounded-2xl border shadow-sm mb-3">
                     <form action="{{ route('admin.salud.movimientos.consultas.index') }}" method="GET"
                         class="flex flex-col gap-4">
                         <input type="hidden" name="buscar" value="{{ request('buscar') }}">
@@ -237,11 +237,11 @@
                 <div style="background-color: var(--bg-card); border-color: var(--border-color);"
                     class="rounded-2xl border shadow-sm overflow-hidden">
 
-                    <div class="overflow-x-auto">
+                    <div class="overflow-x-auto" id="printArea">
                         <table class="w-full text-left border-collapse">
                             <thead>
                                 <tr
-                                    class="bg-gray-50/50 dark:bg-black/20 border-b border-gray-100 dark:border-gray-800 text-[11px] font-black uppercase tracking-wider text-gray-400">
+                                    class="bg-gray-50/50 dark:bg-black/20 border-b border-gray-100 dark:border-gray-800 text-[13px] font-black uppercase tracking-wider">
                                     <th class="px-6 py-4 text-center">Fecha</th>
                                     <th class="px-6 py-4 text-center">Paciente</th>
                                     <th class="px-6 py-4 text-center">Tipo</th>

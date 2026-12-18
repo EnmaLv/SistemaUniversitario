@@ -18,7 +18,7 @@
                 @canRoute('admin.becas.beneficios.create')
                 <div class="flex items-center gap-3">
                     <a href="{{ route('admin.becas.beneficios.create') }}"
-                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 hover:text-white text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                         <i class="fas fa-plus text-xs"></i>
                         <span>Nuevo Beneficio</span>
                     </a>
@@ -96,7 +96,7 @@
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-gray-50/50 dark:bg-black/20 border-b border-gray-100 dark:border-gray-800 text-[13px] font-black uppercase tracking-wider">
-                                <th class="px-4 py-4 text-center w-12">#</th>
+                                <th class="px-6 py-4 text-center">#</th>
                                 <th class="px-6 py-4 text-center">Nombre</th>
                                 <th class="px-6 py-4 text-center">Descripción</th>
                                 <th class="px-6 py-4 text-center">Slug</th>
@@ -108,7 +108,7 @@
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800/60 text-xs font-medium">
                             @forelse($beneficios as $beneficio)
                                 <x-table-row :id="$beneficio->id_bes">
-                                    <td class="px-4 py-4 text-center whitespace-nowrap text-gray-500 dark:text-gray-400 font-bold">
+                                    <td class="px-6 py-4 text-center whitespace-nowrap text-gray-500 dark:text-gray-400 font-bold">
                                         {{ ($beneficios->currentPage() - 1) * $beneficios->perPage() + $loop->iteration }}
                                     </td>
 

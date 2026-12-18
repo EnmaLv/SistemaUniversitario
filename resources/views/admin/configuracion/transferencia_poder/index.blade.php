@@ -8,14 +8,12 @@
                     <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl" style="color: var(--text-main);">
                         Transferencia de poder administrativo
                     </h1>
-                    <p class="mt-1 text-xs font-medium sm:text-sm" style="color: var(--text-muted);">
-                        <i class="fas fa-exchange-alt mr-1 text-red-700"></i>
+                    <p class="mt-1 text-xs font-medium text-gray-500 sm:text-sm dark:text-gray-400">
                         Traspaso titular del rol Administrador a otro empleado interno
                     </p>
                 </div>
                 <a href="{{ route('admin.configuracion.empleados.index') }}"
-                    class="inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold transition hover:border-red-600 hover:text-red-700"
-                    style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);">
+                    class="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-2.5 text-sm font-bold text-gray-700 dark:text-gray-300 shadow-sm transition-all hover:bg-gray-50 dark:hover:bg-gray-700 active:scale-95">
                     <i class="fas fa-arrow-left text-xs"></i> Volver a empleados
                 </a>
             </div>
