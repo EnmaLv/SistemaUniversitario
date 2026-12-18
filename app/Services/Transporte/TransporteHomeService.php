@@ -21,7 +21,7 @@ class TransporteHomeService
         $fechaFin    = $filtros['end_date']   ?? Carbon::now()->toDateString();
 
         $viajes  = $this->consultar($filtros, $fechaInicio, $fechaFin);
-        $resumen = $this->calcularResumen($viajes, $fechaInicio, $fechaFin);
+        $resumen = $this->calcularResumen($viajes, $fechaInicio, $fechaFin, $filtros['vehiculo_id'] ?? null);
 
         return [
             'fechaInicio' => $fechaInicio,
@@ -44,7 +44,6 @@ class TransporteHomeService
             'vehiculo.modelo',
             'ruta',
             'conductor.persona',
-            'cargasCombustible',
         ])
             ->whereBetween('fecha_inicio_vjt', [$inicio . ' 00:00:00', $fin . ' 23:59:59']);
 
@@ -85,7 +84,7 @@ class TransporteHomeService
     /**
      * Toda la lógica de cálculo del resumen.
      */
-    protected function calcularResumen($viajes, $fechaInicio, $fechaFin): array
+    protected function calcularResumen($viajes, $fechaInicio, $fechaFin, $vehiculoId = null): array
     {
         $resumen = [
             'total_viajes'              => $viajes->count(),
@@ -149,11 +148,6 @@ class TransporteHomeService
                 $resumen['viajes_con_desvio']++;
             }
 
-            // Costo de combustible de este viaje
-            if ($v->relationLoaded('cargasCombustible')) {
-                $resumen['total_costo_combustible'] += (float) $v->cargasCombustible->sum('total_ccb');
-            }
-
             // Agrupaciones temporales
             if ($v->fecha_inicio_vjt) {
                 $fecha = Carbon::parse($v->fecha_inicio_vjt);
@@ -183,6 +177,12 @@ class TransporteHomeService
                 $conductoresSet[$nombreCond] = ($conductoresSet[$nombreCond] ?? 0) + 1;
             }
         }
+
+        // Costo de combustible en el período (desde carga_combustible)
+        $resumen['total_costo_combustible'] = (float) BusCargaCombustible::query()
+            ->whereBetween('fecha_ccb', [$fechaInicio, $fechaFin])
+            ->when($vehiculoId, fn ($q) => $q->where('vtr_id', $vehiculoId))
+            ->sum('total_ccb');
 
         // Promedios y ratios
         if ($resumen['total_viajes'] > 0) {

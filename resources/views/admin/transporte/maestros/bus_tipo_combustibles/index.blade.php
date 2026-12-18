@@ -3,60 +3,68 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             @include('components.alert')
 
-            <div class="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            {{-- Encabezado de la página --}}
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
                 <div>
-                    <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl" style="color:var(--text-main);">
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
                         Tipos de combustible
                     </h1>
-                    <p class="mt-1 text-xs font-medium text-gray-500 dark:text-gray-400">
+                    <p class="mt-1 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
                         Bienvenido <span class="font-bold">{{ auth()->user()->persona->nombres_per }}</span> ·
                         {{ \Carbon\Carbon::now()->format('d/m/Y') }}
                     </p>
                 </div>
-                @canRoute('admin.transporte.maestros.bus_tipo_combustibles.store')
-                <button type="button" onclick="openModal('modalCrear')"
-                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-red-800 px-5 py-2.5 text-sm font-extrabold text-white shadow-lg transition-all hover:bg-red-900 active:scale-95">
-                    <i class="fas fa-plus text-xs"></i> Nuevo tipo
-                </button>
-                @endcanRoute
+
+                <div class="flex items-center gap-3">
+                    @canRoute('admin.transporte.maestros.bus_tipo_combustibles.store')
+                        <button type="button" onclick="openModal('modalCrear')"
+                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                            <i class="fas fa-plus text-xs"></i>
+                            <span>Nuevo tipo</span>
+                        </button>
+                    @endcanRoute
+                </div>
             </div>
 
-            <div class="mb-3 flex flex-col gap-4 rounded-2xl border p-2.5 shadow-sm lg:flex-row lg:items-center"
-                style="background-color:var(--bg-card);border-color:var(--border-color);">
+            {{-- Card de Buscador + Estado --}}
+            <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                class="p-2.5 rounded-2xl border shadow-sm mb-3 flex flex-col lg:flex-row lg:items-center gap-4">
                 <form action="{{ route('admin.transporte.maestros.bus_tipo_combustibles.index') }}" method="GET"
                     class="relative w-full">
                     <input type="hidden" name="estado" value="{{ request('estado', 1) }}">
-                    <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
                         <i class="fas fa-search text-sm"></i>
                     </div>
                     <input type="text" name="buscar" value="{{ request('buscar') }}"
                         placeholder="Buscar tipo de combustible..."
-                        class="w-full rounded-xl border py-2.5 pl-10 pr-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500"
-                        style="background-color:var(--input-bg);border-color:var(--border-color);color:var(--text-main);">
+                        style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
+                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all">
                 </form>
-                <div class="flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2"
-                    style="border-color:var(--border-color);">
-                    <span class="text-[11px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                        Activos
-                    </span>
-                    <label class="relative inline-flex cursor-pointer items-center">
-                        <input type="checkbox" id="estadoToggle" class="sr-only peer"
-                            {{ request('estado', 1) == 1 ? 'checked' : '' }}>
-                        <span
-                            class="h-6 w-10 rounded-full bg-gray-300 transition peer-checked:bg-red-700 dark:bg-gray-700"></span>
-                        <span
-                            class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition peer-checked:translate-x-4"></span>
-                    </label>
+
+                <div class="flex items-center gap-3 shrink-0">
+                    <div class="flex items-center gap-2 px-3 py-2 rounded-xl border"
+                        style="border-color: var(--border-color);">
+                        <span class="text-[11px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                            Activos
+                        </span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="estadoToggle" class="sr-only peer"
+                                {{ request('estado', 1) == 1 ? 'checked' : '' }}>
+                            <div
+                                class="w-10 h-6 bg-gray-300 dark:bg-gray-700 rounded-full peer peer-checked:bg-red-700 transition-colors relative after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4">
+                            </div>
+                        </label>
+                    </div>
                 </div>
             </div>
 
-            <div class="overflow-hidden rounded-2xl border shadow-sm"
-                style="background-color:var(--bg-card);border-color:var(--border-color);">
-                <div class="overflow-x-auto">
-                    <table class="w-full border-collapse text-left">
+            {{-- Card de la Tabla --}}
+            <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                class="rounded-2xl border shadow-sm overflow-hidden">
+                <div class="overflow-x-auto" id="printArea">
+                    <table class="w-full text-left border-collapse">
                         <thead>
-                            <tr class="border-b text-[13px] font-black uppercase tracking-wider"
-                                style="border-color:var(--border-color);color:var(--text-main);">
+                            <tr class="bg-gray-50/50 dark:bg-black/20 border-b border-gray-100 dark:border-gray-800 text-[13px] font-black uppercase tracking-wider">
                                 <th class="px-6 py-4 text-center">#</th>
                                 <th class="px-6 py-4 text-center">Nombre</th>
                                 <th class="px-6 py-4 text-center">Descripción</th>
@@ -64,19 +72,21 @@
                                 <th class="px-6 py-4 text-center">Acciones</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody class="divide-y divide-gray-100 dark:divide-gray-800/60 text-xs font-medium">
                             @forelse($tipos as $tipo)
                                 <x-table-row :id="$tipo->id_tcb" data-id="{{ $tipo->id_tcb }}">
-                                    <td class="px-6 py-4 text-center" style="color:var(--text-muted);">
-                                        {{ ($tipos->currentPage() - 1) * $tipos->perPage() + $loop->iteration }}
+                                    <td class="px-6 py-4 text-center whitespace-nowrap">
+                                        <span class="inline-flex items-center px-3 py-1 text-[12px] font-black rounded-lg text-gray-600 dark:text-gray-300 border border-gray-300 dark:border-gray-800">
+                                            {{ ($tipos->currentPage() - 1) * $tipos->perPage() + $loop->iteration }}
+                                        </span>
                                     </td>
-                                    <td class="px-6 py-4 text-center font-bold" style="color:var(--text-main);">
+                                    <td class="px-6 py-4 text-center font-bold" style="color: var(--text-main);">
                                         {{ $tipo->nombre_tcb }}
                                     </td>
-                                    <td class="px-6 py-4 text-center" style="color:var(--text-muted);">
+                                    <td class="px-6 py-4 text-center text-gray-500 dark:text-gray-400">
                                         {{ $tipo->descripcion_tcb ?: 'Sin descripción' }}
                                     </td>
-                                    <td class="whitespace-nowrap px-6 py-4 text-center">
+                                    <td class="px-6 py-4 text-center whitespace-nowrap">
                                         @if ($tipo->estaActivo())
                                             <span
                                                 class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 text-[10px] font-black text-emerald-600 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-400">
@@ -100,7 +110,7 @@
                                                 @csrf @method('DELETE')
                                                 <button type="submit"
                                                     onclick="event.stopPropagation(); confirmAccion(event, this, 'inactivar', 'tipo')"
-                                                    class="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-rose-100 hover:text-rose-500 dark:hover:bg-rose-950/50"
+                                                    class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-950/50 transition-colors"
                                                     title="Inactivar">
                                                     <i class="fas fa-trash-alt text-xs"></i>
                                                 </button>
@@ -114,7 +124,7 @@
                                                 @csrf @method('PUT')
                                                 <button type="submit"
                                                     onclick="event.stopPropagation(); confirmAccion(event, this, 'activar', 'tipo')"
-                                                    class="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-emerald-100 hover:text-emerald-500 dark:hover:bg-emerald-950/50"
+                                                    class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-emerald-500 hover:bg-emerald-100 dark:hover:bg-emerald-950/50 transition-colors"
                                                     title="Activar">
                                                     <i class="fas fa-check text-xs"></i>
                                                 </button>
@@ -126,7 +136,7 @@
                             @empty
                                 <tr>
                                     <td colspan="5"
-                                        class="px-6 py-12 text-center text-xs font-bold uppercase tracking-wider text-gray-400">
+                                        class="px-6 py-12 text-center text-gray-400 dark:text-gray-500 font-bold text-xs uppercase tracking-wider">
                                         No hay tipos de combustible registrados.
                                     </td>
                                 </tr>
@@ -135,9 +145,11 @@
                     </table>
                 </div>
 
-                <div class="flex justify-center border-t p-4" style="border-color:var(--border-color);">
-                    {{ $tipos->onEachSide(1)->links('components.pagination') }}
-                </div>
+                @if ($tipos->hasPages())
+                    <div class="p-4 border-t border-gray-100 dark:border-gray-800 flex justify-center">
+                        {{ $tipos->onEachSide(1)->links('components.pagination') }}
+                    </div>
+                @endif
             </div>
         </div>
     </div>
@@ -435,9 +447,13 @@
             const fila = `
             <tr data-id="${tipo.id}" class="fila-tabla cursor-pointer transition-colors hover:bg-gray-50/60 dark:hover:bg-white/[0.02]"
                 onclick="toggleAccionesTabla(event, ${tipo.id})">
-                <td class="px-6 py-4 text-center" style="color:var(--text-muted);">${contadorFilas}</td>
-                <td class="px-6 py-4 text-center font-bold" style="color:var(--text-main);">${tipo.nombre}</td>
-                <td class="px-6 py-4 text-center" style="color:var(--text-muted);">${descripcion}</td>
+                <td class="px-6 py-4 text-center whitespace-nowrap">
+                    <span class="inline-flex items-center px-3 py-1 text-[12px] font-black rounded-lg text-gray-600 dark:text-gray-300 border border-gray-300 dark:border-gray-800">
+                        ${contadorFilas}
+                    </span>
+                </td>
+                <td class="px-6 py-4 text-center font-bold" style="color: var(--text-main);">${tipo.nombre}</td>
+                <td class="px-6 py-4 text-center text-gray-500 dark:text-gray-400">${descripcion}</td>
                 <td class="whitespace-nowrap px-6 py-4 text-center">
                     <span class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 text-[10px] font-black text-emerald-600 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-400">
                         <i class="fas fa-check-circle"></i> Activo

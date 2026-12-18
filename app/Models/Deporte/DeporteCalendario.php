@@ -2,259 +2,96 @@
 
 namespace App\Models\Deporte;
 
-use App\Models\Pnf;
-use App\Models\Sede;
-use App\Models\Usuario;
-use App\Traits\PerteneceASede;
-use App\Traits\RegistraAutoria;
-use Carbon\Carbon;
+use App\Models\Bienestar\ActividadBienestar;
+use App\Models\Bienestar\TipoActividadBienestar;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
-class DeporteCalendario extends Model
+class DeporteCalendario extends ActividadBienestar
 {
-    use PerteneceASede;
-    use RegistraAutoria;
-    use SoftDeletes;
-
-    public const TIPO_ESPORADICA = 'esporadica';
-
-    public const TIPO_RECURRENTE = 'recurrente';
-
-    public const TIPO_TORNEO = 'torneo';
-
-    public const TIPOS = [
-        self::TIPO_ESPORADICA => 'Una sola vez',
-        self::TIPO_RECURRENTE => 'Se repite cada semana',
-        self::TIPO_TORNEO     => 'Torneo',
-    ];
-
-    public const DIAS = [
-        1 => 'lunes',
-        2 => 'martes',
-        3 => 'miercoles',
-        4 => 'jueves',
-        5 => 'viernes',
-        6 => 'sabado',
-        7 => 'domingo',
-    ];
-
-    public const DIAS_LEGIBLES = [
-        'lunes'     => 'Lunes',
-        'martes'    => 'Martes',
-        'miercoles' => 'Miércoles',
-        'jueves'    => 'Jueves',
-        'viernes'   => 'Viernes',
-        'sabado'    => 'Sábado',
-        'domingo'   => 'Domingo',
-    ];
-
-    public const MAX_DIAS_RANGO = 366;
-
-    protected $table = 'calendario_deportivo';
-
-    protected $primaryKey = 'id_cld';
-
-    protected $fillable = [
-        'nombre_cld',
-        'descripcion_cld',
-        'fecha_inicio_cld',
-        'fecha_fin_cld',
-        'tipo_cld',
-        'dias_semana_cld',
-        'seccion_cld',
-        'con_inscripcion_cld',
-        'prg_id',
-        'sed_id',
-        'use_id',
-        'status_id',
-    ];
-
-    protected $casts = [
-        'fecha_inicio_cld'    => 'date',
-        'fecha_fin_cld'       => 'date',
-        'con_inscripcion_cld' => 'boolean',
-        'prg_id'              => 'integer',
-        'sed_id'              => 'integer',
-        'status_id'           => 'integer',
-    ];
-
-    public function sede()
+    protected static function booted(): void
     {
-        return $this->belongsTo(Sede::class, 'sed_id', 'id_sed');
+        static::addGlobalScope('modulo_deporte', function (Builder $consulta) {
+            $consulta->deModulo('deporte');
+        });
+
+        static::creating(function (self $modelo) {
+            if (empty($modelo->mod_id)) {
+                $modelo->mod_id = static::moduloIdPorClave('deporte');
+            }
+
+            if (empty($modelo->tab_id)) {
+                $codigo = match ($modelo->tipo_acb) {
+                    self::TIPO_TORNEO     => 'torneo',
+                    self::TIPO_RECURRENTE => 'entrenamiento',
+                    default               => 'evento_deportivo',
+                };
+                $modelo->tab_id = TipoActividadBienestar::idPorModuloYCodigo('deporte', $codigo);
+            }
+        });
     }
 
     public function coordinador()
     {
-        return $this->belongsTo(Usuario::class, 'use_id', 'id_use');
-    }
-
-    public function programa()
-    {
-        return $this->belongsTo(Pnf::class, 'prg_id', 'id_prg');
+        return $this->responsable();
     }
 
     public function horarios()
     {
-        return $this->hasMany(DeporteHorario::class, 'cld_id', 'id_cld');
+        return $this->hasMany(DeporteHorario::class, 'acb_id', 'id_acb');
     }
 
     public function bloques()
     {
-        return $this->horarios()->orderBy('hora_inicio_hde')->orderBy('id_hde');
+        return $this->horarios()->orderBy('hora_inicio_bab')->orderBy('id_bab');
     }
 
     public function scopeActividades(Builder $consulta): Builder
     {
-        return $consulta->where($this->qualifyColumn('tipo_cld'), '!=', self::TIPO_TORNEO);
+        return $consulta->where($this->qualifyColumn('tipo_acb'), '!=', self::TIPO_TORNEO);
     }
 
-    public function esEsporadica(): bool
+    public function getIdCldAttribute(): int
     {
-        return $this->tipo_cld === self::TIPO_ESPORADICA;
+        return (int) $this->id_acb;
     }
 
-    public function esRecurrente(): bool
+    public function getNombreCldAttribute(): ?string
     {
-        return $this->tipo_cld === self::TIPO_RECURRENTE;
+        return $this->nombre_acb;
     }
 
-    public function esTorneo(): bool
+    public function getDescripcionCldAttribute(): ?string
     {
-        return $this->tipo_cld === self::TIPO_TORNEO;
+        return $this->descripcion_acb;
     }
 
-    public function estaActiva(): bool
+    public function getFechaInicioCldAttribute()
     {
-        return (int) $this->status_id === 1;
+        return $this->fecha_inicio_acb;
     }
 
-    public function usaInscritos(): bool
+    public function getFechaFinCldAttribute()
     {
-        return $this->esTorneo() || (bool) $this->con_inscripcion_cld;
+        return $this->fecha_fin_acb;
     }
 
-    public function tipoLegible(): string
+    public function getTipoCldAttribute(): ?string
     {
-        return self::TIPOS[$this->tipo_cld] ?? ucfirst((string) $this->tipo_cld);
+        return $this->tipo_acb;
     }
 
-    public static function normalizarDia(?string $dia): ?string
+    public function getDiasSemanaCldAttribute(): ?string
     {
-        if ($dia === null || trim($dia) === '') {
-            return null;
-        }
-
-        $dia = strtr(mb_strtolower(trim($dia), 'UTF-8'), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u']);
-
-        return in_array($dia, self::DIAS, true) ? $dia : null;
+        return $this->dias_semana_acb;
     }
 
-    public static function normalizarDias($dias): array
+    public function getSeccionCldAttribute(): ?string
     {
-        $validos = [];
-
-        foreach ((array) $dias as $dia) {
-            if ($clave = self::normalizarDia(is_string($dia) ? $dia : null)) {
-                $validos[$clave] = true;
-            }
-        }
-
-        return array_values(array_filter(self::DIAS, fn ($dia) => isset($validos[$dia])));
+        return $this->seccion_acb;
     }
 
-    public static function diaDeFecha($fecha): string
+    public function getConInscripcionCldAttribute(): bool
     {
-        return self::DIAS[Carbon::parse($fecha)->dayOfWeekIso];
-    }
-
-    public static function listaLegible(array $partes): string
-    {
-        if (count($partes) <= 1) {
-            return (string) ($partes[0] ?? '');
-        }
-
-        $ultimo = array_pop($partes);
-
-        return implode(', ', $partes) . ' y ' . $ultimo;
-    }
-
-    public function dias(): array
-    {
-        return self::normalizarDias(explode(',', (string) $this->dias_semana_cld));
-    }
-
-    public function diasLegibles(): string
-    {
-        return self::listaLegible(array_map(fn ($dia) => mb_strtolower(self::DIAS_LEGIBLES[$dia]), $this->dias()));
-    }
-
-    public function fechaFinEfectiva(): Carbon
-    {
-        return $this->esEsporadica() ? $this->fecha_inicio_cld->copy()->startOfDay() : $this->fecha_fin_cld->copy()->startOfDay();
-    }
-
-    public function fechasEntre($desde, $hasta): array
-    {
-        $inicio = $this->fecha_inicio_cld->copy()->startOfDay();
-        $fin = $this->fechaFinEfectiva();
-        $desde = Carbon::parse($desde)->startOfDay();
-        $hasta = Carbon::parse($hasta)->startOfDay();
-
-        if ($desde->lt($inicio)) {
-            $desde = $inicio->copy();
-        }
-
-        if ($hasta->gt($fin)) {
-            $hasta = $fin->copy();
-        }
-
-        $dias = $this->esEsporadica() ? [] : $this->dias();
-        $fechas = [];
-
-        for ($dia = $desde->copy(), $i = 0; $dia->lte($hasta) && $i <= self::MAX_DIAS_RANGO; $dia->addDay(), $i++) {
-            if ($dias === [] || in_array(self::diaDeFecha($dia), $dias, true)) {
-                $fechas[] = $dia->toDateString();
-            }
-        }
-
-        return $fechas;
-    }
-
-    public function fechas(): array
-    {
-        return $this->fechasEntre($this->fecha_inicio_cld, $this->fechaFinEfectiva());
-    }
-
-    public function aplicaEnFecha($fecha): bool
-    {
-        $fecha = Carbon::parse($fecha)->toDateString();
-
-        return in_array($fecha, $this->fechasEntre($fecha, $fecha), true);
-    }
-
-    public function descripcionCuando(): string
-    {
-        $inicio = $this->fecha_inicio_cld;
-
-        if ($this->esEsporadica()) {
-            return self::DIAS_LEGIBLES[self::diaDeFecha($inicio)] . ' ' . $inicio->format('d/m/Y');
-        }
-
-        $rango = 'del ' . $inicio->format('d/m/Y') . ' al ' . $this->fecha_fin_cld->format('d/m/Y');
-
-        if ($this->dias() === []) {
-            return $inicio->equalTo($this->fecha_fin_cld) ? self::DIAS_LEGIBLES[self::diaDeFecha($inicio)] . ' ' . $inicio->format('d/m/Y') : ucfirst($rango);
-        }
-
-        return ucfirst($this->diasLegibles()) . ', ' . $rango;
-    }
-
-    public function seccionLegible(): ?string
-    {
-        $texto = trim(($this->programa?->nombre_prg ?? '') . ' ' . ($this->seccion_cld ?? ''));
-
-        return $texto === '' ? null : $texto;
+        return (bool) $this->con_inscripcion_acb;
     }
 }

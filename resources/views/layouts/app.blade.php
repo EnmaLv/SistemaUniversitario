@@ -264,13 +264,15 @@
             opacity: 0.75 !important;
         }
 
-        /* Sidebar Colapsable */
-        html.sidebar-collapsed #main-sidebar {
-            width: 4rem !important;
-        }
+        /* Sidebar Colapsable (solo escritorio lg+) */
+        @media (min-width: 1024px) {
+            html.sidebar-collapsed #main-sidebar {
+                width: 4rem !important;
+            }
 
-        html.sidebar-expanded #main-sidebar {
-            width: 16rem !important;
+            html.sidebar-expanded #main-sidebar {
+                width: 16rem !important;
+            }
         }
 
         .swal2-toast-custom {
@@ -459,9 +461,12 @@
 <body
     class="preload font-sans antialiased overflow-hidden bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200">
     <div class="w-full flex flex-col overflow-hidden" style="height: 100dvh;"
-        @toggle-chat.window="isChatOpen = !isChatOpen" x-data="{
+        @toggle-chat.window="window.location.href = '{{ route('chat.index') }}'"
+        @keydown.escape.window="mobileSidebarOpen = false"
+        x-data="{
             isChatOpen: false,
             open: false,
+            mobileSidebarOpen: false,
             sidebarOpen: localStorage.getItem('sidebarOpen') !== 'false'
         }" x-init="$watch('sidebarOpen', val => {
             localStorage.setItem('sidebarOpen', val);
@@ -482,7 +487,7 @@
         <div class="flex flex-1 overflow-hidden relative" style="min-height: 0;">
             @include('layouts.sidebar')
 
-            <main class="flex-1 overflow-y-auto invisible-scrollbar p-6 scroll-smooth">
+            <main class="flex-1 {{ request()->routeIs('chat.*') ? 'flex flex-col overflow-hidden p-0' : 'overflow-y-auto invisible-scrollbar p-6 scroll-smooth' }}">
                 @hasSection('content_header')
                     <div class="max-w-7xl mx-auto">
                         @yield('content_header')
@@ -501,9 +506,6 @@
                     @yield('content')
                 @endif
             </main>
-            @if (View::exists('components.chat-window'))
-                <x-chat-window />
-            @endif
         </div>
     </div>
 

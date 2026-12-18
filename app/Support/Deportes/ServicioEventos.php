@@ -20,12 +20,19 @@ class ServicioEventos
         }
 
         $bloques = DeporteHorario::query()
-            ->with(['calendario.programa', 'actividad', 'espacio', 'torneos'])
-            ->whereIn('estado_hde', DeporteHorario::ESTADOS_CON_EVENTOS)
+            ->with([
+                'calendario.programa',
+                'detalleDeporte.actividadDeportiva',
+                'detalleDeporte.espacioDeportivo',
+                'actividad',
+                'espacio',
+                'torneos',
+            ])
+            ->whereIn('estado_bab', DeporteHorario::ESTADOS_CON_EVENTOS)
             ->whereHas('calendario', fn ($q) => $q
                 ->where('status_id', 1)
-                ->where('fecha_inicio_cld', '<=', $hasta->toDateString())
-                ->where('fecha_fin_cld', '>=', $desde->toDateString()))
+                ->where('fecha_inicio_acb', '<=', $hasta->toDateString())
+                ->where('fecha_fin_acb', '>=', $desde->toDateString()))
             ->get();
 
         if ($bloques->isEmpty()) {
@@ -33,12 +40,12 @@ class ServicioEventos
         }
 
         $sesiones = SesionAsistencia::query()
-            ->whereIn('hde_id', $bloques->pluck('id_hde')->all())
-            ->where('fecha_sad', '>=', $desde->toDateString())
-            ->where('fecha_sad', '<=', $hasta->toDateString())
-            ->withCount(['asistencias as presentes_count' => fn ($q) => $q->where('estado_asd', AsistenciaDeportiva::ESTADO_PRESENTE)])
+            ->whereIn('bab_id', $bloques->pluck('id_bab')->all())
+            ->where('fecha_sab', '>=', $desde->toDateString())
+            ->where('fecha_sab', '<=', $hasta->toDateString())
+            ->withCount(['asistencias as presentes_count' => fn ($q) => $q->where('estado_aab', AsistenciaDeportiva::ESTADO_PRESENTE)])
             ->get()
-            ->keyBy(fn (SesionAsistencia $sesion) => $sesion->hde_id . '|' . $sesion->fecha_sad->toDateString());
+            ->keyBy(fn (SesionAsistencia $sesion) => $sesion->bab_id . '|' . $sesion->fecha_sab->toDateString());
 
         $texto = mb_strtolower(trim((string) $buscar));
         $eventos = collect();
@@ -46,11 +53,13 @@ class ServicioEventos
         foreach ($bloques as $bloque) {
             $calendario = $bloque->calendario;
             $torneo = $bloque->torneos->sortByDesc('id_tde')->first();
-            $nombre = $torneo?->nombre_tde ?? $calendario->nombre_cld;
+            $nombre = $torneo?->nombre_tde ?? $calendario->nombre_acb;
             $seccion = $calendario->seccionLegible();
+            $nombreDisciplina = $bloque->detalleDeporte?->actividadDeportiva?->nombre_acd ?? $bloque->actividad?->nombre_acd;
+            $nombreEspacio = $bloque->detalleDeporte?->espacioDeportivo?->nombre_epd ?? $bloque->espacio?->nombre_epd;
 
             if ($texto !== '') {
-                $pajar = mb_strtolower(implode(' ', [$nombre, $calendario->nombre_cld, $bloque->actividad?->nombre_acd, $bloque->espacio?->nombre_epd, $seccion]));
+                $pajar = mb_strtolower(implode(' ', [$nombre, $calendario->nombre_acb, $nombreDisciplina, $nombreEspacio, $seccion]));
 
                 if (! str_contains($pajar, $texto)) {
                     continue;
@@ -63,13 +72,13 @@ class ServicioEventos
                     'actividad'  => $calendario,
                     'torneo'     => $torneo,
                     'nombre'     => $nombre,
-                    'disciplina' => $bloque->actividad?->nombre_acd ?? '-',
-                    'espacio'    => $bloque->espacio?->nombre_epd ?? '-',
+                    'disciplina' => $nombreDisciplina ?? '-',
+                    'espacio'    => $nombreEspacio ?? '-',
                     'seccion'    => $seccion,
                     'fecha'      => Carbon::parse($fecha),
                     'horas'      => $bloque->horas(),
                     'inicio'     => $fecha . ' ' . $bloque->horaInicio('H:i'),
-                    'sesion'     => $sesiones[$bloque->id_hde . '|' . $fecha] ?? null,
+                    'sesion'     => $sesiones[$bloque->id_bab . '|' . $fecha] ?? null,
                 ]);
             }
         }
@@ -92,6 +101,6 @@ class ServicioEventos
             return 'sin_tomar';
         }
 
-        return $evento->sesion->cerrada_sad ? 'cerrada' : 'abierta';
+        return $evento->sesion->cerrada_sab ? 'cerrada' : 'abierta';
     }
 }

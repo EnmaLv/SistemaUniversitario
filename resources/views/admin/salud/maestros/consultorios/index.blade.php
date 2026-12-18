@@ -19,7 +19,7 @@
                 <div class="flex items-center gap-3">
                     @canRoute('admin.salud.maestros.consultorios.store')
                     <button type="button" onclick="abrirModalCrearConsultorio()"
-                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 shadow-sky-600/30 hover:shadow-sky-600/40 text-white font-extrabold text-sm shadow-lg active:scale-95 transition-all">
+                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-sky-600 hover:bg-sky-700' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                         <i class="fas fa-plus text-xs"></i>
                         <span>Nuevo Consultorio</span>
                     </button>
@@ -31,7 +31,7 @@
             <div style="background-color: var(--bg-card); border-color: var(--border-color);"
                 class="p-2.5 rounded-2xl border shadow-sm mb-3 flex flex-col lg:flex-row lg:items-center gap-4">
 
-                <form action="#" method="GET" class="relative w-full">
+                <form action="{{ route('admin.salud.maestros.consultorios.index') }}" method="GET" class="relative w-full">
                     <input type="hidden" name="activo" value="{{ request('activo', 1) }}">
 
                     <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
@@ -125,7 +125,7 @@
                                 </x-table-row>
                             @empty
                                 <tr>
-                                    <td colspan="6"
+                                    <td colspan="5"
                                         class="px-6 py-12 text-center text-gray-400 dark:text-gray-500 font-bold text-xs uppercase tracking-wider">
                                         <i
                                             class="fas fa-box-open text-3xl mb-3 block text-gray-300 dark:text-gray-700"></i>

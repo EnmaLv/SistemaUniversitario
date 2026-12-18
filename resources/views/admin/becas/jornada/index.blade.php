@@ -25,7 +25,7 @@
                     @endcanRoute
                     @canRoute('admin.becas.jornada.create')
                     <a href="{{ route('admin.becas.jornada.create') }}"
-                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                         <i class="fas fa-plus text-xs"></i>
                         <span>Crear Jornada</span>
                     </a>
@@ -135,7 +135,7 @@
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-gray-50/50 dark:bg-black/20 border-b border-gray-100 dark:border-gray-800 text-[13px] font-black uppercase tracking-wider">
-                                <th class="px-4 py-4 text-center w-12">#</th>
+                                <th class="px-6 py-4 text-center">#</th>
                                 <th class="px-6 py-4 text-center">Nombre</th>
                                 <th class="px-6 py-4 text-center">Beneficio</th>
                                 <th class="px-6 py-4 text-center">Fechas solicitud</th>
@@ -153,7 +153,7 @@
                                 @endphp
 
                                 <x-table-row :id="$jornada->id_jnb">
-                                    <td class="px-4 py-4 text-center whitespace-nowrap text-gray-500 dark:text-gray-400 font-bold">
+                                    <td class="px-6 py-4 text-center whitespace-nowrap text-gray-500 dark:text-gray-400 font-bold">
                                         {{ ($jornadas->currentPage() - 1) * $jornadas->perPage() + $loop->iteration }}
                                     </td>
 

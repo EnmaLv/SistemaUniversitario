@@ -100,9 +100,4 @@ class BusTipoCombustibleController extends Controller
             ->route('admin.transporte.maestros.bus_tipo_combustibles.index')
             ->with('success', $message);
     }
-
-    private function isJsonRequest(Request $request): bool
-    {
-        return $request->expectsJson() || $request->ajax();
-    }
 }

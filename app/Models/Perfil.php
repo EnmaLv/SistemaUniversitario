@@ -20,6 +20,7 @@ class Perfil extends Model
     public const ADMINISTRATIVO = 'Administrativo';
     public const COMUNIDAD = 'Comunidad universitaria';
     public const ADMINISTRADOR = 'Administrador';
+    public const ESTUDIANTE_EXTERNO = 'Estudiante externo';
 
     public const NOMBRES = [
         self::USUARIO,
@@ -28,6 +29,7 @@ class Perfil extends Model
         self::OBRERO,
         self::ADMINISTRATIVO,
         self::COMUNIDAD,
+        self::ESTUDIANTE_EXTERNO,
     ];
 
     public const INTERNOS = [self::USUARIO, self::ADMINISTRADOR];
@@ -36,6 +38,7 @@ class Perfil extends Model
         self::ESTUDIANTE,
         self::DOCENTE,
         self::ADMINISTRATIVO,
+        self::ESTUDIANTE_EXTERNO,
     ];
 
     public const PERMITIDOS_SALUD_PSICOLOGIA = [
@@ -78,6 +81,17 @@ class Perfil extends Model
     public static function esEstudiante(int|string|null $idPerfil): bool
     {
         return $idPerfil !== null && $idPerfil !== '' && (int) $idPerfil === self::idEstudiante();
+    }
+
+    public static function esEstudianteExterno(int|string|null $idPerfil): bool
+    {
+        if ($idPerfil === null || $idPerfil === '') {
+            return false;
+        }
+
+        $idExterno = self::idPorNombre(self::ESTUDIANTE_EXTERNO);
+
+        return $idExterno !== null && (int) $idPerfil === $idExterno;
     }
 
     public static function idsInternos(): array

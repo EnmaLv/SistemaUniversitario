@@ -70,6 +70,12 @@
                             class="font-bold text-gray-700 dark:text-gray-200">{{ auth()->user()->nombre_completo ?? (auth()->user()->name ?? 'Usuario') }}</span>
                         · {{ Carbon::now()->format('d/m/Y') }}
                     </p>
+                    @if (!empty($lapsoActivo))
+                        <p class="mt-1 text-xs font-bold text-{{ $themeColor }}-600 dark:text-{{ $themeColor }}-400 flex items-center gap-1.5">
+                            <i class="fas fa-calendar-check"></i>
+                            Lapso Académico Activo: {{ $lapsoActivo->codigo_laa }} ({{ Carbon::parse($lapsoActivo->fecha_inicio_laa)->format('d/m/Y') }} - {{ Carbon::parse($lapsoActivo->fecha_fin_laa)->format('d/m/Y') }})
+                        </p>
+                    @endif
                 </div>
 
                 <div class="flex items-center gap-2 flex-wrap">
@@ -324,7 +330,7 @@
                             @endif
                         </div>
 
-                        <div class="mb-5" id="nombreField">
+                        <div class="mb-4" id="nombreField">
                             <label
                                 class="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1"
                                 for="nombre_grupo">
@@ -336,6 +342,24 @@
                                 class="w-full px-3.5 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass }} transition-all"
                                 {{ !isset($grupoActivo) ? 'required' : 'disabled' }} />
                             <x-input-error :messages="$errors->get('nombre')" class="mt-2" />
+                        </div>
+
+                        <div class="mb-5">
+                            <label
+                                class="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1"
+                                for="laa_id_modal">
+                                Lapso Académico vinculado
+                            </label>
+                            <select id="laa_id_modal" name="laa_id"
+                                style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);"
+                                class="w-full px-3.5 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass }} transition-all">
+                                <option value="">-- Sin lapso específico (usar vigente) --</option>
+                                @foreach (($lapsos ?? []) as $lap)
+                                    <option value="{{ $lap->id_laa }}" {{ optional($lapsoActivo)->id_laa == $lap->id_laa ? 'selected' : '' }}>
+                                        {{ $lap->codigo_laa }} ({{ \Carbon\Carbon::parse($lap->fecha_inicio_laa)->format('d/m/Y') }} - {{ \Carbon\Carbon::parse($lap->fecha_fin_laa)->format('d/m/Y') }})
+                                    </option>
+                                @endforeach
+                            </select>
                         </div>
 
                         <div class="flex justify-end gap-2 pt-4 border-t border-gray-100 dark:border-gray-800">

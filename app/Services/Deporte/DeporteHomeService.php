@@ -93,48 +93,50 @@ class DeporteHomeService
         $sedeId = SedeActiva::id();
 
         return [
-            'prestamosHoy' => $tipoReporte === 'sanciones' ? 0 : $prestamosHoy,
-            'prestamosSemana' => $tipoReporte === 'sanciones' ? 0 : $prestamosSemana,
-            'prestamosVencidos' => in_array($tipoReporte, ['todos', 'prestamos'], true) ? $prestamosVencidos : collect(),
-            'prestamosAnteriores' => in_array($tipoReporte, ['todos', 'prestamos'], true) ? $prestamosAnteriores : collect(),
-            'totalSanciones' => $tipoReporte === 'prestamos' ? 0 : $totalSanciones,
-            'estudiantesSancionados' => $tipoReporte === 'prestamos' ? 0 : $estudiantesSancionados,
-            'sanciones' => in_array($tipoReporte, ['todos', 'sanciones'], true) ? $sanciones : collect(),
-            'detallesSanciones' => $detallesSanciones,
-            'fechaInicio' => $inicio,
-            'fechaFin' => $fin,
-            'periodo' => (string) ($filtros['periodo'] ?? '30dias'),
-            'tipoReporte' => $tipoReporte,
-            'estado' => $estado,
-            'buscar' => $buscar,
-            'sedeNombre' => $sedeId ? DB::table('sede')->where('id_sed', $sedeId)->value('nombre_sed') : null,
+            'hoy'               => ServicioEventos::listar($hoy, $hoy, null, false),
+            'proximos'          => ServicioEventos::listar($hoy->copy()->addDay(), $hoy->copy()->addDays(7), null, false)->take(8)->values(),
+            'prestamosActivos'  => $prestamosActivos,
+            'prestamosVencidos' => $prestamosVencidos,
+            'sanciones'         => $sanciones,
+            'implementos'       => $this->implementos($sedeId),
+            'sedeNombre'        => $sedeId ? DB::table('sede')->where('id_sed', $sedeId)->value('nombre_sed') : null,
         ];
     }
 
-    private function periodo(string $periodo, ?string $fechaInicio, ?string $fechaFin): array
+    private function implementos(?int $sedeId): Collection
     {
-        $hoy = Carbon::today();
+        $existencias = DB::table('inventario_total')
+            ->when($sedeId !== null, fn ($q) => $q->where('sed_id', $sedeId))
+            ->groupBy('pdt_id')
+            ->select('pdt_id')
+            ->selectRaw('SUM(cantidad_convertida_total_int) AS cantidad')
+            ->pluck('cantidad', 'pdt_id');
 
-        return match ($periodo) {
-            'hoy' => [$hoy->copy()->startOfDay(), $hoy->copy()->endOfDay()],
-            '7dias' => [$hoy->copy()->subDays(6)->startOfDay(), $hoy->copy()->endOfDay()],
-            '30dias' => [$hoy->copy()->subDays(29)->startOfDay(), $hoy->copy()->endOfDay()],
-            'este_mes' => [$hoy->copy()->startOfMonth()->startOfDay(), $hoy->copy()->endOfMonth()->endOfDay()],
-            'mes_anterior' => [$hoy->copy()->subMonth()->startOfMonth()->startOfDay(), $hoy->copy()->subMonth()->endOfMonth()->endOfDay()],
-            'personalizado' => $this->periodoPersonalizado($fechaInicio, $fechaFin, $hoy),
-            default => [$hoy->copy()->subDays(29)->startOfDay(), $hoy->copy()->endOfDay()],
-        };
-    }
+        $prestados = DB::table('detalle_prestamo_deportivo as detalle')
+            ->join('prestamo_deportivo as prestamo', 'prestamo.id_prd', '=', 'detalle.prd_id')
+            ->whereNull('detalle.deleted_at')
+            ->whereNull('prestamo.deleted_at')
+            ->whereIn('prestamo.estado_prd', [PrestamoDeportivo::ESTADO_ACTIVO, PrestamoDeportivo::ESTADO_VENCIDO])
+            ->when($sedeId !== null, fn ($q) => $q->where('prestamo.sed_id', $sedeId))
+            ->groupBy('detalle.pdt_id')
+            ->select('detalle.pdt_id')
+            ->selectRaw('SUM(detalle.cantidad_dpd) AS cantidad')
+            ->pluck('cantidad', 'pdt_id');
 
-    private function periodoPersonalizado(?string $fechaInicio, ?string $fechaFin, Carbon $hoy): array
-    {
-        try {
-            $inicio = $fechaInicio ? Carbon::parse($fechaInicio)->startOfDay() : $hoy->copy()->subDays(29)->startOfDay();
-            $fin = $fechaFin ? Carbon::parse($fechaFin)->endOfDay() : $hoy->copy()->endOfDay();
+        return TipoProducto::productosDeTipos(array_values(PrestamoDeportivo::TIPOS_PRODUCTO))
+            ->where('producto.status_id', 1)
+            ->orderBy('producto.nombre_pdt')
+            ->get(['producto.id_pdt', 'producto.nombre_pdt', 'producto.stock_minimo_pdt', 'tipo_producto.nombre_tpr'])
+            ->map(function ($producto) use ($existencias, $prestados) {
+                $producto->oficina = false;
+                $producto->cantidad = (float) ($existencias[$producto->id_pdt] ?? 0);
+                $producto->prestados = (float) ($prestados[$producto->id_pdt] ?? 0);
+                $producto->minimo = (float) $producto->stock_minimo_pdt;
+                $producto->alerta = $producto->cantidad <= $producto->minimo;
 
-            return $inicio->lte($fin) ? [$inicio, $fin] : [$fin, $inicio];
-        } catch (\Throwable) {
-            return [$hoy->copy()->subDays(29)->startOfDay(), $hoy->copy()->endOfDay()];
-        }
+                return $producto;
+            })
+            ->sortByDesc('alerta')
+            ->values();
     }
 }

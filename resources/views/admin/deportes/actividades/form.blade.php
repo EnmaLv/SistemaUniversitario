@@ -9,20 +9,16 @@
     <div class="pt-6 pb-12 min-h-[calc(100vh-4rem)]">
         <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
 
-            <a href="{{ route('admin.deportes.actividades.index') }}"
-                class="inline-flex items-center gap-2 text-sm font-semibold transition-colors hover:opacity-80"
-                style="color:var(--text-muted);">
-                <i class="fas fa-arrow-left text-xs"></i>
-                Volver a disciplinas
-            </a>
-
-            <div class="mt-2 mb-6">
-                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color:var(--text-main);">
-                    {{ $editando ? 'Editar disciplina' : 'Registrar disciplina' }}
-                </h1>
-                <p class="mt-1 text-sm" style="color:var(--text-muted);">
-                    Escribe el nombre del deporte tal como lo verá la gente en los carteles y listados.
-                </p>
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color:var(--text-main);">
+                        {{ $editando ? 'Editar disciplina' : 'Registrar disciplina' }}
+                    </h1>
+                    <p class="mt-1 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
+                        Nombre y descripción del deporte para actividades y torneos.
+                    </p>
+                </div>
+                @include('admin.deportes.partials.volver', ['fallback' => route('admin.deportes.actividades.index'), 'boton' => true])
             </div>
 
             @include('admin.deportes.partials.errores')

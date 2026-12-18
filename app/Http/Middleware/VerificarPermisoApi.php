@@ -10,11 +10,8 @@ class VerificarPermisoApi
 {
     public function handle(Request $request, Closure $next, string $vista)
     {
-        if ($request->isMethodSafe()) {
-            return $next($request);
-        }
-
         $accion = match (true) {
+            $request->isMethodSafe()                   => 'ver',
             str_ends_with($request->path(), '/toggle') => 'activar',
             $request->isMethod('POST')                 => 'crear',
             $request->isMethod('DELETE')               => 'eliminar',

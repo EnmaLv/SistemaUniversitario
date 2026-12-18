@@ -27,9 +27,11 @@
                                 style="border-color: var(--border-color);">
                                 <i class="fas fa-fingerprint text-sm"></i>
                             </span>
-                            <input type="text" inputmode="numeric" wire:model.lazy="cedula" minlength="7" maxlength="9"
-                                oninput="this.value = this.value.replace(/\D/g, '').slice(0, 9)" name="cedula"
-                                id="cedula" placeholder="25123456" value="{{ old('cedula') }}"
+                            <input type="text" inputmode="numeric" wire:model.lazy="cedula"
+                                minlength="{{ $this->esComunidad ? 6 : 7 }}"
+                                maxlength="{{ $this->esComunidad ? 10 : 9 }}"
+                                oninput="this.value = this.value.replace(/\D/g, '').slice(0, {{ $this->esComunidad ? 10 : 9 }})" name="cedula"
+                                id="cedula" placeholder="{{ $this->esComunidad ? 'Ej: 25123456 o doc. escolar (6-10 dígitos)' : '25123456' }}" value="{{ old('cedula') }}"
                                 {{ $onlyShow ? 'disabled' : '' }}
                                 style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
                                 class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none disabled:opacity-50">
@@ -37,6 +39,11 @@
                         @error('cedula')
                             <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
                         @enderror
+                        @if ($this->esComunidad)
+                            <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+                                <i class="fas fa-info-circle text-sky-500 mr-1"></i> Para menores de 10 años sin cédula propia se acepta documento escolar de 6 a 10 dígitos.
+                            </p>
+                        @endif
                     </div>
 
                     <div>
@@ -51,9 +58,10 @@
                                 style="border-color: var(--border-color);">
                                 <i class="fas fa-calendar-day text-sm"></i>
                             </span>
-                            <input wire:model="fecha_nacimiento" type="date" name="fecha_nacimiento"
+                            <input wire:model.live="fecha_nacimiento" type="date" name="fecha_nacimiento"
                                 id="fecha_nacimiento" value="{{ old('fecha_nacimiento') }}"
-                                max="{{ \Carbon\Carbon::now()->subYears(15)->format('Y-m-d') }}"
+                                @if ($this->esComunidad) min="1915-01-01" @endif
+                                max="{{ $this->esComunidad ? now()->format('Y-m-d') : now()->subYears(15)->format('Y-m-d') }}"
                                 {{ $onlyShow || !$formHabilitado ? 'disabled' : '' }}
                                 style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
                                 class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none disabled:opacity-50">
@@ -61,10 +69,14 @@
                         @error('fecha_nacimiento')
                             <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
                         @enderror
+                        @if ($this->esComunidad)
+                            <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+                                <i class="fas fa-child text-emerald-500 mr-1"></i> Comunidad universitaria sin límite de edad (niños, jóvenes y adultos mayores).
+                            </p>
+                        @endif
                     </div>
                 </div>
             </div>
-
             <div class="mb-8">
                 <div class="flex items-center gap-2 mb-4 pb-3 border-b" style="border-color: var(--border-color);">
                     <span
@@ -149,7 +161,6 @@
                     </div>
                 </div>
             </div>
-
             <div class="mb-8">
                 <div class="flex items-center gap-2 mb-4 pb-3 border-b" style="border-color: var(--border-color);">
                     <span
@@ -235,7 +246,6 @@
                     </div>
                 </div>
             </div>
-
             <div class="mb-8">
                 <div class="flex items-center gap-2 mb-4 pb-3 border-b" style="border-color: var(--border-color);">
                     <span
@@ -412,7 +422,6 @@
                     @endif
                 </div>
             </div>
-
             <div class="mb-6">
                 <div class="flex items-center gap-2 mb-4 pb-3 border-b" style="border-color: var(--border-color);">
                     <span
@@ -595,6 +604,510 @@
                 </div>
             </div>
 
+            <div class="mb-8">
+                <div class="flex items-center gap-2 mb-4 pb-3 border-b" style="border-color: var(--border-color);">
+                    <span
+                        class="w-8 h-8 rounded-lg bg-red-50 dark:bg-red-950/30 flex items-center justify-center text-red-700 dark:text-red-400">
+                        <i class="fas fa-universal-access text-sm"></i>
+                    </span>
+                    <h3 class="text-xs font-black uppercase tracking-widest" style="color: var(--text-main);">
+                        Condición especial o discapacidad
+                    </h3>
+                </div>
+
+                <div class="rounded-xl border p-4" style="border-color: var(--border-color); background-color: rgba(0,0,0,0.015);">
+                    <label class="inline-flex items-start gap-3 cursor-pointer select-none">
+                        <input type="checkbox" wire:model.live="tieneCondicion"
+                            {{ $onlyShow || !$formHabilitado ? 'disabled' : '' }}
+                            class="mt-0.5 rounded border-gray-300 text-red-800 focus:ring-red-600 disabled:opacity-50">
+                        <span>
+                            <span class="block text-sm font-bold" style="color: var(--text-main);">
+                                ¿Presenta Asperger / TEA, discapacidad o condición que amerite atención especial o acompañante?
+                            </span>
+                            <span class="block text-xs mt-0.5" style="color: var(--text-muted);">
+                                Si se marca esta opción o el paciente es menor de 18 años, se solicitarán los datos de los padres o representante.
+                            </span>
+                        </span>
+                    </label>
+
+                    @if ($tieneCondicion)
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 pt-4 border-t" style="border-color: var(--border-color);">
+                            <div>
+                                <label for="tipoCondicion"
+                                    class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+                                    Tipo de condición / discapacidad
+                                </label>
+                                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                                    style="border-color: var(--border-color);">
+                                    <select wire:model="tipoCondicion" id="tipoCondicion"
+                                        {{ $onlyShow || !$formHabilitado ? 'disabled' : '' }}
+                                        style="background-color: var(--input-bg, rgba(0,0,0,0.02)); color: var(--text-main);"
+                                        class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none disabled:opacity-50">
+                                        <option value="">Seleccione tipo</option>
+                                        @foreach (\App\Models\CondicionAtencionPersona::TIPOS as $tipoItem)
+                                            <option value="{{ $tipoItem }}">{{ $tipoItem }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                @error('tipoCondicion')
+                                    <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <div class="flex items-center">
+                                <label class="inline-flex items-center gap-2.5 cursor-pointer select-none mt-2 md:mt-5">
+                                    <input type="checkbox" wire:model="requiereAcompanante"
+                                        {{ $onlyShow || !$formHabilitado ? 'disabled' : '' }}
+                                        class="rounded border-gray-300 text-red-800 focus:ring-red-600 disabled:opacity-50">
+                                    <span class="text-sm font-semibold" style="color: var(--text-main);">
+                                        Requiere acompañante en consulta
+                                    </span>
+                                </label>
+                            </div>
+
+                            <div class="md:col-span-2">
+                                <label for="detalleCondicion"
+                                    class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+                                    Detalle u observaciones de atención (opcional)
+                                </label>
+                                <textarea wire:model="detalleCondicion" id="detalleCondicion" rows="2"
+                                    placeholder="Ej: Requiere ambiente tranquilo, apoyo sensorial o ingreso con representante..."
+                                    {{ $onlyShow || !$formHabilitado ? 'disabled' : '' }}
+                                    style="background-color: var(--input-bg, rgba(0,0,0,0.02)); border-color: var(--border-color); color: var(--text-main);"
+                                    class="w-full px-3 py-2.5 rounded-xl border text-sm font-medium focus:ring-2 focus:ring-red-500 focus:outline-none disabled:opacity-50"></textarea>
+                                @error('detalleCondicion')
+                                    <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                                @enderror
+                            </div>
+                        </div>
+                    @endif
+                </div>
+            </div>
+
+            @if ($this->requiereDatosPadres)
+                <div class="mb-8">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b" style="border-color: var(--border-color);">
+                        <div class="flex items-center gap-2">
+                            <span
+                                class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/30 flex items-center justify-center text-amber-700 dark:text-amber-400">
+                                <i class="fas fa-user-shield text-sm"></i>
+                            </span>
+                            <div>
+                                <h3 class="text-xs font-black uppercase tracking-widest" style="color: var(--text-main);">
+                                    Datos de los padres o representante
+                                </h3>
+                                <p class="text-[11px]" style="color: var(--text-muted);">
+                                    Requerido por:
+                                    @if ($this->esMenorDeEdad)
+                                        <span class="font-bold text-amber-700 dark:text-amber-400">Menor de edad (&lt; 18 años)</span>
+                                    @endif
+                                    @if ($this->esMenorDeEdad && $this->tieneCondicion)
+                                        ·
+                                    @endif
+                                    @if ($this->tieneCondicion)
+                                        <span class="font-bold text-amber-700 dark:text-amber-400">Condición especial / discapacidad</span>
+                                    @endif
+                                </p>
+                            </div>
+                        </div>
+
+                        @if (!$onlyShow && $formHabilitado)
+                            <button type="button" wire:click="$toggle('mostrarSegundoRepresentante')"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold transition-all hover:border-red-600 hover:text-red-700"
+                                style="border-color: var(--border-color); color: var(--text-main);">
+                                <i class="fas {{ $mostrarSegundoRepresentante ? 'fa-minus' : 'fa-plus' }} text-[10px]"></i>
+                                {{ $mostrarSegundoRepresentante ? 'Ocultar 2.º progenitor' : 'Agregar 2.º progenitor (opcional)' }}
+                            </button>
+                        @endif
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                        <div>
+                            <label for="representanteParentesco"
+                                class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+                                Parentesco *
+                            </label>
+                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                                style="border-color: var(--border-color);">
+                                <select wire:model="representanteParentesco" id="representanteParentesco"
+                                    {{ $onlyShow || !$formHabilitado ? 'disabled' : '' }}
+                                    style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                    class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none disabled:opacity-50">
+                                    @foreach (\App\Models\RepresentantePersona::PARENTESCOS as $clavePar => $etiquetaPar)
+                                        <option value="{{ $clavePar }}">{{ $etiquetaPar }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            @error('representanteParentesco')
+                                <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="representanteCedula"
+                                class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+                                Cédula del representante (opcional)
+                            </label>
+                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                                style="border-color: var(--border-color);">
+                                <input wire:model="representanteCedula" type="text" id="representanteCedula"
+                                    placeholder="Ej: 15123456"
+                                    {{ $onlyShow || !$formHabilitado ? 'disabled' : '' }}
+                                    style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                    class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none disabled:opacity-50">
+                            </div>
+                            @error('representanteCedula')
+                                <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="representanteTelefono"
+                                class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+                                Teléfono del representante *
+                            </label>
+                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                                style="border-color: var(--border-color);">
+                                <input wire:model="representanteTelefono" type="text" id="representanteTelefono"
+                                    placeholder="0412 123-4567"
+                                    {{ $onlyShow || !$formHabilitado ? 'disabled' : '' }}
+                                    style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                    class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none disabled:opacity-50">
+                            </div>
+                            @error('representanteTelefono')
+                                <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div>
+                            <label for="representanteNombres"
+                                class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+                                Nombres *
+                            </label>
+                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                                style="border-color: var(--border-color);">
+                                <input wire:model="representanteNombres" type="text" id="representanteNombres"
+                                    placeholder="María Elena"
+                                    {{ $onlyShow || !$formHabilitado ? 'disabled' : '' }}
+                                    style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                    class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none disabled:opacity-50">
+                            </div>
+                            @error('representanteNombres')
+                                <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="representanteApellidos"
+                                class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+                                Apellidos *
+                            </label>
+                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                                style="border-color: var(--border-color);">
+                                <input wire:model="representanteApellidos" type="text" id="representanteApellidos"
+                                    placeholder="Rodríguez"
+                                    {{ $onlyShow || !$formHabilitado ? 'disabled' : '' }}
+                                    style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                    class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none disabled:opacity-50">
+                            </div>
+                            @error('representanteApellidos')
+                                <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="representanteCorreo"
+                                class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+                                Correo (opcional)
+                            </label>
+                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                                style="border-color: var(--border-color);">
+                                <input wire:model="representanteCorreo" type="email" id="representanteCorreo"
+                                    placeholder="representante@correo.com"
+                                    {{ $onlyShow || !$formHabilitado ? 'disabled' : '' }}
+                                    style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                    class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none disabled:opacity-50">
+                            </div>
+                            @error('representanteCorreo')
+                                <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="representanteDireccion"
+                                class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+                                Dirección (opcional)
+                            </label>
+                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                                style="border-color: var(--border-color);">
+                                <input wire:model="representanteDireccion" type="text" id="representanteDireccion"
+                                    placeholder="Si es distinta a la del paciente"
+                                    {{ $onlyShow || !$formHabilitado ? 'disabled' : '' }}
+                                    style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                    class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none disabled:opacity-50">
+                            </div>
+                            @error('representanteDireccion')
+                                <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+
+                    @if ($mostrarSegundoRepresentante)
+                        <div class="mt-5 pt-5 border-t border-dashed" style="border-color: var(--border-color);">
+                            <p class="text-[11px] font-black uppercase tracking-wider mb-3" style="color: var(--text-muted);">
+                                Segundo progenitor / representante adicional
+                            </p>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                                <div>
+                                    <label for="representante2Parentesco"
+                                        class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+                                        Parentesco
+                                    </label>
+                                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                                        style="border-color: var(--border-color);">
+                                        <select wire:model="representante2Parentesco" id="representante2Parentesco"
+                                            {{ $onlyShow || !$formHabilitado ? 'disabled' : '' }}
+                                            style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                            class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none disabled:opacity-50">
+                                            @foreach (\App\Models\RepresentantePersona::PARENTESCOS as $clavePar => $etiquetaPar)
+                                                <option value="{{ $clavePar }}">{{ $etiquetaPar }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label for="representante2Cedula"
+                                        class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+                                        Cédula (opcional)
+                                    </label>
+                                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                                        style="border-color: var(--border-color);">
+                                        <input wire:model="representante2Cedula" type="text" id="representante2Cedula"
+                                            placeholder="Ej: 14987654"
+                                            {{ $onlyShow || !$formHabilitado ? 'disabled' : '' }}
+                                            style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                            class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none disabled:opacity-50">
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label for="representante2Telefono"
+                                        class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+                                        Teléfono
+                                    </label>
+                                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                                        style="border-color: var(--border-color);">
+                                        <input wire:model="representante2Telefono" type="text" id="representante2Telefono"
+                                            placeholder="0414 123-4567"
+                                            {{ $onlyShow || !$formHabilitado ? 'disabled' : '' }}
+                                            style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                            class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none disabled:opacity-50">
+                                    </div>
+                                    @error('representante2Telefono')
+                                        <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                                    @enderror
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <div>
+                                    <label for="representante2Nombres"
+                                        class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+                                        Nombres
+                                    </label>
+                                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                                        style="border-color: var(--border-color);">
+                                        <input wire:model="representante2Nombres" type="text" id="representante2Nombres"
+                                            placeholder="Carlos"
+                                            {{ $onlyShow || !$formHabilitado ? 'disabled' : '' }}
+                                            style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                            class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none disabled:opacity-50">
+                                    </div>
+                                    @error('representante2Nombres')
+                                        <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                                    @enderror
+                                </div>
+
+                                <div>
+                                    <label for="representante2Apellidos"
+                                        class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+                                        Apellidos
+                                    </label>
+                                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                                        style="border-color: var(--border-color);">
+                                        <input wire:model="representante2Apellidos" type="text" id="representante2Apellidos"
+                                            placeholder="Pérez"
+                                            {{ $onlyShow || !$formHabilitado ? 'disabled' : '' }}
+                                            style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                            class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none disabled:opacity-50">
+                                    </div>
+                                    @error('representante2Apellidos')
+                                        <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                                    @enderror
+                                </div>
+
+                                <div>
+                                    <label for="representante2Correo"
+                                        class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+                                        Correo (opcional)
+                                    </label>
+                                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                                        style="border-color: var(--border-color);">
+                                        <input wire:model="representante2Correo" type="email" id="representante2Correo"
+                                            placeholder="correo@ejemplo.com"
+                                            {{ $onlyShow || !$formHabilitado ? 'disabled' : '' }}
+                                            style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                            class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none disabled:opacity-50">
+                                    </div>
+                                    @error('representante2Correo')
+                                        <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                                    @enderror
+                                </div>
+
+                                <div>
+                                    <label for="representante2Direccion"
+                                        class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+                                        Dirección (opcional)
+                                    </label>
+                                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                                        style="border-color: var(--border-color);">
+                                        <input wire:model="representante2Direccion" type="text" id="representante2Direccion"
+                                            placeholder="Opcional"
+                                            {{ $onlyShow || !$formHabilitado ? 'disabled' : '' }}
+                                            style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                            class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none disabled:opacity-50">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
+                </div>
+            @endif
+
+            @if ($this->esComunidad)
+                <div class="mb-8">
+                    <div class="flex items-center gap-2 mb-4 pb-3 border-b" style="border-color: var(--border-color);">
+                        <span
+                            class="w-8 h-8 rounded-lg bg-red-50 dark:bg-red-950/30 flex items-center justify-center text-red-700 dark:text-red-400">
+                            <i class="fas fa-users text-sm"></i>
+                        </span>
+                        <div>
+                            <h3 class="text-xs font-black uppercase tracking-widest" style="color: var(--text-main);">
+                                Vínculo con miembro activo de la universidad (Estudiante o Trabajador)
+                            </h3>
+                            <p class="text-[11px]" style="color: var(--text-muted);">
+                                Obligatorio para registrar familiares de Comunidad universitaria.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="cedulaTitular"
+                                class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+                                Cédula del titular universitario *
+                            </label>
+                            <div class="flex items-stretch gap-2">
+                                <div class="flex-1 flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                                    style="border-color: var(--border-color);">
+                                    <span
+                                        class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                                        style="border-color: var(--border-color);">
+                                        <i class="fas fa-search text-sm"></i>
+                                    </span>
+                                    <input wire:model.live.debounce.400ms="cedulaTitular"
+                                        wire:keydown.enter.prevent="buscarTitular"
+                                        type="text" inputmode="numeric" id="cedulaTitular"
+                                        placeholder="Ej: 26123456"
+                                        {{ $onlyShow || !$formHabilitado ? 'disabled' : '' }}
+                                        style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                        class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none disabled:opacity-50">
+                                </div>
+                                @if (!$onlyShow)
+                                    <button type="button" wire:click="buscarTitular"
+                                        {{ !$formHabilitado ? 'disabled' : '' }}
+                                        class="px-4 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-extrabold transition-all disabled:opacity-50">
+                                        Buscar
+                                    </button>
+                                @endif
+                            </div>
+                            @if ($titularError)
+                                <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $titularError }}</p>
+                            @endif
+                            @error('titularPerId')
+                                <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="parentescoFamiliar"
+                                class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+                                Parentesco con el titular *
+                            </label>
+                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                                style="border-color: var(--border-color);">
+                                <span
+                                    class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                                    style="border-color: var(--border-color);">
+                                    <i class="fas fa-project-diagram text-sm"></i>
+                                </span>
+                                <select wire:model="parentescoFamiliar" id="parentescoFamiliar"
+                                    {{ $onlyShow || !$formHabilitado ? 'disabled' : '' }}
+                                    style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                    class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none disabled:opacity-50">
+                                    <option value="">Seleccione parentesco</option>
+                                    @foreach (\App\Models\FamiliarComunidad::PARENTESCOS as $claveFam => $etiquetaFam)
+                                        <option value="{{ $claveFam }}">{{ $etiquetaFam }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            @error('parentescoFamiliar')
+                                <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+
+                    @if ($titularEncontrado)
+                        <div class="mt-4 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/20 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <span class="w-9 h-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                                    <i class="fas fa-user-check text-sm"></i>
+                                </span>
+                                <div>
+                                    <p class="text-sm font-extrabold" style="color: var(--text-main);">
+                                        {{ $titularEncontrado['nombre_completo'] }}
+                                    </p>
+                                    <p class="text-xs" style="color: var(--text-muted);">
+                                        C.I. {{ $titularEncontrado['cedula'] }} · {{ $titularEncontrado['perfil'] }} · {{ $titularEncontrado['sede'] }}
+                                    </p>
+                                </div>
+                            </div>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+                                <i class="fas fa-check-circle"></i> Titular activo verificado
+                            </span>
+                        </div>
+                    @endif
+
+                    <div class="mt-3 rounded-xl border px-4 py-2.5 text-xs flex items-center gap-2"
+                        style="border-color: var(--border-color); color: var(--text-muted);">
+                        <i class="fas fa-info-circle text-sky-500"></i>
+                        @if ($isEdit && $estadoAutorizacionFamiliar)
+                            <span>
+                                Estado actual de autorización del vínculo:
+                                <strong class="uppercase">{{ $estadoAutorizacionFamiliar }}</strong>.
+                            </span>
+                        @elseif (auth()->user()?->esSuperAdmin())
+                            <span>Por tu rol, el vínculo familiar quedará <strong>autorizado automáticamente</strong> al guardar.</span>
+                        @else
+                            <span>El vínculo quedará <strong>pendiente de autorización</strong> por Bienestar Estudiantil, sin bloquear su cuenta de paciente ni la programación de citas.</span>
+                        @endif
+                    </div>
+                </div>
+            @endif
+
             @if (!$onlyShow)
                 <div class="mt-8 pt-6 border-t flex flex-col sm:flex-row items-center justify-end gap-3"
                     style="border-color: var(--border-color);">
@@ -677,7 +1190,8 @@
 
         if (e.target && e.target.name === 'cedula') {
             let value = e.target.value.replace(/[^0-9]/g, '');
-            if (value.length > 8) value = value.slice(0, 8);
+            const maxLen = e.target.maxLength > 0 ? e.target.maxLength : 10;
+            if (value.length > maxLen) value = value.slice(0, maxLen);
             e.target.value = value;
         }
     });

@@ -59,13 +59,25 @@
     }
 </style>
 
-<nav id="top-navbar" x-data="{ open: false }" class="relative z-50 border-b border-white/10">
-    <div class="w-full px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between h-16 items-center">
-            <div class="flex items-center gap-3 overflow-hidden">
+<nav id="top-navbar" class="relative z-50 border-b border-white/10">
+    <div class="w-full px-3 sm:px-6 lg:px-8">
+        <div class="flex justify-between h-16 items-center gap-2">
+            <div class="flex items-center gap-2 sm:gap-3 min-w-0 overflow-hidden">
+                <button type="button"
+                    @click="mobileSidebarOpen = !mobileSidebarOpen; if (mobileSidebarOpen) sidebarOpen = true"
+                    class="lg:hidden inline-flex items-center justify-center p-2 -ms-1 rounded-lg text-gray-200 hover:text-white {{ $navHoverBg }} focus:outline-none transition-colors flex-shrink-0"
+                    aria-label="Abrir menú lateral" title="Menú">
+                    <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                        <path x-show="!mobileSidebarOpen" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 6h16M4 12h16M4 18h16" />
+                        <path x-show="mobileSidebarOpen" x-cloak stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+
                 <a href="{{ Route::has('home') ? route('home') : url('/') }}"
-                    class="flex items-center gap-3 flex-shrink-0">
-                    <span class="font-black text-lg text-white tracking-tight">Bienestar Estudiantil</span>
+                    class="flex items-center gap-2 sm:gap-3 min-w-0">
+                    <span class="font-black text-base sm:text-lg text-white tracking-tight truncate">Bienestar Estudiantil</span>
                 </a>
 
                 @if (class_exists(\Diglactic\Breadcrumbs\Breadcrumbs::class) && \Diglactic\Breadcrumbs\Breadcrumbs::exists())
@@ -76,8 +88,10 @@
                     </nav>
                 @endif
             </div>
-            <div class="hidden sm:flex sm:items-center sm:ms-6 gap-3">
-                <x-selector-sede />
+            <div class="flex items-center ms-1 sm:ms-6 gap-1.5 sm:gap-3 flex-shrink-0">
+                <div class="hidden md:block">
+                    <x-selector-sede />
+                </div>
                 <div class="relative" x-data="{ openNotif: false, optionsOpen: false, filter: 'all' }" @click.away="openNotif = false; optionsOpen = false">
                     <button @click="openNotif = !openNotif"
                         class="relative p-2 text-gray-200 hover:text-white bg-white/10 {{ $btnHover }} rounded-full transition-all duration-200 focus:outline-none focus:ring-2 {{ $focusRing }}"
@@ -321,8 +335,8 @@
                 <x-dropdown align="right" width="48">
                     <x-slot name="trigger">
                         <button
-                            class="group flex items-center gap-3 px-3 py-1.5 rounded-full {{ $navHoverBg }} transition-all border border-white/10 focus:outline-none">
-                            <div class="text-right">
+                            class="group flex items-center gap-2 sm:gap-3 px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-full {{ $navHoverBg }} transition-all border border-white/10 focus:outline-none">
+                            <div class="hidden sm:block text-right">
                                 <div class="text-sm font-semibold text-white leading-tight">
                                     {{ Auth::user()?->persona?->nombres_per ?? (Auth::user()?->nombres ?? (Auth::user()?->name ?? 'Usuario')) }}
                                 </div>
@@ -367,19 +381,6 @@
                         </form>
                     </x-slot>
                 </x-dropdown>
-            </div>
-
-            <div class="-me-2 flex items-center sm:hidden gap-1">
-                <button @click="open = ! open"
-                    class="inline-flex items-center justify-center p-2 rounded-md text-gray-300 hover:text-white {{ $navHoverBg }}">
-                    <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                        <path :class="{ 'hidden': open, 'inline-flex': !open }" class="inline-flex"
-                            stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M4 6h16M4 12h16M4 18h16" />
-                        <path :class="{ 'hidden': !open, 'inline-flex': open }" class="hidden" stroke-linecap="round"
-                            stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
             </div>
         </div>
     </div>

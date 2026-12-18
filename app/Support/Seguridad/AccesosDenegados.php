@@ -78,6 +78,12 @@ class AccesosDenegados
             return ['bloqueado' => false, 'restantes' => $max - count($marcas)];
         }
 
+        if ($request->is('api/*')) {
+            Cache::put($clave, $marcas, $ventana);
+
+            return ['bloqueado' => false, 'restantes' => 0];
+        }
+
         Cache::forget($clave);
 
         Bloqueos::aplicarBloqueoPermanente(
@@ -102,17 +108,19 @@ class AccesosDenegados
         }
 
         $resultado = static::registrar($request, $e->getMessage());
+        $esJson = $request->expectsJson() || $request->is('api/*');
 
         if ($resultado['bloqueado']) {
             $mensaje = Bloqueos::mensaje(['tipo' => 'permanente']);
 
-            return $request->expectsJson() || ! $request->hasSession()
-                ? response()->json(['message' => $mensaje, 'redirect' => route('login')], 401)
+            return $esJson || ! $request->hasSession()
+                ? response()->json(['success' => false, 'message' => $mensaje, 'redirect' => route('login')], 401)
                 : redirect()->route('login')->withErrors(['email' => $mensaje]);
         }
 
-        if ($request->expectsJson()) {
+        if ($esJson) {
             return response()->json([
+                'success'            => false,
                 'message'            => $e->getMessage() ?: 'Acceso denegado.',
                 'intentos_restantes' => $resultado['restantes'],
             ], 403, $e->getHeaders());

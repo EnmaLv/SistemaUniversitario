@@ -12,6 +12,8 @@ use App\Http\Controllers\Admin\Configuracion\EmpleosController;
 use App\Http\Controllers\Admin\Configuracion\PermisosController;
 use App\Http\Controllers\Admin\Configuracion\RolesController;
 use App\Http\Controllers\Admin\Configuracion\SeguridadBloqueosController;
+use App\Http\Controllers\Admin\Configuracion\TransferenciaPoderController;
+use App\Http\Controllers\ActividadPublicaController;
 use App\Http\Controllers\RegistroDiarioController;
 use App\Http\Controllers\DetalleRegistroDiarioController;
 use App\Http\Controllers\PnfController;
@@ -51,16 +53,43 @@ Route::get('/', function () {
     return view('landing_uptp', compact('hasEmployees'));
 });
 
+Route::get('/actividades/{actividad}', [ActividadPublicaController::class, 'show'])
+    ->whereNumber('actividad')
+    ->name('actividades.publicas.show');
+Route::post('/actividades/{actividad}/preinscribir-externo', [ActividadPublicaController::class, 'preinscribirExterno'])
+    ->whereNumber('actividad')
+    ->middleware('throttle:15,1')
+    ->name('actividades.publicas.preinscribir');
+Route::get('/anuncios/{id}/media', [ActividadPublicaController::class, 'imagenPublicacion'])
+    ->whereNumber('id')
+    ->name('actividades.publicas.anuncio_media');
+Route::get('/actividades/{actividad}/acceso-uptp', [ActividadPublicaController::class, 'accesoUptp'])
+    ->whereNumber('actividad')
+    ->middleware('auth')
+    ->name('actividades.publicas.acceso_uptp');
+Route::post('/actividades/{actividad}/autoinscribir', [ActividadPublicaController::class, 'inscribirEstudianteAutenticado'])
+    ->whereNumber('actividad')
+    ->middleware('auth')
+    ->name('actividades.publicas.autoinscribir');
+
 Route::get('/admin/psicologia/estadisticas-generales', [HomeController::class, 'psicologiaEstadisticasGenerales'])
     ->middleware(['auth'])
     ->name('admin.psicologia.estadisticas.generales');
 
 Route::middleware('auth')->prefix('mensajes')->group(function () {
     Route::get('/contactos/lista', [ChatController::class, 'fetchContacts'])->name('chat.contactos');
+    Route::get('/no-leidos/resumen', [ChatController::class, 'resumenNoLeidos'])->name('chat.resumen_no_leidos');
     Route::get('/buscar-usuarios',  [ChatController::class, 'buscarUsuarios'])->name('chat.buscarUsuarios');
     Route::post('/ping',            [ChatController::class, 'ping'])->name('chat.ping');
-    Route::get('/{targetUserId}',   [ChatController::class, 'fetchMessages'])->name('chat.mensajes');
-    Route::post('/{targetUserId}',  [ChatController::class, 'sendMessage'])->name('chat.enviar');
+    Route::patch('/mensaje/{messageId}', [ChatController::class, 'editarMensaje'])->whereNumber('messageId')->name('chat.mensaje.editar');
+    Route::delete('/mensaje/{messageId}', [ChatController::class, 'eliminarMensaje'])->whereNumber('messageId')->name('chat.mensaje.eliminar');
+    Route::post('/grupos', [ChatController::class, 'crearGrupo'])->name('chat.grupos.crear');
+    Route::get('/grupos/{conversationId}', [ChatController::class, 'fetchGroupMessages'])->whereNumber('conversationId')->name('chat.grupos.mensajes');
+    Route::post('/grupos/{conversationId}', [ChatController::class, 'sendGroupMessage'])->whereNumber('conversationId')->name('chat.grupos.enviar');
+    Route::post('/grupos/{conversationId}/miembros', [ChatController::class, 'agregarMiembrosGrupo'])->whereNumber('conversationId')->name('chat.grupos.miembros.agregar');
+    Route::delete('/grupos/{conversationId}/miembros/{memberUserId}', [ChatController::class, 'salirOEliminarMiembroGrupo'])->whereNumber(['conversationId', 'memberUserId'])->name('chat.grupos.miembros.eliminar');
+    Route::get('/{targetUserId}',   [ChatController::class, 'fetchMessages'])->whereNumber('targetUserId')->name('chat.mensajes');
+    Route::post('/{targetUserId}',  [ChatController::class, 'sendMessage'])->whereNumber('targetUserId')->name('chat.enviar');
 });
 
 Route::middleware(['auth'])->group(function () {
@@ -414,6 +443,9 @@ Route::middleware(['auth'])->group(function () {
 
                 Route::get('/master-key', [EmpleosController::class, 'masterKeyForm'])->name('admin.configuracion.master_key.form');
                 Route::post('/master-key/verify', [EmpleosController::class, 'verifyMasterKey'])->name('admin.configuracion.master_key.verify');
+
+                Route::get('/transferencia-poder', [TransferenciaPoderController::class, 'index'])->name('admin.configuracion.transferencia_poder.index');
+                Route::post('/transferencia-poder', [TransferenciaPoderController::class, 'transferir'])->name('admin.configuracion.transferencia_poder.transferir');
             });
     });
 });

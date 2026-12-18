@@ -36,7 +36,12 @@ class TrazadoRutaService
 
             $lat = (float) $punto['lat'];
             $lng = (float) $punto['lng'];
-            $registradoEn = Carbon::parse($punto['timestamp']);
+            $tz = config('app.timezone');
+            $registradoEn = Carbon::parse($punto['timestamp'])->setTimezone($tz);
+            $ahoraLocal = now()->setTimezone($tz);
+            if ($registradoEn->greaterThan($ahoraLocal->copy()->addMinutes(2))) {
+                $registradoEn = $ahoraLocal->copy();
+            }
             $momento = $registradoEn->format('Y-m-d H:i:s');
             $esPosterior = $fila->ultima_posicion_en_vjt === null
                 || strcmp($momento, substr((string) $fila->ultima_posicion_en_vjt, 0, 19)) > 0;
@@ -458,16 +463,20 @@ class TrazadoRutaService
         $velocidadAnterior = (float) ($fila->ultima_velocidad_vjt ?? 0);
         $umbralRalenti = (float) config('transporte.umbral_velocidad_ralenti_kmh', 3);
         $umbralCarretera = (float) config('transporte.umbral_velocidad_carretera_kmh', 45);
+        $tramoKm = $this->distanciaMetros((float) $fila->ultima_lat_vjt, (float) $fila->ultima_lng_vjt, $lat, $lng) / 1000;
 
-        if ($velocidadAnterior <= $umbralRalenti && $velocidad <= $umbralRalenti) {
-            $segundos = abs(Carbon::parse($momento)->diffInSeconds(Carbon::parse(substr((string) $fila->ultima_posicion_en_vjt, 0, 19))));
+        if ($velocidadAnterior <= $umbralRalenti && $velocidad <= $umbralRalenti && ($tramoKm * 1000) <= 50.0) {
+            $tz = config('app.timezone');
+            $segundos = abs(
+                Carbon::parse($momento, $tz)->diffInSeconds(
+                    Carbon::parse(substr((string) $fila->ultima_posicion_en_vjt, 0, 19), $tz)
+                )
+            );
             $horas = min($segundos / 3600, (float) config('transporte.ralenti_max_gap_horas', 0.5));
             $cambios['ralenti_horas_vjt'] = round((float) $fila->ralenti_horas_vjt + $horas, 4);
 
             return $cambios;
         }
-
-        $tramoKm = $this->distanciaMetros((float) $fila->ultima_lat_vjt, (float) $fila->ultima_lng_vjt, $lat, $lng) / 1000;
 
         if (($velocidadAnterior + $velocidad) / 2 >= $umbralCarretera) {
             $cambios['distancia_carretera_km_vjt'] = round((float) $fila->distancia_carretera_km_vjt + $tramoKm, 3);

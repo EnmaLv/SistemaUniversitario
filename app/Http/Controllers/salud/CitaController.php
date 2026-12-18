@@ -28,7 +28,8 @@ class CitaController extends Controller
 
         if ($user->esPsicologo()) {
             $citas = Cita::obtenerCitasGlobales(null, 10, $user->id_use);
-            return view('admin.psicologia.maestros.citas.index', compact('citas'));
+            $lapsoActivo = Cita::lapsoActivo();
+            return view('admin.psicologia.maestros.citas.index', compact('citas', 'lapsoActivo'));
         }
 
         if ($user->tieneRol('paciente')) {
@@ -45,8 +46,10 @@ class CitaController extends Controller
 
             $citas = Cita::obtenerPorPaciente($user->id_use);
             $prioridades = Prioridad::obtenerParaPsicologo();
+            $lapsoActivo = Cita::lapsoActivo();
+            $ventanaAgenda = Cita::rangoVentanaAgenda();
 
-            return view('admin.psicologia.maestros.citas.index', compact('citas', 'prioridades'));
+            return view('admin.psicologia.maestros.citas.index', compact('citas', 'prioridades', 'lapsoActivo', 'ventanaAgenda'));
         }
 
         abort(403);
@@ -60,8 +63,10 @@ class CitaController extends Controller
 
         $tieneCitaPendiente = Cita::tieneCitaActiva($user->id_use);
         $psicologos = $tieneCitaPendiente ? collect() : $user->obtenerPsicologosDisponibles();
+        $lapsoActivo = Cita::lapsoActivo();
+        $ventanaAgenda = Cita::rangoVentanaAgenda();
 
-        return view('admin.psicologia.maestros.citas.create', compact('psicologos', 'tieneCitaPendiente'));
+        return view('admin.psicologia.maestros.citas.create', compact('psicologos', 'tieneCitaPendiente', 'lapsoActivo', 'ventanaAgenda'));
     }
 
     public function getAvailableSlots(Request $request)
@@ -70,9 +75,32 @@ class CitaController extends Controller
             'psicologo_id' => 'required|exists:user,id_use',
         ]);
 
+        $ventana = Cita::rangoVentanaAgenda();
+        $lapsoInfo = $ventana['lapso'] ? [
+            'id_laa' => $ventana['lapso']->id_laa,
+            'codigo_laa' => $ventana['lapso']->codigo_laa,
+            'fecha_inicio_laa' => Carbon::parse($ventana['lapso']->fecha_inicio_laa)->format('Y-m-d'),
+            'fecha_fin_laa' => Carbon::parse($ventana['lapso']->fecha_fin_laa)->format('Y-m-d'),
+        ] : null;
+
+        if (!empty($ventana['fuera_de_lapso'])) {
+            return response()->json([
+                'disponibilidad' => [],
+                'lapso' => $lapsoInfo,
+                'min_date' => $ventana['min_date'],
+                'max_date' => $ventana['max_date'],
+                'fuera_de_lapso' => true,
+            ]);
+        }
+
         $grupoActivo = GrupoHorario::obtenerActivoPorPsicologo($request->psicologo_id);
         if (!$grupoActivo) {
-            return response()->json(['disponibilidad' => []]);
+            return response()->json([
+                'disponibilidad' => [],
+                'lapso' => $lapsoInfo,
+                'min_date' => $ventana['min_date'],
+                'max_date' => $ventana['max_date'],
+            ]);
         }
 
         $horarios = \Illuminate\Support\Facades\DB::table('horario_profesional')
@@ -91,8 +119,13 @@ class CitaController extends Controller
             usort($hrs, fn($a, $b) => strcmp($a->hora_inicio_hpr, $b->hora_inicio_hpr));
         }
 
-        $startDate = now();
-        $endDate = now()->addDays(30);
+        $startDate = Carbon::parse($ventana['min_date'])->startOfDay();
+        $endDate = Carbon::parse($ventana['max_date'])->endOfDay();
+
+        $maxCap = $startDate->copy()->addDays(180)->endOfDay();
+        if ($endDate->gt($maxCap)) {
+            $endDate = $maxCap;
+        }
 
         $citasConfirmadas = Cita::where('psicologo_use_id', $request->psicologo_id)
             ->where('estado_cita_cps', 'confirmada')
@@ -101,17 +134,19 @@ class CitaController extends Controller
 
         $citasPorFecha = [];
         foreach ($citasConfirmadas as $cita) {
-            $fechaKey = $cita->fecha_cps instanceof \Carbon\Carbon 
-                ? $cita->fecha_cps->format('Y-m-d') 
+            $fechaKey = $cita->fecha_cps instanceof \Carbon\Carbon
+                ? $cita->fecha_cps->format('Y-m-d')
                 : Carbon::parse($cita->fecha_cps)->format('Y-m-d');
-            $citasPorFecha[$fechaKey][] = Carbon::parse($cita->hora_cps);
+            if ($cita->hora_cps) {
+                $citasPorFecha[$fechaKey][] = Carbon::parse($cita->hora_cps);
+            }
         }
 
         $disponibilidad = [];
         $diasLargo = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+        $ahora = now();
 
-        for ($i = 0; $i < 30; $i++) {
-            $fechaObj = $startDate->copy()->addDays($i);
+        for ($fechaObj = $startDate->copy(); $fechaObj->lte($endDate); $fechaObj->addDay()) {
             $fechaStr = $fechaObj->format('Y-m-d');
             $diaSemana = $diasLargo[$fechaObj->dayOfWeek];
 
@@ -119,13 +154,13 @@ class CitaController extends Controller
 
             $citasDelDia = $citasPorFecha[$fechaStr] ?? [];
             $slotsLibres = [];
-            $ahora = now();
+            $esHoy = $fechaObj->isToday();
 
             foreach ($horariosPorDia[$diaSemana] as $h) {
                 $inicio = Carbon::parse($h->hora_inicio_hpr);
                 $fin = Carbon::parse($h->hora_fin_hpr);
 
-                if ($i === 0 && $inicio->format('H:i:s') <= $ahora->format('H:i:s')) {
+                if ($esHoy && $inicio->format('H:i:s') <= $ahora->format('H:i:s')) {
                     continue;
                 }
 
@@ -147,7 +182,12 @@ class CitaController extends Controller
             }
         }
 
-        return response()->json(['disponibilidad' => $disponibilidad]);
+        return response()->json([
+            'disponibilidad' => $disponibilidad,
+            'lapso' => $lapsoInfo,
+            'min_date' => $startDate->format('Y-m-d'),
+            'max_date' => $endDate->format('Y-m-d'),
+        ]);
     }
 
     public function store(Request $request)
@@ -160,8 +200,14 @@ class CitaController extends Controller
             'psicologo_id' => 'required|exists:user,id_use',
             'fecha_solicitada' => 'required|date_format:Y-m-d|after_or_equal:today',
             'motivo' => 'required|string|max:100',
-            'bloques_sugeridos_cps' => 'required|string|max:1000',
+            'bloque' => 'nullable|string|max:255',
+            'hora_solicitada' => 'nullable|string|max:30',
+            'bloques_sugeridos_cps' => 'nullable|string|max:1000',
         ]);
+
+        if (empty($validated['bloque']) && empty($validated['bloques_sugeridos_cps'])) {
+            return back()->withErrors(['bloque' => 'Debes seleccionar una fecha exacta y un bloque horario disponible.'])->withInput();
+        }
 
         $psicologo = Usuario::find($validated['psicologo_id']);
         if (!$psicologo || !$psicologo->esPsicologo() || (int) $psicologo->id_use === (int) $user->id_use) {
@@ -171,7 +217,7 @@ class CitaController extends Controller
         [$isPass, $message, $cita] = Cita::crear($user, $validated);
 
         if (!$isPass) {
-            return back()->withErrors(['bloques_sugeridos_cps' => $message])->withInput();
+            return back()->withErrors(['bloque' => $message])->withInput();
         }
 
         return redirect()->route('admin.psicologia.maestros.citas.index')->with('success', $message);
@@ -457,6 +503,13 @@ class CitaController extends Controller
             'propuesta_estado_cps' => $cita->propuesta_estado_cps ?? null,
             'propuesta_bloque_seleccionado_cps' => $cita->propuesta_bloque_seleccionado_cps ?? null,
             'motivo_rechazo_propuesta_cps' => $cita->motivo_rechazo_propuesta_cps ?? null,
+            'tipo_cita_cps' => $cita->tipo_cita_cps ?? 'regular',
+            'ocp_id' => $cita->ocp_id ?? null,
+            'laa_id' => $cita->laa_id ?? null,
+            'fecha_propuesta_paciente_cps' => $cita->fecha_propuesta_paciente_cps ? Carbon::parse($cita->fecha_propuesta_paciente_cps)->format('Y-m-d') : null,
+            'hora_propuesta_paciente_cps' => $cita->hora_propuesta_paciente_cps ? Carbon::parse($cita->hora_propuesta_paciente_cps)->format('g:i A') : null,
+            'motivo_posponer_cps' => $cita->motivo_posponer_cps ?? null,
+            'exige_exposicion_motivos_cps' => (bool) ($cita->exige_exposicion_motivos_cps ?? false),
             'paciente_horario' => null,
             'email' => $persona->correo_per ?? $paciente->email_use ?? null,
             'telefono' => $persona->telefono_per ?? null,
@@ -701,16 +754,93 @@ class CitaController extends Controller
 
         $this->authorizeAccess($cita);
 
+        $esPsicologoDueno = (int) $cita->psicologo_use_id === (int) $user->id_use;
+        if (!$esPsicologoDueno && ($cita->tipo_cita_cps === 'cambio_pnf' || !empty($cita->ocp_id))) {
+            $msg = 'Las citas de Cambio de PNF / Orientación Vocacional no pueden ser canceladas por el estudiante. Puedes solicitar posponerla para aprobación del psicólogo.';
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json(['status' => 'error', 'message' => $msg], 403);
+            }
+            abort(403, $msg);
+        }
+
         [$isPass, $message] = Cita::cancelar($cita->id_cps, $user->id_use, $request->input('motivo_cancelacion'));
 
         if (request()->ajax() || request()->wantsJson()) {
             return response()->json([
                 'status' => $isPass ? 'success' : 'error',
                 'message' => $message
-            ]);
+            ], $isPass ? 200 : 422);
         }
 
         return redirect()->route('admin.psicologia.maestros.citas.index')->with($isPass ? 'success' : 'error', $message);
+    }
+
+    public function solicitarPosponer(Request $request, $citaId)
+    {
+        $cita = Cita::obtenerDetalle($citaId);
+        abort_if(!$cita, 404);
+
+        /** @var Usuario $user */
+        $user = Auth::user();
+        abort_if(!$user || (int) $cita->paciente_use_id !== (int) $user->id_use, 403, 'Esta cita no te pertenece.');
+
+        $validated = $request->validate([
+            'fecha_propuesta' => 'required|date_format:Y-m-d|after_or_equal:today',
+            'bloque' => 'required|string|max:255',
+            'motivo_posponer' => 'required|string|max:500',
+        ]);
+
+        [$isPass, $message] = Cita::solicitarPosponer(
+            $cita->id_cps,
+            $user->id_use,
+            $validated['fecha_propuesta'],
+            $validated['bloque'],
+            $validated['motivo_posponer']
+        );
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'status' => $isPass ? 'success' : 'error',
+                'message' => $message,
+            ], $isPass ? 200 : 422);
+        }
+
+        return redirect()->route('admin.psicologia.maestros.citas.index')->with($isPass ? 'success' : 'error', $message);
+    }
+
+    public function resolverPosponer(Request $request, $citaId)
+    {
+        $cita = Cita::obtenerDetalle($citaId);
+        abort_if(!$cita, 404);
+
+        /** @var Usuario $user */
+        $user = Auth::user();
+        $this->verificarPsicologoDueno($cita);
+
+        $validated = $request->validate([
+            'accion' => 'required|in:aceptar,rechazar,reasignar',
+            'fecha' => 'nullable|required_if:accion,reasignar|date_format:Y-m-d',
+            'bloque' => 'nullable|required_if:accion,reasignar|string|max:255',
+            'motivo' => 'nullable|string|max:500',
+        ]);
+
+        [$isPass, $message] = Cita::resolverPosponer(
+            $cita->id_cps,
+            $user->id_use,
+            $validated['accion'],
+            $validated['fecha'] ?? null,
+            $validated['bloque'] ?? null,
+            $validated['motivo'] ?? null
+        );
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'status' => $isPass ? 'success' : 'error',
+                'message' => $message,
+            ], $isPass ? 200 : 422);
+        }
+
+        return back()->with($isPass ? 'success' : 'error', $message);
     }
 
     public function cancelConfirmedByPsicologo(Request $request, $citaId)

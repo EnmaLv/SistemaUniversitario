@@ -2,66 +2,39 @@
 
 namespace App\Models\Deporte;
 
-use App\Models\Persona;
-use App\Traits\PerteneceASedePorRelacion;
-use App\Traits\RegistraAutoria;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\Bienestar\AsistenciaActividadBienestar;
 
-class AsistenciaDeportiva extends Model
+class AsistenciaDeportiva extends AsistenciaActividadBienestar
 {
-    use PerteneceASedePorRelacion;
-    use RegistraAutoria;
-    use SoftDeletes;
-
-    public const ESTADO_PRESENTE = 'presente';
-
-    public const ESTADO_INASISTENTE = 'inasistente';
-
     protected $relacionSede = 'sesion';
-
-    protected $table = 'asistencia_deportiva';
-
-    protected $primaryKey = 'id_asd';
-
-    protected $fillable = [
-        'sad_id',
-        'per_id',
-        'ide_id',
-        'ied_id',
-        'estado_asd',
-        'status_id',
-    ];
-
-    protected $casts = [
-        'per_id'    => 'integer',
-        'ide_id'    => 'integer',
-        'ied_id'    => 'integer',
-        'status_id' => 'integer',
-    ];
 
     public function sesion()
     {
-        return $this->belongsTo(SesionAsistencia::class, 'sad_id', 'id_sad');
-    }
-
-    public function persona()
-    {
-        return $this->belongsTo(Persona::class, 'per_id', 'id_per');
+        return $this->belongsTo(SesionAsistencia::class, 'sab_id', 'id_sab');
     }
 
     public function inscripcion()
     {
-        return $this->belongsTo(InscripcionDeportiva::class, 'ide_id', 'id_ide');
+        return $this->belongsTo(InscripcionDeportiva::class, 'iab_id', 'id_iab');
     }
 
-    public function integrante()
+    public function getIdAsdAttribute(): int
     {
-        return $this->belongsTo(IntegranteEquipo::class, 'ied_id', 'id_ied');
+        return (int) $this->id_aab;
     }
 
-    public function estabaInscrito(): bool
+    public function getSadIdAttribute(): int
     {
-        return $this->ide_id !== null || $this->ied_id !== null;
+        return (int) $this->sab_id;
+    }
+
+    public function getIdeIdAttribute(): ?int
+    {
+        return $this->iab_id === null ? null : (int) $this->iab_id;
+    }
+
+    public function getEstadoAsdAttribute(): ?string
+    {
+        return $this->estado_aab;
     }
 }

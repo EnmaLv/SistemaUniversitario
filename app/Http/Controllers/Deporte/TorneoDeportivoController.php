@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Deporte;
 
 use App\Http\Controllers\Controller;
+use App\Models\Bienestar\PersonaUniversidadExterna;
 use App\Models\Deporte\DeporteActividad;
 use App\Models\Deporte\DeporteCalendario;
 use App\Models\Deporte\DeporteEspacio;
@@ -11,7 +12,9 @@ use App\Models\Deporte\EquipoTorneo;
 use App\Models\Deporte\IntegranteEquipo;
 use App\Models\Deporte\TorneoDeportivo;
 use App\Models\Pnf;
+use App\Models\Universidad;
 use App\Support\Auditoria\Bitacora;
+use App\Support\Deportes\ImportadorDelegacionTorneo;
 use App\Support\Deportes\SedesDeporte;
 use App\Support\Deportes\ServicioActividades;
 use App\Support\Deportes\ServicioInscripcion;
@@ -21,6 +24,9 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Csv;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class TorneoDeportivoController extends Controller
 {
@@ -30,7 +36,7 @@ class TorneoDeportivoController extends Controller
         $estado = (string) $request->input('estado', '');
 
         $torneos = TorneoDeportivo::query()
-            ->with(['horario.actividad', 'horario.espacio', 'horario.calendario'])
+            ->with(['horario.actividad', 'horario.espacio', 'horario.calendario.lapso', 'horario.detalleDeporte'])
             ->withCount('equipos')
             ->when($buscar !== '', fn ($q) => $q->whereRaw('LOWER(nombre_tde) LIKE ?', ['%' . mb_strtolower($buscar) . '%']))
             ->when(array_key_exists($estado, TorneoDeportivo::ESTADOS), fn ($q) => $q->where('estado_tde', $estado))
@@ -67,13 +73,13 @@ class TorneoDeportivoController extends Controller
                 'descripcion_tde' => $datos['descripcion_tde'] ?? null,
                 'modalidad_tde'   => $datos['modalidad_tde'] ?? null,
                 'estado_tde'      => TorneoDeportivo::ESTADO_ABIERTO,
-                'hde_id'          => $actividad->horarios->first()->id_hde,
+                'bab_id'          => $actividad->horarios->first()->id_bab,
                 'use_id'          => Auth::id(),
                 'status_id'       => 1,
             ]);
         });
 
-        return redirect()->route('admin.deportes.torneos.show', $torneo->id_tde)->with('success', 'Torneo registrado. Ahora agrega los equipos y sus integrantes por cédula.');
+        return redirect()->route('admin.deportes.torneos.show', $torneo->id_tde)->with('success', 'Torneo registrado. Ahora agrega los equipos y sus integrantes por cédula o importa delegaciones externas.');
     }
 
     public function show(TorneoDeportivo $torneo)
@@ -81,17 +87,35 @@ class TorneoDeportivoController extends Controller
         $torneo->load([
             'horario.actividad',
             'horario.espacio',
+            'horario.detalleDeporte',
             'horario.calendario.sede',
+            'horario.calendario.lapso',
             'coordinador.persona',
             'equipos' => fn ($q) => $q->orderBy('nombre_equipo_etd'),
             'equipos.programa',
+            'equipos.universidad',
             'equipos.integrantes.persona',
         ]);
 
         $programas = Pnf::query()->where('status_id', 1)->orderBy('nombre_prg')->get(['id_prg', 'nombre_prg']);
+        $universidades = Universidad::query()->where('status_id', 1)->orderBy('nombre_uni')->get(['id_uni', 'nombre_uni', 'siglas_uni']);
         $participantes = $torneo->equipos->sum(fn ($equipo) => $equipo->integrantes->count());
 
-        return view('admin.deportes.torneos.show', compact('torneo', 'programas', 'participantes'));
+        $idsPersonas = $torneo->equipos
+            ->flatMap(fn ($eq) => $eq->integrantes->pluck('per_id'))
+            ->unique()
+            ->values()
+            ->all();
+
+        $externosPorPersona = $idsPersonas !== []
+            ? PersonaUniversidadExterna::query()
+                ->with('universidad')
+                ->whereIn('per_id', $idsPersonas)
+                ->get()
+                ->keyBy('per_id')
+            : collect();
+
+        return view('admin.deportes.torneos.show', compact('torneo', 'programas', 'universidades', 'participantes', 'externosPorPersona'));
     }
 
     public function edit(TorneoDeportivo $torneo)
@@ -118,7 +142,7 @@ class TorneoDeportivoController extends Controller
         $datos = $this->validar($request, $actividad);
 
         DB::transaction(function () use ($datos, $torneo, $bloque, $actividad) {
-            ServicioActividades::guardar($this->cabecera($datos), [$this->bloque($datos, $bloque->id_hde)], $actividad);
+            ServicioActividades::guardar($this->cabecera($datos), [$this->bloque($datos, $bloque->id_bab)], $actividad);
 
             $torneo->update([
                 'nombre_tde'      => $datos['nombre_tde'],
@@ -151,9 +175,9 @@ class TorneoDeportivoController extends Controller
                 default                            => DeporteHorario::ESTADO_ACTIVO,
             };
 
-            DeporteHorario::query()->whereKey($torneo->hde_id)->first()?->update([
-                'estado_hde'             => $estadoBloque,
-                'motivo_cancelacion_hde' => $estadoBloque === DeporteHorario::ESTADO_CANCELADO ? 'Torneo cancelado.' : null,
+            DeporteHorario::query()->whereKey($torneo->bab_id)->first()?->update([
+                'estado_bab'             => $estadoBloque,
+                'motivo_cancelacion_bab' => $estadoBloque === DeporteHorario::ESTADO_CANCELADO ? 'Torneo cancelado.' : null,
             ]);
         });
 
@@ -171,7 +195,7 @@ class TorneoDeportivoController extends Controller
 
     public function cartelPdf(TorneoDeportivo $torneo)
     {
-        $torneo->load(['horario.actividad', 'horario.espacio', 'horario.calendario.sede', 'equipos']);
+        $torneo->load(['horario.actividad', 'horario.espacio', 'horario.detalleDeporte', 'horario.calendario.sede', 'equipos']);
 
         abort_unless($torneo->horario && $torneo->horario->calendario, 404);
 
@@ -224,7 +248,7 @@ class TorneoDeportivoController extends Controller
             return back()->with('error', 'El torneo ya terminó o fue cancelado: no se pueden quitar equipos.');
         }
 
-        if (DB::table('asistencia_deportiva')->whereIn('ied_id', $equipo->integrantes()->pluck('id_ied')->all() ?: [0])->exists()) {
+        if (DB::table('asistencia_actividad_bienestar')->whereIn('ied_id', $equipo->integrantes()->pluck('id_ied')->all() ?: [0])->exists()) {
             return back()->with('error', 'No se puede eliminar el equipo: sus integrantes ya tienen asistencia registrada.');
         }
 
@@ -307,7 +331,7 @@ class TorneoDeportivoController extends Controller
             return back()->with('error', 'El torneo ya terminó o fue cancelado: no se pueden quitar integrantes.');
         }
 
-        if (DB::table('asistencia_deportiva')->where('ied_id', $integrante->id_ied)->exists()) {
+        if (DB::table('asistencia_actividad_bienestar')->where('ied_id', $integrante->id_ied)->exists()) {
             $integrante->delete();
         } else {
             $integrante->forceDelete();
@@ -316,14 +340,164 @@ class TorneoDeportivoController extends Controller
         return back()->with('success', 'Integrante retirado del equipo.');
     }
 
+    public function importarDelegacion(Request $request, TorneoDeportivo $torneo, ImportadorDelegacionTorneo $importador)
+    {
+        if (! $torneo->estaVigente()) {
+            return back()->with('error', 'El torneo ya finalizó o fue cancelado: no admite delegaciones nuevas.');
+        }
+
+        $validado = $request->validate([
+            'uni_id'                   => ['nullable', 'string', 'max:20'],
+            'nueva_universidad_nombre' => ['nullable', 'string', 'max:255'],
+            'nueva_universidad_siglas' => ['nullable', 'string', 'max:20'],
+            'nombre_equipo_etd'        => ['required', 'string', 'max:150'],
+            'lider_delegacion_etd'     => ['required', 'string', 'max:190'],
+            'archivo'                  => ['required', 'file', 'mimes:xlsx,xls,csv,txt', 'max:5120'],
+        ], [
+            'nombre_equipo_etd.required'    => 'Indica el nombre del equipo visitante.',
+            'lider_delegacion_etd.required' => 'Indica el nombre del líder o profesor responsable de la delegación.',
+            'archivo.required'              => 'Selecciona el archivo Excel o CSV con la delegación.',
+            'archivo.mimes'                 => 'El archivo debe tener formato .xlsx, .xls o .csv.',
+        ]);
+
+        $universidad = $this->resolverUniversidad(
+            $validado['uni_id'] ?? null,
+            $validado['nueva_universidad_nombre'] ?? null,
+            $validado['nueva_universidad_siglas'] ?? null
+        );
+
+        $rutaTemporal = $request->file('archivo')->getRealPath();
+        $extension = strtolower($request->file('archivo')->getClientOriginalExtension() ?: 'xlsx');
+        $destino = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'delegacion_' . uniqid('', true) . '.' . $extension;
+        copy($rutaTemporal, $destino);
+
+        try {
+            $resumen = $importador->importar(
+                $torneo,
+                $destino,
+                $universidad,
+                $validado['nombre_equipo_etd'],
+                $validado['lider_delegacion_etd']
+            );
+        } finally {
+            @unlink($destino);
+        }
+
+        return redirect()
+            ->route('admin.deportes.torneos.show', $torneo->id_tde)
+            ->with('success', "Delegación de {$universidad->nombre_uni} importada: {$resumen['importados']} atleta(s) agregados al equipo «{$resumen['equipo']}».")
+            ->with('delegacion_resumen', $resumen);
+    }
+
+    public function descargarPlantillaDelegacion(Request $request, TorneoDeportivo $torneo)
+    {
+        $formato = strtolower((string) $request->query('formato', 'xlsx')) === 'csv' ? 'csv' : 'xlsx';
+        $spreadsheet = new Spreadsheet();
+        $hoja = $spreadsheet->getActiveSheet();
+        $hoja->setTitle('Delegacion');
+
+        $encabezados = [
+            'cedula',
+            'nombre',
+            'segundo_nombre',
+            'apellido',
+            'segundo_apellido',
+            'genero',
+            'fecha_nacimiento',
+            'telefono',
+            'email',
+            'carrera',
+        ];
+
+        $ejemplo1 = [
+            '28500111',
+            'MARIA',
+            'JOSE',
+            'PEREIRA',
+            'LOZADA',
+            'FEMENINO',
+            '15/05/2003',
+            '04145551234',
+            'maria.pereira@universidad.edu.ve',
+            'Ingeniería Agroalimentaria',
+        ];
+
+        $ejemplo2 = [
+            '29400222',
+            'CARLOS',
+            'EDUARDO',
+            'MENDOZA',
+            'RIVAS',
+            'MASCULINO',
+            '22/08/2002',
+            '04245559876',
+            'carlos.mendoza@universidad.edu.ve',
+            'Medicina Veterinaria',
+        ];
+
+        $hoja->fromArray([$encabezados, $ejemplo1, $ejemplo2], null, 'A1');
+
+        $nombreArchivo = 'plantilla_delegacion_torneo_' . $torneo->id_tde . '.' . $formato;
+
+        return response()->streamDownload(function () use ($spreadsheet, $formato) {
+            $writer = $formato === 'csv' ? new Csv($spreadsheet) : new Xlsx($spreadsheet);
+            $writer->save('php://output');
+        }, $nombreArchivo, [
+            'Content-Type' => $formato === 'csv'
+                ? 'text/csv; charset=UTF-8'
+                : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    private function resolverUniversidad(?string $uniId, ?string $nombreNuevo, ?string $siglasNuevas): Universidad
+    {
+        if ($uniId !== null && $uniId !== '' && $uniId !== '__nueva__' && ctype_digit($uniId)) {
+            $existente = Universidad::query()->where('status_id', 1)->find((int) $uniId);
+            if (! $existente) {
+                throw ValidationException::withMessages(['uni_id' => 'La universidad seleccionada no es válida.']);
+            }
+
+            return $existente;
+        }
+
+        $nombre = trim((string) $nombreNuevo);
+        $siglas = mb_strtoupper(trim((string) $siglasNuevas), 'UTF-8');
+
+        if ($nombre === '') {
+            throw ValidationException::withMessages(['nueva_universidad_nombre' => 'Selecciona una universidad o escribe el nombre de la universidad visitante.']);
+        }
+
+        $coincidencia = Universidad::query()
+            ->where('status_id', 1)
+            ->where(function ($q) use ($nombre, $siglas) {
+                $q->whereRaw('LOWER(nombre_uni) = ?', [mb_strtolower($nombre)]);
+                if ($siglas !== '') {
+                    $q->orWhereRaw('LOWER(siglas_uni) = ?', [mb_strtolower($siglas)]);
+                }
+            })
+            ->first();
+
+        if ($coincidencia) {
+            return $coincidencia;
+        }
+
+        return Universidad::create([
+            'nombre_uni' => $nombre,
+            'siglas_uni' => $siglas ?: null,
+            'status_id'  => 1,
+        ]);
+    }
+
     private function datosFormulario(?TorneoDeportivo $torneo): array
     {
-        $bloque = $torneo?->horario()->with('calendario')->first();
+        $bloque = $torneo?->horario()->with(['calendario', 'detalleDeporte'])->first();
 
         return [
             'torneo'      => $torneo,
             'bloque'      => $bloque,
             'actividad'   => $bloque?->calendario,
+            'lapsos'      => ServicioActividades::lapsosActivos(),
+            'lapsoActivo' => ServicioActividades::lapsoActivo(),
             'disciplinas' => DeporteActividad::query()->where(fn ($q) => $q->where('status_id', 1)->when($bloque, fn ($s) => $s->orWhere('id_acd', $bloque->acd_id)))->orderBy('nombre_acd')->get(['id_acd', 'nombre_acd']),
             'espacios'    => DeporteEspacio::query()->with('sede')->where(fn ($q) => $q->where('status_id', 1)->when($bloque, fn ($s) => $s->orWhere('id_epd', $bloque->epd_id)))->orderBy('nombre_epd')->get(['id_epd', 'nombre_epd', 'sed_id']),
             'sedes'       => SedesDeporte::opciones(),
@@ -333,31 +507,35 @@ class TorneoDeportivoController extends Controller
     private function validar(Request $request, ?DeporteCalendario $actividad = null): array
     {
         $validado = $request->validate([
-            'nombre_tde'       => ['required', 'string', 'max:255'],
-            'descripcion_tde'  => ['nullable', 'string', 'max:2000'],
-            'modalidad_tde'    => ['nullable', 'string', 'max:100'],
-            'acd_id'           => ['required', 'integer'],
-            'epd_id'           => ['required', 'integer'],
-            'fecha_inicio_cld' => ['required', 'date'],
-            'fecha_fin_cld'    => ['required', 'date', 'after_or_equal:fecha_inicio_cld'],
-            'hora_inicio'      => ['required', 'date_format:H:i'],
-            'hora_fin'         => ['required', 'date_format:H:i', 'after:hora_inicio'],
-            'dias'             => ['nullable', 'array'],
-            'dias.*'           => ['string', Rule::in(DeporteCalendario::DIAS)],
-            'sed_id'           => ['nullable', 'integer'],
+            'nombre_tde'            => ['required', 'string', 'max:255'],
+            'descripcion_tde'       => ['nullable', 'string', 'max:2000'],
+            'modalidad_tde'         => ['nullable', 'string', 'max:100'],
+            'laa_id'                => ['nullable', 'integer', Rule::exists('lapso_academico', 'id_laa')->where('status_id', 1)->whereNull('deleted_at')],
+            'acd_id'                => ['required', 'integer'],
+            'epd_id'                => ['required', 'integer'],
+            'fecha_inicio_cld'      => ['required', 'date'],
+            'fecha_fin_cld'         => ['required', 'date', 'after_or_equal:fecha_inicio_cld'],
+            'hora_inicio'           => ['required', 'date_format:H:i'],
+            'hora_fin'              => ['required', 'date_format:H:i', 'after:hora_inicio'],
+            'dias'                  => ['nullable', 'array'],
+            'dias.*'                => ['string', Rule::in(DeporteCalendario::DIAS)],
+            'publicar_homepage_acb' => ['nullable', 'boolean'],
+            'sed_id'                => ['nullable', 'integer'],
         ], [
-            'nombre_tde.required'           => 'Escribe el nombre del torneo.',
-            'acd_id.required'               => 'Elige la disciplina del torneo.',
-            'epd_id.required'               => 'Elige el espacio donde se jugará.',
-            'fecha_inicio_cld.required'     => 'Indica la fecha de inicio del torneo.',
-            'fecha_fin_cld.required'        => 'Indica la fecha final del torneo.',
-            'fecha_fin_cld.after_or_equal'  => 'La fecha final debe ser igual o posterior a la de inicio.',
-            'hora_inicio.required'          => 'Indica la hora de inicio.',
-            'hora_fin.required'             => 'Indica la hora de fin.',
-            'hora_fin.after'                => 'La hora de fin debe ser después de la hora de inicio.',
+            'nombre_tde.required'          => 'Escribe el nombre del torneo.',
+            'acd_id.required'              => 'Elige la disciplina del torneo.',
+            'epd_id.required'              => 'Elige el espacio donde se jugará.',
+            'fecha_inicio_cld.required'    => 'Indica la fecha de inicio del torneo.',
+            'fecha_fin_cld.required'       => 'Indica la fecha final del torneo.',
+            'fecha_fin_cld.after_or_equal' => 'La fecha final debe ser igual o posterior a la de inicio.',
+            'hora_inicio.required'         => 'Indica la hora de inicio.',
+            'hora_fin.required'            => 'Indica la hora de fin.',
+            'hora_fin.after'               => 'La hora de fin debe ser después de la hora de inicio.',
+            'laa_id.exists'                => 'El lapso académico elegido no es válido o no está activo.',
         ]);
 
         $validado['nombre_tde'] = trim($validado['nombre_tde']);
+        $validado['publicar_homepage_acb'] = $request->boolean('publicar_homepage_acb');
         $validado['sed_id'] = SedesDeporte::resolver($validado['sed_id'] ?? $actividad?->sed_id);
 
         return $validado;
@@ -366,13 +544,16 @@ class TorneoDeportivoController extends Controller
     private function cabecera(array $datos): array
     {
         return [
-            'nombre_cld'       => $datos['nombre_tde'],
-            'descripcion_cld'  => $datos['descripcion_tde'] ?? null,
-            'tipo_cld'         => DeporteCalendario::TIPO_TORNEO,
-            'fecha_inicio_cld' => $datos['fecha_inicio_cld'],
-            'fecha_fin_cld'    => $datos['fecha_fin_cld'],
-            'dias'             => $datos['dias'] ?? [],
-            'sed_id'           => $datos['sed_id'],
+            'nombre_acb'            => $datos['nombre_tde'],
+            'descripcion_acb'       => $datos['descripcion_tde'] ?? null,
+            'tipo_acb'              => DeporteCalendario::TIPO_TORNEO,
+            'laa_id'                => $datos['laa_id'] ?? null,
+            'fecha_inicio_acb'      => $datos['fecha_inicio_cld'],
+            'fecha_fin_acb'         => $datos['fecha_fin_cld'],
+            'dias'                  => $datos['dias'] ?? [],
+            'publicar_homepage_acb' => (bool) ($datos['publicar_homepage_acb'] ?? false),
+            'alcance_acb'           => DeporteCalendario::ALCANCE_TODOS,
+            'sed_id'                => $datos['sed_id'],
         ];
     }
 

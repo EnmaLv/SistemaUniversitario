@@ -30,8 +30,20 @@
         ->get();
 @endphp
 
-<aside id="main-sidebar" :class="sidebarOpen ? 'w-64' : 'w-20'"
-    class="hidden lg:flex lg:flex-col h-full border-r shadow-sm py-3 flex-shrink-0 transition-all duration-300 ease-in-out overflow-y-auto invisible-scrollbar z-20 relative"
+<div x-show="mobileSidebarOpen" x-cloak @click="mobileSidebarOpen = false"
+    x-transition:enter="transition-opacity ease-out duration-200"
+    x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+    x-transition:leave="transition-opacity ease-in duration-150"
+    x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+    class="fixed inset-0 bg-black/60 backdrop-blur-[1px] z-40 lg:hidden"></div>
+
+<aside id="main-sidebar"
+    :class="[
+        sidebarOpen ? 'lg:w-64' : 'lg:w-20',
+        mobileSidebarOpen ? 'flex translate-x-0' : 'hidden lg:flex lg:translate-x-0'
+    ]"
+    @click="if ($event.target.closest('a') && window.innerWidth < 1024) mobileSidebarOpen = false"
+    class="fixed inset-y-0 left-0 z-50 w-64 lg:static lg:inset-auto lg:z-20 flex-col h-full border-r shadow-2xl lg:shadow-sm py-3 flex-shrink-0 transition-all duration-300 ease-in-out overflow-y-auto invisible-scrollbar"
     x-data="{ activeSection: '{{ request()->segment(2) ?? request()->segment(1) }}' }">
 
     <div class="flex items-center px-3 h-12 mb-2" :class="sidebarOpen ? 'justify-between' : 'justify-center'">
@@ -47,13 +59,18 @@
             <span class="font-bold text-sm text-white whitespace-nowrap">Inicio</span>
         </a>
 
-        <button @click="sidebarOpen = !sidebarOpen"
-            class="h-8 w-8 flex items-center justify-center rounded-lg text-white/80 hover:text-white {{ $sidebarHover }} transition-colors flex-shrink-0">
+        <button type="button" @click="window.innerWidth < 1024 ? (mobileSidebarOpen = false) : (sidebarOpen = !sidebarOpen)"
+            class="h-8 w-8 flex items-center justify-center rounded-lg text-white/80 hover:text-white {{ $sidebarHover }} transition-colors flex-shrink-0"
+            title="Alternar menú">
             <svg class="h-4 w-4 transition-transform duration-300" :class="sidebarOpen ? 'rotate-180' : ''"
                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polyline points="9 18 15 12 9 6"></polyline>
             </svg>
         </button>
+    </div>
+
+    <div class="px-3 mb-3 md:hidden" x-show="sidebarOpen">
+        <x-selector-sede />
     </div>
 
     <div class="mx-3 mb-3 border-t border-white/15"></div>
@@ -153,14 +170,9 @@
         @endcanModule
 
         <div class="mt-auto px-2 pt-3 border-t border-gray-100 dark:border-gray-700">
-            <button type="button" @if (!request()->routeIs('chat.*')) @click="$dispatch('toggle-chat')" @endif
-                class="group flex items-center gap-3 h-11 w-full rounded-xl transition-all duration-200 relative"
-                :class="[
-                    (isChatOpen || {{ request()->routeIs('chat.*') ? 'true' : 'false' }}) ?
-                    'bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 shadow-sm' :
-                    'text-gray-500 dark:text-gray-400 hover:bg-blue-50 dark:hover:bg-blue-900/50 hover:text-blue-600 dark:hover:text-blue-300',
-                    sidebarOpen ? 'px-3' : 'justify-center px-0'
-                ]"
+            <a href="{{ route('chat.index') }}"
+                class="group flex items-center gap-3 h-11 w-full rounded-xl transition-all duration-200 relative {{ request()->routeIs('chat.*') ? 'sidebar-item-active ' . $activeItemBg . ' text-white shadow-sm' : 'text-white/85 ' . $sidebarHover . ' hover:text-white' }}"
+                :class="sidebarOpen ? 'px-3' : 'justify-center px-0'"
                 title="Mensajes">
                 <svg class="h-5 w-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -171,11 +183,11 @@
                     :class="sidebarOpen ? 'opacity-100 max-w-[160px]' : 'opacity-0 max-w-0'">Mensajes</span>
                 @php $unreadMsgs = \App\Models\Usuario::contarMensajesNoLeidos(auth()->id()); @endphp
                 <span
-                    class="chat-badge absolute -top-0.5 min-w-[18px] h-[18px] px-0.5 flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-bold border-2 border-white dark:border-gray-800 shadow"
+                    class="chat-badge absolute -top-0.5 right-1.5 min-w-[18px] h-[18px] px-0.5 flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-bold border-2 border-white dark:border-gray-800 shadow"
                     data-count="{{ $unreadMsgs }}" style="{{ $unreadMsgs > 0 ? '' : 'display: none;' }}">
                     {{ $unreadMsgs > 99 ? '99+' : $unreadMsgs }}
                 </span>
-            </button>
+            </a>
         </div>
 
         <script>
@@ -204,12 +216,60 @@
             };
 
             document.addEventListener('DOMContentLoaded', () => {
-                if (!window.Echo || !{{ auth()->id() ?? 'null' }}) return;
+                const authId = {{ auth()->id() ?? 'null' }};
+                if (!authId) return;
 
-                window.Echo.private('App.Models.Usuario.' + {{ auth()->id() ?? 'null' }})
-                    .listen('.MessageSent', (e) => {
-                        window.incrementChatBadge();
-                    });
+                if (window.Echo) {
+                    window.Echo.private('App.Models.Usuario.' + authId)
+                        .listen('.MessageSent', (e) => {
+                            window.incrementChatBadge();
+                        });
+                }
+
+                let lastNotifiedMsgId = null;
+                let pollingChatResumen = false;
+                const enPantallaChat = () => window.location.pathname.startsWith('/mensajes');
+
+                const revisarResumenChat = () => {
+                    if (document.visibilityState !== 'visible' || pollingChatResumen) return;
+                    pollingChatResumen = true;
+
+                    fetch('{{ route('chat.resumen_no_leidos') }}', {
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                    })
+                        .then(r => r.ok ? r.json() : null)
+                        .then(data => {
+                            if (!data) return;
+                            window.updateChatBadge(Number(data.total_unread || 0));
+
+                            if (data.latest && data.latest.id) {
+                                const msgId = Number(data.latest.id);
+                                if (lastNotifiedMsgId === null) {
+                                    lastNotifiedMsgId = msgId;
+                                } else if (msgId > lastNotifiedMsgId) {
+                                    lastNotifiedMsgId = msgId;
+                                    if (!enPantallaChat() && window.Toast) {
+                                        window.Toast.fire({
+                                            icon: 'info',
+                                            title: 'Nuevo mensaje de ' + (data.latest.sender_name || 'Chat'),
+                                            text: data.latest.body || '',
+                                            didOpen: (toast) => {
+                                                toast.style.cursor = 'pointer';
+                                                toast.addEventListener('click', () => {
+                                                    window.location.href = '{{ route('chat.index') }}';
+                                                });
+                                            }
+                                        });
+                                    }
+                                }
+                            }
+                        })
+                        .catch(() => {})
+                        .finally(() => { pollingChatResumen = false; });
+                };
+
+                revisarResumenChat();
+                setInterval(revisarResumenChat, 5000);
             });
         </script>
     </nav>

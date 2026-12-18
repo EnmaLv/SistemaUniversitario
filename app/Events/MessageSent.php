@@ -34,6 +34,20 @@ class MessageSent implements ShouldBroadcastNow
             return [new PrivateChannel('chat.' . $this->message->conversation_id)];
         }
 
+        if (!empty($conversation->es_grupo)) {
+            $canales = [new PrivateChannel('chat.' . $this->message->conversation_id)];
+            if (\Illuminate\Support\Facades\Schema::hasTable('conversation_participants')) {
+                $miembros = \Illuminate\Support\Facades\DB::table('conversation_participants')
+                    ->where('conversation_id', $this->message->conversation_id)
+                    ->where('use_id', '!=', $this->message->sender_id)
+                    ->pluck('use_id');
+                foreach ($miembros as $miembroId) {
+                    $canales[] = new PrivateChannel('App.Models.Usuario.' . $miembroId);
+                }
+            }
+            return $canales;
+        }
+
         $recipientId = ((int)$conversation->user_one_id === (int)$this->message->sender_id)
             ? $conversation->user_two_id
             : $conversation->user_one_id;

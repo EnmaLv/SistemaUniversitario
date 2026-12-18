@@ -11,6 +11,8 @@
 
     <div class="pt-8 pb-12 min-h-[calc(100vh-4rem)]">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            @include('components.alert')
+
             <div class="mb-8">
                 <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
                     Mural de Avisos
@@ -49,6 +51,11 @@
                                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-{{ $themeColor }}-50 dark:bg-{{ $themeColor }}-950/50 text-{{ $themeColor }}-600 dark:text-{{ $themeColor }}-400 border border-{{ $themeColor }}-200 dark:border-{{ $themeColor }}-800">
                                                 <i class="fas fa-user-lock text-[9px]"></i>
                                                 Solo para ti
+                                            </span>
+                                        @elseif($pub->alcance === 'programa_seccion')
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                                                <i class="fas fa-graduation-cap text-[9px]"></i>
+                                                PNF: {{ optional($pub->programa)->nombre_prg ?? 'Programa' }} {{ $pub->seccion_pub ? '· Sec. ' . $pub->seccion_pub : '' }}
                                             </span>
                                         @endif
                                     </div>
@@ -99,17 +106,47 @@
                                     {{ $pub->contenido }}
                                 </div>
                             @endif
+
+                            @if (!empty($pub->taller))
+                                <div class="mt-4 p-4 rounded-xl border bg-amber-50/50 dark:bg-amber-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                                    style="border-color: var(--border-color);">
+                                    <div class="text-xs space-y-1">
+                                        <p class="font-extrabold text-sm" style="color: var(--text-main);">
+                                            <i class="fas fa-chalkboard-teacher text-amber-600 mr-1"></i>
+                                            {{ $pub->taller->nombre_tab ?? 'Taller' }}: {{ $pub->taller->nombre_acb }}
+                                        </p>
+                                        <p class="text-gray-600 dark:text-gray-300">
+                                            <strong>Fecha:</strong> {{ \Carbon\Carbon::parse($pub->taller->fecha_inicio_acb)->format('d/m/Y') }}
+                                            @if ($pub->taller_bloque)
+                                                · <strong>Horario:</strong> {{ \Carbon\Carbon::parse($pub->taller_bloque->hora_inicio_bab)->format('g:i A') }} - {{ \Carbon\Carbon::parse($pub->taller_bloque->hora_fin_bab)->format('g:i A') }}
+                                            @endif
+                                            @if (!empty($pub->taller->lugar_acb))
+                                                · <strong>Lugar:</strong> {{ $pub->taller->lugar_acb }}
+                                            @endif
+                                        </p>
+                                    </div>
+                                    @if (!empty($pub->taller->con_inscripcion_acb))
+                                        @if (!empty($pub->ya_preregistrado))
+                                            <span class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-extrabold">
+                                                <i class="fas fa-check-circle"></i> Pre-registro confirmado
+                                            </span>
+                                        @else
+                                            <form method="POST" action="{{ route('admin.psicologia.maestros.publicaciones.preregistrar_taller', $pub->id) }}">
+                                                @csrf
+                                                <button type="submit"
+                                                    class="px-4 py-2 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-extrabold shadow-sm transition-all">
+                                                    <i class="fas fa-user-check mr-1"></i> Pre-registrar mi asistencia al taller
+                                                </button>
+                                            </form>
+                                        @endif
+                                    @endif
+                                </div>
+                            @endif
                         </div>
 
                         @php
-                            $reaccionado = \Illuminate\Support\Facades\DB::table('publicacion_reacciones')
-                                ->where('publicacion_id', $pub->id)
-                                ->where('paciente_id', auth()->id())
-                                ->exists();
-                            
-                            $likesCount = \Illuminate\Support\Facades\DB::table('publicacion_reacciones')
-                                ->where('publicacion_id', $pub->id)
-                                ->count();
+                            $reaccionado = ((int) ($pub->usuario_reacciono ?? 0)) > 0;
+                            $likesCount = (int) ($pub->reacciones_count ?? 0);
                         @endphp
                         <div class="px-4 sm:px-6 py-3.5 border-t border-gray-100 dark:border-gray-800/80 bg-gray-50/50 dark:bg-gray-900/30 flex items-center justify-between" 
                              x-data="{ 

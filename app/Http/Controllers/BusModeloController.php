@@ -35,7 +35,7 @@ class BusModeloController extends Controller
                 'nombre'      => $modelo->nombre_mov,
                 'descripcion' => $modelo->descripcion_mov,
                 'marca_id'    => $modelo->mav_id,
-                'marca_nombre' => $modelo->busMarca->nombre_mav,
+                'marca_nombre' => $modelo->busMarca?->nombre_mav ?? '',
                 'estado'      => true,
             ],
         ]);
@@ -60,7 +60,7 @@ class BusModeloController extends Controller
                 'nombre'      => $busModelo->nombre_mov,
                 'descripcion' => $busModelo->descripcion_mov,
                 'marca_id'    => $busModelo->mav_id,
-                'marca_nombre' => $busModelo->busMarca->nombre_mav,
+                'marca_nombre' => $busModelo->busMarca?->nombre_mav ?? '',
                 'estado'      => $busModelo->estaActivo(),
             ],
         ]);

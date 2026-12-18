@@ -402,3 +402,23 @@ Commits de la rama `feature/adaptacion-der` sobre `feature/seguridad-auditoria`,
 | (este commit) | Agrega el reporte de adaptación y el diagrama adaptado |
 
 Verificación final: `php artisan test` → 73 pruebas aprobadas (413 aserciones); `php artisan migrate:fresh --seed` sin errores; `php artisan route:list` → 460 rutas; `config/menu_routes.php` y `config/menu_permissions.php` idénticos a la rama base.
+
+---
+
+## 7. Extensión Predefensa y Psicología — Unificación de Actividades y Nuevas Tablas 3FN
+
+Siguiendo la regla de justificación académica frente a `DERProfesor.txt`:
+
+1. **Unificación transversal de actividades de Bienestar (`actividad_bienestar` reemplaza a `calendario_deportivo`, `horario_deportivo`, `inscripcion_deportiva`, `sesion_asistencia_deportiva` y `asistencia_deportiva`):**
+   - **Motivo:** En la predefensa y levantamiento con Psicología se exigió que todas las áreas de Bienestar Estudiantil (Psicología, Deporte y demás coordinaciones) planifiquen y publiquen sus actividades, talleres y eventos sobre una única estructura normalizada vinculada a `lapso_academico` (`laa_id`), evitando vocabulario deportivo ("disciplina", "cancha") dentro de Psicología.
+   - **Solución 3FN:** Se crearon `tipo_actividad_bienestar` (por `mod_id`), `actividad_bienestar`, `bloque_actividad_bienestar`, `inscripcion_actividad_bienestar`, `sesion_actividad_bienestar` y `asistencia_actividad_bienestar` (con snapshot de `prg_id` y `semestre_aab`). Los atributos exclusivos de Deporte (`acd_id` y `epd_id`) se aislaron en `bloque_actividad_deporte` (`bab_id` UNIQUE), y `torneo_deportivo` pasó de `hde_id` a `bab_id`.
+2. **Aislamiento de externos en Homepage y delegaciones de otras universidades:**
+   - `preinscripcion_externa_actividad`: almacena preinscripciones públicas desde la landing page sin escribir en `persona` hasta confirmar asistencia.
+   - `persona_universidad_externa` + perfil `Estudiante externo` + `equipo_torneo_deportivo.uni_id`: registra atletas importados manualmente por Excel en torneos interuniversitarios vinculados a `universidad` (`id_uni`), sin generar cuentas en `user` ni roles internos.
+3. **Admisión, Cambio de PNF e Informes en Psicología:**
+   - `psicologo_sede`: habilita excepción para psicólogos que atienden en dos o más sedes (incluyendo la sede **El Maizal**).
+   - `condicion_atencion_persona`, `representante_persona` y `familiar_comunidad`: capturan datos de padres/representante cuando el paciente es menor de 18 años o presenta condición/discapacidad, y vinculan pacientes externos (`Comunidad universitaria`, sin límite de edad) a un estudiante o trabajador activo con autorización RBAC de Bienestar.
+   - `orientacion_cambio_pnf` e `informe_psicologico`: gestionan citas vocacionales sin cancelación libre (con control de exposición de motivos ante inasistencia) e informes institucionales resumidos para firma física e impresión en Bienestar o envío por correo a coordinación de PNF (`programa.correo_coordinacion_prg`), preservando el secreto de la historia clínica.
+4. **Chat grupal y Transporte extendido:**
+   - `conversation_participants` + columnas de grupo en `conversations` para grupos tipo WhatsApp y filtros por sede/módulo/rol.
+   - Ampliación de `vehiculo_transporte` (seriales de carrocería y motor, unidad, tipo, transmisión, cilindrada, A/A, ejes, cauchos/PSI) y `mantenimiento_vehiculo` (trazabilidad de cambio de cauchos).

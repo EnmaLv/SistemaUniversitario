@@ -234,7 +234,7 @@ class ComprasRepartoTest extends SeguridadTestCase
         $alimento = $this->producto(TipoProducto::ALIMENTO, 'Harina form', $kilo, [], [1.00, 2.50]);
         $medicamento = $this->producto(TipoProducto::MEDICAMENTO, 'Acetaminofen form', $pieza, ['enp_id' => $envase, 'unidades_presentacion_pdt' => 10, 'presentacion_dispensacion_pdt' => 'tableta'], [3.00]);
         $implemento = $this->producto(TipoProducto::IMPLEMENTO_DEPORTIVO, 'Balon form', $pieza, [], [15.00]);
-        $oficina = $this->producto(TipoProducto::MATERIAL_OFICINA, 'Lapices form', $pieza, ['enp_id' => $envase, 'unidades_presentacion_pdt' => 12], [4.00]);
+        $implementoCaja = $this->producto(TipoProducto::IMPLEMENTO_DEPORTIVO, 'Pelotas caja form', $pieza, ['enp_id' => $envase, 'unidades_presentacion_pdt' => 12], [4.00]);
 
         $compra = Compra::find(Compra::crearCompra([
             'proveedor_id' => $this->proveedor(), 'fecha' => now(), 'sed_id' => $this->sedeA(),
@@ -245,7 +245,7 @@ class ComprasRepartoTest extends SeguridadTestCase
             [$alimento, UnidadCompra::MODO_PESO, 'kg', 'por kg', 'g', 100.0],
             [$medicamento, UnidadCompra::MODO_ENVASE, null, null, 'tabletas', 120.0],
             [$implemento, UnidadCompra::MODO_UNIDAD, 'unidad', 'por unidad', 'unidades', 600.0],
-            [$oficina, UnidadCompra::MODO_ENVASE, null, null, 'unidades', 160.0],
+            [$implementoCaja, UnidadCompra::MODO_ENVASE, null, null, 'unidades', 160.0],
         ];
 
         $componente = Livewire::actingAs($this->admin)->test(ItemsCompra::class, ['compra' => $compra]);

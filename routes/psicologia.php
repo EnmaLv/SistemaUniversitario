@@ -19,6 +19,11 @@ use App\Http\Controllers\salud\PlantillaSeccionController;
 use App\Http\Controllers\salud\PrioridadController;
 use App\Http\Controllers\salud\PublicacionController;
 use App\Http\Controllers\salud\PublicacionReaccionController;
+use App\Http\Controllers\salud\FamiliarComunidadController;
+use App\Http\Controllers\salud\PsicologoSedeController;
+use App\Http\Controllers\salud\OrientacionCambioPnfController;
+use App\Http\Controllers\salud\InformePsicologicoController;
+use App\Http\Controllers\salud\TallerPsicologiaController;
 
 Route::get('enfermedades', [EnfermedadController::class, 'index'])->name('admin.enfermedades.index');
 Route::post('enfermedades/store', [EnfermedadController::class, 'store'])->name('admin.enfermedades.store');
@@ -44,6 +49,50 @@ Route::get('/psicologia/maestros/citas/available_slots', [CitaController::class,
 Route::get('/psicologia/maestros/citas/historial-json', [CitaController::class, 'historyJson'])->name('admin.psicologia.maestros.citas.history.json');
 Route::patch('/psicologia/maestros/citas/{cita}/cancel', [CitaController::class, 'cancel'])->name('admin.psicologia.maestros.citas.cancel');
 Route::patch('/psicologia/maestros/citas/{cita}/responder-propuesta', [CitaController::class, 'responderPropuesta'])->name('admin.psicologia.maestros.citas.responder_propuesta');
+Route::patch('/psicologia/maestros/citas/{cita}/solicitar-posponer', [CitaController::class, 'solicitarPosponer'])->name('admin.psicologia.maestros.citas.solicitar_posponer');
+Route::post('/psicologia/maestros/publicaciones/{id}/preregistrar-taller', [PublicacionController::class, 'preRegistrarTaller'])->name('admin.psicologia.maestros.publicaciones.preregistrar_taller');
+
+Route::get('/psicologia/maestros/familiares', [FamiliarComunidadController::class, 'index'])->name('admin.psicologia.maestros.familiares.index');
+Route::patch('/psicologia/maestros/familiares/{id}/autorizar', [FamiliarComunidadController::class, 'autorizar'])->whereNumber('id')->name('admin.psicologia.maestros.familiares.autorizar');
+Route::patch('/psicologia/maestros/familiares/{id}/rechazar', [FamiliarComunidadController::class, 'rechazar'])->whereNumber('id')->name('admin.psicologia.maestros.familiares.rechazar');
+
+Route::get('/psicologia/maestros/sedes_excepcion', [PsicologoSedeController::class, 'index'])->name('admin.psicologia.maestros.sedes_excepcion.index');
+Route::put('/psicologia/maestros/sedes_excepcion/{psicologo}', [PsicologoSedeController::class, 'update'])->whereNumber('psicologo')->name('admin.psicologia.maestros.sedes_excepcion.update');
+
+Route::get('/psicologia/maestros/cambio-pnf', [OrientacionCambioPnfController::class, 'index'])->name('admin.psicologia.maestros.cambio_pnf.index');
+Route::get('/psicologia/maestros/cambio-pnf/create', [OrientacionCambioPnfController::class, 'create'])->name('admin.psicologia.maestros.cambio_pnf.create');
+Route::post('/psicologia/maestros/cambio-pnf', [OrientacionCambioPnfController::class, 'store'])->name('admin.psicologia.maestros.cambio_pnf.store');
+Route::get('/psicologia/maestros/cambio-pnf/reporte', [OrientacionCambioPnfController::class, 'reporte'])->name('admin.psicologia.maestros.cambio_pnf.reporte');
+Route::get('/psicologia/maestros/cambio-pnf/reporte-pdf', [OrientacionCambioPnfController::class, 'reportePdf'])->name('admin.psicologia.maestros.cambio_pnf.reporte.pdf');
+Route::get('/psicologia/maestros/cambio-pnf/{id}', [OrientacionCambioPnfController::class, 'show'])->whereNumber('id')->name('admin.psicologia.maestros.cambio_pnf.show');
+
+Route::get('/psicologia/maestros/informes', [InformePsicologicoController::class, 'index'])->name('admin.psicologia.maestros.informes.index');
+Route::get('/psicologia/maestros/informes/bienestar', [InformePsicologicoController::class, 'bienestar'])->name('admin.psicologia.maestros.informes.bienestar');
+Route::post('/psicologia/maestros/informes/solicitar', [InformePsicologicoController::class, 'solicitar'])->name('admin.psicologia.maestros.informes.solicitar');
+Route::get('/psicologia/maestros/informes/create', [InformePsicologicoController::class, 'create'])->name('admin.psicologia.maestros.informes.create');
+Route::get('/psicologia/maestros/informes/referencia-cita/{cpsId}', [InformePsicologicoController::class, 'referenciaCita'])->whereNumber('cpsId')->name('admin.psicologia.maestros.informes.referencia_cita');
+Route::post('/psicologia/maestros/informes', [InformePsicologicoController::class, 'store'])->name('admin.psicologia.maestros.informes.store');
+Route::get('/psicologia/maestros/informes/{id}/pdf', [InformePsicologicoController::class, 'pdf'])->whereNumber('id')->name('admin.psicologia.maestros.informes.pdf');
+Route::get('/psicologia/maestros/informes/{id}', [InformePsicologicoController::class, 'show'])->whereNumber('id')->name('admin.psicologia.maestros.informes.show');
+Route::put('/psicologia/maestros/informes/{id}', [InformePsicologicoController::class, 'update'])->whereNumber('id')->name('admin.psicologia.maestros.informes.update');
+Route::post('/psicologia/maestros/informes/{id}/enviar-correo', [InformePsicologicoController::class, 'enviarCorreo'])->whereNumber('id')->name('admin.psicologia.maestros.informes.enviar_correo');
+
+Route::get('/psicologia/maestros/talleres', [TallerPsicologiaController::class, 'index'])->name('admin.psicologia.maestros.talleres.index');
+Route::get('/psicologia/maestros/talleres/create', [TallerPsicologiaController::class, 'create'])->name('admin.psicologia.maestros.talleres.create');
+Route::post('/psicologia/maestros/talleres', [TallerPsicologiaController::class, 'store'])->name('admin.psicologia.maestros.talleres.store');
+Route::get('/psicologia/maestros/talleres/buscar-cedula', [TallerPsicologiaController::class, 'buscarPorCedula'])->name('admin.psicologia.maestros.talleres.buscar_cedula');
+Route::get('/psicologia/maestros/talleres/reporte', [TallerPsicologiaController::class, 'reporte'])->name('admin.psicologia.maestros.talleres.reporte');
+Route::get('/psicologia/maestros/talleres/reporte-pdf', [TallerPsicologiaController::class, 'reportePdf'])->name('admin.psicologia.maestros.talleres.reporte.pdf');
+Route::get('/psicologia/maestros/talleres/{id}', [TallerPsicologiaController::class, 'show'])->whereNumber('id')->name('admin.psicologia.maestros.talleres.show');
+Route::get('/psicologia/maestros/talleres/{id}/edit', [TallerPsicologiaController::class, 'edit'])->whereNumber('id')->name('admin.psicologia.maestros.talleres.edit');
+Route::put('/psicologia/maestros/talleres/{id}', [TallerPsicologiaController::class, 'update'])->whereNumber('id')->name('admin.psicologia.maestros.talleres.update');
+Route::delete('/psicologia/maestros/talleres/{id}', [TallerPsicologiaController::class, 'destroy'])->whereNumber('id')->name('admin.psicologia.maestros.talleres.destroy');
+Route::post('/psicologia/maestros/talleres/{id}/preregistrar', [TallerPsicologiaController::class, 'preRegistrar'])->whereNumber('id')->name('admin.psicologia.maestros.talleres.preregistrar');
+Route::get('/psicologia/maestros/talleres/{id}/asistencia', [TallerPsicologiaController::class, 'asistencia'])->whereNumber('id')->name('admin.psicologia.maestros.talleres.asistencia');
+Route::post('/psicologia/maestros/talleres/{id}/confirmar-preregistro', [TallerPsicologiaController::class, 'confirmarPreinscrito'])->whereNumber('id')->name('admin.psicologia.maestros.talleres.confirmar_preregistro');
+Route::post('/psicologia/maestros/talleres/{id}/registrar-cedula', [TallerPsicologiaController::class, 'registrarAsistenciaCedula'])->whereNumber('id')->name('admin.psicologia.maestros.talleres.registrar_cedula');
+Route::post('/psicologia/maestros/talleres/{id}/preinscripciones-externas/{peaId}/confirmar', [TallerPsicologiaController::class, 'confirmarPreinscripcionExterna'])->whereNumber(['id', 'peaId'])->name('admin.psicologia.maestros.talleres.preinscripciones_externas.confirmar');
+Route::delete('/psicologia/maestros/talleres/{id}/preinscripciones-externas/{peaId}', [TallerPsicologiaController::class, 'descartarPreinscripcionExterna'])->whereNumber(['id', 'peaId'])->name('admin.psicologia.maestros.talleres.preinscripciones_externas.descartar');
 Route::get('/notificaciones/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
 Route::post('/notificaciones/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.readAll');
 
@@ -106,6 +155,8 @@ Route::middleware('rol.psicologo')->group(function () {
     Route::patch('/psicologia/maestros/citas/{cita}/enviar-propuesta', [CitaController::class, 'enviarPropuesta'])->name('admin.psicologia.maestros.citas.enviar_propuesta');
     Route::patch('/psicologia/maestros/citas/{cita}/aceptar', [CitaController::class, 'accept'])->name('admin.psicologia.maestros.citas.accept');
     Route::patch('/psicologia/maestros/citas/{cita}/posponer', [CitaController::class, 'posponer'])->name('admin.psicologia.maestros.citas.posponer');
+    Route::patch('/psicologia/maestros/citas/{cita}/resolver-posponer', [CitaController::class, 'resolverPosponer'])->name('admin.psicologia.maestros.citas.resolver_posponer');
+    Route::patch('/psicologia/maestros/cambio-pnf/{id}/evaluacion', [OrientacionCambioPnfController::class, 'updateEvaluacion'])->whereNumber('id')->name('admin.psicologia.maestros.cambio_pnf.evaluacion');
     Route::patch('/psicologia/maestros/citas/{cita}/realizar', [CitaController::class, 'complete'])->name('admin.psicologia.maestros.citas.realizar');
     Route::patch('/psicologia/maestros/citas/{cita}/no-asistio', [CitaController::class, 'noAsistio'])->name('admin.psicologia.maestros.citas.no_asistio');
     Route::patch('/psicologia/maestros/citas/{cita}/dismiss-cancel', [CitaController::class, 'dismissCancelMessage'])->name('admin.psicologia.maestros.citas.dismiss_cancel');

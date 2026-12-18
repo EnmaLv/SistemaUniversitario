@@ -7,26 +7,29 @@
             {{-- Encabezado principal --}}
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
                 <div>
-                    <h1 class="text-2xl sm:text-3xl font-black tracking-tight flex items-center gap-3"
-                        style="color: var(--text-main);">
-                        <span>Horarios de Consultorios</span>
-                        <span
-                            class="px-2.5 py-1 text-xs font-bold rounded-full bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300">
-                            Gestión Semanal
-                        </span>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
+                        Horarios de Consultorios
                     </h1>
                     <p class="mt-1 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
-                        Bienvenido <span
-                            class="font-bold text-gray-700 dark:text-gray-200">{{ auth()->user()->persona->nombres_per ?? auth()->user()->username }}</span>
-                        ·
+                        Bienvenido <span class="font-bold">{{ auth()->user()->persona->nombres_per ?? auth()->user()->username }}</span> ·
                         {{ \Carbon\Carbon::now()->format('d/m/Y') }}
                     </p>
                 </div>
 
                 <div class="flex items-center gap-3">
+                    @canRoute('admin.salud.movimientos.horarios.pdf')
+                    <a href="{{ route('admin.salud.movimientos.horarios.pdf', ['consultorio_id' => $consultorioSeleccionado ?? $consultorioId]) }}"
+                        target="_blank"
+                        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-bold text-sm shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 active:scale-95 transition-all"
+                        title="Imprimir Horarios en PDF">
+                        <i class="fas fa-file-pdf text-red-600"></i>
+                        <span>Exportar PDF</span>
+                    </a>
+                    @endcanRoute
+
                     @canRoute('admin.salud.movimientos.horarios.create')
                     <a href="{{ route('admin.salud.movimientos.horarios.create', ['consultorio_id' => $consultorioId]) }}"
-                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-95 text-white font-bold text-sm shadow-md shadow-sky-500/20 transition-all">
+                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-sky-600 hover:bg-sky-700' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                         <i class="fas fa-plus text-xs"></i>
                         <span>Asignar Horario</span>
                     </a>
@@ -34,22 +37,22 @@
                 </div>
             </div>
 
-            {{-- Selector de consultorio y Acciones --}}
+            {{-- Selector de consultorio --}}
             <form id="filtro-form" action="{{ route('admin.salud.movimientos.horarios.index') }}" method="GET"
                 style="background-color: var(--bg-card); border-color: var(--border-color);"
-                class="p-4 rounded-2xl border shadow-sm mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                class="p-2.5 rounded-2xl border shadow-sm mb-3 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
 
                 {{-- Selector de Consultorio --}}
-                <div class="flex items-center rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all w-full lg:max-w-md shadow-sm"
+                <div class="flex items-center rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all w-full lg:max-w-md"
                     style="border-color: var(--border-color);">
                     <span
-                        class="flex items-center justify-center px-4 py-2.5 bg-gray-50 dark:bg-black/20 text-sky-600 dark:text-sky-400 border-r"
+                        class="flex items-center justify-center px-3.5 py-2.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
                         style="border-color: var(--border-color);">
-                        <i class="fas fa-door-open text-base"></i>
+                        <i class="fas fa-door-open text-sm"></i>
                     </span>
                     <select name="consultorio_id" onchange="document.getElementById('filtro-form').submit()"
                         style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
-                        class="w-full px-3 py-2.5 text-sm font-semibold border-none focus:ring-0 focus:outline-none transition-all cursor-pointer">
+                        class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all cursor-pointer">
                         @forelse ($consultorios as $consultorio)
                             <option value="{{ $consultorio->id_csr }}"
                                 {{ $consultorioId === $consultorio->id_csr ? 'selected' : '' }}>
@@ -59,18 +62,6 @@
                             <option value="">No hay consultorios registrados</option>
                         @endforelse
                     </select>
-                </div>
-
-                {{-- Botón PDF --}}
-                <div class="flex items-center gap-3 w-full lg:w-auto justify-end">
-                    @canRoute('admin.salud.movimientos.horarios.pdf')
-                    <a href="{{ route('admin.salud.movimientos.horarios.pdf', ['consultorio_id' => $consultorioSeleccionado ?? $consultorioId]) }}"
-                        target="_blank"
-                        class="p-2 rounded-xl text-gray-500 dark:text-gray-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all flex items-center justify-center flex-shrink-0"
-                        title="Imprimir Horarios en PDF">
-                        <i class="fas fa-file-pdf text-xl" aria-hidden="true"></i>
-                    </a>
-                    @endcanRoute
                 </div>
 
             </form>
@@ -137,12 +128,12 @@
                             <div class="grid min-w-[750px]" style="grid-template-columns: 130px repeat(5, 1fr);">
 
                                 {{-- Header Días --}}
-                                <div class="p-3 border-b border-r bg-gray-50/70 dark:bg-black/30 flex items-center justify-center font-bold text-[11px] text-gray-400 uppercase tracking-wider"
+                                <div class="p-3 border-b border-r bg-gray-50/50 dark:bg-black/20 flex items-center justify-center font-black text-[13px] uppercase tracking-wider"
                                     style="border-color: var(--border-color);">
-                                    <i class="far fa-clock mr-1.5"></i> Bloque
+                                    Bloque
                                 </div>
                                 @foreach (\App\Models\salud\HorarioConsultorio::DIAS as $diaKey => $diaLabel)
-                                    <div class="p-3 text-center text-[11px] font-black uppercase tracking-wider text-gray-600 dark:text-gray-300 border-b bg-gray-50/70 dark:bg-black/30 {{ !$loop->last ? 'border-r' : '' }}"
+                                    <div class="p-3 text-center text-[13px] font-black uppercase tracking-wider border-b bg-gray-50/50 dark:bg-black/20 {{ !$loop->last ? 'border-r' : '' }}"
                                         style="border-color: var(--border-color);">
                                         {{ $diaLabel }}
                                     </div>

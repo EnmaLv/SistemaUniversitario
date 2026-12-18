@@ -16,6 +16,7 @@ return new class extends Migration
             $table->decimal('costo_mnv', 10, 2)->nullable();
             $table->date('fecha_mnv');
             $table->decimal('km_al_servicio_mnv', 10, 2)->nullable();
+            $table->decimal('km_al_llegar_mnv', 10, 2)->nullable();
             $table->decimal('proximo_km_mnv', 10, 2)->nullable();
             $table->date('proxima_fecha_mnv')->nullable();
             $table->string('estado_mnv', 20)->default('pendiente');

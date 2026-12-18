@@ -35,18 +35,15 @@ class Consulta extends Model
     public const TIPOS_ATENCION = [
         self::TIPO_CONSULTA,
         self::TIPO_ENFERMERIA,
-        self::TIPO_EMERGENCIA,
     ];
 
     public const TIPOS_ENFERMERA = [
         self::TIPO_ENFERMERIA,
-        self::TIPO_EMERGENCIA,
     ];
 
     public const ETIQUETAS_TIPO_ATENCION = [
         self::TIPO_CONSULTA   => 'Consulta médica',
         self::TIPO_ENFERMERIA => 'Atención de enfermería',
-        self::TIPO_EMERGENCIA => 'Emergencia / Urgencia',
     ];
 
     /** Estados de la receta asociada */
@@ -118,7 +115,6 @@ class Consulta extends Model
         'fecha_cme',
         'tipo_atencion_cme',
         'motivo_cme',
-        'motivo_emergencia_cme',
         'observaciones_cme',
         'diagnostico_cme',
         'motivo_registro_tardio_cme',
@@ -194,6 +190,10 @@ class Consulta extends Model
 
     public function getTipoAtencionLabelAttribute(): string
     {
+        if ($this->esEmergencia()) {
+            return 'Emergencia / Urgencia';
+        }
+
         return self::ETIQUETAS_TIPO_ATENCION[$this->tipoAtencion()] ?? self::ETIQUETAS_TIPO_ATENCION[self::TIPO_CONSULTA];
     }
 
@@ -204,7 +204,7 @@ class Consulta extends Model
 
     public function requiereDispensacion(): bool
     {
-        return !$this->esAtencionEnfermeria();
+        return $this->esConsultaMedica();
     }
 
     public function tieneRecetaMedica(): bool
@@ -225,48 +225,19 @@ class Consulta extends Model
         return $this->tieneRecetaMedica();
     }
 
-    /**
-     * Garantiza la orden interna de dispensación (sin récipe imprimible) para emergencias.
-     */
     public function obtenerOCrearOrdenEmergencia(?int $usuarioId = null): RecetasMedica
     {
-        if (!$this->relationLoaded('receta')) {
-            $this->load('receta');
-        }
-
-        if ($this->receta) {
-            return $this->receta;
-        }
-
-        $receta = $this->receta()->create([
-            'paciente_per_id'         => $this->pacienteIdParaReceta(),
-            'medico_per_id'           => $this->medicoIdParaReceta($usuarioId),
-            'fecha_emision_rme'       => $this->fecha_cme?->toDateString() ?? now()->toDateString(),
-            'fecha_vigencia_rme'      => null,
-            'descripcion_rme'         => $this->motivo_emergencia_cme ?: $this->motivo_cme,
-            'estado_rme'              => self::RECETA_ABIERTA,
-            'es_orden_emergencia_rme' => true,
-        ]);
-
-        $this->setRelation('receta', $receta);
-
-        return $receta;
+        throw new \LogicException('La modalidad de emergencia no está habilitada; toda dispensación requiere consulta médica con receta.');
     }
 
     public function getPasoActualAttribute(): string
     {
-        if ($this->esAtencionEnfermeria()) {
+        if (!$this->esConsultaMedica()) {
             return 'completa';
         }
 
         if (!$this->relationLoaded('receta')) {
             $this->load('receta');
-        }
-
-        if ($this->esEmergencia()) {
-            return $this->receta && (int) $this->receta->estado_rme === self::RECETA_CERRADA
-                ? 'completa'
-                : 'dispensacion';
         }
 
         if (!$this->receta) {
@@ -316,12 +287,16 @@ class Consulta extends Model
 
     public static function crear(array $data, int $creadoPor): self
     {
+        $tipo = $data['tipo_atencion_cme'] ?? self::TIPO_CONSULTA;
+        if (!in_array($tipo, self::TIPOS_ATENCION, true)) {
+            throw new \InvalidArgumentException('Modalidad de atención no permitida.');
+        }
+
+        unset($data['motivo_emergencia_cme']);
+
         return self::create(array_merge($data, ['use_id' => $creadoPor]));
     }
 
-    /**
-     * Registra una consulta nueva junto con sus enfermedades (y orden interna si es emergencia).
-     */
     public static function registrar(array $data, array $enfermedadesIds, int $creadoPor): self
     {
         return DB::transaction(function () use ($data, $enfermedadesIds, $creadoPor) {
@@ -331,19 +306,19 @@ class Consulta extends Model
                 $consulta->enfermedades()->attach($enfermedadesIds);
             }
 
-            if ($consulta->esEmergencia()) {
-                $consulta->obtenerOCrearOrdenEmergencia($consulta->medico_per_id);
-            }
-
             return $consulta;
         });
     }
 
-    /**
-     * Actualiza la consulta, sus enfermedades y mantiene la receta/orden sincronizada.
-     */
     public function actualizarConEnfermedades(array $data, array $enfermedadesIds): void
     {
+        $tipo = $data['tipo_atencion_cme'] ?? $this->tipoAtencion();
+        if (!in_array($tipo, self::TIPOS_ATENCION, true)) {
+            throw new \InvalidArgumentException('Modalidad de atención no permitida.');
+        }
+
+        unset($data['motivo_emergencia_cme']);
+
         DB::transaction(function () use ($data, $enfermedadesIds) {
             $this->update($data);
             $this->enfermedades()->sync($enfermedadesIds);
@@ -351,34 +326,20 @@ class Consulta extends Model
         });
     }
 
-    /**
-     * Copia paciente y médico de la consulta a la receta/orden (y crea la orden si pasa a emergencia).
-     */
     public function sincronizarReceta(): void
     {
         if (!$this->relationLoaded('receta')) {
             $this->load('receta');
         }
 
-        if ($this->esEmergencia() && !$this->receta) {
-            $this->obtenerOCrearOrdenEmergencia($this->medico_per_id);
-            return;
-        }
-
         if (!$this->receta) {
             return;
         }
 
-        $datos = [
+        $this->receta->update([
             'paciente_per_id' => $this->paciente_per_id,
             'medico_per_id'   => $this->medico_per_id,
-        ];
-
-        if ($this->receta->esOrdenEmergencia()) {
-            $datos['descripcion_rme'] = $this->motivo_emergencia_cme ?: $this->motivo_cme;
-        }
-
-        $this->receta->update($datos);
+        ]);
     }
 
     public static function listar(
@@ -447,13 +408,13 @@ class Consulta extends Model
     {
         return match ($estado) {
             self::FILTRO_PENDIENTE => $query
-                ->where('consulta_medica.tipo_atencion_cme', '!=', self::TIPO_ENFERMERIA)
+                ->where('consulta_medica.tipo_atencion_cme', self::TIPO_CONSULTA)
                 ->where(function ($sub) {
                     $sub->doesntHave('receta')
                         ->orWhereHas('receta', fn($r) => $r->where('receta_medica.estado_rme', self::RECETA_ABIERTA));
                 }),
             self::FILTRO_COMPLETADO => $query->where(function ($sub) {
-                $sub->where('consulta_medica.tipo_atencion_cme', self::TIPO_ENFERMERIA)
+                $sub->where('consulta_medica.tipo_atencion_cme', '!=', self::TIPO_CONSULTA)
                     ->orWhereHas('receta', fn($r) => $r->where('receta_medica.estado_rme', self::RECETA_CERRADA));
             }),
             default => $query,

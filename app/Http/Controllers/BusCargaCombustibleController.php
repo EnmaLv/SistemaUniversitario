@@ -3,11 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\BusCargaCombustible;
-use App\Models\BusVehiculo;
-use App\Models\BusViaje;
 use App\Models\BusTipoCombustible;
+use App\Models\BusVehiculo;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class BusCargaCombustibleController extends Controller
 {
@@ -15,14 +13,51 @@ class BusCargaCombustibleController extends Controller
     {
         return [
             'bus_vehiculo_id'         => 'required|exists:vehiculo_transporte,id_vtr',
-            'bus_viaje_id'            => 'required|exists:viaje_transporte,id_vjt',
-            'bus_tipo_combustible_id' => 'nullable|exists:tipo_combustible,id_tcb',
+            'bus_tipo_combustible_id' => 'required|exists:tipo_combustible,id_tcb',
             'fecha'                   => 'required|date|before_or_equal:today',
-            'litros'                  => 'required|numeric|min:0.1|max:1000',
+            'litros'                  => 'required|numeric|min:0.01|max:1000',
             'precio_litros'           => 'required|numeric|min:0.01|max:999999',
             'km_al_cargar'            => 'required|numeric|min:0|max:9999999',
             'observaciones'           => 'nullable|string|max:2000',
         ];
+    }
+
+    private function validarReglasNegocio(array $validated, ?BusCargaCombustible $existente = null): ?array
+    {
+        $errores = [];
+        $vehiculo = BusVehiculo::find($validated['bus_vehiculo_id']);
+
+        if (! $vehiculo) {
+            return ['bus_vehiculo_id' => 'El vehículo seleccionado no es válido.'];
+        }
+
+        $kmActual = (float) ($vehiculo->km_actual_vtr ?? 0);
+        $kmAlLlegar = (float) $validated['km_al_cargar'];
+        $litros = (float) $validated['litros'];
+        $mismoVehiculo = $existente && (int) $existente->vtr_id === (int) $vehiculo->id_vtr;
+
+        $minKm = ($mismoVehiculo && $existente->km_al_cargar_ccb !== null)
+            ? min($kmActual, (float) $existente->km_al_cargar_ccb)
+            : $kmActual;
+
+        if ($kmAlLlegar < $minKm) {
+            $errores['km_al_cargar'] = 'El KM al llegar no puede ser menor al kilometraje actual del vehículo (' . number_format($minKm, 2, '.', '') . ' km).';
+        }
+
+        if ($mismoVehiculo) {
+            $capacidad = (float) ($vehiculo->capacidad_tanque_litros_vtr ?? 0);
+            $nivelSinEstaCarga = max(0.0, (float) ($vehiculo->nivel_combustible_actual_vtr ?? 0) - (float) $existente->litros_ccb);
+            $maxCargable = max(0.0, round($capacidad - $nivelSinEstaCarga, 2));
+        } else {
+            $sim = BusCargaCombustible::calcularSimulacionTanque($vehiculo, $litros, $kmAlLlegar);
+            $maxCargable = $sim['max_litros_cargables'];
+        }
+
+        if ($litros > $maxCargable + 0.001) {
+            $errores['litros'] = 'Los litros cargados (' . number_format($litros, 2, '.', '') . ' L) superan el espacio disponible en el tanque (máximo ' . number_format($maxCargable, 2, '.', '') . ' L).';
+        }
+
+        return $errores === [] ? null : $errores;
     }
 
     public function index(Request $request)
@@ -35,23 +70,18 @@ class BusCargaCombustibleController extends Controller
     public function create()
     {
         $vehiculos = BusVehiculo::activos()->with('modelo')->orderBy('placa_vtr')->get();
-        $viajes    = BusViaje::with(['vehiculo', 'ruta'])->orderBy('created_at', 'desc')->take(50)->get();
         $tipos     = BusTipoCombustible::activos()->orderBy('nombre_tcb')->get();
-        return view('admin.transporte.maestros.bus_carga_combustibles.create', compact('vehiculos', 'viajes', 'tipos'));
+        return view('admin.transporte.maestros.bus_carga_combustibles.create', compact('vehiculos', 'tipos'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate($this->rules());
+        if ($errores = $this->validarReglasNegocio($validated)) {
+            return redirect()->back()->withErrors($errores)->withInput();
+        }
 
-        DB::transaction(function () use ($validated) {
-            BusCargaCombustible::crearCarga($validated);
-
-            $vehiculo = BusVehiculo::find($validated['bus_vehiculo_id']);
-            if ($vehiculo && $validated['km_al_cargar'] > $vehiculo->km_actual_vtr) {
-                $vehiculo->update(['km_actual_vtr' => $validated['km_al_cargar']]);
-            }
-        });
+        BusCargaCombustible::crearCarga($validated);
 
         return redirect()
             ->route('admin.transporte.maestros.bus_carga_combustibles.index')
@@ -61,24 +91,19 @@ class BusCargaCombustibleController extends Controller
     public function edit(BusCargaCombustible $busCargaCombustible)
     {
         $vehiculos = BusVehiculo::activos()->with('modelo')->orderBy('placa_vtr')->get();
-        $viajes    = BusViaje::with(['vehiculo', 'ruta'])->orderBy('created_at', 'desc')->take(50)->get();
         $tipos     = BusTipoCombustible::activos()->orderBy('nombre_tcb')->get();
         return view('admin.transporte.maestros.bus_carga_combustibles.edit',
-            compact('busCargaCombustible', 'vehiculos', 'viajes', 'tipos'));
+            compact('busCargaCombustible', 'vehiculos', 'tipos'));
     }
 
     public function update(Request $request, BusCargaCombustible $busCargaCombustible)
     {
         $validated = $request->validate($this->rules($busCargaCombustible->id_ccb));
+        if ($errores = $this->validarReglasNegocio($validated, $busCargaCombustible)) {
+            return redirect()->back()->withErrors($errores)->withInput();
+        }
 
-        DB::transaction(function () use ($busCargaCombustible, $validated) {
-            BusCargaCombustible::actualizarCarga($busCargaCombustible, $validated);
-
-            $vehiculo = BusVehiculo::find($validated['bus_vehiculo_id']);
-            if ($vehiculo && $validated['km_al_cargar'] > $vehiculo->km_actual_vtr) {
-                $vehiculo->update(['km_actual_vtr' => $validated['km_al_cargar']]);
-            }
-        });
+        BusCargaCombustible::actualizarCarga($busCargaCombustible, $validated);
 
         return redirect()
             ->route('admin.transporte.maestros.bus_carga_combustibles.index')
@@ -87,7 +112,7 @@ class BusCargaCombustibleController extends Controller
 
     public function destroy(BusCargaCombustible $busCargaCombustible)
     {
-        $busCargaCombustible->delete();
+        BusCargaCombustible::eliminarCarga($busCargaCombustible);
         return redirect()
             ->route('admin.transporte.maestros.bus_carga_combustibles.index')
             ->with('success', 'Registro de carga eliminado correctamente.');

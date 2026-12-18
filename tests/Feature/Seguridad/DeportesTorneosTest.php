@@ -26,7 +26,7 @@ class DeportesTorneosTest extends SeguridadTestCase
 
     private function inscritosVigentes(int $bloque): int
     {
-        return DB::table('inscripcion_deportiva')->where('hde_id', $bloque)->where('estado_ide', '!=', 'retirado')->whereNull('deleted_at')->count();
+        return DB::table('inscripcion_actividad_bienestar')->where('bab_id', $bloque)->where('estado_iab', '!=', 'retirado')->whereNull('deleted_at')->count();
     }
 
     private function datosTorneo(int $disciplina, int $espacio, array $extra = []): array
@@ -65,7 +65,7 @@ class DeportesTorneosTest extends SeguridadTestCase
             ->assertSessionHasErrors('cedula');
 
         $this->assertSame(2, $this->inscritosVigentes($bloque));
-        $this->assertFalse(DB::table('inscripcion_deportiva')->where('hde_id', $bloque)->where('per_id', $tercera->id_per)->exists());
+        $this->assertFalse(DB::table('inscripcion_actividad_bienestar')->where('bab_id', $bloque)->where('per_id', $tercera->id_per)->exists());
     }
 
     public function test_la_inscripcion_rechaza_duplicados_cedulas_inexistentes_y_libera_cupo_al_retirar(): void
@@ -117,7 +117,7 @@ class DeportesTorneosTest extends SeguridadTestCase
 
         $this->post(route('admin.deportes.calendarios.store'), $datos + ['bloques' => [$this->bloque($disciplina, $cancha, '09:00', '11:00')]])
             ->assertSessionHasErrors('bloques');
-        $this->assertFalse(DB::table('calendario_deportivo')->where('nombre_cld', 'Entrenamiento que choca')->exists());
+        $this->assertFalse(DB::table('actividad_bienestar')->where('nombre_acb', 'Entrenamiento que choca')->exists());
 
         $this->post(route('admin.deportes.calendarios.store'), $datos + ['bloques' => [$this->bloque($disciplina, $cancha, '10:00', '11:00')]])
             ->assertSessionHasNoErrors();
@@ -155,7 +155,7 @@ class DeportesTorneosTest extends SeguridadTestCase
             $this->bloque($disciplinas[2], $canchas[2], '07:00', '12:00'),
         ]])->assertSessionHasNoErrors();
 
-        $actividad = DeporteCalendario::query()->where('nombre_cld', 'Jornada sección 631')->firstOrFail();
+        $actividad = DeporteCalendario::query()->where('nombre_acb', 'Jornada sección 631')->firstOrFail();
         $this->assertSame(DeporteCalendario::TIPO_ESPORADICA, $actividad->tipo_cld);
         $this->assertSame('631', $actividad->seccion_cld);
         $this->assertCount(3, $this->bloquesDe($actividad));
@@ -171,9 +171,9 @@ class DeportesTorneosTest extends SeguridadTestCase
         $disciplina = $this->disciplina('Baloncesto');
         $espacio = $this->espacio();
         $torneo = $this->crearTorneo($this->datosTorneo($disciplina, $espacio));
-        $bloque = (int) DB::table('torneo_deportivo')->where('id_tde', $torneo)->value('hde_id');
+        $bloque = (int) DB::table('torneo_deportivo')->where('id_tde', $torneo)->value('bab_id');
 
-        $this->assertSame('torneo', DB::table('calendario_deportivo')->where('id_cld', DB::table('horario_deportivo')->where('id_hde', $bloque)->value('cld_id'))->value('tipo_cld'));
+        $this->assertSame('torneo', DB::table('actividad_bienestar')->where('id_acb', DB::table('bloque_actividad_bienestar')->where('id_bab', $bloque)->value('acb_id'))->value('tipo_acb'));
 
         foreach (['Los Halcones', 'Las Panteras'] as $nombre) {
             $this->post(route('admin.deportes.torneos.equipos.store', $torneo), ['nombre_equipo_etd' => $nombre])->assertSessionHasNoErrors();
@@ -198,13 +198,13 @@ class DeportesTorneosTest extends SeguridadTestCase
             ->assertSessionHasErrors('hde_id');
         $this->post(route('admin.deportes.inscripciones.store'), ['tde_id' => $torneo, 'cedula' => $this->persona()->cedula_per])
             ->assertSessionHasErrors('hde_id');
-        $this->assertSame(0, DB::table('inscripcion_deportiva')->where('hde_id', $bloque)->count());
+        $this->assertSame(0, DB::table('inscripcion_actividad_bienestar')->where('bab_id', $bloque)->count());
 
-        $this->get(route('admin.deportes.torneos.show', $torneo))->assertOk()->assertSee('Cómo inscribir un equipo')->assertSee('Los Halcones');
+        $this->get(route('admin.deportes.torneos.show', $torneo))->assertOk()->assertSee('Equipos inscritos')->assertSee('Los Halcones');
 
         $ayer = Carbon::yesterday()->toDateString();
         $this->post(route('admin.deportes.asistencia.store'), ['hde_id' => $bloque, 'fecha' => $ayer])->assertSessionHasNoErrors();
-        $sesion = SesionAsistencia::query()->where('hde_id', $bloque)->where('fecha_sad', $ayer)->firstOrFail();
+        $sesion = SesionAsistencia::query()->where('bab_id', $bloque)->where('fecha_sab', $ayer)->firstOrFail();
 
         $respuesta = $this->postJson(route('admin.deportes.asistencia.store_presentes', $sesion->id_sad), ['cedulas' => $a->cedula_per . "\n" . $this->persona()->cedula_per]);
         $respuesta->assertOk();
@@ -212,7 +212,7 @@ class DeportesTorneosTest extends SeguridadTestCase
         $this->assertSame(3, $respuesta->json('estado.total_inscritos'));
 
         $this->post(route('admin.deportes.asistencia.store_cierre', $sesion->id_sad))->assertSessionHasNoErrors();
-        $this->assertSame(2, DB::table('asistencia_deportiva')->where('sad_id', $sesion->id_sad)->where('estado_asd', 'inasistente')->whereNotNull('ied_id')->count());
+        $this->assertSame(2, DB::table('asistencia_actividad_bienestar')->where('sab_id', $sesion->id_sad)->where('estado_aab', 'inasistente')->whereNotNull('ied_id')->count());
     }
 
     public function test_cambiar_el_estado_del_torneo_libera_o_completa_su_espacio(): void
@@ -220,14 +220,14 @@ class DeportesTorneosTest extends SeguridadTestCase
         $espacio = $this->espacio();
         $datos = $this->datosTorneo($this->disciplina(), $espacio, ['fecha_inicio_cld' => Carbon::today()->addDays(10)->toDateString(), 'fecha_fin_cld' => Carbon::today()->addDays(12)->toDateString()]);
         $torneo = $this->crearTorneo($datos);
-        $bloque = (int) DB::table('torneo_deportivo')->where('id_tde', $torneo)->value('hde_id');
+        $bloque = (int) DB::table('torneo_deportivo')->where('id_tde', $torneo)->value('bab_id');
         $fecha = Carbon::today()->addDays(11)->toDateString();
 
         $this->assertNotNull(DeporteHorario::buscarChoque($espacio, [$fecha], '15:00', '16:00'));
 
         $this->patch(route('admin.deportes.torneos.update_estado', $torneo), ['estado_tde' => 'cancelado'])->assertSessionHasNoErrors();
 
-        $this->assertSame('cancelado', DB::table('horario_deportivo')->where('id_hde', $bloque)->value('estado_hde'));
+        $this->assertSame('cancelado', DB::table('bloque_actividad_bienestar')->where('id_bab', $bloque)->value('estado_bab'));
         $this->assertNull(DeporteHorario::buscarChoque($espacio, [$fecha], '15:00', '16:00'));
         $this->assertTrue(DB::table('bitacora_sistema')->where('tipo_evento_bis', 'cambio_estado_torneo')->where('registro_id_bis', $torneo)->exists());
     }
@@ -310,8 +310,8 @@ class DeportesTorneosTest extends SeguridadTestCase
         $this->put(route('admin.deportes.calendarios.update', $actividad->id_cld), $datos + ['bloques' => [$this->bloque($disciplina, $espacio, '09:00', '11:00', 10, $primero->id_hde)]])
             ->assertSessionHasNoErrors();
 
-        $this->assertSame('09:00', substr((string) DB::table('horario_deportivo')->where('id_hde', $primero->id_hde)->value('hora_inicio_hde'), 0, 5));
-        $this->assertNotNull(DB::table('horario_deportivo')->where('id_hde', $segundo->id_hde)->value('deleted_at'));
-        $this->assertSame(Carbon::today()->addDays(7)->toDateString(), Carbon::parse(DB::table('calendario_deportivo')->where('id_cld', $actividad->id_cld)->value('fecha_inicio_cld'))->toDateString());
+        $this->assertSame('09:00', substr((string) DB::table('bloque_actividad_bienestar')->where('id_bab', $primero->id_hde)->value('hora_inicio_bab'), 0, 5));
+        $this->assertNotNull(DB::table('bloque_actividad_bienestar')->where('id_bab', $segundo->id_hde)->value('deleted_at'));
+        $this->assertSame(Carbon::today()->addDays(7)->toDateString(), Carbon::parse(DB::table('actividad_bienestar')->where('id_acb', $actividad->id_cld)->value('fecha_inicio_acb'))->toDateString());
     }
 }

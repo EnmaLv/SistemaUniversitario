@@ -14,15 +14,10 @@
                         · {{ \Carbon\Carbon::now()->format('d/m/Y') }}
                     </p>
                 </div>
-
-                <div class="w-12 h-12 rounded-xl overflow-hidden shadow-md shrink-0 hidden md:block">
-                    <img src="{{ asset('img/usuario-verificado.webp') }}" alt="Usuario"
-                        class="w-full h-full object-cover">
-                </div>
             </div>
 
             @if ($hayLotesVencidosSinMerma)
-                <div class="rounded-2xl border shadow-sm overflow-hidden mb-6"
+                <div class="rounded-2xl border shadow-sm overflow-hidden mb-4"
                     style="background-color: var(--bg-card); border-color: var(--border-color); border-left: 6px solid #dc2626;">
 
                     <div class="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -47,9 +42,9 @@
                                 @csrf
                                 <button type="submit"
                                     onclick="confirmarMerma(event, this)"
-                                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-red-700 hover:bg-red-800 text-white text-sm font-extrabold px-5 py-2.5 shadow-md active:scale-[0.98] transition-all">
+                                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                                     <i class="fas fa-trash-alt text-xs"></i>
-                                    Mermar productos vencidos
+                                    <span>Mermar productos vencidos</span>
                                 </button>
                             </form>
                         @endcanRoute
@@ -57,143 +52,130 @@
                 </div>
             @endif
 
-            <div class="rounded-2xl border shadow-sm overflow-hidden"
-                style="background-color: var(--bg-card); border-color: var(--border-color);">
+            {{-- Card de Buscador + Filtros --}}
+            <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                class="p-2.5 rounded-2xl border shadow-sm mb-3 flex flex-col lg:flex-row lg:items-center gap-4">
 
-                <div class="p-5 sm:p-6 border-b" style="border-color: var(--border-color);">
+                <form id="lotesSearchForm" action="{{ route('admin.movimientos.lotes.index') }}" method="GET"
+                    class="relative w-full">
+                    <input type="hidden" name="fecha_desde" value="{{ request('fecha_desde') }}">
+                    <input type="hidden" name="fecha_hasta" value="{{ request('fecha_hasta') }}">
+                    <input type="hidden" name="estado" value="{{ request('estado') }}">
+                    @if ($tiposProducto->count() <= 1)
+                        <input type="hidden" name="tipo"
+                            value="{{ \App\Support\Inventario\FiltroTipoProducto::valorUrl($tipoProducto) }}">
+                    @endif
 
-                    <div class="flex flex-col lg:flex-row lg:items-center gap-4">
-
-                        <div class="shrink-0">
-                            <h3 class="text-lg font-extrabold flex items-center gap-2" style="color: var(--text-main);">
-                                <i class="fas fa-boxes text-red-700 dark:text-red-500"></i>
-                                Lotes registrados
-                            </h3>
-                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                                Listado completo de lotes del inventario.
-                            </p>
-                        </div>
-
-                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 lg:ml-auto">
-
-                            @if ($tiposProducto->count() > 1)
-                                <x-filtro-tipo-producto :tipos="$tiposProducto" :seleccionado="$tipoProducto"
-                                    form="lotesSearchForm" :etiqueta="false" />
-                            @else
-                                <input type="hidden" name="tipo" form="lotesSearchForm"
-                                    value="{{ \App\Support\Inventario\FiltroTipoProducto::valorUrl($tipoProducto) }}">
-                            @endif
-
-                            <div class="relative flex-1 sm:w-64">
-                                <i class="fas fa-search absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-400 pointer-events-none text-sm"></i>
-                                <input type="text" name="buscar" value="{{ $buscar ?? '' }}"
-                                    form="lotesSearchForm"
-                                    placeholder="Buscar por código de lote…"
-                                    style="background-color: var(--input-bg); border-color: var(--border-color); color: var(--text-main);"
-                                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-500 transition-all placeholder-gray-400">
-                            </div>
-
-                            <button type="button"
-                                x-data="{ open: false }"
-                                @click="open = !open; document.getElementById('filtros-lotes').classList.toggle('hidden')"
-                                class="inline-flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-bold transition-all hover:bg-gray-50 dark:hover:bg-white/5 shrink-0"
-                                style="border-color: var(--border-color); color: var(--text-main);"
-                                title="Filtros">
-                                <i class="fas fa-filter text-xs"></i>
-                                <span class="hidden sm:inline">Filtros</span>
-                            </button>
-
-                            <button type="submit" form="lotesSearchForm"
-                                class="inline-flex items-center justify-center gap-2 rounded-xl bg-red-800 hover:bg-red-900 text-white text-sm font-extrabold px-5 py-2.5 shadow-md active:scale-[0.98] transition-all shrink-0">
-                                <i class="fas fa-search text-xs"></i>
-                                Buscar
-                            </button>
-                        </div>
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+                        <i class="fas fa-search text-sm"></i>
                     </div>
+                    <input type="text" name="buscar" value="{{ $buscar ?? '' }}"
+                        placeholder="Buscar por código de lote..."
+                        style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
+                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all">
+                </form>
 
-                    <form id="lotesSearchForm" action="{{ route('admin.movimientos.lotes.index') }}" method="GET" class="hidden">
-                        <input type="hidden" name="buscar" value="{{ $buscar ?? '' }}">
-                    </form>
+                <div class="flex items-center gap-3 shrink-0">
+                    @if ($tiposProducto->count() > 1)
+                        <x-filtro-tipo-producto :tipos="$tiposProducto" :seleccionado="$tipoProducto"
+                            form="lotesSearchForm" :etiqueta="false" />
+                    @endif
 
-                    <div id="filtros-lotes" class="hidden mt-4">
-                        <form action="{{ route('admin.movimientos.lotes.index') }}" method="GET">
-                            <input type="hidden" name="tipo" value="{{ \App\Support\Inventario\FiltroTipoProducto::valorUrl($tipoProducto) }}">
-                            <div class="rounded-xl border p-4"
-                                style="border-color: var(--border-color); background-color: rgba(0,0,0,0.015);">
-
-                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
-
-                                    <div>
-                                        <label class="block text-[11px] font-black uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-1.5">
-                                            Desde
-                                        </label>
-                                        <input type="date" name="fecha_desde" id="fecha_desde"
-                                            value="{{ request('fecha_desde') }}"
-                                            style="background-color: var(--input-bg); border-color: var(--border-color); color: var(--text-main);"
-                                            class="w-full px-3 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-500 transition-all">
-                                    </div>
-
-                                    <div>
-                                        <label class="block text-[11px] font-black uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-1.5">
-                                            Hasta
-                                        </label>
-                                        <input type="date" name="fecha_hasta" id="fecha_hasta"
-                                            value="{{ request('fecha_hasta') }}"
-                                            max="{{ now()->format('Y-m-d') }}"
-                                            style="background-color: var(--input-bg); border-color: var(--border-color); color: var(--text-main);"
-                                            class="w-full px-3 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-500 transition-all">
-                                    </div>
-
-                                    <div>
-                                        <label class="block text-[11px] font-black uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-1.5">
-                                            Estado
-                                        </label>
-                                        <select name="estado"
-                                            style="background-color: var(--input-bg); border-color: var(--border-color); color: var(--text-main);"
-                                            class="w-full px-3 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-500 transition-all">
-                                            <option value="">Todos</option>
-                                            <option value="1" {{ request('estado') === '1' ? 'selected' : '' }}>Activos</option>
-                                            <option value="0" {{ request('estado') === '0' ? 'selected' : '' }}>Merma</option>
-                                        </select>
-                                    </div>
-
-                                    <div class="flex gap-2">
-                                        <button type="submit"
-                                            class="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-red-800 hover:bg-red-900 text-white text-sm font-extrabold px-4 py-2.5 shadow-md active:scale-[0.98] transition-all">
-                                            <i class="fas fa-filter text-xs"></i>
-                                            Aplicar
-                                        </button>
-                                        <a href="{{ route('admin.movimientos.lotes.index') }}"
-                                            class="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold transition-all hover:bg-gray-50 dark:hover:bg-white/5"
-                                            style="border-color: var(--border-color); color: var(--text-main);">
-                                            <i class="fas fa-rotate-left text-xs"></i>
-                                            Limpiar
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-                        </form>
-                    </div>
+                    <button type="button" id="filtersToggle"
+                        class="w-10 h-10 flex items-center justify-center rounded-xl border border-gray-200 dark:border-gray-800/50 text-gray-600 dark:text-gray-300 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-600 hover:border-red-300 dark:hover:border-red-800 shadow-sm active:scale-95 transition-all"
+                        title="Filtros">
+                        <i class="fas fa-filter text-sm"></i>
+                    </button>
                 </div>
+            </div>
+
+            {{-- Filtros colapsables --}}
+            @php
+                $hayFiltrosLotes = request('fecha_desde') || request('fecha_hasta') || (request('estado') !== null && request('estado') !== '');
+            @endphp
+            <div id="filters" style="background-color: var(--bg-card); border-color: var(--border-color);"
+                class="{{ $hayFiltrosLotes ? '' : 'hidden' }} p-3 rounded-2xl border shadow-sm mb-3">
+                <form action="{{ route('admin.movimientos.lotes.index') }}" method="GET"
+                    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                    <input type="hidden" name="buscar" value="{{ $buscar ?? '' }}">
+                    <input type="hidden" name="tipo" value="{{ \App\Support\Inventario\FiltroTipoProducto::valorUrl($tipoProducto) }}">
+
+                    <div>
+                        <label class="block text-[13px] font-black uppercase tracking-wider mb-2 ml-1 text-gray-500 dark:text-gray-400">
+                            Desde
+                        </label>
+                        <input type="date" name="fecha_desde" id="fecha_desde"
+                            value="{{ request('fecha_desde') }}"
+                            style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
+                            class="w-full px-3 py-2 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all">
+                    </div>
+
+                    <div>
+                        <label class="block text-[13px] font-black uppercase tracking-wider mb-2 ml-1 text-gray-500 dark:text-gray-400">
+                            Hasta
+                        </label>
+                        <input type="date" name="fecha_hasta" id="fecha_hasta"
+                            value="{{ request('fecha_hasta') }}"
+                            max="{{ now()->format('Y-m-d') }}"
+                            style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
+                            class="w-full px-3 py-2 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all">
+                    </div>
+
+                    <div>
+                        <label class="block text-[13px] font-black uppercase tracking-wider mb-2 ml-1 text-gray-500 dark:text-gray-400">
+                            Estado
+                        </label>
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                            style="border-color: var(--border-color);">
+                            <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                                style="border-color: var(--border-color);">
+                                <i class="fas fa-toggle-on text-xs"></i>
+                            </span>
+                            <select name="estado"
+                                style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                class="w-full px-3 py-2 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
+                                <option value="">Todos</option>
+                                <option value="1" {{ request('estado') === '1' ? 'selected' : '' }}>Activos</option>
+                                <option value="0" {{ request('estado') === '0' ? 'selected' : '' }}>Merma</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2 mb-0.5">
+                        <button type="submit"
+                            class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white font-extrabold text-xs shadow-md shadow-red-600/20 active:scale-95 transition-all">
+                            <i class="fas fa-check text-[10px]"></i> Aplicar
+                        </button>
+                        <a href="{{ route('admin.movimientos.lotes.index') }}"
+                            class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800/80 text-gray-700 dark:text-gray-300 font-extrabold text-xs hover:bg-gray-200 dark:hover:bg-gray-700 active:scale-95 transition-all">
+                            <i class="fas fa-times text-[10px]"></i> Limpiar
+                        </a>
+                    </div>
+                </form>
+            </div>
+
+            {{-- Card de la Tabla --}}
+            <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                class="rounded-2xl border shadow-sm overflow-hidden">
 
                 <div id="printArea" class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
-                            <tr class="border-b text-[11px] font-black uppercase tracking-wider"
-                                style="border-color: var(--border-color); background-color: rgba(0,0,0,0.015);">
-                                <th class="px-4 py-4 text-center" style="width:60px; color: var(--text-main);">#</th>
-                                <th class="px-4 py-4 text-left" style="color: var(--text-main);">Código lote</th>
-                                <th class="px-4 py-4 text-left" style="color: var(--text-main);">Producto</th>
-                                <th class="px-4 py-4 text-left" style="color: var(--text-main);">Proveedor</th>
-                                <th class="px-4 py-4 text-center" style="color: var(--text-main);">Entrada</th>
-                                <th class="px-4 py-4 text-center" style="color: var(--text-main);">Vencimiento</th>
-                                <th class="px-4 py-4 text-center" style="color: var(--text-main);">Días restantes</th>
-                                <th class="px-4 py-4 text-center" style="color: var(--text-main);">Unidades</th>
-                                <th class="px-4 py-4 text-center" style="color: var(--text-main);">Gramos</th>
-                                <th class="px-4 py-4 text-center" style="color: var(--text-main);">Estado</th>
+                            <tr class="bg-gray-50/50 dark:bg-black/20 border-b border-gray-100 dark:border-gray-800 text-[13px] font-black uppercase tracking-wider">
+                                <th class="px-6 py-4 text-center">#</th>
+                                <th class="px-6 py-4 text-center">Código lote</th>
+                                <th class="px-6 py-4 text-center">Producto</th>
+                                <th class="px-6 py-4 text-center">Proveedor</th>
+                                <th class="px-6 py-4 text-center">Entrada</th>
+                                <th class="px-6 py-4 text-center">Vencimiento</th>
+                                <th class="px-6 py-4 text-center">Días restantes</th>
+                                <th class="px-6 py-4 text-center">Unidades</th>
+                                <th class="px-6 py-4 text-center">Gramos</th>
+                                <th class="px-6 py-4 text-center">Estado</th>
                             </tr>
                         </thead>
-                        <tbody class="text-sm font-medium">
+
+                        <tbody class="divide-y divide-gray-100 dark:divide-gray-800/60 text-xs font-medium">
                             @forelse ($lotes as $lote)
                                 @php
                                     $isExpired = (bool) $lote->is_expired;
@@ -201,72 +183,60 @@
                                     $isNear    = !$isExpired && !$isOut && $lote->days_to_expire <= 7;
                                 @endphp
 
-                                <tr class="border-b transition-colors hover:bg-black/[0.015] dark:hover:bg-white/[0.02]"
-                                    style="border-color: var(--border-color);">
-
-                                    <td class="px-4 py-4 text-center whitespace-nowrap">
-                                        <span class="inline-flex items-center justify-center w-8 h-8 text-xs font-black rounded-lg border"
-                                            style="border-color: var(--border-color); color: var(--text-main);">
+                                <x-table-row :id="$lote->id_lot ?? $loop->iteration">
+                                    <td class="px-6 py-4 text-center whitespace-nowrap">
+                                        <span class="inline-flex items-center px-3 py-1 text-[12px] font-black rounded-lg text-gray-600 dark:text-gray-300 border border-gray-300 dark:border-gray-800">
                                             {{ ($lotes->currentPage() - 1) * $lotes->perPage() + $loop->iteration }}
                                         </span>
                                     </td>
 
-                                    <td class="px-4 py-4 whitespace-nowrap">
-                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-black rounded-md border font-mono"
-                                            style="border-color: var(--border-color); color: var(--text-main);">
+                                    <td class="px-6 py-4 text-center whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-black rounded-md border border-gray-300 dark:border-gray-800 font-mono text-gray-600 dark:text-gray-300">
                                             <i class="fas fa-barcode text-[10px] opacity-60"></i>
                                             {{ $lote->codigo_lote_lot }}
                                         </span>
                                     </td>
 
-                                    <td class="px-4 py-4 whitespace-nowrap" style="color: var(--text-main);">
-                                        <div class="flex items-center gap-2.5">
-                                            <span class="w-8 h-8 rounded-lg bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-500 flex items-center justify-center shrink-0">
-                                                <i class="fas fa-box text-xs"></i>
-                                            </span>
-                                            <span class="font-bold">{{ $lote->producto->nombre_pdt ?? '—' }}</span>
-                                        </div>
+                                    <td class="px-6 py-4 text-center whitespace-nowrap font-bold" style="color: var(--text-main);">
+                                        {{ $lote->producto->nombre_pdt ?? '—' }}
                                     </td>
 
-                                    <td class="px-4 py-4 whitespace-nowrap text-gray-500 dark:text-gray-400">
+                                    <td class="px-6 py-4 text-center whitespace-nowrap text-gray-500 dark:text-gray-400">
                                         {{ $lote->proveedor->nombre_contacto_prv ?? '—' }}
                                     </td>
 
-                                    <td class="px-4 py-4 text-center whitespace-nowrap text-gray-500 dark:text-gray-400">
-                                        <i class="far fa-calendar mr-1.5 opacity-60"></i>
+                                    <td class="px-6 py-4 text-center whitespace-nowrap text-gray-500 dark:text-gray-400">
                                         {{ \Carbon\Carbon::parse($lote->fecha_entrada_lot)->format('d/m/Y') }}
                                     </td>
 
-                                    <td class="px-4 py-4 text-center whitespace-nowrap text-gray-500 dark:text-gray-400">
+                                    <td class="px-6 py-4 text-center whitespace-nowrap text-gray-500 dark:text-gray-400">
                                         @if ($lote->no_aplica_vencimiento)
                                             <span class="italic text-gray-400">—</span>
                                         @else
-                                            <i class="far fa-calendar-times mr-1.5 opacity-60"></i>
                                             {{ \Carbon\Carbon::parse($lote->fecha_vencimiento_lot)->format('d/m/Y') }}
                                         @endif
                                     </td>
 
-                                    <td class="px-4 py-4 text-center whitespace-nowrap">
+                                    <td class="px-6 py-4 text-center whitespace-nowrap">
                                         @if ($lote->no_aplica_vencimiento)
                                             <span class="italic text-gray-400">—</span>
                                         @else
-                                            <span class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-black rounded-md border"
-                                                style="border-color: var(--border-color); color: var(--text-main);">
+                                            <span class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-black rounded-md border border-gray-300 dark:border-gray-800 text-gray-600 dark:text-gray-300">
                                                 <i class="fas fa-hourglass-half text-[10px] opacity-60"></i>
                                                 {{ round($lote->days_to_expire) }} días
                                             </span>
                                         @endif
                                     </td>
 
-                                    <td class="px-4 py-4 text-center whitespace-nowrap" style="color: var(--text-main);">
-                                        <span class="font-black tabular-nums">{{ round($lote->cantidad_sede) }}</span>
+                                    <td class="px-6 py-4 text-center whitespace-nowrap font-black tabular-nums" style="color: var(--text-main);">
+                                        {{ round($lote->cantidad_sede) }}
                                     </td>
 
-                                    <td class="px-4 py-4 text-center whitespace-nowrap text-gray-500 dark:text-gray-400">
-                                        <span class="tabular-nums">{{ round($lote->cantidad_gramos_sede) }} g</span>
+                                    <td class="px-6 py-4 text-center whitespace-nowrap text-gray-500 dark:text-gray-400 tabular-nums">
+                                        {{ round($lote->cantidad_gramos_sede) }} g
                                     </td>
 
-                                    <td class="px-4 py-4 text-center whitespace-nowrap">
+                                    <td class="px-6 py-4 text-center whitespace-nowrap">
                                         @if ($lote->no_aplica_vencimiento)
                                             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider rounded-md border border-gray-300 dark:border-gray-700 text-gray-500 dark:text-gray-400">
                                                 <i class="fas fa-minus-circle"></i>
@@ -294,23 +264,13 @@
                                             </span>
                                         @endif
                                     </td>
-                                </tr>
+                                </x-table-row>
                             @empty
                                 <tr>
-                                    <td colspan="10" class="px-6 py-16 text-center">
-                                        <div class="flex flex-col items-center gap-3">
-                                            <div class="w-16 h-16 rounded-full bg-gray-50 dark:bg-gray-800/60 flex items-center justify-center">
-                                                <i class="fas fa-box-open text-2xl text-gray-300 dark:text-gray-600"></i>
-                                            </div>
-                                            <div>
-                                                <p class="text-sm font-bold" style="color: var(--text-main);">
-                                                    Sin lotes
-                                                </p>
-                                                <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">
-                                                    No se encontraron lotes con los criterios actuales.
-                                                </p>
-                                            </div>
-                                        </div>
+                                    <td colspan="10"
+                                        class="px-6 py-12 text-center text-gray-400 dark:text-gray-500 font-bold text-xs uppercase tracking-wider">
+                                        <i class="fas fa-box-open text-3xl mb-3 block text-gray-300 dark:text-gray-700"></i>
+                                        No se encontraron lotes con los criterios actuales.
                                     </td>
                                 </tr>
                             @endforelse
@@ -319,12 +279,17 @@
                 </div>
 
                 @if ($lotes->hasPages())
-                    <div class="px-6 py-4 border-t flex justify-center"
-                        style="border-color: var(--border-color); background-color: rgba(0,0,0,0.015);">
+                    <div class="p-4 border-t border-gray-100 dark:border-gray-800 flex justify-center">
                         {{ $lotes->onEachSide(1)->links('components.pagination') }}
                     </div>
                 @endif
             </div>
         </div>
     </div>
+
+    <script>
+        document.getElementById('filtersToggle').addEventListener('click', function() {
+            document.getElementById('filters').classList.toggle('hidden');
+        });
+    </script>
 </x-app-layout>

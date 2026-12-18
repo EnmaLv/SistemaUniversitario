@@ -18,7 +18,7 @@
                 @canRoute('admin.becas.criterios.create')
                 <div class="flex items-center gap-3">
                     <a href="{{ route('admin.becas.criterios.create') }}"
-                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 hover:text-white text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                         <i class="fas fa-plus text-xs"></i>
                         <span>Crear Criterio</span>
                     </a>

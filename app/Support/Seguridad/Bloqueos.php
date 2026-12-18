@@ -48,12 +48,12 @@ class Bloqueos
         return "Demasiados intentos fallidos. Podrás intentarlo de nuevo en {$minutos} " . ($minutos === 1 ? 'minuto.' : 'minutos.');
     }
 
-    public static function registrarFalloPassword(Usuario $usuario): ?array
+    public static function registrarFalloPassword(Usuario $usuario, bool $permitirPermanente = true): ?array
     {
         $usuario->intentos_fallidos_use = (int) $usuario->intentos_fallidos_use + 1;
 
         if ($usuario->intentos_fallidos_use >= (int) config('seguridad.max_intentos_login', 3)) {
-            return static::aplicarBloqueoTemporal($usuario, self::MOTIVO_CREDENCIALES);
+            return static::aplicarBloqueoTemporal($usuario, self::MOTIVO_CREDENCIALES, $permitirPermanente);
         }
 
         $usuario->saveQuietly();
@@ -74,7 +74,7 @@ class Bloqueos
         return null;
     }
 
-    public static function aplicarBloqueoTemporal(Usuario $usuario, string $motivo): array
+    public static function aplicarBloqueoTemporal(Usuario $usuario, string $motivo, bool $permitirPermanente = true): array
     {
         $ahora = now();
         $ventanaHoras = (int) config('seguridad.horas_ventana_bloqueos', 24);
@@ -88,7 +88,7 @@ class Bloqueos
         $usuario->intentos_fallidos_use = 0;
         $usuario->intentos_llave_fallidos_use = 0;
 
-        if ($usuario->bloqueos_temporales_use >= (int) config('seguridad.bloqueos_temporales_para_permanente', 3)) {
+        if ($permitirPermanente && $usuario->bloqueos_temporales_use >= (int) config('seguridad.bloqueos_temporales_para_permanente', 3)) {
             return static::aplicarBloqueoPermanente(
                 $usuario,
                 self::MOTIVO_TEMPORALES,

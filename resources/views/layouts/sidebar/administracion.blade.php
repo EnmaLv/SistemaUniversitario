@@ -3,7 +3,6 @@
         'compras',
         'sedes',
         'proveedores',
-        'implementos_materiales',
         'ubicaciones',
         'ubicaciones_estados',
         'ubicaciones_municipios',
@@ -63,7 +62,7 @@
 {{-- ==========================================
         SECCIÓN 1: CONFIGURACIÓN INSTITUCIONAL
     ========================================== --}}
-@canMenu(['sedes', 'proveedores', 'implementos_materiales', 'ubicaciones_estados', 'ubicaciones_municipios', 'ubicaciones_localidades', 'pnf',
+@canMenu(['sedes', 'proveedores', 'ubicaciones_estados', 'ubicaciones_municipios', 'ubicaciones_localidades', 'pnf',
 'persona'])
 <div class="pt-3 pb-1" :class="sidebarOpen ? 'block' : 'hidden'">
     <span class="px-3 text-[11px] font-bold uppercase tracking-wider text-white/50">
@@ -108,15 +107,6 @@
             title="Proveedores">
             <i class="fas fa-truck w-4 text-center flex-shrink-0"></i>
             <span class="truncate">Proveedores</span>
-        </a>
-        @endcanMenu
-
-        @canMenu('implementos_materiales')
-        <a href="{{ route('admin.deportes.implementos.index', ['tipo' => 'oficina']) }}"
-            class="flex items-center gap-2 py-1.5 px-2 text-xs rounded-lg text-white/80 hover:text-white hover:bg-[#623739] truncate"
-            title="Material de oficina">
-            <i class="fas fa-paperclip w-4 text-center flex-shrink-0"></i>
-            <span class="truncate">Material de oficina</span>
         </a>
         @endcanMenu
 
@@ -227,6 +217,15 @@
             <span class="truncate">Empleados</span>
         </a>
         @endcanMenu
+
+        @if(auth()->user()->tieneRol(['Administrador', 'administrador']))
+        <a href="{{ route('admin.configuracion.transferencia_poder.index') }}"
+            class="flex items-center gap-2 py-1.5 px-2 text-xs rounded-lg text-white/80 hover:text-white hover:bg-[#623739] truncate"
+            title="Transferir poder">
+            <i class="fas fa-exchange-alt w-4 text-center flex-shrink-0"></i>
+            <span class="truncate">Transferir poder</span>
+        </a>
+        @endif
 
         @canMenu('config_roles')
         <a href="{{ url('admin/configuracion/roles') }}"

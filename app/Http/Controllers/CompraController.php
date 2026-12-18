@@ -13,7 +13,7 @@ use App\Support\Sedes\SedeCompradora;
 
 class CompraController extends Controller
 {
-    private const MODULOS_DE_COMPRA = ['Comedor', 'Salud', 'Deporte', 'Administración'];
+    private const MODULOS_DE_COMPRA = ['Comedor', 'Salud', 'Deporte'];
 
     public function index(Request $request)
     {
