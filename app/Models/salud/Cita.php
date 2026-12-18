@@ -1192,7 +1192,6 @@ class Cita extends Model
 
                 $cita->update([
                     'estado_cita_cps'                   => 'pendiente',
-                    'fecha_cps'                         => null,
                     'hora_cps'                          => null,
                     'confirmado_en_cps'                 => null,
                     'bloque_propuesto_cps'              => null,
