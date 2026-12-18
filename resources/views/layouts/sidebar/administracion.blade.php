@@ -98,6 +98,18 @@
             <i class="fas fa-store w-4 text-center flex-shrink-0"></i>
             <span class="truncate">Sedes y Anexos</span>
         </a>
+        <a href="{{ route('admin.maestros.lapsos.index') }}"
+            class="flex items-center gap-2 py-1.5 px-2 text-xs rounded-lg text-white/80 hover:text-white hover:bg-[#623739] truncate"
+            title="Lapsos académicos">
+            <i class="fas fa-calendar-alt w-4 text-center flex-shrink-0"></i>
+            <span class="truncate">Lapsos académicos</span>
+        </a>
+        <a href="{{ route('admin.maestros.tipos_actividad.index') }}"
+            class="flex items-center gap-2 py-1.5 px-2 text-xs rounded-lg text-white/80 hover:text-white hover:bg-[#623739] truncate"
+            title="Tipos de actividad">
+            <i class="fas fa-layer-group w-4 text-center flex-shrink-0"></i>
+            <span class="truncate">Tipos de actividad</span>
+        </a>
         @endcanMenu
 
         {{-- Proveedores --}}

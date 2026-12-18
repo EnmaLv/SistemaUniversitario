@@ -14,6 +14,8 @@ class DatabaseSeeder extends Seeder
             DepartamentoSeeder::class,
             UnidadSeeder::class,
             ModulosSeeder::class,
+            LapsoAcademicoSeeder::class,
+            TipoActividadBienestarSeeder::class,
             TipoProductoSeeder::class,
             CategoriaSeeder::class,
             SedeSeeder::class,

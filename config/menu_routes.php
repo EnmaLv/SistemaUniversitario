@@ -18,7 +18,7 @@ return [
     'perfil'         => ['profile.*'],
 
     /* ═══════════════════ ADMINISTRACIÓN ═══════════════════ */
-    'sedes'                  => ['admin.maestros.sedes.*'],
+    'sedes'                  => ['admin.maestros.sedes.*', 'admin.maestros.lapsos.*', 'admin.maestros.tipos_actividad.*'],
     'categorias'             => ['admin.maestros.categorias.*'],
     'productos'              => ['admin.maestros.productos.*', 'productos.actualizar.tasa'],
     'proveedores'            => ['admin.maestros.proveedores.*'],

@@ -140,6 +140,19 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/maestros/sedes/{id}', [SedeController::class, 'destroy'])->name('admin.maestros.sedes.destroy');
         Route::put('/maestros/sedes/{sede}/activar', [SedeController::class, 'activar'])->name('admin.maestros.sedes.activar');
 
+        /* Lapsos académicos */
+        Route::get('/maestros/lapsos', [\App\Http\Controllers\beca\LapsoController::class, 'index'])->name('admin.maestros.lapsos.index');
+        Route::post('/maestros/lapsos', [\App\Http\Controllers\beca\LapsoController::class, 'store'])->name('admin.maestros.lapsos.store');
+        Route::put('/maestros/lapsos/{lapso}', [\App\Http\Controllers\beca\LapsoController::class, 'update'])->name('admin.maestros.lapsos.update');
+        Route::put('/maestros/lapsos/{lapso}/activar', [\App\Http\Controllers\beca\LapsoController::class, 'activar'])->name('admin.maestros.lapsos.activar');
+
+        /* Tipos de actividad de Bienestar */
+        Route::get('/maestros/tipos-actividad', [\App\Http\Controllers\TipoActividadBienestarController::class, 'index'])->name('admin.maestros.tipos_actividad.index');
+        Route::post('/maestros/tipos-actividad', [\App\Http\Controllers\TipoActividadBienestarController::class, 'store'])->name('admin.maestros.tipos_actividad.store');
+        Route::put('/maestros/tipos-actividad/{tipoActividad}', [\App\Http\Controllers\TipoActividadBienestarController::class, 'update'])->name('admin.maestros.tipos_actividad.update');
+        Route::delete('/maestros/tipos-actividad/{tipoActividad}', [\App\Http\Controllers\TipoActividadBienestarController::class, 'destroy'])->name('admin.maestros.tipos_actividad.destroy');
+        Route::put('/maestros/tipos-actividad/{tipoActividad}/activar', [\App\Http\Controllers\TipoActividadBienestarController::class, 'activar'])->name('admin.maestros.tipos_actividad.activar');
+
         /* Productos */
 
         Route::get('/maestros/productos', [ProductoController::class, 'index'])->name('admin.maestros.productos.index');

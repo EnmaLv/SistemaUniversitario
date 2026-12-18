@@ -43,33 +43,14 @@ class JornadaBecaSeeder extends Seeder
             Beneficio::firstOrCreate(['slug_bes' => $b['slug_bes']], $b);
         }
 
-        $lapsos = [
-            [
-                'codigo_laa' => '2026-I',
-                'fecha_inicio_laa' => Carbon::create(2026, 1, 15),
-                'fecha_fin_laa' => Carbon::create(2026, 7, 15),
-                'es_actual_laa' => true,
-                'permite_solicitudes_laa' => true,
-            ],
-            [
-                'codigo_laa' => '2026-II',
-                'fecha_inicio_laa' => Carbon::create(2026, 9, 15),
-                'fecha_fin_laa' => Carbon::create(2027, 2, 15),
-                'es_actual_laa' => false,
-                'permite_solicitudes_laa' => false,
-            ],
-        ];
-
-        foreach ($lapsos as $l) {
-            Lapso::firstOrCreate(['codigo_laa' => $l['codigo_laa']], $l);
-        }
+        $this->call(LapsoAcademicoSeeder::class);
 
         $comedor = Beneficio::where('slug_bes', '=', 'beca-comedor', 'and')->first();
         $transporte = Beneficio::where('slug_bes', '=', 'beca-transporte', 'and')->first();
         $ayuda = Beneficio::where('slug_bes', '=', 'beca-ayuda-economica', 'and')->first();
 
-        $lapsoActual = Lapso::where('codigo_laa', '=', '2026-I', 'and')->first();
-        $lapsoSiguiente = Lapso::where('codigo_laa', '=', '2026-II', 'and')->first();
+        $lapsoActual = Lapso::where('es_actual_laa', true)->first()
+            ?? Lapso::orderByDesc('fecha_inicio_laa')->first();
 
         $jornadas = [
             [
