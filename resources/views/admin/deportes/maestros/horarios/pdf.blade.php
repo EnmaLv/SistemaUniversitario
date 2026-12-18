@@ -20,9 +20,12 @@
 </head>
 <body>
     @php
+        $semanaTexto = $lunes->format('d/m/Y') . ' al ' . $domingo->format('d/m/Y');
         $tokensDoc = [
-            'semana'        => $lunes->format('d/m/Y') . ' al ' . $domingo->format('d/m/Y'),
-            'fecha_emision' => now()->format('d/m/Y'),
+            'semana'         => $semanaTexto,
+            'periodo'        => $semanaTexto,
+            'total_espacios' => is_countable($filas ?? null) ? count($filas) : 0,
+            'fecha_emision'  => now()->format('d/m/Y'),
         ];
     @endphp
     @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'deportes_horarios'])

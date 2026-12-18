@@ -337,10 +337,12 @@
 <body>
     @php
         $tokensDoc = [
-            'periodo'       => \Carbon\Carbon::parse($fechaInicio)->format('d/m/Y') . ' - ' . \Carbon\Carbon::parse($fechaFin)->format('d/m/Y'),
-            'tipo'          => $periodo ?? 'Personalizado',
-            'alcance'       => $reportType ?? 'Completo',
-            'fecha_emision' => now()->format('d/m/Y'),
+            'periodo'              => \Carbon\Carbon::parse($fechaInicio)->format('d/m/Y') . ' - ' . \Carbon\Carbon::parse($fechaFin)->format('d/m/Y'),
+            'tipo'                 => $periodo ?? 'Personalizado',
+            'alcance'              => $reportType ?? 'Completo',
+            'total_consultas'      => $resumen['total_consultas'] ?? (isset($consultas) && is_countable($consultas) ? count($consultas) : 0),
+            'total_especialidades' => $resumen['total_consultorios'] ?? (isset($resumen['por_consultorio']) && is_countable($resumen['por_consultorio']) ? count($resumen['por_consultorio']) : (isset($resumen['consultorios']) && is_countable($resumen['consultorios']) ? count($resumen['consultorios']) : 1)),
+            'fecha_emision'        => now()->format('d/m/Y'),
         ];
     @endphp
     @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'salud_estadisticas'])

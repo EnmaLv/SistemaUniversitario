@@ -172,12 +172,19 @@
 <body>
     @php
         $fechaGeneracion = \Carbon\Carbon::now()->format('d/m/Y H:i');
+        $fechaJornada = (!empty($fecha_desde) && !empty($fecha_hasta))
+            ? ($fecha_desde === $fecha_hasta ? $fecha_desde : ($fecha_desde . ' al ' . $fecha_hasta))
+            : ($fecha_desde ?? $fecha_hasta ?? now()->format('d/m/Y'));
         $tokensDoc = [
-            'fecha_emision' => $fechaGeneracion,
-            'modulo' => 'Comedor',
-            'fecha_desde' => $fecha_desde ?? '—',
-            'fecha_hasta' => $fecha_hasta ?? '—',
-            'total' => $registros->count(),
+            'fecha_emision'    => $fechaGeneracion,
+            'modulo'           => 'Comedor',
+            'fecha_desde'      => $fecha_desde ?? '—',
+            'fecha_hasta'      => $fecha_hasta ?? '—',
+            'total'            => $registros->count(),
+            'fecha_jornada'    => $fechaJornada,
+            'turno'            => $turno ?? 'Servicio General',
+            'total_comensales' => $registros->count(),
+            'menu_servido'     => $menu_servido ?? 'Menú institucional',
         ];
     @endphp
     @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'comedor_registro_diario'])

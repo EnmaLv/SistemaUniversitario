@@ -323,133 +323,84 @@ class CitaController extends Controller
 
         $this->authorizeAccess($cita);
 
-        $pdf = $this->generatePdfContent($cita);
+        $pacientePersona = $cita->paciente?->persona;
+        $psicologoPersona = $cita->psicologo?->persona;
 
-        return response($pdf, 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="nota-sesion-' . $cita->id_cps . '.pdf"',
-        ]);
-    }
+        $pacienteNombre = trim(($pacientePersona->nombres_per ?? '') . ' ' . ($pacientePersona->apellidos_per ?? ''))
+            ?: ($cita->paciente?->username_use ?? 'Desconocido');
+        $pacienteCedula = $pacientePersona->cedula_per ?? 'No registrada';
+        $psicologoNombre = trim(($psicologoPersona->nombres_per ?? '') . ' ' . ($psicologoPersona->apellidos_per ?? ''))
+            ?: ($cita->psicologo?->username_use ?? 'Sin asignar');
 
-    private function generatePdfContent($cita): string
-    {
-        $paciente = Usuario::with('persona')->find($cita->paciente_use_id);
-        $psicologo = Usuario::with('persona')->find($cita->psicologo_use_id);
+        $fechaCita = $cita->fecha_cps ? Carbon::parse($cita->fecha_cps)->format('d/m/Y') : 'Sin fecha';
+        $horaCita = !empty($cita->bloque_propuesto_cps)
+            ? (string) $cita->bloque_propuesto_cps
+            : ($cita->hora_cps ? Carbon::parse($cita->hora_cps)->format('g:i A') : 'Sin hora');
+        $modalidad = ucfirst(str_replace('_', ' ', (string) ($cita->tipo_cita_cps ?: 'Presencial')));
+        $estadoCita = $cita->estado_cita_cps === 'no_asistio'
+            ? 'Ausente'
+            : ucfirst(str_replace('_', ' ', (string) ($cita->estado_cita_cps ?: 'Pendiente')));
 
-        $pacienteName = $paciente ? $paciente->persona->nombres_per : 'Desconocido';
-        $psicologoName = $psicologo ? $psicologo->persona->nombres_per : 'Desconocido';
+        $camposDinamicos = CitaNotaEvolucion::obtenerPorCita($cita->id_cps)
+            ->map(fn ($campo) => [
+                'titulo'    => $campo->titulo_cne,
+                'contenido' => $campo->contenido_cno,
+            ])
+            ->values()
+            ->all();
 
-        $headerLines = [
-            'Psico-Guía UPTP',
-            'Nota de sesión',
-            'Paciente: ' . $pacienteName,
-            'Psicólogo: ' . $psicologoName,
-            'Fecha de sesión: ' . ($cita->fecha_cps ? Carbon::parse($cita->fecha_cps)->format('d/m/Y') : 'Sin fecha'),
-            'Motivo de Solicitud: ' . ($cita->motivo_cps ?: 'No definido'),
-            '',
-        ];
-
-        $noteLines = [];
         $rawNotas = $cita->notas_cps;
+        $notasEstructuradas = null;
+        $notasTextoPlano = null;
+        $avanceNombre = null;
 
-        try {
-            $data = json_decode($rawNotas, true);
-            if (json_last_error() === JSON_ERROR_NONE && is_array($data)) {
-                $noteLines[] = '--- DETALLES CLINICOS ---';
-                $noteLines[] = '1. MOTIVO DE CONSULTA:';
-                $noteLines[] = $data['motivo_consulta'] ?? 'No registrado';
-                $noteLines[] = '';
-                $noteLines[] = '2. OBSERVACIONES CLINICAS:';
-                $obs = explode("\n", wordwrap($data['observaciones'] ?? 'No registrado', 80));
-                $noteLines = array_merge($noteLines, $obs);
-                $noteLines[] = '';
-                $noteLines[] = '3. INTERVENCIONES / RESUMEN:';
-                $int = explode("\n", wordwrap($data['intervenciones'] ?? 'No registrado', 80));
-                $noteLines = array_merge($noteLines, $int);
-                $noteLines[] = '';
-
-                if (!empty($data['diagnosticos'])) {
-                    $noteLines[] = 'DIAGNOSTICOS (CIE-10):';
-                    foreach ($data['diagnosticos'] as $diag) {
-                        $noteLines[] = "- " . ($diag['codigo'] ?? '') . " " . ($diag['nombre'] ?? '');
+        if (is_string($rawNotas) && trim($rawNotas) !== '') {
+            $decoded = json_decode($rawNotas, true);
+            if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+                $notasEstructuradas = $decoded;
+                if (!empty($decoded['avance_estado'])) {
+                    if (is_numeric($decoded['avance_estado'])) {
+                        $avanceRecord = DB::table('avance_sesion')->where('id_avs', $decoded['avance_estado'])->first();
+                        $avanceNombre = $avanceRecord ? $avanceRecord->nombre_avs : ('ID: ' . $decoded['avance_estado']);
+                    } else {
+                        $avanceNombre = ucfirst(str_replace('_', ' ', (string) $decoded['avance_estado']));
                     }
-                    $noteLines[] = '';
-                }
-
-                if (!empty($data['avance_estado']) || !empty($data['avance_detalle'])) {
-                    $noteLines[] = 'AVANCES DE SESIÓN:';
-                    $avanceNombreDisplay = 'N/A';
-                    if (!empty($data['avance_estado'])) {
-                        $avanceRecord = DB::table('avance_sesion')->where('id_avs', $data['avance_estado'])->first();
-                        $avanceNombreDisplay = $avanceRecord ? $avanceRecord->nombre_avs : 'ID: ' . $data['avance_estado'];
-                    }
-                    $noteLines[] = 'Estado: ' . $avanceNombreDisplay;
-                    if (!empty($data['avance_detalle'])) {
-                        $det = explode("\n", wordwrap($data['avance_detalle'], 80));
-                        $noteLines = array_merge($noteLines, $det);
-                    }
-                    $noteLines[] = '';
-                }
-
-                $noteLines[] = 'PLAN DE TRATAMIENTO:';
-                $noteLines[] = $data['plan_tratamiento'] ?? 'No registrado';
-
-                if (!empty($data['proxima_cita_fecha'])) {
-                    $noteLines[] = '';
-                    $noteLines[] = 'PROXIMA CITA RECOMENDADA:';
-                    $noteLines[] = 'Fecha: ' . $data['proxima_cita_fecha'];
-                    $noteLines[] = 'Razón: ' . ($data['proxima_cita_razon'] ?? 'N/A');
                 }
             } else {
-                $noteLines = $rawNotas ? explode("\n", trim($rawNotas)) : ['No se registraron notas para esta sesión.'];
+                $notasTextoPlano = trim($rawNotas);
             }
-        } catch (\Exception $e) {
-            $noteLines = $rawNotas ? explode("\n", trim($rawNotas)) : ['No se registraron notas para esta sesión.'];
         }
 
-        $lines = array_merge($headerLines, $noteLines);
-
-        $content = '';
-        $y = 760;
-        foreach ($lines as $line) {
-            if ($y < 40) break;
-
-            $encodedLine = @iconv('UTF-8', 'CP1252//TRANSLIT', $line);
-            if ($encodedLine === false) $encodedLine = $line;
-
-            $encodedLine = str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $encodedLine);
-            $content .= "BT /F1 12 Tf 45 $y Td (" . $encodedLine . ") Tj ET\n";
-            $y -= 18;
-        }
-
-        $streamLength = strlen($content);
-        $pdfParts = [
-            "%PDF-1.4\n",
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n",
-            "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n",
-            "5 0 obj\n<< /Length $streamLength >>\nstream\n" . $content . "endstream\nendobj\n",
+        $tokensDoc = [
+            'numero_cita'      => 'CIT-' . str_pad((string) $cita->id_cps, 5, '0', STR_PAD_LEFT),
+            'paciente_nombre'  => $pacienteNombre,
+            'paciente_cedula'  => $pacienteCedula,
+            'psicologo_nombre' => $psicologoNombre,
+            'fecha_cita'       => $fechaCita,
+            'hora_cita'        => $horaCita,
+            'modalidad'        => $modalidad,
+            'estado_cita'      => $estadoCita,
+            'fecha_emision'    => now()->format('d/m/Y'),
         ];
 
-        $pdf = '';
-        $positions = [];
-        foreach ($pdfParts as $part) {
-            $positions[] = strlen($pdf);
-            $pdf .= $part;
-        }
+        $motivoSolicitud = $cita->motivo_cps ?: '';
 
-        $xrefStart = strlen($pdf);
-        $pdf .= "xref\n0 " . (count($pdfParts) + 1) . "\n";
-        $pdf .= sprintf("%010d %05d f \n", 0, 65535);
-        foreach ($positions as $position) {
-            $pdf .= sprintf("%010d %05d n \n", $position, 0);
-        }
+        $datos = array_merge(
+            [
+                'cita'               => $cita,
+                'camposDinamicos'    => $camposDinamicos,
+                'notasEstructuradas' => $notasEstructuradas,
+                'notasTextoPlano'    => $notasTextoPlano,
+                'avanceNombre'       => $avanceNombre,
+                'motivoSolicitud'    => $motivoSolicitud,
+            ],
+            \App\Services\FormatoDocumentoService::datosVistaPdf('psicologia_nota_sesion', $tokensDoc)
+        );
 
-        $pdf .= "trailer\n<< /Size " . (count($pdfParts) + 1) . " /Root 1 0 R >>\n";
-        $pdf .= "startxref\n$xrefStart\n%%EOF";
+        $pdf = Pdf::loadView('admin.psicologia.maestros.citas.nota_sesion_pdf', $datos);
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'psicologia_nota_sesion');
 
-        return $pdf;
+        return $pdf->download("nota_sesion_cita_{$cita->id_cps}.pdf");
     }
 
     public function showJson($citaId)

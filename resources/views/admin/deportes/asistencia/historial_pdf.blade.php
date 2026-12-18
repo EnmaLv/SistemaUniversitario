@@ -19,9 +19,12 @@
 <body>
     @php
         $tokensDoc = [
-            'actividad'     => $actividad->nombre_cld ?? '',
-            'sede'          => $actividad->sede?->nombre_sed ?? '',
-            'fecha_emision' => now()->format('d/m/Y'),
+            'actividad'       => $actividad->nombre_cld ?? '',
+            'sede'            => $actividad->sede?->nombre_sed ?? '',
+            'periodo'         => method_exists($actividad, 'descripcionCuando') ? ($actividad->descripcionCuando() ?: 'General') : 'General',
+            'disciplina'      => $actividad->nombre_cld ?? 'Todas las disciplinas',
+            'total_registros' => $historial['filas']->sum('presentes'),
+            'fecha_emision'   => now()->format('d/m/Y'),
         ];
     @endphp
     @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'deportes_asistencia_historial'])

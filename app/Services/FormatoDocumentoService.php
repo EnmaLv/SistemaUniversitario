@@ -184,7 +184,7 @@ class FormatoDocumentoService
             ]),
 
             // =========================================================
-            // MÓDULO: COMEDOR (1)
+            // MÓDULO: COMEDOR (2)
             // =========================================================
             'comedor_registro_diario' => self::construirPlantilla([
                 'codigo_pld' => 'comedor_registro_diario',
@@ -207,6 +207,87 @@ class FormatoDocumentoService
                 'firmas_json_pld' => [
                     ['visible' => true, 'nombre' => 'Operador(a) de Control Diario', 'cargo' => 'Servicio de Comedor', 'subtitulo' => 'Registro en Taquilla'],
                     ['visible' => true, 'nombre' => 'Coordinador(a) de Comedor', 'cargo' => 'Bienestar Estudiantil', 'subtitulo' => 'Conformación y Sello'],
+                ],
+            ]),
+
+            'comedor_estadisticas' => self::construirPlantilla([
+                'codigo_pld' => 'comedor_estadisticas',
+                'modulo_pld' => 'comedor',
+                'nombre_pld' => 'Informe Estadístico del Comedor',
+                'descripcion_pld' => 'Resumen ejecutivo y métricas filtradas del panel estadístico del Comedor Universitario (PDF y Word).',
+                'formatos_pld' => 'pdf,word',
+                'orientacion_pld' => 'portrait',
+                'titulo_documento_pld' => 'INFORME ESTADÍSTICO DEL COMEDOR UNIVERSITARIO',
+                'subtitulo_documento_pld' => 'Servicio de Alimentación Universitaria - Indicadores de Gestión',
+                'texto_intro_pld' => 'El presente informe resume los indicadores cuantitativos del módulo {{modulo_nombre}} durante el período {{periodo}} ({{fecha_inicio}} al {{fecha_fin}}), totalizando {{total_registros}} servicios o registros procesados.',
+                'texto_cierre_pld' => 'Informe estadístico emitido el {{fecha_emision}} conforme a los filtros aplicados en el panel del Comedor Universitario.',
+                'campos_bd_json_pld' => [
+                    ['token' => 'modulo_nombre', 'etiqueta' => 'Nombre del módulo', 'ejemplo' => 'Comedor Universitario'],
+                    ['token' => 'periodo', 'etiqueta' => 'Período evaluado', 'ejemplo' => 'Mensual'],
+                    ['token' => 'fecha_inicio', 'etiqueta' => 'Fecha de inicio', 'ejemplo' => '01/12/2026'],
+                    ['token' => 'fecha_fin', 'etiqueta' => 'Fecha de fin', 'ejemplo' => '18/12/2026'],
+                    ['token' => 'total_registros', 'etiqueta' => 'Total de registros', 'ejemplo' => '485'],
+                    ['token' => 'fecha_emision', 'etiqueta' => 'Fecha de emisión', 'ejemplo' => '18/12/2026'],
+                ],
+                'firmas_json_pld' => [
+                    ['visible' => true, 'nombre' => 'Coordinador(a) de Comedor', 'cargo' => 'Servicio de Alimentación Universitaria', 'subtitulo' => 'Elaborado por'],
+                    ['visible' => true, 'nombre' => 'Director(a) de Bienestar Estudiantil', 'cargo' => 'UPTP "Juan de Jesús Montilla"', 'subtitulo' => 'Visto Bueno'],
+                ],
+            ]),
+
+            // =========================================================
+            // MÓDULO: BECAS (1)
+            // =========================================================
+            'becas_estadisticas' => self::construirPlantilla([
+                'codigo_pld' => 'becas_estadisticas',
+                'modulo_pld' => 'becas',
+                'nombre_pld' => 'Informe Estadístico de Becas',
+                'descripcion_pld' => 'Resumen ejecutivo, postulaciones, asignaciones y distribución filtrada del módulo de Becas (PDF y Word).',
+                'formatos_pld' => 'pdf,word',
+                'orientacion_pld' => 'portrait',
+                'titulo_documento_pld' => 'INFORME ESTADÍSTICO DE BECAS Y BENEFICIOS',
+                'subtitulo_documento_pld' => 'Coordinación de Becas y Ayudas Estudiantiles',
+                'texto_intro_pld' => 'El presente informe resume los indicadores cuantitativos del módulo {{modulo_nombre}} durante el período {{periodo}} ({{fecha_inicio}} al {{fecha_fin}}), totalizando {{total_registros}} solicitudes o registros evaluados.',
+                'texto_cierre_pld' => 'Informe estadístico emitido el {{fecha_emision}} conforme a los filtros aplicados en el panel de Becas.',
+                'campos_bd_json_pld' => [
+                    ['token' => 'modulo_nombre', 'etiqueta' => 'Nombre del módulo', 'ejemplo' => 'Becas y Beneficios'],
+                    ['token' => 'periodo', 'etiqueta' => 'Período evaluado', 'ejemplo' => 'Mensual'],
+                    ['token' => 'fecha_inicio', 'etiqueta' => 'Fecha de inicio', 'ejemplo' => '01/12/2026'],
+                    ['token' => 'fecha_fin', 'etiqueta' => 'Fecha de fin', 'ejemplo' => '18/12/2026'],
+                    ['token' => 'total_registros', 'etiqueta' => 'Total de registros', 'ejemplo' => '164'],
+                    ['token' => 'fecha_emision', 'etiqueta' => 'Fecha de emisión', 'ejemplo' => '18/12/2026'],
+                ],
+                'firmas_json_pld' => [
+                    ['visible' => true, 'nombre' => 'Coordinador(a) de Becas', 'cargo' => 'Coordinación de Becas y Ayudas Estudiantiles', 'subtitulo' => 'Elaborado por'],
+                    ['visible' => true, 'nombre' => 'Director(a) de Bienestar Estudiantil', 'cargo' => 'UPTP "Juan de Jesús Montilla"', 'subtitulo' => 'Visto Bueno'],
+                ],
+            ]),
+
+            // =========================================================
+            // MÓDULO: TRANSPORTE (1)
+            // =========================================================
+            'transporte_estadisticas' => self::construirPlantilla([
+                'codigo_pld' => 'transporte_estadisticas',
+                'modulo_pld' => 'transporte',
+                'nombre_pld' => 'Informe Estadístico de Transporte',
+                'descripcion_pld' => 'Resumen operativo de viajes, pasajeros, rutas, combustible y mantenimientos filtrados (PDF y Word).',
+                'formatos_pld' => 'pdf,word',
+                'orientacion_pld' => 'portrait',
+                'titulo_documento_pld' => 'INFORME ESTADÍSTICO DE TRANSPORTE UNIVERSITARIO',
+                'subtitulo_documento_pld' => 'Coordinación de Transporte y Flota Vehicular',
+                'texto_intro_pld' => 'El presente informe resume los indicadores operativos del módulo {{modulo_nombre}} durante el período {{periodo}} ({{fecha_inicio}} al {{fecha_fin}}), totalizando {{total_registros}} operaciones o registros procesados.',
+                'texto_cierre_pld' => 'Informe estadístico emitido el {{fecha_emision}} conforme a los filtros aplicados en el panel de Transporte.',
+                'campos_bd_json_pld' => [
+                    ['token' => 'modulo_nombre', 'etiqueta' => 'Nombre del módulo', 'ejemplo' => 'Transporte Universitario'],
+                    ['token' => 'periodo', 'etiqueta' => 'Período evaluado', 'ejemplo' => 'Mensual'],
+                    ['token' => 'fecha_inicio', 'etiqueta' => 'Fecha de inicio', 'ejemplo' => '01/12/2026'],
+                    ['token' => 'fecha_fin', 'etiqueta' => 'Fecha de fin', 'ejemplo' => '18/12/2026'],
+                    ['token' => 'total_registros', 'etiqueta' => 'Total de registros', 'ejemplo' => '92'],
+                    ['token' => 'fecha_emision', 'etiqueta' => 'Fecha de emisión', 'ejemplo' => '18/12/2026'],
+                ],
+                'firmas_json_pld' => [
+                    ['visible' => true, 'nombre' => 'Coordinador(a) de Transporte', 'cargo' => 'Coordinación de Transporte y Flota Vehicular', 'subtitulo' => 'Elaborado por'],
+                    ['visible' => true, 'nombre' => 'Director(a) de Bienestar Estudiantil', 'cargo' => 'UPTP "Juan de Jesús Montilla"', 'subtitulo' => 'Visto Bueno'],
                 ],
             ]),
 
@@ -421,7 +502,7 @@ class FormatoDocumentoService
             ]),
 
             // =========================================================
-            // MÓDULO: PSICOLOGÍA (11)
+            // MÓDULO: PSICOLOGÍA (12)
             // =========================================================
             'psicologia_informe' => self::construirPlantilla([
                 'codigo_pld' => 'psicologia_informe',
@@ -523,18 +604,45 @@ class FormatoDocumentoService
                 'orientacion_pld' => 'portrait',
                 'titulo_documento_pld' => 'INFORME DE ORIENTACIÓN VOCACIONAL Y CAMBIO DE PNF',
                 'subtitulo_documento_pld' => 'Evaluación Psicoeducativa y Vocacional',
-                'texto_intro_pld' => 'Se presenta el resultado de orientación vocacional aplicado al(a la) estudiante {{estudiante_nombre}} (C.I. {{estudiante_cedula}}), quien solicita transición desde el PNF {{pnf_origen}} hacia el PNF {{pnf_destino}}.',
+                'texto_intro_pld' => 'Se presenta el reporte consolidado de orientación vocacional y solicitudes de cambio de PNF, registrando un total de {{total_casos}} solicitudes ({{completados}} completadas y {{pendientes}} pendientes).',
                 'texto_cierre_pld' => 'Este dictamen orientador se remite a Control de Estudios para los trámites académicos correspondientes. Emitido el {{fecha_emision}}.',
                 'campos_bd_json_pld' => [
-                    ['token' => 'estudiante_nombre', 'etiqueta' => 'Nombre del estudiante', 'ejemplo' => 'Sofía Gabriela Méndez'],
-                    ['token' => 'estudiante_cedula', 'etiqueta' => 'Cédula', 'ejemplo' => 'V-30.554.120'],
-                    ['token' => 'pnf_origen', 'etiqueta' => 'PNF de origen', 'ejemplo' => 'Administración'],
-                    ['token' => 'pnf_destino', 'etiqueta' => 'PNF solicitado', 'ejemplo' => 'Informática'],
+                    ['token' => 'total_casos', 'etiqueta' => 'Total de casos', 'ejemplo' => '18'],
+                    ['token' => 'pendientes', 'etiqueta' => 'Casos pendientes', 'ejemplo' => '4'],
+                    ['token' => 'en_evaluacion', 'etiqueta' => 'Casos en evaluación', 'ejemplo' => '5'],
+                    ['token' => 'completados', 'etiqueta' => 'Casos completados', 'ejemplo' => '9'],
                     ['token' => 'fecha_emision', 'etiqueta' => 'Fecha de emisión', 'ejemplo' => '18/12/2026'],
                 ],
                 'firmas_json_pld' => [
                     ['visible' => true, 'nombre' => 'Psicólogo(a) Orientador(a)', 'cargo' => 'Unidad de Orientación Vocacional', 'subtitulo' => 'Firma y Sello'],
                     ['visible' => true, 'nombre' => 'Coordinador(a) de Psicología', 'cargo' => 'Bienestar Estudiantil', 'subtitulo' => 'Conformación'],
+                ],
+            ]),
+
+            'psicologia_nota_sesion' => self::construirPlantilla([
+                'codigo_pld' => 'psicologia_nota_sesion',
+                'modulo_pld' => 'psicologia',
+                'nombre_pld' => 'Nota de Sesión de Cita Psicológica',
+                'descripcion_pld' => 'Ficha individual de sesión psicológica con datos de la cita y campos clínicos registrados.',
+                'formatos_pld' => 'pdf',
+                'orientacion_pld' => 'portrait',
+                'titulo_documento_pld' => 'NOTA DE SESIÓN PSICOLÓGICA',
+                'subtitulo_documento_pld' => 'Unidad de Atención y Orientación Psicológica',
+                'texto_intro_pld' => 'Registro clínico correspondiente a la cita N° {{numero_cita}} del(de la) paciente {{paciente_nombre}} (C.I. {{paciente_cedula}}), atendido(a) por {{psicologo_nombre}} en fecha {{fecha_cita}} ({{hora_cita}}).',
+                'texto_cierre_pld' => 'Documento estrictamente confidencial emitido el {{fecha_emision}} para resguardo clínico.',
+                'campos_bd_json_pld' => [
+                    ['token' => 'numero_cita', 'etiqueta' => 'Número de cita', 'ejemplo' => 'CIT-2026-0042'],
+                    ['token' => 'paciente_nombre', 'etiqueta' => 'Nombre del paciente', 'ejemplo' => 'Valeria Valentina Silva'],
+                    ['token' => 'paciente_cedula', 'etiqueta' => 'Cédula del paciente', 'ejemplo' => 'V-29.876.543'],
+                    ['token' => 'psicologo_nombre', 'etiqueta' => 'Psicólogo tratante', 'ejemplo' => 'Lcdo. Ricardo Morales'],
+                    ['token' => 'fecha_cita', 'etiqueta' => 'Fecha de la cita', 'ejemplo' => '18/12/2026'],
+                    ['token' => 'hora_cita', 'etiqueta' => 'Hora de la cita', 'ejemplo' => '09:30 AM'],
+                    ['token' => 'modalidad', 'etiqueta' => 'Modalidad', 'ejemplo' => 'Presencial'],
+                    ['token' => 'estado_cita', 'etiqueta' => 'Estado de la cita', 'ejemplo' => 'Realizada'],
+                    ['token' => 'fecha_emision', 'etiqueta' => 'Fecha de emisión', 'ejemplo' => '18/12/2026'],
+                ],
+                'firmas_json_pld' => [
+                    ['visible' => true, 'nombre' => 'Psicólogo(a) Tratante', 'cargo' => 'Unidad de Atención y Orientación Psicológica', 'subtitulo' => 'Firma y Sello'],
                 ],
             ]),
 
@@ -701,6 +809,13 @@ class FormatoDocumentoService
                 }
                 if (empty($existente->formatos_pld)) {
                     $cambios['formatos_pld'] = $definicion['formatos_pld'];
+                }
+                if (
+                    $codigo === 'psicologia_cambio_pnf'
+                    && str_contains((string) $existente->texto_intro_pld, '{{estudiante_nombre}}')
+                ) {
+                    $cambios['texto_intro_pld'] = $definicion['texto_intro_pld'];
+                    $cambios['campos_bd_json_pld'] = $definicion['campos_bd_json_pld'];
                 }
 
                 if (!empty($cambios)) {
@@ -880,6 +995,52 @@ class FormatoDocumentoService
             }
         }
 
+        $usuarioAuth = auth()->user();
+        $nombreEmisor = optional($usuarioAuth)->name
+            ?? optional($usuarioAuth)->nombre_completo
+            ?? optional($usuarioAuth)->username_use
+            ?? 'Sistema';
+
+        $defaultsBase = [
+            'fecha_emision' => now()->format('d/m/Y'),
+            'hora_emision' => now()->format('H:i'),
+            'emitido_por' => $nombreEmisor,
+        ];
+
+        foreach ($defaultsBase as $clave => $valorDefecto) {
+            if (!array_key_exists($clave, $mapa) || trim((string) $mapa[$clave]) === '') {
+                $mapa[$clave] = $valorDefecto;
+            }
+        }
+
+        $gruposAlias = [
+            ['modulo', 'modulo_nombre'],
+            ['cedula', 'paciente_cedula', 'estudiante_cedula'],
+            ['paciente_nombre', 'estudiante_nombre', 'ciudadano_nombre'],
+            ['total', 'total_registros', 'total_comensales', 'total_movimientos', 'total_eventos', 'total_casos'],
+            ['codigo', 'numero_historia', 'numero_cita'],
+            ['fecha_evento', 'fecha_actividad', 'fecha_jornada', 'fecha_consulta', 'fecha_cita', 'fecha_sesion'],
+            ['usuario', 'usuario_emisor', 'responsable', 'emisor'],
+        ];
+
+        foreach ($gruposAlias as $grupo) {
+            $valorResuelto = null;
+            foreach ($grupo as $alias) {
+                if (array_key_exists($alias, $mapa) && trim((string) $mapa[$alias]) !== '') {
+                    $valorResuelto = $mapa[$alias];
+                    break;
+                }
+            }
+
+            if ($valorResuelto !== null) {
+                foreach ($grupo as $alias) {
+                    if (!array_key_exists($alias, $mapa) || trim((string) $mapa[$alias]) === '') {
+                        $mapa[$alias] = $valorResuelto;
+                    }
+                }
+            }
+        }
+
         return $mapa;
     }
 
@@ -898,10 +1059,14 @@ class FormatoDocumentoService
 
         $mapa = self::construirMapaTokens($valores, $plantilla, $usarEjemplos);
 
-        $resultado = preg_replace_callback('/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/', function ($coincidencia) use ($mapa) {
+        $resultado = preg_replace_callback('/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/', function ($coincidencia) use ($mapa, $usarEjemplos) {
             $token = $coincidencia[1];
 
-            return array_key_exists($token, $mapa) ? $mapa[$token] : $coincidencia[0];
+            if (array_key_exists($token, $mapa)) {
+                return $mapa[$token];
+            }
+
+            return $usarEjemplos ? $coincidencia[0] : '—';
         }, $texto);
 
         return strip_tags((string) $resultado);
@@ -1073,10 +1238,14 @@ class FormatoDocumentoService
 
         $mapa = self::construirMapaTokens($valores, $plantilla, $usarEjemplos);
 
-        $resultado = preg_replace_callback('/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/', function ($coincidencia) use ($mapa) {
+        $resultado = preg_replace_callback('/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/', function ($coincidencia) use ($mapa, $usarEjemplos) {
             $token = $coincidencia[1];
 
-            return array_key_exists($token, $mapa) ? e($mapa[$token]) : $coincidencia[0];
+            if (array_key_exists($token, $mapa)) {
+                return e($mapa[$token]);
+            }
+
+            return $usarEjemplos ? $coincidencia[0] : '—';
         }, $htmlLimpio);
 
         $tieneBloquesHtml = preg_match('/<(p|div|br|ul|ol|table)\b/i', (string) $contenido) === 1;
@@ -1227,6 +1396,8 @@ class FormatoDocumentoService
             'section' => $section,
             'formato' => $formato,
             'plantilla' => $plantilla,
+            0 => $section,
+            1 => $plantilla,
         ];
     }
 
@@ -1483,7 +1654,7 @@ class FormatoDocumentoService
         $limpio = preg_replace_callback('/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/', function ($coincidencia) use ($mapa) {
             $token = $coincidencia[1];
 
-            return array_key_exists($token, $mapa) ? $mapa[$token] : $coincidencia[0];
+            return array_key_exists($token, $mapa) ? $mapa[$token] : '—';
         }, $limpio) ?? $limpio;
 
         // Normalizar saltos de bloque a líneas independientes
@@ -1739,6 +1910,8 @@ class FormatoDocumentoService
             'deportes' => 'Coordinación de Deportes y Recreación',
             'salud' => 'Departamento de Salud Integral',
             'psicologia' => 'Unidad de Atención y Orientación Psicológica',
+            'becas' => 'Coordinación de Becas y Ayudas Estudiantiles',
+            'transporte' => 'Coordinación de Transporte y Flota Vehicular',
             default => 'Dirección de Administración y Bienestar Estudiantil',
         };
 

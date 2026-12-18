@@ -81,8 +81,10 @@
     @php
         $psicologoNombre = trim(($psicologo->persona->nombres_per ?? '') . ' ' . ($psicologo->persona->apellidos_per ?? ''));
         $tokensDoc = [
-            'psicologo_nombre' => $psicologoNombre ?: ($psicologo->name ?? 'Psicólogo'),
-            'fecha_emision' => now()->format('d/m/Y'),
+            'psicologo_nombre'    => $psicologoNombre ?: ($psicologo->name ?? 'Psicólogo'),
+            'periodo'             => 'Vigente ' . now()->format('Y'),
+            'total_especialistas' => '1',
+            'fecha_emision'       => now()->format('d/m/Y'),
         ];
     @endphp
     @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'psicologia_horarios'])

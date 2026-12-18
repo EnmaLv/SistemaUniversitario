@@ -161,8 +161,11 @@
 <body>
     @php
         $tokensDoc = [
-            'consultorio'   => $consultorio->nombre_csr ?? '',
-            'fecha_emision' => now()->format('d/m/Y'),
+            'consultorio'        => $consultorio->nombre_csr ?? '',
+            'periodo'            => 'Vigente ' . now()->format('Y'),
+            'sede'               => optional($consultorio->sede ?? null)->nombre_sed ?? ($sede ?? 'Sede Principal'),
+            'total_consultorios' => '1',
+            'fecha_emision'      => now()->format('d/m/Y'),
         ];
     @endphp
     @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'salud_horarios'])

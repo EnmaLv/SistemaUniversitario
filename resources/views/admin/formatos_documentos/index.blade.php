@@ -6,6 +6,8 @@
             'salud'          => 'Salud',
             'deportes'       => 'Deportes',
             'psicologia'     => 'Psicología',
+            'becas'          => 'Becas y Beneficios',
+            'transporte'     => 'Transporte Universitario',
         ];
         $nombreModulo = $nombresModulo[$modulo] ?? ucfirst($modulo);
         $esPsicologiaModulo = $modulo === 'psicologia';

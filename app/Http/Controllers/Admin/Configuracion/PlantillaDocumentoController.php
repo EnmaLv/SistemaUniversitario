@@ -17,6 +17,8 @@ class PlantillaDocumentoController extends Controller
         'salud',
         'deportes',
         'psicologia',
+        'becas',
+        'transporte',
     ];
 
     public function indexModulo(Request $request, string $modulo)
@@ -782,7 +784,14 @@ class PlantillaDocumentoController extends Controller
             return;
         }
 
-        if ($user->esSuperAdmin()) {
+        if ($user->esSuperAdmin() || $user->tieneRol([
+            'Administrador',
+            'administrador',
+            'Secretaria',
+            'secretaria',
+            'Secretaria De Bienestar',
+            'secretaria-de-bienestar',
+        ])) {
             return;
         }
 
@@ -798,6 +807,7 @@ class PlantillaDocumentoController extends Controller
         $rolesFinalesNoOperativos = [
             'paciente',
             'estudiante',
+            'becario',
             'comunidad',
             'estudiante externo',
             'estudiante-externo',
@@ -808,6 +818,27 @@ class PlantillaDocumentoController extends Controller
 
         if ($tieneSoloRolRestringido) {
             abort(403, 'No tienes permisos operativos para gestionar formatos de documentos.');
+        }
+
+        $permisosPorModulo = [
+            'becas'      => ['beneficios', 'preguntas', 'criterios', 'jornada', 'solicitud', 'becas', 'solicitudes_becas', 'beneficios_becas'],
+            'transporte' => ['bus_marcas', 'bus_modelos', 'bus_tipo_combustibles', 'bus_vehiculos', 'bus_rutas', 'bus_paradas', 'bus_viajes', 'bus_mantenimientos', 'bus_carga_combustibles'],
+        ];
+
+        $clavesModuloDb = [
+            'becas'      => ['beca', 'becas'],
+            'transporte' => ['transporte'],
+        ];
+
+        if (isset($permisosPorModulo[$modulo])) {
+            $tienePermiso = $user->puedeAlguna($permisosPorModulo[$modulo], 'ver');
+            $tieneModuloRol = $user->roles()
+                ->whereHas('modulos', fn ($q) => $q->whereIn('key_mod', $clavesModuloDb[$modulo] ?? [$modulo]))
+                ->exists();
+
+            if (! $tienePermiso && ! $tieneModuloRol) {
+                abort(403, 'No tienes permisos operativos para gestionar los formatos de este módulo.');
+            }
         }
     }
 

@@ -20,7 +20,13 @@ class SaludEstadisticasWordExport
         $filtros = []
     ) {
         $phpWord = new PhpWord();
-        $cfg = \App\Services\FormatoDocumentoService::configurarPhpWord($phpWord, 'salud_estadisticas');
+        $tokensDoc = [
+            'periodo' => ucfirst($periodo ?? 'Mensual') . ' (' . Carbon::parse($fechaInicio)->format('d/m/Y') . ' al ' . Carbon::parse($fechaFin)->format('d/m/Y') . ')',
+            'total_consultas' => (string) ($resumen['total_consultas'] ?? (is_countable($consultas) ? count($consultas) : 0)),
+            'total_especialidades' => (string) ($resumen['total_consultorios'] ?? $resumen['total_especialidades'] ?? (isset($resumen['por_consultorio']) && is_countable($resumen['por_consultorio']) ? count($resumen['por_consultorio']) : (isset($resumen['consultorios']) && is_countable($resumen['consultorios']) ? count($resumen['consultorios']) : 1))),
+            'fecha_emision' => now()->format('d/m/Y'),
+        ];
+        $cfg = \App\Services\FormatoDocumentoService::configurarPhpWord($phpWord, 'salud_estadisticas', $tokensDoc);
         $section = $cfg['section'];
         $plantilla = $cfg['plantilla'];
 
@@ -351,7 +357,7 @@ class SaludEstadisticasWordExport
         // =====================================================
         // GUARDAR
         // =====================================================
-        \App\Services\FormatoDocumentoService::cerrarPhpWord($section, $plantilla);
+        \App\Services\FormatoDocumentoService::cerrarPhpWord($section, $plantilla, $tokensDoc);
 
         $objWriter = IOFactory::createWriter($phpWord, 'Word2007');
 

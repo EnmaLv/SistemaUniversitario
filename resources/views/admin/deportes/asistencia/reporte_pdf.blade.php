@@ -9,12 +9,18 @@
         $listas[] = [$actividad?->esTorneo() ? 'Asistieron sin estar en un equipo' : 'Asistieron sin estar inscritos', $reporte['no_inscritos']];
     }
 
+    $entrenadorNombre = auth()->user()?->persona
+        ? trim((auth()->user()->persona->nombres_per ?? '') . ' ' . (auth()->user()->persona->apellidos_per ?? ''))
+        : (auth()->user()?->name ?? 'Coordinación de Deportes');
     $tokensDoc = [
-        'actividad'     => $torneo?->nombre_tde ?? $actividad?->nombre_cld ?? '',
-        'disciplina'    => $bloque->actividad?->nombre_acd ?? '',
-        'espacio'       => $bloque->espacio?->nombre_epd ?? '',
-        'fecha_evento'  => $fecha->format('d/m/Y'),
-        'fecha_emision' => now()->format('d/m/Y'),
+        'actividad'        => $torneo?->nombre_tde ?? $actividad?->nombre_cld ?? '',
+        'disciplina'       => $bloque->actividad?->nombre_acd ?? '',
+        'espacio'          => $bloque->espacio?->nombre_epd ?? '',
+        'fecha_evento'     => $fecha->format('d/m/Y'),
+        'fecha_actividad'  => $fecha->format('d/m/Y'),
+        'entrenador'       => $entrenadorNombre ?: 'Coordinación de Deportes',
+        'total_asistentes' => $reporte['presentes']->count(),
+        'fecha_emision'    => now()->format('d/m/Y'),
     ];
 @endphp
 <!doctype html>

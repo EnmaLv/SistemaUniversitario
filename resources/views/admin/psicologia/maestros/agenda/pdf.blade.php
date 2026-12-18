@@ -99,9 +99,19 @@
 <body>
     @php
         $psicologoNombre = trim(($psicologo->persona->nombres_per ?? '') . ' ' . ($psicologo->persona->apellidos_per ?? ''));
+        $semanasCol = collect($semanasInfo ?? []);
+        $primeraFecha = $semanasCol->first()['currentDate'] ?? now();
+        $ultimaFecha = $semanasCol->last()['currentDate'] ?? $primeraFecha;
+        $inicioAgenda = $primeraFecha->copy()->startOfWeek(\Carbon\Carbon::MONDAY)->format('d/m/Y');
+        $finAgenda = $ultimaFecha->copy()->endOfWeek(\Carbon\Carbon::FRIDAY)->format('d/m/Y');
+        $totalCitasAgenda = $semanasCol->sum(fn ($s) => count($s['citasCalendario'] ?? []));
         $tokensDoc = [
             'psicologo_nombre' => $psicologoNombre ?: ($psicologo->username_use ?? 'Psicólogo'),
-            'fecha_emision' => now()->format('d/m/Y'),
+            'inicio'           => $inicioAgenda,
+            'fin'              => $finAgenda,
+            'periodo'          => $inicioAgenda . ' al ' . $finAgenda,
+            'total_citas'      => $totalCitasAgenda,
+            'fecha_emision'    => now()->format('d/m/Y'),
         ];
     @endphp
     @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'psicologia_agenda'])

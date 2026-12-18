@@ -28,6 +28,8 @@ class FuentesDatosReporteService
             'deportes' => self::fuentesDeportes(),
             'salud' => self::fuentesSalud(),
             'psicologia' => self::fuentesPsicologia(),
+            'becas' => self::fuentesBecas(),
+            'transporte' => self::fuentesTransporte(),
             'administracion' => self::fuentesAdministracion(),
             default => [],
         };
@@ -500,6 +502,13 @@ class FuentesDatosReporteService
                 'admin_inventario_general' => self::queryAdminInventarioGeneral($likeBuscar),
                 'admin_lotes_vencimientos' => self::queryAdminLotesVencimientos($desde, $hasta, $sedeId, $likeBuscar),
                 'admin_proveedores' => self::queryAdminProveedores($likeBuscar),
+                'becas_solicitudes' => self::queryBecasSolicitudes($desde, $hasta, $sedeId, $filtroExtra, $likeBuscar),
+                'becas_asignadas' => self::queryBecasAsignadas($desde, $hasta, $sedeId, $filtroExtra, $likeBuscar),
+                'becas_jornadas' => self::queryBecasJornadas($desde, $hasta, $likeBuscar),
+                'transporte_viajes' => self::queryTransporteViajes($desde, $hasta, $sedeId, $filtroExtra, $likeBuscar),
+                'transporte_combustible' => self::queryTransporteCombustible($desde, $hasta, $sedeId, $likeBuscar),
+                'transporte_mantenimientos' => self::queryTransporteMantenimientos($desde, $hasta, $sedeId, $filtroExtra, $likeBuscar),
+                'transporte_flota' => self::queryTransporteFlota($sedeId, $filtroExtra, $likeBuscar),
                 default => [],
             };
         } catch (\Throwable $e) {
@@ -1691,6 +1700,479 @@ class FuentesDatosReporteService
     }
 
     // =========================================================================
+    // CONSULTAS MÓDULO: BECAS
+    // =========================================================================
+
+    private static function queryBecasSolicitudes(?string $desde, ?string $hasta, ?int $sedeId, string $estadoFiltro, ?string $likeBuscar): array
+    {
+        if (!Schema::hasTable('solicitud_beneficio') || !Schema::hasTable('persona')) {
+            return [];
+        }
+
+        $q = DB::table('solicitud_beneficio as sb')
+            ->join('persona as p', 'p.id_per', '=', 'sb.per_id')
+            ->leftJoin('beneficio_estudiantil as be', 'be.id_bes', '=', 'sb.bes_id')
+            ->leftJoin('jornada_beneficio as jb', 'jb.id_jnb', '=', 'sb.jnb_id')
+            ->whereNull('sb.deleted_at')
+            ->select(
+                'sb.created_at',
+                'sb.tipo_solicitud_sob',
+                'sb.estado_solicitud_sob',
+                'p.nacionalidad_per',
+                'p.cedula_per',
+                'p.nombres_per',
+                'p.apellidos_per',
+                'be.nombre_beneficio_bes',
+                'jb.nombre_jornada_jnb'
+            );
+
+        self::aplicarFiltroFecha($q, 'sb.created_at', $desde, $hasta, true);
+
+        if ($sedeId) {
+            $q->where('p.sed_id', $sedeId);
+        }
+
+        if ($estadoFiltro !== '' && in_array($estadoFiltro, ['0', '1', '2'], true)) {
+            $q->where('sb.estado_solicitud_sob', (int) $estadoFiltro);
+        }
+
+        if ($likeBuscar !== null) {
+            $q->where(function (Builder $sub) use ($likeBuscar) {
+                $sub->whereRaw("LOWER(COALESCE(p.nombres_per, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(p.apellidos_per, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(p.cedula_per, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(be.nombre_beneficio_bes, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(jb.nombre_jornada_jnb, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(sb.tipo_solicitud_sob, '')) LIKE ?", [$likeBuscar]);
+            });
+        }
+
+        return $q->orderByDesc('sb.created_at')
+            ->orderByDesc('sb.id_sob')
+            ->limit(self::MAX_FILAS)
+            ->get()
+            ->map(function ($row) {
+                $estadoTexto = match ((int) ($row->estado_solicitud_sob ?? -1)) {
+                    0 => 'Pendiente',
+                    1 => 'Aprobado',
+                    2 => 'Rechazado',
+                    default => 'Desconocido',
+                };
+
+                return [
+                    'fecha' => self::formatearFecha($row->created_at),
+                    'cedula' => self::formatearCedula($row->cedula_per, $row->nacionalidad_per ?? null),
+                    'estudiante' => self::formatearNombrePersona($row->nombres_per, $row->apellidos_per),
+                    'beneficio' => $row->nombre_beneficio_bes ?: '-',
+                    'jornada' => $row->nombre_jornada_jnb ?: '-',
+                    'tipo_solicitud' => $row->tipo_solicitud_sob
+                        ? ucfirst(str_replace('_', ' ', mb_strtolower((string) $row->tipo_solicitud_sob, 'UTF-8')))
+                        : '-',
+                    'estado' => $estadoTexto,
+                ];
+            })
+            ->all();
+    }
+
+    private static function queryBecasAsignadas(?string $desde, ?string $hasta, ?int $sedeId, string $estadoFiltro, ?string $likeBuscar): array
+    {
+        if (
+            !Schema::hasTable('beneficio_asignado')
+            || !Schema::hasTable('solicitud_beneficio')
+            || !Schema::hasTable('persona')
+        ) {
+            return [];
+        }
+
+        $q = DB::table('beneficio_asignado as ba')
+            ->join('solicitud_beneficio as sb', 'sb.id_sob', '=', 'ba.sob_id')
+            ->join('persona as p', 'p.id_per', '=', 'sb.per_id')
+            ->leftJoin('beneficio_estudiantil as be', 'be.id_bes', '=', 'sb.bes_id')
+            ->whereNull('ba.deleted_at')
+            ->whereNull('sb.deleted_at')
+            ->select(
+                'ba.fecha_inicio_bfa',
+                'ba.fecha_fin_bfa',
+                'ba.estado_bfa',
+                'p.nacionalidad_per',
+                'p.cedula_per',
+                'p.nombres_per',
+                'p.apellidos_per',
+                'be.nombre_beneficio_bes'
+            );
+
+        self::aplicarFiltroFecha($q, 'ba.fecha_inicio_bfa', $desde, $hasta);
+
+        if ($sedeId) {
+            $q->where('p.sed_id', $sedeId);
+        }
+
+        if ($estadoFiltro !== '') {
+            $q->whereRaw('LOWER(ba.estado_bfa) = ?', [mb_strtolower($estadoFiltro, 'UTF-8')]);
+        }
+
+        if ($likeBuscar !== null) {
+            $q->where(function (Builder $sub) use ($likeBuscar) {
+                $sub->whereRaw("LOWER(COALESCE(p.nombres_per, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(p.apellidos_per, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(p.cedula_per, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(be.nombre_beneficio_bes, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(ba.estado_bfa, '')) LIKE ?", [$likeBuscar]);
+            });
+        }
+
+        return $q->orderByDesc('ba.fecha_inicio_bfa')
+            ->orderByDesc('ba.id_bfa')
+            ->limit(self::MAX_FILAS)
+            ->get()
+            ->map(fn ($row) => [
+                'cedula' => self::formatearCedula($row->cedula_per, $row->nacionalidad_per ?? null),
+                'estudiante' => self::formatearNombrePersona($row->nombres_per, $row->apellidos_per),
+                'beneficio' => $row->nombre_beneficio_bes ?: '-',
+                'estado' => $row->estado_bfa
+                    ? ucfirst(str_replace('_', ' ', mb_strtolower((string) $row->estado_bfa, 'UTF-8')))
+                    : '-',
+                'fecha_inicio' => self::formatearFecha($row->fecha_inicio_bfa),
+                'fecha_fin' => $row->fecha_fin_bfa ? self::formatearFecha($row->fecha_fin_bfa) : 'Vigente',
+            ])
+            ->all();
+    }
+
+    private static function queryBecasJornadas(?string $desde, ?string $hasta, ?string $likeBuscar): array
+    {
+        if (!Schema::hasTable('jornada_beneficio')) {
+            return [];
+        }
+
+        $q = DB::table('jornada_beneficio as jb')
+            ->leftJoin('beneficio_estudiantil as be', 'be.id_bes', '=', 'jb.bes_id')
+            ->whereNull('jb.deleted_at')
+            ->select(
+                'jb.nombre_jornada_jnb',
+                'jb.fecha_inicio_solicitud_jnb',
+                'jb.fecha_fin_solicitud_jnb',
+                'jb.cupos_maximos_jnb',
+                'jb.cupos_asignados_jnb',
+                'be.nombre_beneficio_bes'
+            );
+
+        self::aplicarFiltroFecha($q, 'jb.fecha_inicio_solicitud_jnb', $desde, $hasta);
+
+        if ($likeBuscar !== null) {
+            $q->where(function (Builder $sub) use ($likeBuscar) {
+                $sub->whereRaw("LOWER(COALESCE(jb.nombre_jornada_jnb, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(be.nombre_beneficio_bes, '')) LIKE ?", [$likeBuscar]);
+            });
+        }
+
+        return $q->orderByDesc('jb.fecha_inicio_solicitud_jnb')
+            ->orderByDesc('jb.id_jnb')
+            ->limit(self::MAX_FILAS)
+            ->get()
+            ->map(function ($row) {
+                $cuposMax = (float) ($row->cupos_maximos_jnb ?? 0);
+                $cuposAsig = (float) ($row->cupos_asignados_jnb ?? 0);
+
+                return [
+                    'jornada' => $row->nombre_jornada_jnb ?: '-',
+                    'beneficio' => $row->nombre_beneficio_bes ?: '-',
+                    'inicio' => self::formatearFecha($row->fecha_inicio_solicitud_jnb),
+                    'cierre' => self::formatearFecha($row->fecha_fin_solicitud_jnb),
+                    'cupos_maximos' => self::formatearNumeroTotal($cuposMax, false),
+                    '_raw_cupos_maximos' => $cuposMax,
+                    'cupos_asignados' => self::formatearNumeroTotal($cuposAsig, false),
+                    '_raw_cupos_asignados' => $cuposAsig,
+                ];
+            })
+            ->all();
+    }
+
+    // =========================================================================
+    // CONSULTAS MÓDULO: TRANSPORTE
+    // =========================================================================
+
+    private static function formatearUnidadTransporte(?string $numeroUnidad, ?string $placa): string
+    {
+        $num = trim((string) $numeroUnidad);
+        $pla = trim((string) $placa);
+
+        if ($num !== '' && $pla !== '') {
+            return "{$num} ({$pla})";
+        }
+
+        return $num !== '' ? $num : ($pla !== '' ? $pla : '-');
+    }
+
+    private static function queryTransporteViajes(?string $desde, ?string $hasta, ?int $sedeId, string $estadoFiltro, ?string $likeBuscar): array
+    {
+        if (!Schema::hasTable('viaje_transporte')) {
+            return [];
+        }
+
+        $q = DB::table('viaje_transporte as vj')
+            ->leftJoin('vehiculo_transporte as vt', 'vt.id_vtr', '=', 'vj.vtr_id')
+            ->leftJoin('ruta_transporte as rt', 'rt.id_rtr', '=', 'vj.rtr_id')
+            ->whereNull('vj.deleted_at')
+            ->select(
+                'vj.fecha_inicio_vjt',
+                'vj.created_at',
+                'vj.turno_vjt',
+                'vj.total_pasajeros_vjt',
+                'vj.distancia_km_vjt',
+                'vj.litros_gastados_vjt',
+                'vj.estado_viaje_vjt',
+                'vt.numero_unidad_vtr',
+                'vt.placa_vtr',
+                'rt.nombre_rtr'
+            );
+
+        self::aplicarFiltroFecha($q, 'vj.fecha_inicio_vjt', $desde, $hasta, true);
+
+        if ($sedeId) {
+            $q->where('vt.sed_id', $sedeId);
+        }
+
+        if ($estadoFiltro !== '') {
+            $q->whereRaw('LOWER(vj.estado_viaje_vjt) = ?', [mb_strtolower($estadoFiltro, 'UTF-8')]);
+        }
+
+        if ($likeBuscar !== null) {
+            $q->where(function (Builder $sub) use ($likeBuscar) {
+                $sub->whereRaw("LOWER(COALESCE(vt.numero_unidad_vtr, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(vt.placa_vtr, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(rt.nombre_rtr, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(vj.turno_vjt, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(vj.estado_viaje_vjt, '')) LIKE ?", [$likeBuscar]);
+            });
+        }
+
+        return $q->orderByDesc('vj.fecha_inicio_vjt')
+            ->orderByDesc('vj.id_vjt')
+            ->limit(self::MAX_FILAS)
+            ->get()
+            ->map(function ($row) {
+                $pasajeros = (float) ($row->total_pasajeros_vjt ?? 0);
+                $distancia = (float) ($row->distancia_km_vjt ?? 0);
+                $litros = (float) ($row->litros_gastados_vjt ?? 0);
+
+                return [
+                    'fecha' => self::formatearFecha($row->fecha_inicio_vjt ?? $row->created_at),
+                    'unidad' => self::formatearUnidadTransporte($row->numero_unidad_vtr ?? null, $row->placa_vtr ?? null),
+                    'ruta' => $row->nombre_rtr ?: '-',
+                    'turno' => filled($row->turno_vjt) ? ucfirst(mb_strtolower((string) $row->turno_vjt, 'UTF-8')) : '-',
+                    'pasajeros' => self::formatearNumeroTotal($pasajeros, false),
+                    '_raw_pasajeros' => $pasajeros,
+                    'distancia_km' => self::formatearNumeroTotal($distancia, true),
+                    '_raw_distancia_km' => $distancia,
+                    'litros' => self::formatearNumeroTotal($litros, true),
+                    '_raw_litros' => $litros,
+                    'estado' => $row->estado_viaje_vjt
+                        ? ucfirst(str_replace('_', ' ', mb_strtolower((string) $row->estado_viaje_vjt, 'UTF-8')))
+                        : '-',
+                ];
+            })
+            ->all();
+    }
+
+    private static function queryTransporteCombustible(?string $desde, ?string $hasta, ?int $sedeId, ?string $likeBuscar): array
+    {
+        if (!Schema::hasTable('carga_combustible')) {
+            return [];
+        }
+
+        $q = DB::table('carga_combustible as cc')
+            ->leftJoin('vehiculo_transporte as vt', 'vt.id_vtr', '=', 'cc.vtr_id')
+            ->leftJoin('tipo_combustible as tc', 'tc.id_tcb', '=', 'cc.tcb_id')
+            ->whereNull('cc.deleted_at')
+            ->select(
+                'cc.fecha_ccb',
+                'cc.litros_ccb',
+                'cc.precio_litro_ccb',
+                'cc.total_ccb',
+                'cc.km_al_cargar_ccb',
+                'vt.numero_unidad_vtr',
+                'vt.placa_vtr',
+                'tc.nombre_tcb'
+            );
+
+        self::aplicarFiltroFecha($q, 'cc.fecha_ccb', $desde, $hasta);
+
+        if ($sedeId) {
+            $q->where('vt.sed_id', $sedeId);
+        }
+
+        if ($likeBuscar !== null) {
+            $q->where(function (Builder $sub) use ($likeBuscar) {
+                $sub->whereRaw("LOWER(COALESCE(vt.numero_unidad_vtr, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(vt.placa_vtr, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(tc.nombre_tcb, '')) LIKE ?", [$likeBuscar]);
+            });
+        }
+
+        return $q->orderByDesc('cc.fecha_ccb')
+            ->orderByDesc('cc.id_ccb')
+            ->limit(self::MAX_FILAS)
+            ->get()
+            ->map(function ($row) {
+                $litros = (float) ($row->litros_ccb ?? 0);
+                $precio = (float) ($row->precio_litro_ccb ?? 0);
+                $total = (float) ($row->total_ccb ?? 0);
+                $km = (float) ($row->km_al_cargar_ccb ?? 0);
+
+                return [
+                    'fecha' => self::formatearFecha($row->fecha_ccb),
+                    'unidad' => self::formatearUnidadTransporte($row->numero_unidad_vtr ?? null, $row->placa_vtr ?? null),
+                    'combustible' => $row->nombre_tcb ?: '-',
+                    'litros' => self::formatearNumeroTotal($litros, true),
+                    '_raw_litros' => $litros,
+                    'precio_litro' => self::formatearNumeroTotal($precio, true),
+                    'total' => self::formatearNumeroTotal($total, true),
+                    '_raw_total' => $total,
+                    'km' => self::formatearNumeroTotal($km, false),
+                ];
+            })
+            ->all();
+    }
+
+    private static function queryTransporteMantenimientos(?string $desde, ?string $hasta, ?int $sedeId, string $tipoFiltro, ?string $likeBuscar): array
+    {
+        if (!Schema::hasTable('mantenimiento_vehiculo')) {
+            return [];
+        }
+
+        $q = DB::table('mantenimiento_vehiculo as mv')
+            ->leftJoin('vehiculo_transporte as vt', 'vt.id_vtr', '=', 'mv.vtr_id')
+            ->whereNull('mv.deleted_at')
+            ->select(
+                'mv.fecha_mnv',
+                'mv.tipo_mnv',
+                'mv.categoria_servicio_mnv',
+                'mv.titulo_mnv',
+                'mv.km_al_servicio_mnv',
+                'mv.estado_mnv',
+                'mv.costo_mnv',
+                'vt.numero_unidad_vtr',
+                'vt.placa_vtr'
+            );
+
+        self::aplicarFiltroFecha($q, 'mv.fecha_mnv', $desde, $hasta);
+
+        if ($sedeId) {
+            $q->where('vt.sed_id', $sedeId);
+        }
+
+        if ($tipoFiltro !== '') {
+            $q->whereRaw('LOWER(mv.tipo_mnv) = ?', [mb_strtolower($tipoFiltro, 'UTF-8')]);
+        }
+
+        if ($likeBuscar !== null) {
+            $q->where(function (Builder $sub) use ($likeBuscar) {
+                $sub->whereRaw("LOWER(COALESCE(vt.numero_unidad_vtr, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(vt.placa_vtr, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(mv.titulo_mnv, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(mv.tipo_mnv, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(mv.categoria_servicio_mnv, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(mv.estado_mnv, '')) LIKE ?", [$likeBuscar]);
+            });
+        }
+
+        return $q->orderByDesc('mv.fecha_mnv')
+            ->orderByDesc('mv.id_mnv')
+            ->limit(self::MAX_FILAS)
+            ->get()
+            ->map(function ($row) {
+                $costo = (float) ($row->costo_mnv ?? 0);
+                $km = $row->km_al_servicio_mnv !== null ? self::formatearNumeroTotal((float) $row->km_al_servicio_mnv, false) : '-';
+                $servicio = trim((string) ($row->titulo_mnv ?? ''));
+                if ($servicio === '' && filled($row->categoria_servicio_mnv)) {
+                    $servicio = ucfirst(str_replace('_', ' ', (string) $row->categoria_servicio_mnv));
+                }
+
+                return [
+                    'fecha' => self::formatearFecha($row->fecha_mnv),
+                    'unidad' => self::formatearUnidadTransporte($row->numero_unidad_vtr ?? null, $row->placa_vtr ?? null),
+                    'tipo' => $row->tipo_mnv ? ucfirst(mb_strtolower((string) $row->tipo_mnv, 'UTF-8')) : '-',
+                    'servicio' => $servicio !== '' ? $servicio : '-',
+                    'km' => $km,
+                    'estado' => $row->estado_mnv
+                        ? ucfirst(str_replace('_', ' ', mb_strtolower((string) $row->estado_mnv, 'UTF-8')))
+                        : '-',
+                    'costo' => self::formatearNumeroTotal($costo, true),
+                    '_raw_costo' => $costo,
+                ];
+            })
+            ->all();
+    }
+
+    private static function queryTransporteFlota(?int $sedeId, string $estadoFiltro, ?string $likeBuscar): array
+    {
+        if (!Schema::hasTable('vehiculo_transporte')) {
+            return [];
+        }
+
+        $q = DB::table('vehiculo_transporte as vt')
+            ->leftJoin('modelo_vehiculo as mv', 'mv.id_mov', '=', 'vt.mov_id')
+            ->leftJoin('marca_vehiculo as ma', 'ma.id_mav', '=', 'mv.mav_id')
+            ->whereNull('vt.deleted_at')
+            ->select(
+                'vt.numero_unidad_vtr',
+                'vt.placa_vtr',
+                'vt.tipo_vehiculo_vtr',
+                'vt.anio_vtr',
+                'vt.capacidad_pasajeros_vtr',
+                'vt.km_actual_vtr',
+                'vt.estado_operativo_vtr',
+                'mv.nombre_mov',
+                'ma.nombre_mav'
+            );
+
+        if ($sedeId) {
+            $q->where('vt.sed_id', $sedeId);
+        }
+
+        if ($estadoFiltro !== '') {
+            $q->whereRaw('LOWER(vt.estado_operativo_vtr) = ?', [mb_strtolower($estadoFiltro, 'UTF-8')]);
+        }
+
+        if ($likeBuscar !== null) {
+            $q->where(function (Builder $sub) use ($likeBuscar) {
+                $sub->whereRaw("LOWER(COALESCE(vt.numero_unidad_vtr, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(vt.placa_vtr, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(vt.tipo_vehiculo_vtr, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(ma.nombre_mav, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(mv.nombre_mov, '')) LIKE ?", [$likeBuscar])
+                    ->orWhereRaw("LOWER(COALESCE(vt.estado_operativo_vtr, '')) LIKE ?", [$likeBuscar]);
+            });
+        }
+
+        return $q->orderBy('vt.numero_unidad_vtr')
+            ->orderBy('vt.placa_vtr')
+            ->limit(self::MAX_FILAS)
+            ->get()
+            ->map(function ($row) {
+                $capacidad = (float) ($row->capacidad_pasajeros_vtr ?? 0);
+                $marcaModelo = trim(($row->nombre_mav ?? '') . ' ' . ($row->nombre_mov ?? ''));
+
+                return [
+                    'unidad' => filled($row->numero_unidad_vtr) ? (string) $row->numero_unidad_vtr : '-',
+                    'placa' => $row->placa_vtr ?: '-',
+                    'marca_modelo' => $marcaModelo !== '' ? $marcaModelo : '-',
+                    'tipo' => $row->tipo_vehiculo_vtr
+                        ? ucfirst(str_replace('_', ' ', mb_strtolower((string) $row->tipo_vehiculo_vtr, 'UTF-8')))
+                        : '-',
+                    'anio' => $row->anio_vtr ? (string) $row->anio_vtr : '-',
+                    'capacidad' => self::formatearNumeroTotal($capacidad, false),
+                    '_raw_capacidad' => $capacidad,
+                    'km_actual' => self::formatearNumeroTotal((float) ($row->km_actual_vtr ?? 0), false),
+                    'estado' => $row->estado_operativo_vtr
+                        ? ucfirst(str_replace('_', ' ', mb_strtolower((string) $row->estado_operativo_vtr, 'UTF-8')))
+                        : '-',
+                ];
+            })
+            ->all();
+    }
+
+    // =========================================================================
     // HELPERS DE FORMATO Y SEGURIDAD
     // =========================================================================
 
@@ -2341,6 +2823,196 @@ class FuentesDatosReporteService
                     self::columna('correo', 'Correo', 'left', false, null, 'ventas@portuguesa.com'),
                 ],
                 'tokens' => self::tokensBase(false),
+            ],
+        ];
+    }
+
+    private static function fuentesBecas(): array
+    {
+        return [
+            'becas_solicitudes' => [
+                'clave' => 'becas_solicitudes',
+                'modulo' => 'becas',
+                'titulo' => 'Solicitudes de Becas y Beneficios',
+                'descripcion' => 'Relación de postulaciones estudiantiles por beneficio, jornada, tipo de solicitud y estado de evaluación.',
+                'tiene_fechas' => true,
+                'filtro_extra' => [
+                    'etiqueta' => 'Estado de solicitud',
+                    'opciones' => [
+                        '0' => 'Pendiente',
+                        '1' => 'Aprobado',
+                        '2' => 'Rechazado',
+                    ],
+                ],
+                'columnas' => [
+                    self::columna('fecha', 'Fecha solicitud', 'center', false, null, '18/12/2026'),
+                    self::columna('cedula', 'Cédula', 'center', false, null, 'V-29.456.789'),
+                    self::columna('estudiante', 'Estudiante', 'left', false, null, 'Carlos Eduardo Pérez'),
+                    self::columna('beneficio', 'Beneficio', 'left', false, null, 'Beca Ayudantía Académica'),
+                    self::columna('jornada', 'Jornada', 'left', false, null, 'Jornada Ordinaria 2026-II'),
+                    self::columna('tipo_solicitud', 'Tipo solicitud', 'center', false, null, 'Nueva'),
+                    self::columna('estado', 'Estado', 'center', false, null, 'Aprobado'),
+                ],
+                'tokens' => self::tokensBase(true),
+            ],
+            'becas_asignadas' => [
+                'clave' => 'becas_asignadas',
+                'modulo' => 'becas',
+                'titulo' => 'Becarios y Beneficios Asignados',
+                'descripcion' => 'Listado de estudiantes con beneficios estudiantiles otorgados, vigencia y estado de asignación.',
+                'tiene_fechas' => true,
+                'filtro_extra' => [
+                    'etiqueta' => 'Estado de asignación',
+                    'opciones' => [
+                        'activa' => 'Activa',
+                        'suspendida' => 'Suspendida',
+                        'revocada' => 'Revocada',
+                        'finalizada' => 'Finalizada',
+                    ],
+                ],
+                'columnas' => [
+                    self::columna('cedula', 'Cédula', 'center', false, null, 'V-29.456.789'),
+                    self::columna('estudiante', 'Estudiante', 'left', false, null, 'Carlos Eduardo Pérez'),
+                    self::columna('beneficio', 'Beneficio', 'left', false, null, 'Beca Ayudantía Académica'),
+                    self::columna('estado', 'Estado asignación', 'center', false, null, 'Activa'),
+                    self::columna('fecha_inicio', 'Fecha inicio', 'center', false, null, '01/10/2026'),
+                    self::columna('fecha_fin', 'Fecha fin', 'center', false, null, '20/12/2026'),
+                ],
+                'tokens' => self::tokensBase(true),
+            ],
+            'becas_jornadas' => [
+                'clave' => 'becas_jornadas',
+                'modulo' => 'becas',
+                'titulo' => 'Jornadas y Cupos de Postulación',
+                'descripcion' => 'Control de convocatorias de becas, fechas de postulación, cupos máximos y cupos asignados.',
+                'tiene_fechas' => true,
+                'filtro_extra' => null,
+                'columnas' => [
+                    self::columna('jornada', 'Jornada', 'left', false, null, 'Jornada Ordinaria 2026-II'),
+                    self::columna('beneficio', 'Beneficio', 'left', false, null, 'Beca Ayudantía Académica'),
+                    self::columna('inicio', 'Inicio', 'center', false, null, '01/11/2026'),
+                    self::columna('cierre', 'Cierre', 'center', false, null, '30/11/2026'),
+                    self::columna('cupos_maximos', 'Cupos máximos', 'right', true, 'total_cupos_maximos', '50'),
+                    self::columna('cupos_asignados', 'Cupos asignados', 'right', true, 'total_cupos_asignados', '38'),
+                ],
+                'tokens' => self::tokensBase(true, [
+                    ['token' => 'total_cupos_maximos', 'etiqueta' => 'Total cupos máximos', 'ejemplo' => '145'],
+                    ['token' => 'total_cupos_asignados', 'etiqueta' => 'Total cupos asignados', 'ejemplo' => '110'],
+                ]),
+            ],
+        ];
+    }
+
+    private static function fuentesTransporte(): array
+    {
+        return [
+            'transporte_viajes' => [
+                'clave' => 'transporte_viajes',
+                'modulo' => 'transporte',
+                'titulo' => 'Registro de Viajes y Pasajeros',
+                'descripcion' => 'Historial operativo de viajes realizados, rutas cubiertas, pasajeros movilizados, distancia y combustible.',
+                'tiene_fechas' => true,
+                'filtro_extra' => [
+                    'etiqueta' => 'Estado de viaje',
+                    'opciones' => [
+                        'programado' => 'Programado',
+                        'en_curso' => 'En curso',
+                        'finalizado' => 'Finalizado',
+                        'completado' => 'Completado',
+                        'cancelado' => 'Cancelado',
+                    ],
+                ],
+                'columnas' => [
+                    self::columna('fecha', 'Fecha', 'center', false, null, '18/12/2026'),
+                    self::columna('unidad', 'Unidad / Placa', 'left', false, null, 'U-04 (AB123CD)'),
+                    self::columna('ruta', 'Ruta', 'left', false, null, 'Acarigua - Sede Central'),
+                    self::columna('turno', 'Turno', 'center', false, null, 'Mañana'),
+                    self::columna('pasajeros', 'Pasajeros', 'right', true, 'total_pasajeros', '42'),
+                    self::columna('distancia_km', 'Distancia (km)', 'right', true, 'total_distancia_km', '18,50'),
+                    self::columna('litros', 'Litros estimados', 'right', true, 'total_litros', '6,40'),
+                    self::columna('estado', 'Estado', 'center', false, null, 'Finalizado'),
+                ],
+                'tokens' => self::tokensBase(true, [
+                    ['token' => 'total_pasajeros', 'etiqueta' => 'Total pasajeros movilizados', 'ejemplo' => '122'],
+                    ['token' => 'total_distancia_km', 'etiqueta' => 'Distancia total (km)', 'ejemplo' => '53,65'],
+                    ['token' => 'total_litros', 'etiqueta' => 'Total litros estimados', 'ejemplo' => '18,56'],
+                ]),
+            ],
+            'transporte_combustible' => [
+                'clave' => 'transporte_combustible',
+                'modulo' => 'transporte',
+                'titulo' => 'Cargas de Combustible de Flota',
+                'descripcion' => 'Control de abastecimiento de combustible, litros cargados, precios unitarios, montos y kilometraje.',
+                'tiene_fechas' => true,
+                'filtro_extra' => null,
+                'columnas' => [
+                    self::columna('fecha', 'Fecha', 'center', false, null, '18/12/2026'),
+                    self::columna('unidad', 'Unidad / Placa', 'left', false, null, 'U-04 (AB123CD)'),
+                    self::columna('combustible', 'Combustible', 'center', false, null, 'Diésel / Gasoil'),
+                    self::columna('litros', 'Litros', 'right', true, 'total_litros', '85,00'),
+                    self::columna('precio_litro', 'Precio/L', 'right', false, null, '25,00'),
+                    self::columna('total', 'Costo total', 'right', true, 'monto_total', '2.125,00'),
+                    self::columna('km', 'Km al cargar', 'right', false, null, '124.500'),
+                ],
+                'tokens' => self::tokensBase(true, [
+                    ['token' => 'total_litros', 'etiqueta' => 'Total litros cargados', 'ejemplo' => '246,50'],
+                    ['token' => 'monto_total', 'etiqueta' => 'Monto total combustible', 'ejemplo' => '6.162,50'],
+                ]),
+            ],
+            'transporte_mantenimientos' => [
+                'clave' => 'transporte_mantenimientos',
+                'modulo' => 'transporte',
+                'titulo' => 'Mantenimientos de Flota Vehicular',
+                'descripcion' => 'Registro de mantenimientos preventivos y correctivos ejecutados por unidad, kilometraje y costo.',
+                'tiene_fechas' => true,
+                'filtro_extra' => [
+                    'etiqueta' => 'Tipo de mantenimiento',
+                    'opciones' => [
+                        'preventivo' => 'Preventivo',
+                        'correctivo' => 'Correctivo',
+                    ],
+                ],
+                'columnas' => [
+                    self::columna('fecha', 'Fecha', 'center', false, null, '18/12/2026'),
+                    self::columna('unidad', 'Unidad / Placa', 'left', false, null, 'U-04 (AB123CD)'),
+                    self::columna('tipo', 'Tipo', 'center', false, null, 'Preventivo'),
+                    self::columna('servicio', 'Servicio / Título', 'left', false, null, 'Cambio de aceite y filtros'),
+                    self::columna('km', 'Km al servicio', 'right', false, null, '124.000'),
+                    self::columna('estado', 'Estado', 'center', false, null, 'Completado'),
+                    self::columna('costo', 'Costo', 'right', true, 'costo_total', '4.500,00'),
+                ],
+                'tokens' => self::tokensBase(true, [
+                    ['token' => 'costo_total', 'etiqueta' => 'Costo total mantenimientos', 'ejemplo' => '13.050,00'],
+                ]),
+            ],
+            'transporte_flota' => [
+                'clave' => 'transporte_flota',
+                'modulo' => 'transporte',
+                'titulo' => 'Inventario de Unidades Vehiculares',
+                'descripcion' => 'Catálogo maestro de vehículos institucionales con marca, modelo, capacidad de pasajeros y estado operativo.',
+                'tiene_fechas' => false,
+                'filtro_extra' => [
+                    'etiqueta' => 'Estado operativo',
+                    'opciones' => [
+                        'disponible' => 'Disponible',
+                        'en_ruta' => 'En ruta',
+                        'mantenimiento' => 'En mantenimiento',
+                        'inactivo' => 'Inactivo',
+                    ],
+                ],
+                'columnas' => [
+                    self::columna('unidad', 'Unidad', 'center', false, null, 'U-04'),
+                    self::columna('placa', 'Placa', 'center', false, null, 'AB123CD'),
+                    self::columna('marca_modelo', 'Marca / Modelo', 'left', false, null, 'Encava ENT-610'),
+                    self::columna('tipo', 'Tipo', 'center', false, null, 'Autobús'),
+                    self::columna('anio', 'Año', 'center', false, null, '2022'),
+                    self::columna('capacidad', 'Capacidad', 'right', true, 'capacidad_total', '44'),
+                    self::columna('km_actual', 'Km actual', 'right', false, null, '124.500'),
+                    self::columna('estado', 'Estado operativo', 'center', false, null, 'Disponible'),
+                ],
+                'tokens' => self::tokensBase(false, [
+                    ['token' => 'capacidad_total', 'etiqueta' => 'Capacidad total de pasajeros', 'ejemplo' => '128'],
+                ]),
             ],
         ];
     }

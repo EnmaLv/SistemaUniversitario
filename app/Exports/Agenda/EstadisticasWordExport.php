@@ -17,11 +17,16 @@ class EstadisticasWordExport
         $psicologoNombre = $psicologo->nombres ?? $psicologo->name ?? '';
         if (isset($psicologo->apellidos)) $psicologoNombre .= ' ' . $psicologo->apellidos;
 
-        [$section, $plantilla] = \App\Services\FormatoDocumentoService::configurarPhpWord(
-            $phpWord,
-            'psicologia_estadisticas',
-            ['psicologo_nombre' => trim($psicologoNombre)]
-        );
+        $tokensDoc = [
+            'psicologo_nombre' => trim($psicologoNombre) ?: 'Psicología',
+            'periodo' => ucfirst($periodo ?? 'Mensual') . ' (' . Carbon::parse($fechaInicio)->format('d/m/Y') . ' al ' . Carbon::parse($fechaFin)->format('d/m/Y') . ')',
+            'total_atenciones' => (string) ($resumen['total'] ?? $resumen['realizadas'] ?? $resumen['total_citas'] ?? count($citas)),
+            'pacientes_unicos' => (string) ($resumen['pacientes_unicos'] ?? $resumen['total_pacientes'] ?? collect($citas)->map(fn ($c) => $c->pac_id ?? $c->paciente_use_id ?? null)->filter()->unique()->count()),
+            'fecha_emision' => now()->format('d/m/Y'),
+        ];
+        $cfg = \App\Services\FormatoDocumentoService::configurarPhpWord($phpWord, 'psicologia_estadisticas', $tokensDoc);
+        $section = $cfg['section'];
+        $plantilla = $cfg['plantilla'];
 
         // Subtítulo del reporte
         $subtitleStyle = ['bold' => true, 'size' => 12, 'color' => '64748B'];
@@ -194,7 +199,7 @@ class EstadisticasWordExport
             }
         }
 
-        \App\Services\FormatoDocumentoService::cerrarPhpWord($section, $plantilla);
+        \App\Services\FormatoDocumentoService::cerrarPhpWord($section, $plantilla, $tokensDoc);
 
         $objWriter = IOFactory::createWriter($phpWord, 'Word2007');
         

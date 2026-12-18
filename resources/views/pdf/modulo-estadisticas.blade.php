@@ -4,7 +4,11 @@
 <head>
     <meta charset="UTF-8">
     <title>Reporte Estadístico de {{ $modulo }}</title>
-    @include('pdf.partials.estilo-institucional', ['codigoPlantilla' => 'general_estadisticas_modulo'])
+    @php
+        $codigoPlantilla = $codigoPlantilla ?? 'general_estadisticas_modulo';
+        $formatoGlobal = $formatoGlobal ?? \App\Services\FormatoDocumentoService::formatoGlobal();
+    @endphp
+    @include('pdf.partials.estilo-institucional', ['codigoPlantilla' => $codigoPlantilla])
     <style>
         * {
             box-sizing: border-box;
@@ -62,8 +66,8 @@
             font-weight: bold;
             letter-spacing: 1.5px;
             text-transform: uppercase;
-            color: #1f4e3d;
-            border-bottom: 1px solid #1f4e3d;
+            color: {{ $formatoGlobal->color_acento_fig ?? '#991b1b' }};
+            border-bottom: 1px solid {{ $formatoGlobal->color_acento_fig ?? '#991b1b' }};
             padding-bottom: 4px;
             margin: 18px 0 12px 0;
         }
@@ -125,7 +129,7 @@
 
         .dist-bar-fill {
             height: 6px;
-            background-color: #1f4e3d;
+            background-color: {{ $formatoGlobal->color_acento_fig ?? '#991b1b' }};
         }
 
         .dist-val {
@@ -168,17 +172,20 @@
 
 <body>
     @php
-        $tokensDoc = [
+        $codigoPlantilla = $codigoPlantilla ?? 'general_estadisticas_modulo';
+        $tokensDoc = array_merge([
             'fecha_emision' => now()->format('d/m/Y H:i'),
             'modulo' => $modulo,
+            'modulo_nombre' => $modulo,
             'subtitulo' => $subtitulo ?? '',
             'periodo' => ucfirst($periodo ?? 'Mensual'),
             'fecha_inicio' => \Carbon\Carbon::parse($fechaInicio)->format('d/m/Y'),
             'fecha_fin' => \Carbon\Carbon::parse($fechaFin)->format('d/m/Y'),
-        ];
+            'total_registros' => (string) \App\Services\EstadisticasModuloExportService::calcularTotalRegistros($resumen ?? []),
+        ], $tokensDoc ?? []);
     @endphp
-    @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'general_estadisticas_modulo'])
-    @include('pdf.partials.encabezado-plantilla', ['codigoPlantilla' => 'general_estadisticas_modulo', 'tokensDoc' => $tokensDoc ?? []])
+    @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => $codigoPlantilla])
+    @include('pdf.partials.encabezado-plantilla', ['codigoPlantilla' => $codigoPlantilla, 'tokensDoc' => $tokensDoc])
 
     <div class="metadata">
         <table>
@@ -308,7 +315,7 @@
         </table>
     @endif
 
-    @include('pdf.partials.cierre-firmas-plantilla', ['codigoPlantilla' => 'general_estadisticas_modulo', 'tokensDoc' => $tokensDoc ?? []])
+    @include('pdf.partials.cierre-firmas-plantilla', ['codigoPlantilla' => $codigoPlantilla, 'tokensDoc' => $tokensDoc])
 </body>
 
 </html>

@@ -39,8 +39,24 @@
 </head>
 <body>
     @php
+        $partesFiltro = [];
+        if (!empty($search)) {
+            $partesFiltro[] = 'Búsqueda: ' . $search;
+        }
+        if (!empty($filterNames['fecha_desde']) && !empty($filterNames['fecha_hasta'])) {
+            $partesFiltro[] = 'Fechas: ' . \Carbon\Carbon::parse($filterNames['fecha_desde'])->format('d/m/Y') . ' al ' . \Carbon\Carbon::parse($filterNames['fecha_hasta'])->format('d/m/Y');
+        }
+        if (!empty($filterNames['pnf'])) $partesFiltro[] = 'PNF: ' . $filterNames['pnf'];
+        if (!empty($filterNames['edad'])) $partesFiltro[] = 'Edad: ' . $filterNames['edad'];
+        if (!empty($filterNames['enfermedad'])) $partesFiltro[] = 'Enfermedad: ' . $filterNames['enfermedad'];
+        if (!empty($filterNames['prioridad'])) $partesFiltro[] = 'Prioridad: ' . $filterNames['prioridad'];
+        if (!empty($filterNames['avance'])) $partesFiltro[] = 'Avance: ' . $filterNames['avance'];
+        if (!empty($filterNames['estado_animo'])) $partesFiltro[] = 'Ánimo: ' . $filterNames['estado_animo'];
+
         $tokensDoc = [
-            'fecha_emision' => date('d/m/Y'),
+            'filtro_aplicado' => count($partesFiltro) > 0 ? implode(' | ', $partesFiltro) : 'Todas las historias',
+            'total_historias' => is_countable($historias ?? null) ? count($historias) : 0,
+            'fecha_emision'   => date('d/m/Y'),
         ];
     @endphp
     @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'psicologia_historia_listado'])

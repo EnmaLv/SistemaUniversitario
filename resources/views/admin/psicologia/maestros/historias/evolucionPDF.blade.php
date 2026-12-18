@@ -152,12 +152,23 @@
         $psicologoNombre = Auth::user()?->persona
             ? trim(Auth::user()->persona->nombres_per . ' ' . Auth::user()->persona->apellidos_per)
             : (Auth::user()->name ?? '');
+        $citasSelCol = collect($citasSeleccionadas ?? []);
+        $primeraSel = $citasSelCol->first();
+        $ultimaSel = $citasSelCol->last();
+        $fechaSesionPdf = $citasSelCol->count() === 1 && !empty($primeraSel?->fecha_cps)
+            ? \Carbon\Carbon::parse($primeraSel->fecha_cps)->format('d/m/Y')
+            : (!empty($primeraSel?->fecha_cps) && !empty($ultimaSel?->fecha_cps)
+                ? \Carbon\Carbon::parse($primeraSel->fecha_cps)->format('d/m/Y') . ' al ' . \Carbon\Carbon::parse($ultimaSel->fecha_cps)->format('d/m/Y')
+                : date('d/m/Y'));
         $tokensDoc = [
-            'codigo' => $historia->id_hcl ?? '',
-            'paciente_nombre' => $pacienteNombre,
-            'cedula' => $paciente->persona->cedula_per ?? '',
+            'codigo'           => $historia->id_hcl ?? '',
+            'numero_historia'  => !empty($historia->id_hcl) ? ('HC-' . $historia->id_hcl) : 'HC-01',
+            'numero_sesion'    => (string) $citasSelCol->count(),
+            'fecha_sesion'     => $fechaSesionPdf,
+            'paciente_nombre'  => $pacienteNombre,
+            'cedula'           => $paciente->persona->cedula_per ?? '',
             'psicologo_nombre' => $psicologoNombre,
-            'fecha_emision' => date('d/m/Y'),
+            'fecha_emision'    => date('d/m/Y'),
         ];
     @endphp
     @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'psicologia_historia_evolucion'])

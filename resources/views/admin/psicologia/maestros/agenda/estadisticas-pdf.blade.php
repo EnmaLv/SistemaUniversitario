@@ -156,7 +156,10 @@
             ?: ($psicologo->name ?? ''));
         $tokensDoc = [
             'psicologo_nombre' => $psicologoNombre,
-            'fecha_emision' => now()->format('d/m/Y'),
+            'periodo'          => ucfirst($periodo ?? 'Mensual') . ' (' . \Carbon\Carbon::parse($fechaInicio)->format('d/m/Y') . ' al ' . \Carbon\Carbon::parse($fechaFin)->format('d/m/Y') . ')',
+            'total_atenciones' => $resumen['total'] ?? $resumen['total_citas'] ?? (is_countable($citas ?? null) ? count($citas) : 0),
+            'pacientes_unicos' => $resumen['pacientes_unicos'] ?? $resumen['total_pacientes'] ?? collect($citas ?? [])->map(fn ($c) => $c->pac_id ?? $c->paciente_use_id ?? null)->filter()->unique()->count(),
+            'fecha_emision'    => now()->format('d/m/Y'),
         ];
     @endphp
     @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'psicologia_estadisticas'])

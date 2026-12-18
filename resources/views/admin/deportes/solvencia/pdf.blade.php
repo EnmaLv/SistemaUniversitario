@@ -19,13 +19,18 @@
 <body>
     @php
         $persona = $resultado['persona'];
+        $ciudadanoNombre = mb_strtoupper(trim($persona->nombres_per . ' ' . $persona->apellidos_per));
+        $pnfEstudiante = $resultado['pnf'] ?? optional(optional($persona->personaPnf?->first())->pnf)->nombre_prg ?? 'Comunidad Universitaria';
         $tokensDoc = [
-            'ciudadano_nombre' => mb_strtoupper(trim($persona->nombres_per . ' ' . $persona->apellidos_per)),
-            'cedula'           => $persona->cedula_per ?? '',
-            'estado'           => $resultado['solvente'] ? 'SOLVENTE' : 'NO SOLVENTE',
-            'sede'             => $sede ?? '—',
-            'emisor'           => $emisor ?: '—',
-            'fecha_emision'    => $resultado['fecha']->format('d/m/Y H:i'),
+            'ciudadano_nombre'  => $ciudadanoNombre,
+            'estudiante_nombre' => $ciudadanoNombre,
+            'cedula'            => $persona->cedula_per ?? '',
+            'estudiante_cedula' => $persona->cedula_per ?? '',
+            'pnf'               => $pnfEstudiante,
+            'estado'            => $resultado['solvente'] ? 'SOLVENTE' : 'NO SOLVENTE',
+            'sede'              => $sede ?? '—',
+            'emisor'            => $emisor ?: '—',
+            'fecha_emision'     => $resultado['fecha']->format('d/m/Y H:i'),
         ];
     @endphp
     @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'deportes_solvencia'])

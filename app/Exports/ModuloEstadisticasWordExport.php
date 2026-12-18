@@ -2,6 +2,8 @@
 
 namespace App\Exports;
 
+use App\Services\EstadisticasModuloExportService;
+use App\Services\FormatoDocumentoService;
 use Carbon\Carbon;
 use PhpOffice\PhpWord\IOFactory;
 use PhpOffice\PhpWord\PhpWord;
@@ -16,10 +18,22 @@ class ModuloEstadisticasWordExport
         string $periodo = 'mensual'
     ): string {
         $phpWord = new PhpWord();
-        $cfg = \App\Services\FormatoDocumentoService::configurarPhpWord(
+        $codigoPlantilla = EstadisticasModuloExportService::resolverCodigoPlantilla($modulo);
+        $totalRegistros = EstadisticasModuloExportService::calcularTotalRegistros($resumen);
+        $tokensDoc = [
+            'modulo' => $modulo,
+            'modulo_nombre' => $modulo,
+            'periodo' => ucfirst($periodo ?: 'Mensual'),
+            'fecha_inicio' => Carbon::parse($fechaInicio)->format('d/m/Y'),
+            'fecha_fin' => Carbon::parse($fechaFin)->format('d/m/Y'),
+            'total_registros' => (string) $totalRegistros,
+            'fecha_emision' => now()->format('d/m/Y H:i'),
+        ];
+
+        $cfg = FormatoDocumentoService::configurarPhpWord(
             $phpWord,
-            'general_estadisticas_modulo',
-            ['modulo' => $modulo, 'periodo' => $periodo]
+            $codigoPlantilla,
+            $tokensDoc
         );
         $section = $cfg['section'];
         $plantilla = $cfg['plantilla'];
@@ -83,7 +97,7 @@ class ModuloEstadisticasWordExport
             }
         }
 
-        \App\Services\FormatoDocumentoService::cerrarPhpWord($section, $plantilla, ['modulo' => $modulo, 'periodo' => $periodo]);
+        FormatoDocumentoService::cerrarPhpWord($section, $plantilla, $tokensDoc);
 
         $tempFile = tempnam(sys_get_temp_dir(), 'word_est_') . '.docx';
         $writer   = IOFactory::createWriter($phpWord, 'Word2007');

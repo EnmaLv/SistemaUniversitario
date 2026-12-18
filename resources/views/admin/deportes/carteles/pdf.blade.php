@@ -9,11 +9,17 @@
         : ($actividad->esRecurrente() ? 'Actividad deportiva semanal' : 'Jornada deportiva');
     $cuando = $actividad->descripcionCuando();
     $variosBloques = $bloques->count() > 1;
+    $lugarEvento = trim(collect([$bloques->first()?->espacio?->nombre_epd, $sede])->filter()->implode(' · ')) ?: 'Instalaciones Deportivas';
+    $disciplinaLegible = \App\Models\Deporte\DeporteCalendario::listaLegible($disciplinas) ?: $subtitulo;
     $tokensDoc = [
         'titulo'        => $titulo,
         'subtitulo'     => $subtitulo,
         'sede'          => $sede ?? '',
         'cuando'        => $cuando,
+        'nombre_evento' => $titulo,
+        'fecha_evento'  => $cuando,
+        'lugar_evento'  => $lugarEvento,
+        'disciplina'    => $disciplinaLegible,
         'fecha_emision' => now()->format('d/m/Y'),
     ];
 @endphp

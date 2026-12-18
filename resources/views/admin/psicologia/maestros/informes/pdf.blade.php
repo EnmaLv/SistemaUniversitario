@@ -20,12 +20,18 @@
     @php
         $pacienteNombre = $pacientePersona ? trim($pacientePersona->nombres_per . ' ' . $pacientePersona->apellidos_per) : 'N/A';
         $psicologoNombre = $psicologoPersona ? trim($psicologoPersona->nombres_per . ' ' . $psicologoPersona->apellidos_per) : 'Psicólogo Tratante';
+        $cedulaPaciente = $pacientePersona->cedula_per ?? '-';
+        $fechaEval = !empty($informe->fecha_emision_ips)
+            ? \Carbon\Carbon::parse($informe->fecha_emision_ips)->format('d/m/Y')
+            : ($informe->created_at ? \Carbon\Carbon::parse($informe->created_at)->format('d/m/Y') : now()->format('d/m/Y'));
         $tokensDoc = [
-            'codigo' => $informe->codigo_ips ?? '',
-            'paciente_nombre' => $pacienteNombre,
-            'cedula' => $pacientePersona->cedula_per ?? '-',
+            'codigo'           => $informe->codigo_ips ?? '',
+            'paciente_nombre'  => $pacienteNombre,
+            'paciente_cedula'  => $cedulaPaciente,
+            'cedula'           => $cedulaPaciente,
             'psicologo_nombre' => $psicologoNombre,
-            'fecha_emision' => now()->format('d/m/Y'),
+            'fecha_evaluacion' => $fechaEval,
+            'fecha_emision'    => now()->format('d/m/Y'),
         ];
     @endphp
     @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'psicologia_informe'])

@@ -44,12 +44,16 @@
     @php
         $pacienteNombre = trim(($paciente->persona->nombres_per ?? '') . ' ' . ($paciente->persona->apellidos_per ?? ''));
         $psicologoNombre = trim(($psicologo->persona->nombres_per ?? '') . ' ' . ($psicologo->persona->apellidos_per ?? ''));
+        $cedulaPaciente = $paciente->persona->cedula_per ?? '';
         $tokensDoc = [
-            'codigo' => $cita->id_cps ?? '',
-            'paciente_nombre' => $pacienteNombre,
-            'cedula' => $paciente->persona->cedula_per ?? '',
+            'codigo'           => $cita->id_cps ?? '',
+            'paciente_nombre'  => $pacienteNombre,
+            'paciente_cedula'  => $cedulaPaciente,
+            'cedula'           => $cedulaPaciente,
             'psicologo_nombre' => $psicologoNombre,
-            'fecha_emision' => now()->format('d/m/Y'),
+            'fecha_cita'       => $cita->fecha_cps ? $cita->fecha_cps->format('d/m/Y') : 'No registrada',
+            'hora_cita'        => $cita->hora_cps ? \Carbon\Carbon::parse($cita->hora_cps)->format('g:i A') : ($cita->bloque_propuesto_cps ?: 'No registrada'),
+            'fecha_emision'    => now()->format('d/m/Y'),
         ];
     @endphp
     @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'psicologia_constancia'])

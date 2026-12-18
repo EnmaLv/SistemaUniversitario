@@ -160,12 +160,15 @@
         $psicologoNombre = Auth::user()?->persona
             ? trim(Auth::user()->persona->nombres_per . ' ' . Auth::user()->persona->apellidos_per)
             : (Auth::user()->name ?? '');
+        $cedulaPaciente = $paciente->persona->cedula_per ?? '';
         $tokensDoc = [
-            'codigo' => $historia->id_hcl ?? '',
-            'paciente_nombre' => $pacienteNombre,
-            'cedula' => $paciente->persona->cedula_per ?? '',
+            'codigo'           => $historia->id_hcl ?? '',
+            'numero_historia'  => !empty($historia->id_hcl) ? ('HC-' . $historia->id_hcl) : 'HC-01',
+            'paciente_nombre'  => $pacienteNombre,
+            'paciente_cedula'  => $cedulaPaciente,
+            'cedula'           => $cedulaPaciente,
             'psicologo_nombre' => $psicologoNombre,
-            'fecha_emision' => date('d/m/Y'),
+            'fecha_emision'    => date('d/m/Y'),
         ];
     @endphp
     @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'psicologia_historia_expediente'])

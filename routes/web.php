@@ -429,10 +429,10 @@ Route::middleware(['auth'])->group(function () {
 
         // FORMATOS DE DOCUMENTOS POR MÓDULO
         Route::get('/formatos-documentos/modulo/{modulo}', [PlantillaDocumentoController::class, 'indexModulo'])
-            ->whereIn('modulo', ['administracion', 'comedor', 'salud', 'deportes'])
+            ->whereIn('modulo', ['administracion', 'comedor', 'salud', 'deportes', 'becas', 'transporte'])
             ->name('admin.formatos_documentos.modulo');
         Route::post('/formatos-documentos/modulo/{modulo}/crear', [PlantillaDocumentoController::class, 'store'])
-            ->whereIn('modulo', ['administracion', 'comedor', 'salud', 'deportes'])
+            ->whereIn('modulo', ['administracion', 'comedor', 'salud', 'deportes', 'becas', 'transporte'])
             ->name('admin.formatos_documentos.store');
         Route::get('/formatos-documentos/{id}/editar', [PlantillaDocumentoController::class, 'edit'])
             ->whereNumber('id')

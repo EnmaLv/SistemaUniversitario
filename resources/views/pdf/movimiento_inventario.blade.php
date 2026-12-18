@@ -119,13 +119,19 @@
 
 <body>
     @php
+        $fechaDesdeVal = $filtro['fecha_desde'] ?? ($fecha_desde ?? null);
+        $fechaHastaVal = $filtro['fecha_hasta'] ?? ($fecha_hasta ?? null);
         $tokensDoc = [
-            'fecha_emision' => \Carbon\Carbon::now()->format('d/m/Y H:i'),
-            'modulo' => 'Administración / Inventario',
-            'fecha_desde' => $filtro['fecha_desde'] ?? 'Hoy',
-            'fecha_hasta' => $filtro['fecha_hasta'] ?? 'N/A',
-            'tipo_producto' => $filtro['tipo_producto_nombre'] ?? 'Todos',
-            'total' => $movimiento->count(),
+            'fecha_emision'     => \Carbon\Carbon::now()->format('d/m/Y H:i'),
+            'modulo'            => 'Administración / Inventario',
+            'fecha_desde'       => $fechaDesdeVal ?? 'Hoy',
+            'fecha_hasta'       => $fechaHastaVal ?? 'N/A',
+            'tipo_producto'     => $filtro['tipo_producto_nombre'] ?? 'Todos',
+            'total'             => $movimiento->count(),
+            'tipo_movimiento'   => $filtro['tipo_producto_nombre'] ?? ($tipo_producto ?? $tipo ?? 'General'),
+            'periodo'           => ($fechaDesdeVal || $fechaHastaVal) ? (($fechaDesdeVal ?? 'Inicio') . ' al ' . ($fechaHastaVal ?? 'Hoy')) : 'General',
+            'total_movimientos' => $movimiento->count(),
+            'almacen'           => 'Almacén Institucional',
         ];
     @endphp
     @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'admin_movimiento_inventario'])

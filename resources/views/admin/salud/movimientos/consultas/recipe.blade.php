@@ -3,12 +3,16 @@
     $medicoNombre = trim(($consulta->medico->nombres_per ?? '') . ' ' . ($consulta->medico->apellidos_per ?? ''));
     $cedula = $consulta->paciente->cedula_per ?? 'S/N';
     $numero = '#' . str_pad($consulta->id_cme, 5, '0', STR_PAD_LEFT);
+    $fechaConsultaFmt = optional($consulta->fecha_cme)->format('d/m/Y') ?? now()->format('d/m/Y');
     $tokensDoc = [
         'paciente_nombre' => $pacienteNombre,
+        'paciente_cedula' => $cedula,
         'cedula'          => $cedula,
         'numero'          => $numero,
         'medico_nombre'   => $medicoNombre,
-        'fecha_emision'   => optional($consulta->fecha_cme)->format('d/m/Y') ?? now()->format('d/m/Y'),
+        'fecha_consulta'  => $fechaConsultaFmt,
+        'especialidad'    => optional($consulta->consultorio)->nombre_csr ?? 'Medicina General',
+        'fecha_emision'   => $fechaConsultaFmt,
     ];
 @endphp
 <!DOCTYPE html>

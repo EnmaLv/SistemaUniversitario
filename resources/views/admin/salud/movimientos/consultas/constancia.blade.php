@@ -43,11 +43,14 @@
 
     $tokensDoc = [
         'paciente_nombre' => $pacienteNombre,
+        'paciente_cedula' => $cedula,
         'cedula'          => $cedula,
         'numero'          => $numero,
         'medico_nombre'   => $medicoNombre,
         'consultorio'     => $consultorio ?? '',
         'servicio'        => $servicio,
+        'especialidad'    => $consultorio ?: ($servicio ?? 'Medicina General'),
+        'fecha_consulta'  => $consulta->fecha_cme ? $consulta->fecha_cme->format('d/m/Y') : 'No registrada',
         'fecha_emision'   => $emision->format('d/m/Y'),
     ];
 @endphp

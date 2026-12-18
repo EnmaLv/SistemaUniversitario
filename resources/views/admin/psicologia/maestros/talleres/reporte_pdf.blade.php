@@ -17,8 +17,18 @@
 </head>
 <body>
     @php
+        $asistenciasCol = collect($asistencias ?? []);
+        $periodoTalleres = (!empty($fecha_desde) || !empty($fecha_hasta))
+            ? (($fecha_desde ?? 'Inicio') . ' al ' . ($fecha_hasta ?? 'Hoy'))
+            : (!empty($resumen['por_lapso']) ? implode(', ', array_keys($resumen['por_lapso'])) : 'Actual');
+        $totalTalleres = isset($talleres) && is_countable($talleres)
+            ? count($talleres)
+            : $asistenciasCol->pluck('nombre_acb')->filter()->unique()->count();
         $tokensDoc = [
-            'fecha_emision' => now()->format('d/m/Y'),
+            'periodo'             => $periodoTalleres ?: 'Actual',
+            'total_talleres'      => $totalTalleres,
+            'total_participantes' => $resumen['total_asistencias'] ?? $asistenciasCol->count(),
+            'fecha_emision'       => now()->format('d/m/Y'),
         ];
     @endphp
     @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'psicologia_talleres'])

@@ -17,8 +17,32 @@
 </head>
 <body>
     @php
+        $casosCol = collect($casos ?? []);
+        $totalCasos = $resumen['total'] ?? $casosCol->count();
+        if ($casosCol->count() === 1) {
+            $casoUnico = $casosCol->first();
+            $personaCaso = optional($casoUnico->estudiante)->persona;
+            $estNombre = $personaCaso ? trim(($personaCaso->nombres_per ?? '') . ' ' . ($personaCaso->apellidos_per ?? '')) : 'N/A';
+            $estCedula = $personaCaso->cedula_per ?? '-';
+            $pnfOrigen = optional($casoUnico->programaOrigen)->nombre_prg ?? 'Sin PNF origen';
+            $pnfDestino = optional($casoUnico->programaDestino)->nombre_prg ?? '-';
+        } else {
+            $consolidadoTexto = 'Consolidado (' . $totalCasos . ' casos)';
+            $estNombre = $consolidadoTexto;
+            $estCedula = 'Varios';
+            $pnfOrigen = 'Varios';
+            $pnfDestino = 'Varios';
+        }
         $tokensDoc = [
-            'fecha_emision' => now()->format('d/m/Y'),
+            'total_casos'       => $totalCasos,
+            'pendientes'        => $resumen['pendientes'] ?? 0,
+            'en_evaluacion'     => $resumen['en_evaluacion'] ?? 0,
+            'completados'       => $resumen['completados'] ?? 0,
+            'estudiante_nombre' => $estNombre,
+            'estudiante_cedula' => $estCedula,
+            'pnf_origen'        => $pnfOrigen,
+            'pnf_destino'       => $pnfDestino,
+            'fecha_emision'     => now()->format('d/m/Y'),
         ];
     @endphp
     @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'psicologia_cambio_pnf'])

@@ -16,12 +16,18 @@
 </head>
 <body>
     @php
+        $desdeBit = $filtros['fecha_desde'] ?? ($filtros['desde'] ?? null);
+        $hastaBit = $filtros['fecha_hasta'] ?? ($filtros['hasta'] ?? null);
         $tokensDoc = [
-            'fecha_emision' => $generado->format('d/m/Y H:i:s'),
-            'modulo' => 'Administración / Bitácora',
-            'usuario' => $usuario?->username ?? 'Sistema',
-            'total' => $total,
+            'fecha_emision'       => $generado->format('d/m/Y H:i:s'),
+            'modulo'              => 'Administración / Bitácora',
+            'usuario'             => $usuario?->username ?? 'Sistema',
+            'total'               => $total,
             'registros_mostrados' => $registros->count(),
+            'periodo'             => ($desdeBit || $hastaBit) ? (($desdeBit ?? 'Inicio') . ' al ' . ($hastaBit ?? 'Hoy')) : 'General',
+            'modulo_filtro'       => $modulo ?? ($filtros['modulo'] ?? ($filtros['modulo_bis'] ?? 'Todos los módulos')),
+            'total_eventos'       => $total,
+            'usuario_emisor'      => optional(auth()->user())->name ?? ($usuario?->username ?? 'Administrador'),
         ];
     @endphp
     @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'admin_bitacora'])

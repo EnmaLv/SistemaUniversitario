@@ -3,8 +3,8 @@
 @endphp
 
 @canMenu($transporteKeys)
-    <div class="pt-2 pb-1" :class="sidebarOpen ? 'block' : 'hidden'">
-        <span class="px-3 text-[11px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+    <div class="pt-3 pb-1" :class="sidebarOpen ? 'block' : 'hidden'">
+        <span class="px-3 text-[11px] font-bold uppercase tracking-wider text-white/50">
             Gestión de Transporte
         </span>
     </div>
@@ -20,11 +20,11 @@
         class="w-full space-y-1">
 
         <button @click="open = !open"
-            class="w-full flex items-center justify-between h-10 rounded-xl px-3 text-gray-600 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/40 hover:text-blue-600 transition-all min-w-0"
+            class="w-full flex items-center justify-between h-10 rounded-lg px-3 text-white/90 hover:bg-[#623739] hover:text-white transition-all min-w-0"
             :class="sidebarOpen ? 'px-3' : 'justify-center px-0'" title="Configuración de Flota">
 
             <div class="flex items-center gap-3 min-w-0">
-                <svg class="h-5 w-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                <svg class="h-5 w-5 flex-shrink-0 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="12" cy="12" r="3"/>
                     <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
@@ -34,7 +34,7 @@
                 </span>
             </div>
 
-            <svg class="h-4 w-4 flex-shrink-0 transition-transform duration-200"
+            <svg class="h-4 w-4 flex-shrink-0 text-white/70 transition-transform duration-200"
                 :class="[open ? 'rotate-180' : '', sidebarOpen ? 'block' : 'hidden']"
                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
@@ -45,7 +45,7 @@
 
             @canMenu('bus_marcas')
             <a href="{{ url('admin/transporte/maestros/bus_marcas') }}"
-                class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->is('admin/transporte/maestros/bus_marcas*') ? 'bg-blue-50 text-blue-600 font-semibold dark:bg-blue-900/50 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400 hover:bg-blue-50 dark:hover:bg-blue-900/40 hover:text-blue-600' }}">
+                class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->is('admin/transporte/maestros/bus_marcas*') ? 'bg-[#623739] text-white font-semibold' : 'text-white/80 hover:bg-[#623739]/60 hover:text-white' }}">
                 <svg class="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round">
                     <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
@@ -57,7 +57,7 @@
 
             @canMenu('bus_modelos')
             <a href="{{ url('admin/transporte/maestros/bus_modelos') }}"
-                class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->is('admin/transporte/maestros/bus_modelos*') ? 'bg-blue-50 text-blue-600 font-semibold dark:bg-blue-900/50 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400 hover:bg-blue-50 dark:hover:bg-blue-900/40 hover:text-blue-600' }}">
+                class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->is('admin/transporte/maestros/bus_modelos*') ? 'bg-[#623739] text-white font-semibold' : 'text-white/80 hover:bg-[#623739]/60 hover:text-white' }}">
                 <svg class="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round">
                     <polygon points="12 2 2 7 12 12 22 7 12 2"/>
@@ -70,7 +70,7 @@
 
             @canMenu('bus_tipo_combustibles')
             <a href="{{ url('admin/transporte/maestros/bus_tipo_combustibles') }}"
-                class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->is('admin/transporte/maestros/bus_tipo_combustibles*') ? 'bg-blue-50 text-blue-600 font-semibold dark:bg-blue-900/50 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400 hover:bg-blue-50 dark:hover:bg-blue-900/40 hover:text-blue-600' }}">
+                class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->is('admin/transporte/maestros/bus_tipo_combustibles*') ? 'bg-[#623739] text-white font-semibold' : 'text-white/80 hover:bg-[#623739]/60 hover:text-white' }}">
                 <svg class="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round">
                     <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
@@ -81,7 +81,7 @@
 
             @canMenu('bus_vehiculos')
             <a href="{{ url('admin/transporte/maestros/bus_vehiculos') }}"
-                class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->is('admin/transporte/maestros/bus_vehiculos*') ? 'bg-blue-50 text-blue-600 font-semibold dark:bg-blue-900/50 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400 hover:bg-blue-50 dark:hover:bg-blue-900/40 hover:text-blue-600' }}">
+                class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->is('admin/transporte/maestros/bus_vehiculos*') ? 'bg-[#623739] text-white font-semibold' : 'text-white/80 hover:bg-[#623739]/60 hover:text-white' }}">
                 <svg class="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round">
                     <rect x="3" y="6" width="18" height="13" rx="2"/>
@@ -105,11 +105,11 @@
         class="w-full space-y-1">
 
         <button @click="open = !open"
-            class="w-full flex items-center justify-between h-10 rounded-xl px-3 text-gray-600 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/40 hover:text-blue-600 transition-all min-w-0"
+            class="w-full flex items-center justify-between h-10 rounded-lg px-3 text-white/90 hover:bg-[#623739] hover:text-white transition-all min-w-0"
             :class="sidebarOpen ? 'px-3' : 'justify-center px-0'" title="Rutas y Operación">
 
             <div class="flex items-center gap-3 min-w-0">
-                <svg class="h-5 w-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                <svg class="h-5 w-5 flex-shrink-0 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="6" cy="19" r="3"/>
                     <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/>
@@ -120,7 +120,7 @@
                 </span>
             </div>
 
-            <svg class="h-4 w-4 flex-shrink-0 transition-transform duration-200"
+            <svg class="h-4 w-4 flex-shrink-0 text-white/70 transition-transform duration-200"
                 :class="[open ? 'rotate-180' : '', sidebarOpen ? 'block' : 'hidden']"
                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
@@ -131,7 +131,7 @@
 
             @canMenu('bus_rutas')
             <a href="{{ url('admin/transporte/maestros/bus_rutas') }}"
-                class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->is('admin/transporte/maestros/bus_rutas*') ? 'bg-blue-50 text-blue-600 font-semibold dark:bg-blue-900/50 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400 hover:bg-blue-50 dark:hover:bg-blue-900/40 hover:text-blue-600' }}">
+                class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->is('admin/transporte/maestros/bus_rutas*') ? 'bg-[#623739] text-white font-semibold' : 'text-white/80 hover:bg-[#623739]/60 hover:text-white' }}">
                 <svg class="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round">
                     <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
@@ -144,7 +144,7 @@
 
             @canMenu('bus_paradas')
             <a href="{{ url('admin/transporte/maestros/bus_paradas') }}"
-                class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->is('admin/transporte/maestros/bus_paradas*') ? 'bg-blue-50 text-blue-600 font-semibold dark:bg-blue-900/50 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400 hover:bg-blue-50 dark:hover:bg-blue-900/40 hover:text-blue-600' }}">
+                class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->is('admin/transporte/maestros/bus_paradas*') ? 'bg-[#623739] text-white font-semibold' : 'text-white/80 hover:bg-[#623739]/60 hover:text-white' }}">
                 <svg class="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
@@ -156,7 +156,7 @@
 
             @canMenu('bus_viajes')
             <a href="{{ url('admin/transporte/maestros/bus_viajes') }}"
-                class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->is('admin/transporte/maestros/bus_viajes*') ? 'bg-blue-50 text-blue-600 font-semibold dark:bg-blue-900/50 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400 hover:bg-blue-50 dark:hover:bg-blue-900/40 hover:text-blue-600' }}">
+                class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->is('admin/transporte/maestros/bus_viajes*') ? 'bg-[#623739] text-white font-semibold' : 'text-white/80 hover:bg-[#623739]/60 hover:text-white' }}">
                 <svg class="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="12" cy="12" r="10"/>
@@ -178,11 +178,11 @@
         class="w-full space-y-1">
 
         <button @click="open = !open"
-            class="w-full flex items-center justify-between h-10 rounded-xl px-3 text-gray-600 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/40 hover:text-blue-600 transition-all min-w-0"
+            class="w-full flex items-center justify-between h-10 rounded-lg px-3 text-white/90 hover:bg-[#623739] hover:text-white transition-all min-w-0"
             :class="sidebarOpen ? 'px-3' : 'justify-center px-0'" title="Mantenimiento y Combustible">
 
             <div class="flex items-center gap-3 min-w-0 flex-1 overflow-hidden">
-                <svg class="h-5 w-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                <svg class="h-5 w-5 flex-shrink-0 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round">
                     <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
                 </svg>
@@ -191,7 +191,7 @@
                 </span>
             </div>
 
-            <svg class="h-4 w-4 flex-shrink-0 transition-transform duration-200"
+            <svg class="h-4 w-4 flex-shrink-0 text-white/70 transition-transform duration-200"
                 :class="[open ? 'rotate-180' : '', sidebarOpen ? 'block' : 'hidden']"
                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
@@ -202,7 +202,7 @@
 
             @canMenu('bus_mantenimientos')
             <a href="{{ url('admin/transporte/maestros/bus_mantenimientos') }}"
-                class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->is('admin/transporte/maestros/bus_mantenimientos*') ? 'bg-blue-50 text-blue-600 font-semibold dark:bg-blue-900/50 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400 hover:bg-blue-50 dark:hover:bg-blue-900/40 hover:text-blue-600' }}">
+                class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->is('admin/transporte/maestros/bus_mantenimientos*') ? 'bg-[#623739] text-white font-semibold' : 'text-white/80 hover:bg-[#623739]/60 hover:text-white' }}">
                 <svg class="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round">
                     <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
@@ -213,7 +213,7 @@
 
             @canMenu('bus_carga_combustibles')
             <a href="{{ url('admin/transporte/maestros/bus_carga_combustibles') }}"
-                class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->is('admin/transporte/maestros/bus_carga_combustibles*') ? 'bg-blue-50 text-blue-600 font-semibold dark:bg-blue-900/50 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400 hover:bg-blue-50 dark:hover:bg-blue-900/40 hover:text-blue-600' }}">
+                class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->is('admin/transporte/maestros/bus_carga_combustibles*') ? 'bg-[#623739] text-white font-semibold' : 'text-white/80 hover:bg-[#623739]/60 hover:text-white' }}">
                 <svg class="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round">
                     <path d="M3 22V4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v18"/>
@@ -227,4 +227,13 @@
         </div>
     </div>
     @endcanMenu
+
+    <a href="{{ route('admin.formatos_documentos.modulo', 'transporte') }}"
+        class="w-full flex items-center h-10 rounded-lg px-3 gap-2.5 text-white/90 hover:bg-[#623739] hover:text-white transition-all min-w-0 {{ request()->routeIs('admin.formatos_documentos.*') && request()->route('modulo') === 'transporte' ? 'bg-[#623739] text-white font-semibold' : '' }}"
+        :class="sidebarOpen ? 'px-3' : 'justify-center px-0'" title="Formatos de Impresión">
+        <i class="fas fa-file-lines text-base w-5 text-center flex-shrink-0 text-white"></i>
+        <span class="text-sm font-medium truncate" :class="sidebarOpen ? 'block' : 'hidden'">
+            Formatos de Impresión
+        </span>
+    </a>
 @endcanMenu

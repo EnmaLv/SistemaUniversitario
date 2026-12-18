@@ -205,12 +205,23 @@
 <body>
     @php
         $comprasCol = collect($compras);
+        $primeraCompra = $comprasCol->first();
+        $totalComprasStr = number_format($comprasCol->sum('total_cmp'), 2, ',', '.') . ' Bs';
         $tokensDoc = [
             'fecha_emision' => now()->format('d/m/Y'),
-            'hora_emision' => now()->format('H:i:s'),
-            'modulo' => 'Compras',
+            'hora_emision'  => now()->format('H:i:s'),
+            'modulo'        => 'Compras',
             'total_compras' => $comprasCol->count(),
-            'total' => number_format($comprasCol->sum('total_cmp'), 2, ',', '.') . ' Bs',
+            'total'         => $totalComprasStr,
+            'numero_compra' => $comprasCol->count() === 1 ? ($primeraCompra->id_cmp ?? 'N/A') : ($comprasCol->count() . ' registradas'),
+            'fecha_compra'  => $comprasCol->count() === 1 && !empty($primeraCompra->fecha_compra_cmp)
+                ? \Carbon\Carbon::parse($primeraCompra->fecha_compra_cmp)->format('d/m/Y')
+                : now()->format('d/m/Y'),
+            'proveedor'     => $comprasCol->count() === 1
+                ? ($primeraCompra->proveedor_empresa ?? 'N/A')
+                : ($comprasCol->pluck('proveedor_empresa')->filter()->unique()->count() . ' proveedores'),
+            'responsable'   => optional(auth()->user())->name ?? 'Administración',
+            'monto_total'   => $totalComprasStr,
         ];
     @endphp
     @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'compras_detalle'])
