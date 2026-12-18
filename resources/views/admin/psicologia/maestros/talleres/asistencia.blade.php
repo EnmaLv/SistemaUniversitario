@@ -5,9 +5,8 @@
 
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight flex items-center gap-3" style="color: var(--text-main);">
-                        <i class="fas fa-clipboard-check text-red-800 dark:text-red-400"></i>
-                        <span>Asistencia: {{ $taller->nombre_acb }}</span>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
+                        Asistencia: {{ $taller->nombre_acb }}
                     </h1>
                     <p class="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
                         Confirma con 1 clic los pre-registrados o busca en vivo por cédula a cualquier participante (guardando snapshot de PNF y Semestre).

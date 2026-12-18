@@ -112,7 +112,7 @@ class InformePsicologico extends Model
                 'intervenciones / resumen de sesión',
                 'intervenciones / resumen de sesion',
             ])
-            ->select('cam.titulo_cne', 'cne.valor_cno')
+            ->select('cam.titulo_cne', 'cne.contenido_cno')
             ->get();
 
         $motivo = '';
@@ -120,7 +120,15 @@ class InformePsicologico extends Model
 
         foreach ($campos as $campo) {
             $titulo = mb_strtolower(trim((string) $campo->titulo_cne), 'UTF-8');
-            $valor = trim((string) ($campo->valor_cno ?? ''));
+            $rawVal = (string) ($campo->contenido_cno ?? '');
+            if ($rawVal !== '') {
+                try {
+                    $rawVal = \Illuminate\Support\Facades\Crypt::decryptString($rawVal);
+                } catch (\Throwable $e) {
+                    // Contenido en texto plano
+                }
+            }
+            $valor = trim($rawVal);
             if ($valor === '') {
                 continue;
             }

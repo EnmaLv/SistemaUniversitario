@@ -15,9 +15,8 @@
 
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight flex items-center gap-3" style="color: var(--text-main);">
-                        <i class="fas fa-file-signature text-red-800 dark:text-red-400"></i>
-                        <span>Redactar y Emitir Informe Psicológico</span>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
+                        Redactar y Emitir Informe Psicológico
                     </h1>
                     <p class="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
                         Solo se debe incluir síntesis emitible autorizada (el sistema resguarda las observaciones clínicas privadas y diagnósticos reservados).

@@ -5,9 +5,8 @@
 
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight flex items-center gap-3" style="color: var(--text-main);">
-                        <i class="fas fa-chart-pie text-red-800 dark:text-red-400"></i>
-                        <span>Reporte General de Cambio de PNF</span>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
+                        Reporte General de Cambio de PNF
                     </h1>
                     <p class="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
                         Estadísticas institucionales de orientación vocacional por lapso, sede y programa (sin datos clínicos privados).

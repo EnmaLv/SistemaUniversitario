@@ -707,7 +707,7 @@ class Cita extends Model
         return $cita;
     }
 
-    private static function desencriptarItem($item)
+    public static function desencriptarItem($item)
     {
         if (!$item) return $item;
 

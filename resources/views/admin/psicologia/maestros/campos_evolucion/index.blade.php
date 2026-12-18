@@ -218,7 +218,7 @@
         function abrirModalEditarCampo(campo, updateUrl) {
             document.getElementById('modalCampoForm').action = updateUrl;
             document.getElementById('modalCampoAction').value = updateUrl;
-            document.getElementById('modalCampoMethod').value = 'PUT';
+            document.getElementById('modalCampoMethod').value = 'PATCH';
             document.getElementById('modalCampoTitle').innerText = 'Editar Campo de Evolución';
             document.getElementById('modalCampoBtnText').innerText = 'Actualizar';
             document.getElementById('modalCampoIcon').className = 'fas fa-edit text-red-800';

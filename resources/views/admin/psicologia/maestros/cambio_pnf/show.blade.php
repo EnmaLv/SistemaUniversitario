@@ -11,9 +11,8 @@
 
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight flex items-center gap-3" style="color: var(--text-main);">
-                        <i class="fas fa-exchange-alt text-red-800 dark:text-red-400"></i>
-                        <span>Caso Cambio de PNF #{{ $caso->id_ocp }}</span>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
+                        Caso Cambio de PNF #{{ $caso->id_ocp }}
                     </h1>
                     <p class="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
                         {{ optional($caso->programaOrigen)->nombre_prg ?? 'Sin PNF origen' }} → {{ optional($caso->programaDestino)->nombre_prg ?? 'N/A' }}

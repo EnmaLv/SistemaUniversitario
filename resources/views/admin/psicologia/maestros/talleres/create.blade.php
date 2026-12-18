@@ -5,9 +5,8 @@
 
             <div class="flex items-center justify-between gap-4">
                 <div>
-                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight flex items-center gap-3" style="color: var(--text-main);">
-                        <i class="fas fa-plus-circle text-red-800 dark:text-red-400"></i>
-                        <span>Nuevo Taller / Actividad de Psicología</span>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
+                        Nuevo Taller / Actividad de Psicología
                     </h1>
                     <p class="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
                         Crea talleres públicos, segmentados por PNF/sección o internos para registro directo de asistencia.
