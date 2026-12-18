@@ -8,6 +8,14 @@
     $abrirModalDelegacion = $errors->hasAny(['uni_id', 'nueva_universidad_nombre', 'nueva_universidad_siglas', 'lider_delegacion_etd', 'archivo'])
         || old('_origen_form') === 'delegacion';
     $coordinadorNombre = trim(($torneo->coordinador?->persona?->nombres_per ?? '') . ' ' . ($torneo->coordinador?->persona?->apellidos_per ?? '')) ?: '—';
+    $sesionAbiertaHoy = $horario
+        ? \App\Models\Deporte\SesionAsistencia::query()->todasLasSedes()
+            ->where('bab_id', $horario->id_bab)
+            ->where('cerrada_sab', false)
+            ->orderByDesc('fecha_sab')
+            ->first()
+        : null;
+    $aplicaHoy = $horario && $actividadTorneo && $actividadTorneo->estaActiva() && $actividadTorneo->aplicaEnFecha(\Carbon\Carbon::today());
 @endphp
 <x-app-layout>
 
@@ -21,9 +29,7 @@
         @keydown.escape.window="modalDelegacion = false">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
-            <a href="{{ route('admin.deportes.torneos.index') }}" class="inline-flex items-center gap-2 text-xs font-semibold transition-opacity hover:opacity-75" style="color:var(--text-muted);">
-                <i class="fas fa-arrow-left text-[10px]"></i> Volver a torneos
-            </a>
+            @include('admin.deportes.partials.volver', ['fallback' => route('admin.deportes.torneos.index')])
 
             <div class="mt-2 mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div class="min-w-0">
@@ -55,13 +61,35 @@
                         @endcanRoute
                     @endif
 
-                    @canRoute('admin.deportes.asistencia.index')
-                    <a href="{{ route('admin.deportes.asistencia.index', ['q' => $torneo->nombre_tde]) }}"
-                        class="inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-bold transition-colors hover:opacity-80"
-                        style="background-color:var(--bg-card);border-color:var(--border-color);color:var(--text-main);">
-                        <i class="fas fa-clipboard-check text-xs text-sky-600 dark:text-sky-400"></i> Asistencia
-                    </a>
-                    @endcanRoute
+                    @if ($sesionAbiertaHoy)
+                        @canRoute('admin.deportes.asistencia.show')
+                        <a href="{{ route('admin.deportes.asistencia.show', $sesionAbiertaHoy->id_sab) }}"
+                            class="inline-flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-sm font-bold text-amber-800 transition-colors hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+                            <i class="fas fa-clipboard-check text-xs"></i> Continuar asistencia
+                        </a>
+                        @endcanRoute
+                    @elseif ($aplicaHoy)
+                        @canRoute('admin.deportes.asistencia.store')
+                        <form method="POST" action="{{ route('admin.deportes.asistencia.store') }}">
+                            @csrf
+                            <input type="hidden" name="hde_id" value="{{ $horario->id_bab }}">
+                            <input type="hidden" name="fecha" value="{{ \Carbon\Carbon::today()->toDateString() }}">
+                            <button type="submit"
+                                class="inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-bold transition-colors hover:opacity-80"
+                                style="background-color:var(--bg-card);border-color:var(--border-color);color:var(--text-main);">
+                                <i class="fas fa-clipboard-check text-xs text-sky-600 dark:text-sky-400"></i> Tomar asistencia
+                            </button>
+                        </form>
+                        @endcanRoute
+                    @else
+                        @canRoute('admin.deportes.asistencia.index')
+                        <a href="{{ route('admin.deportes.asistencia.index', ['q' => $torneo->nombre_tde]) }}"
+                            class="inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-bold transition-colors hover:opacity-80"
+                            style="background-color:var(--bg-card);border-color:var(--border-color);color:var(--text-main);">
+                            <i class="fas fa-clipboard-check text-xs text-sky-600 dark:text-sky-400"></i> Asistencia
+                        </a>
+                        @endcanRoute
+                    @endif
 
                     @canRoute('admin.deportes.torneos.cartel_pdf')
                     <a href="{{ route('admin.deportes.torneos.cartel_pdf', $torneo->id_tde) }}" target="_blank"

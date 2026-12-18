@@ -34,7 +34,7 @@
                 'nombre' => $nombrePersona($f),
                 'cedula' => $f->persona?->cedula_per ?? '—',
                 'tipo'   => 'no_inscrito',
-                'label'  => 'Sin inscripción',
+                'label'  => $actividad?->esTorneo() ? 'Público (sin equipo)' : 'Sin inscripción',
             ]);
         }
     }
@@ -46,17 +46,7 @@
     <div class="pt-6 pb-12 min-h-[calc(100vh-4rem)]" x-data="{ estadoFiltro: 'todos', buscar: '' }">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
-            <div class="flex flex-wrap items-center gap-3 text-xs font-semibold" style="color:var(--text-muted);">
-                <a href="{{ $rutaVolver }}" class="inline-flex items-center gap-1.5 transition-opacity hover:opacity-75">
-                    <i class="fas fa-arrow-left text-[10px]"></i> {{ $textoVolver }}
-                </a>
-                @if ($rutaVolver !== route('admin.deportes.asistencia.index'))
-                    <span class="opacity-40">·</span>
-                    <a href="{{ route('admin.deportes.asistencia.index') }}" class="transition-opacity hover:opacity-75">
-                        Lista de eventos
-                    </a>
-                @endif
-            </div>
+            @include('admin.deportes.partials.volver', ['fallback' => route('admin.deportes.asistencia.index')])
 
             <div class="mt-2 mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div class="min-w-0">
@@ -121,7 +111,7 @@
                         </div>
                         <div class="p-4">
                             <p class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--text-muted);">
-                                {{ $actividad?->esTorneo() ? 'Sin equipo asignado' : 'Asistieron sin inscripción' }}
+                                {{ $actividad?->esTorneo() ? 'Público (sin equipo)' : 'Asistieron sin inscripción' }}
                             </p>
                             <p class="mt-1 text-2xl font-black text-amber-600 dark:text-amber-400">{{ $reporte['no_inscritos']->count() }}</p>
                         </div>
@@ -156,7 +146,7 @@
                                 class="rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors"
                                 :class="estadoFiltro === 'no_inscrito' ? 'bg-amber-600 text-white' : ''"
                                 :style="estadoFiltro !== 'no_inscrito' ? 'color:var(--text-muted);' : ''">
-                                Sin inscripción ({{ $reporte['no_inscritos']->count() }})
+                                {{ $actividad?->esTorneo() ? 'Público' : 'Sin inscripción' }} ({{ $reporte['no_inscritos']->count() }})
                             </button>
                         @endif
                     </div>

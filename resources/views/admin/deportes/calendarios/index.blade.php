@@ -18,7 +18,14 @@
                     </p>
                 </div>
 
-                <div class="flex items-center gap-3">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    @canRoute('admin.deportes.inscripciones.index')
+                        <a href="{{ route('admin.deportes.inscripciones.index', ['tab' => 'preinscripciones']) }}"
+                            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-bold text-sm shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 active:scale-95 transition-all">
+                            <i class="fas fa-user-clock text-xs text-amber-600 dark:text-amber-400"></i>
+                            <span>Preinscripciones</span>
+                        </a>
+                    @endcanRoute
                     @canRoute('admin.deportes.calendarios.create')
                         <a href="{{ route('admin.deportes.calendarios.create') }}"
                             class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">

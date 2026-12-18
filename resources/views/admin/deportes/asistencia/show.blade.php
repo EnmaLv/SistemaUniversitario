@@ -1,18 +1,14 @@
 @php
     $actividad = $bloque->calendario;
+    $esTorneo = (bool) $actividad?->esTorneo();
     $torneo = $bloque->torneos->sortByDesc('id_tde')->first();
     $fecha = $sesion->fecha_sad;
     $titulo = $torneo?->nombre_tde ?? $actividad?->nombre_acb;
     $estiloCampo = 'background-color:var(--input-bg);border-color:var(--input-border);color:var(--text-main);';
     $resultadosPrevios = session('resultados_asistencia', []);
-    $rutaVolver = $torneo
-        ? route('admin.deportes.torneos.show', $torneo->id_tde)
-        : ($actividad ? route('admin.deportes.calendarios.show', $actividad->id_acb) : route('admin.deportes.asistencia.index'));
-    $textoVolver = $torneo
-        ? 'Volver al torneo'
-        : ($actividad ? 'Volver a la actividad' : 'Volver a la lista de eventos');
     $config = [
         'estado'      => $estado,
+        'esTorneo'    => $esTorneo,
         'resultados'  => $resultadosPrevios,
         'urlMarcar'   => route('admin.deportes.asistencia.store_presentes', $sesion->id_sad),
         'urlQuitar'   => route('admin.deportes.asistencia.store_quitar', $sesion->id_sad),
@@ -28,10 +24,12 @@
         window.asistenciaDeportiva = function (config) {
             return {
                 estado: config.estado,
+                esTorneo: !!config.esTorneo,
                 resultados: config.resultados || [],
                 cedula: '',
                 lista: '',
                 filtro: '',
+                filtroEquipoEstado: 'todos',
                 tabLista: (config.estado.usa_inscritos && !config.estado.cerrada && (config.estado.pendientes || []).length > 0) ? 'pendientes' : 'presentes',
                 modalLista: false,
                 modalReabrir: false,
@@ -59,6 +57,56 @@
                         (p.cedula || '').toLowerCase().includes(q) ||
                         (p.grupo || '').toLowerCase().includes(q)
                     );
+                },
+                get publicoTorneo() {
+                    const q = this.filtro.trim().toLowerCase();
+                    return (this.estado.presentes || []).filter(p => {
+                        if (p.inscrito) return false;
+                        if (!q) return true;
+                        return (p.nombre || '').toLowerCase().includes(q) || (p.cedula || '').toLowerCase().includes(q);
+                    });
+                },
+                get equiposAgrupados() {
+                    const q = this.filtro.trim().toLowerCase();
+                    const mapa = {};
+
+                    const asegurar = (nombreEquipo) => {
+                        const key = nombreEquipo || 'Sin equipo';
+                        if (!mapa[key]) {
+                            mapa[key] = { nombre: key, total: 0, presentes: 0, miembros: [] };
+                        }
+                        return mapa[key];
+                    };
+
+                    (this.estado.presentes || []).forEach(p => {
+                        if (!p.inscrito) return;
+                        const eq = asegurar(p.grupo);
+                        eq.total++;
+                        eq.presentes++;
+                        eq.miembros.push({ ...p, presente: true });
+                    });
+
+                    (this.estado.pendientes || []).forEach(p => {
+                        const eq = asegurar(p.grupo);
+                        eq.total++;
+                        eq.miembros.push({ ...p, presente: false });
+                    });
+
+                    return Object.values(mapa)
+                        .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+                        .map(eq => {
+                            const coincideEquipo = q !== '' && eq.nombre.toLowerCase().includes(q);
+                            const miembros = eq.miembros
+                                .sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'))
+                                .filter(m => {
+                                    if (this.filtroEquipoEstado === 'pendientes' && m.presente) return false;
+                                    if (this.filtroEquipoEstado === 'presentes' && !m.presente) return false;
+                                    if (!q || coincideEquipo) return true;
+                                    return (m.nombre || '').toLowerCase().includes(q) || (m.cedula || '').toLowerCase().includes(q);
+                                });
+                            return { ...eq, miembros };
+                        })
+                        .filter(eq => eq.miembros.length > 0);
                 },
                 get porcentajeInscritos() {
                     if (!this.estado.total_inscritos) return 0;
@@ -150,17 +198,7 @@
         @keydown.escape.window="modalLista = false; modalReabrir = false; cancelarQuitar()">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
-            <div class="flex flex-wrap items-center gap-3 text-xs font-semibold" style="color:var(--text-muted);">
-                <a href="{{ $rutaVolver }}" class="inline-flex items-center gap-1.5 transition-opacity hover:opacity-75">
-                    <i class="fas fa-arrow-left text-[10px]"></i> {{ $textoVolver }}
-                </a>
-                @if ($rutaVolver !== route('admin.deportes.asistencia.index'))
-                    <span class="opacity-40">·</span>
-                    <a href="{{ route('admin.deportes.asistencia.index') }}" class="transition-opacity hover:opacity-75">
-                        Lista de eventos
-                    </a>
-                @endif
-            </div>
+            @include('admin.deportes.partials.volver', ['fallback' => route('admin.deportes.asistencia.index')])
 
             {{-- Encabezado --}}
             <div class="mt-2 mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -200,7 +238,7 @@
                         @canRoute('admin.deportes.asistencia.store_cierre')
                         <form method="POST" action="{{ route('admin.deportes.asistencia.store_cierre', $sesion->id_sad) }}"
                             data-confirmar="¿Cerrar la asistencia?"
-                            data-confirmar-texto="{{ $actividad?->usaInscritos() ? 'Los inscritos que no marcaste quedarán como inasistentes. Si hay un error, podrá reabrirse.' : 'La lista de presentes quedará guardada y cerrada.' }}"
+                            data-confirmar-texto="{{ $actividad?->usaInscritos() ? 'Los participantes que no marcaste quedarán como inasistentes. Si hay un error, podrá reabrirse.' : 'La lista de presentes quedará guardada y cerrada.' }}"
                             data-confirmar-boton="Sí, cerrar">
                             @csrf
                             <button type="submit"
@@ -237,13 +275,13 @@
                         <p class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--text-muted);">Presentes</p>
                         <p class="mt-1 text-2xl font-black text-emerald-600 dark:text-emerald-400" x-text="estado.total_presentes">{{ $estado['total_presentes'] }}</p>
                         <p class="text-xs" style="color:var(--text-muted);" x-show="estado.usa_inscritos && estado.total_presentes > estado.presentes_inscritos" x-cloak>
-                            Incluye <span x-text="estado.total_presentes - estado.presentes_inscritos"></span> sin inscripción
+                            Incluye <span x-text="estado.total_presentes - estado.presentes_inscritos"></span> {{ $esTorneo ? 'de público' : 'sin inscripción' }}
                         </p>
                     </div>
 
                     <template x-if="estado.usa_inscritos">
                         <div class="p-4">
-                            <p class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--text-muted);">{{ $actividad?->esTorneo() ? 'Integrantes presentes' : 'Inscritos presentes' }}</p>
+                            <p class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--text-muted);">{{ $esTorneo ? 'Jugadores presentes' : 'Inscritos presentes' }}</p>
                             <p class="mt-1 text-2xl font-black" style="color:var(--text-main);">
                                 <span x-text="estado.presentes_inscritos">{{ $estado['presentes_inscritos'] }}</span>
                                 <span class="text-sm font-bold" style="color:var(--text-muted);">de <span x-text="estado.total_inscritos">{{ $estado['total_inscritos'] }}</span></span>
@@ -267,9 +305,6 @@
                                 <p class="mt-1 text-lg font-extrabold {{ $sesion->cerrada_sad ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' }}">
                                     {{ $sesion->cerrada_sad ? 'Cerrada' : 'Abierta' }}
                                 </p>
-                                @if ($sesion->cerrada_sad && $sesion->cerrada_en_sad)
-                                    <p class="text-xs" style="color:var(--text-muted);">{{ $sesion->cerrada_en_sad->format('d/m/Y h:i A') }}</p>
-                                @endif
                             </div>
                         </template>
                     </div>
@@ -296,7 +331,7 @@
                                 <i class="fas fa-id-card text-sm"></i>
                             </span>
                             <input id="cedula" x-ref="cedula" type="text" name="cedulas" x-model="cedula" autocomplete="off" autofocus inputmode="numeric"
-                                placeholder="Escribe o escanea una cédula y pulsa Enter para marcar presente..."
+                                placeholder="{{ $esTorneo ? 'Cédula de jugador (marca en su equipo) o de público asistente...' : 'Escribe o escanea una cédula y pulsa Enter para marcar presente...' }}"
                                 class="w-full rounded-xl border py-2.5 pl-10 pr-4 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-red-500"
                                 style="{{ $estiloCampo }}">
                         </div>
@@ -332,104 +367,213 @@
                 </ul>
             </div>
 
-            {{-- Listado principal interactivo (Pendientes 1-clic | Presentes) --}}
-            <div class="rounded-2xl border shadow-sm overflow-hidden" style="background-color:var(--bg-card);border-color:var(--border-color);">
-                <div class="flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between" style="border-color:var(--border-color);">
-                    <div class="flex items-center gap-1">
-                        <template x-if="estado.usa_inscritos && !estado.cerrada">
-                            <button type="button" @click="tabLista = 'pendientes'"
+            @if ($esTorneo)
+                {{-- MODO TORNEO: Agrupado por equipos + sección separada de público --}}
+                <div class="space-y-5">
+                    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div class="inline-flex rounded-xl border p-1 self-start" style="background-color:var(--bg-card);border-color:var(--border-color);">
+                            <button type="button" @click="filtroEquipoEstado = 'todos'"
                                 class="rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors"
-                                :class="tabLista === 'pendientes' ? 'bg-red-800 text-white' : ''"
-                                :style="tabLista !== 'pendientes' ? 'color:var(--text-muted);' : ''">
+                                :class="filtroEquipoEstado === 'todos' ? 'bg-red-800 text-white' : ''"
+                                :style="filtroEquipoEstado !== 'todos' ? 'color:var(--text-muted);' : ''">
+                                Todos los equipos
+                            </button>
+                            <button type="button" @click="filtroEquipoEstado = 'pendientes'"
+                                class="rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors"
+                                :class="filtroEquipoEstado === 'pendientes' ? 'bg-red-800 text-white' : ''"
+                                :style="filtroEquipoEstado !== 'pendientes' ? 'color:var(--text-muted);' : ''">
                                 Por marcar (<span x-text="(estado.pendientes || []).length"></span>)
                             </button>
-                        </template>
-                        <button type="button" @click="tabLista = 'presentes'"
-                            class="rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors"
-                            :class="tabLista === 'presentes' || !estado.usa_inscritos || estado.cerrada ? 'bg-red-800 text-white' : ''"
-                            :style="(tabLista !== 'presentes' && estado.usa_inscritos && !estado.cerrada) ? 'color:var(--text-muted);' : ''">
-                            Presentes (<span x-text="estado.total_presentes">{{ $estado['total_presentes'] }}</span>)
-                        </button>
+                            <button type="button" @click="filtroEquipoEstado = 'presentes'"
+                                class="rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors"
+                                :class="filtroEquipoEstado === 'presentes' ? 'bg-red-800 text-white' : ''"
+                                :style="filtroEquipoEstado !== 'presentes' ? 'color:var(--text-muted);' : ''">
+                                Presentes (<span x-text="estado.presentes_inscritos"></span>)
+                            </button>
+                        </div>
+
+                        <div class="relative sm:w-72">
+                            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
+                                <i class="fas fa-search text-xs"></i>
+                            </span>
+                            <input type="text" x-model="filtro" placeholder="Filtrar equipo, jugador o cédula..."
+                                class="w-full rounded-xl border py-2 pl-8 pr-3 text-xs"
+                                style="background-color:var(--bg-card);border-color:var(--border-color);color:var(--text-main);">
+                        </div>
                     </div>
 
-                    <div class="relative sm:w-64">
-                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
-                            <i class="fas fa-search text-xs"></i>
-                        </span>
-                        <input type="text" x-model="filtro" placeholder="Filtrar por nombre o cédula..."
-                            class="w-full rounded-xl border py-1.5 pl-8 pr-3 text-xs"
-                            style="{{ $estiloCampo }}">
-                    </div>
-                </div>
-
-                {{-- Lista de pendientes (marcado en 1 clic) --}}
-                <div x-show="estado.usa_inscritos && !estado.cerrada && tabLista === 'pendientes'">
-                    <ul class="divide-y" style="border-color:var(--border-color);">
-                        <template x-for="persona in pendientesFiltrados" :key="persona.per_id">
-                            <li class="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
-                                <div class="min-w-0">
-                                    <p class="text-sm font-bold truncate" style="color:var(--text-main);" x-text="persona.nombre"></p>
-                                    <p class="text-xs" style="color:var(--text-muted);">
-                                        <span class="font-mono" x-text="persona.cedula"></span>
-                                        <span x-show="persona.grupo" x-text="' · ' + persona.grupo"></span>
-                                    </p>
+                    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                        <template x-for="equipo in equiposAgrupados" :key="equipo.nombre">
+                            <div class="rounded-2xl border shadow-sm overflow-hidden" style="background-color:var(--bg-card);border-color:var(--border-color);">
+                                <div class="flex items-center justify-between gap-2 border-b px-4 py-3" style="border-color:var(--border-color);background-color:var(--input-bg);">
+                                    <h3 class="text-sm font-extrabold truncate" style="color:var(--text-main);" x-text="equipo.nombre"></h3>
+                                    <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                                        :class="equipo.presentes === equipo.total ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-gray-200/80 text-gray-700 dark:bg-gray-800 dark:text-gray-300'">
+                                        <span x-text="equipo.presentes"></span> / <span x-text="equipo.total"></span> presentes
+                                    </span>
                                 </div>
-                                @canRoute('admin.deportes.asistencia.store_presentes')
-                                <button type="button" @click="enviar(persona.cedula, true)" :disabled="enviando"
-                                    class="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
-                                    <i class="fas fa-check text-[10px]"></i>
-                                    <span x-text="marcandoCedula === persona.cedula ? 'Marcando...' : 'Presente'"></span>
-                                </button>
-                                @endcanRoute
-                            </li>
+                                <ul class="divide-y" style="border-color:var(--border-color);">
+                                    <template x-for="jugador in equipo.miembros" :key="jugador.presente ? ('p-' + jugador.id) : ('w-' + jugador.per_id)">
+                                        <li class="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
+                                            <div class="min-w-0">
+                                                <p class="text-sm font-semibold truncate" style="color:var(--text-main);" x-text="jugador.nombre"></p>
+                                                <p class="font-mono text-xs" style="color:var(--text-muted);" x-text="jugador.cedula"></p>
+                                            </div>
+                                            <div class="flex items-center gap-1.5 shrink-0">
+                                                <template x-if="!jugador.presente && !estado.cerrada">
+                                                    @canRoute('admin.deportes.asistencia.store_presentes')
+                                                    <button type="button" @click="enviar(jugador.cedula, true)" :disabled="enviando"
+                                                        class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                                        <i class="fas fa-check text-[10px]"></i>
+                                                        <span x-text="marcandoCedula === jugador.cedula ? '...' : 'Presente'"></span>
+                                                    </button>
+                                                    @endcanRoute
+                                                </template>
+                                                <template x-if="!jugador.presente && estado.cerrada">
+                                                    <span class="rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">Inasistente</span>
+                                                </template>
+                                                <template x-if="jugador.presente">
+                                                    <div class="flex items-center gap-1.5">
+                                                        <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">Presente</span>
+                                                        <button type="button" x-show="!estado.cerrada && puedeQuitar" @click="quitar(jugador.id, jugador.nombre)"
+                                                            class="w-7 h-7 flex items-center justify-center rounded-lg text-gray-400 hover:bg-rose-100 hover:text-rose-600 dark:hover:bg-rose-950/50 transition-colors"
+                                                            title="Quitar de presentes">
+                                                            <i class="fas fa-times text-[11px]"></i>
+                                                        </button>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </div>
                         </template>
-                        <li x-show="pendientesFiltrados.length === 0" class="px-4 py-10 text-center text-sm" style="color:var(--text-muted);">
-                            <span x-show="(estado.pendientes || []).length === 0">Todos los {{ $actividad?->esTorneo() ? 'integrantes' : 'inscritos' }} ya están marcados como presentes.</span>
-                            <span x-show="(estado.pendientes || []).length > 0">No hay coincidencias con «<span x-text="filtro"></span>».</span>
-                        </li>
-                    </ul>
-                </div>
+                    </div>
 
-                {{-- Lista de presentes --}}
-                <div x-show="!estado.usa_inscritos || estado.cerrada || tabLista === 'presentes'">
-                    <ul class="divide-y" style="border-color:var(--border-color);">
-                        <template x-for="persona in presentesFiltrados" :key="persona.id">
-                            <li class="flex items-center justify-between gap-3 px-4 py-3"
-                                :class="estado.usa_inscritos && !persona.inscrito ? 'bg-amber-50/70 dark:bg-amber-950/20' : ''">
-                                <div class="min-w-0">
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <p class="text-sm font-bold truncate" style="color:var(--text-main);" x-text="persona.nombre"></p>
-                                        <span x-show="estado.usa_inscritos && !persona.inscrito"
-                                            class="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
-                                            Sin inscripción
-                                        </span>
+                    <div x-show="equiposAgrupados.length === 0" x-cloak class="rounded-2xl border p-8 text-center" style="background-color:var(--bg-card);border-color:var(--border-color);">
+                        <p class="text-sm font-semibold" style="color:var(--text-main);">No hay jugadores para mostrar con el filtro actual.</p>
+                    </div>
+
+                    {{-- Sección separada: Público / asistentes sin equipo --}}
+                    <div x-show="publicoTorneo.length > 0" x-cloak class="rounded-2xl border shadow-sm overflow-hidden" style="background-color:var(--bg-card);border-color:var(--border-color);">
+                        <div class="flex items-center justify-between border-b px-4 py-3" style="border-color:var(--border-color);background-color:var(--input-bg);">
+                            <div>
+                                <h3 class="text-sm font-extrabold" style="color:var(--text-main);">Público asistente (<span x-text="publicoTorneo.length"></span>)</h3>
+                                <p class="text-xs" style="color:var(--text-muted);">Personas registradas como asistentes externos que no integran ningún equipo del torneo.</p>
+                            </div>
+                        </div>
+                        <ul class="divide-y" style="border-color:var(--border-color);">
+                            <template x-for="persona in publicoTorneo" :key="persona.id">
+                                <li class="flex items-center justify-between gap-3 px-4 py-2.5">
+                                    <div class="min-w-0">
+                                        <p class="text-sm font-semibold truncate" style="color:var(--text-main);" x-text="persona.nombre"></p>
+                                        <p class="font-mono text-xs" style="color:var(--text-muted);" x-text="persona.cedula"></p>
                                     </div>
-                                    <p class="text-xs" style="color:var(--text-muted);">
-                                        <span class="font-mono" x-text="persona.cedula"></span>
-                                        <span x-show="persona.grupo" x-text="' · ' + persona.grupo"></span>
-                                    </p>
-                                </div>
-                                <button type="button" x-show="!estado.cerrada && puedeQuitar" @click="quitar(persona.id, persona.nombre)"
-                                    class="w-8 h-8 flex shrink-0 items-center justify-center rounded-lg text-gray-400 hover:bg-rose-100 hover:text-rose-600 dark:hover:bg-rose-950/50 transition-colors"
-                                    title="Quitar de presentes">
-                                    <i class="fas fa-times text-xs"></i>
-                                </button>
-                            </li>
-                        </template>
-                        <li x-show="presentesFiltrados.length === 0" class="px-4 py-10 text-center text-sm" style="color:var(--text-muted);">
-                            <span x-show="estado.presentes.length === 0">Todavía no hay personas marcadas como presentes.</span>
-                            <span x-show="estado.presentes.length > 0">No hay coincidencias con «<span x-text="filtro"></span>».</span>
-                        </li>
-                    </ul>
-                    <noscript>
-                        <ul class="divide-y">
-                            @foreach ($estado['presentes'] as $persona)
-                                <li class="px-4 py-2 text-sm">{{ $persona['nombre'] }} · {{ $persona['cedula'] }}{{ $estado['usa_inscritos'] && ! $persona['inscrito'] ? ' · No inscrito' : '' }}</li>
-                            @endforeach
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">Público</span>
+                                        <button type="button" x-show="!estado.cerrada && puedeQuitar" @click="quitar(persona.id, persona.nombre)"
+                                            class="w-7 h-7 flex items-center justify-center rounded-lg text-gray-400 hover:bg-rose-100 hover:text-rose-600 dark:hover:bg-rose-950/50 transition-colors"
+                                            title="Quitar">
+                                            <i class="fas fa-times text-[11px]"></i>
+                                        </button>
+                                    </div>
+                                </li>
+                            </template>
                         </ul>
-                    </noscript>
+                    </div>
                 </div>
-            </div>
+            @else
+                {{-- MODO ACTIVIDAD REGULAR / ABIERTA --}}
+                <div class="rounded-2xl border shadow-sm overflow-hidden" style="background-color:var(--bg-card);border-color:var(--border-color);">
+                    <div class="flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between" style="border-color:var(--border-color);">
+                        <div class="flex items-center gap-1">
+                            <template x-if="estado.usa_inscritos && !estado.cerrada">
+                                <button type="button" @click="tabLista = 'pendientes'"
+                                    class="rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors"
+                                    :class="tabLista === 'pendientes' ? 'bg-red-800 text-white' : ''"
+                                    :style="tabLista !== 'pendientes' ? 'color:var(--text-muted);' : ''">
+                                    Por marcar (<span x-text="(estado.pendientes || []).length"></span>)
+                                </button>
+                            </template>
+                            <button type="button" @click="tabLista = 'presentes'"
+                                class="rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors"
+                                :class="tabLista === 'presentes' || !estado.usa_inscritos || estado.cerrada ? 'bg-red-800 text-white' : ''"
+                                :style="(tabLista !== 'presentes' && estado.usa_inscritos && !estado.cerrada) ? 'color:var(--text-muted);' : ''">
+                                Presentes (<span x-text="estado.total_presentes">{{ $estado['total_presentes'] }}</span>)
+                            </button>
+                        </div>
+
+                        <div class="relative sm:w-64">
+                            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
+                                <i class="fas fa-search text-xs"></i>
+                            </span>
+                            <input type="text" x-model="filtro" placeholder="Filtrar por nombre o cédula..."
+                                class="w-full rounded-xl border py-1.5 pl-8 pr-3 text-xs"
+                                style="{{ $estiloCampo }}">
+                        </div>
+                    </div>
+
+                    <div x-show="estado.usa_inscritos && !estado.cerrada && tabLista === 'pendientes'">
+                        <ul class="divide-y" style="border-color:var(--border-color);">
+                            <template x-for="persona in pendientesFiltrados" :key="persona.per_id">
+                                <li class="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
+                                    <div class="min-w-0">
+                                        <p class="text-sm font-bold truncate" style="color:var(--text-main);" x-text="persona.nombre"></p>
+                                        <p class="font-mono text-xs" style="color:var(--text-muted);" x-text="persona.cedula"></p>
+                                    </div>
+                                    @canRoute('admin.deportes.asistencia.store_presentes')
+                                    <button type="button" @click="enviar(persona.cedula, true)" :disabled="enviando"
+                                        class="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                        <i class="fas fa-check text-[10px]"></i>
+                                        <span x-text="marcandoCedula === persona.cedula ? 'Marcando...' : 'Presente'"></span>
+                                    </button>
+                                    @endcanRoute
+                                </li>
+                            </template>
+                            <li x-show="pendientesFiltrados.length === 0" class="px-4 py-10 text-center text-sm" style="color:var(--text-muted);">
+                                <span x-show="(estado.pendientes || []).length === 0">Todos los inscritos ya están marcados como presentes.</span>
+                                <span x-show="(estado.pendientes || []).length > 0">No hay coincidencias con «<span x-text="filtro"></span>».</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div x-show="!estado.usa_inscritos || estado.cerrada || tabLista === 'presentes'">
+                        <ul class="divide-y" style="border-color:var(--border-color);">
+                            <template x-for="persona in presentesFiltrados" :key="persona.id">
+                                <li class="flex items-center justify-between gap-3 px-4 py-3"
+                                    :class="estado.usa_inscritos && !persona.inscrito ? 'bg-amber-50/70 dark:bg-amber-950/20' : ''">
+                                    <div class="min-w-0">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <p class="text-sm font-bold truncate" style="color:var(--text-main);" x-text="persona.nombre"></p>
+                                            <span x-show="estado.usa_inscritos && !persona.inscrito"
+                                                class="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+                                                Sin inscripción
+                                            </span>
+                                        </div>
+                                        <p class="font-mono text-xs" style="color:var(--text-muted);" x-text="persona.cedula"></p>
+                                    </div>
+                                    <button type="button" x-show="!estado.cerrada && puedeQuitar" @click="quitar(persona.id, persona.nombre)"
+                                        class="w-8 h-8 flex shrink-0 items-center justify-center rounded-lg text-gray-400 hover:bg-rose-100 hover:text-rose-600 dark:hover:bg-rose-950/50 transition-colors"
+                                        title="Quitar de presentes">
+                                        <i class="fas fa-times text-xs"></i>
+                                    </button>
+                                </li>
+                            </template>
+                            <li x-show="presentesFiltrados.length === 0" class="px-4 py-10 text-center text-sm" style="color:var(--text-muted);">
+                                <span x-show="estado.presentes.length === 0">Todavía no hay personas marcadas como presentes.</span>
+                                <span x-show="estado.presentes.length > 0">No hay coincidencias con «<span x-text="filtro"></span>».</span>
+                            </li>
+                        </ul>
+                        <noscript>
+                            <ul class="divide-y">
+                                @foreach ($estado['presentes'] as $persona)
+                                    <li class="px-4 py-2 text-sm">{{ $persona['nombre'] }} · {{ $persona['cedula'] }}{{ $estado['usa_inscritos'] && ! $persona['inscrito'] ? ' · No inscrito' : '' }}</li>
+                                @endforeach
+                            </ul>
+                        </noscript>
+                    </div>
+                </div>
+            @endif
         </div>
 
         {{-- Modal: Pegar lista de cédulas --}}

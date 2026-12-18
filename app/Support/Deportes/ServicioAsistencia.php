@@ -214,7 +214,7 @@ class ServicioAsistencia
                 }
 
                 if ($usaInscritos && ! $esperado) {
-                    $resultados[] = ['cedula' => $normalizada, 'resultado' => self::RESULTADO_NO_INSCRITA, 'nombre' => $nombre, 'mensaje' => $bloque->esDeTorneo() ? 'Presente, pero no es integrante de ningún equipo del torneo.' : 'Presente, pero no estaba inscrita.'];
+                    $resultados[] = ['cedula' => $normalizada, 'resultado' => self::RESULTADO_NO_INSCRITA, 'nombre' => $nombre, 'mensaje' => $bloque->esDeTorneo() ? 'Registrado como público (no pertenece a ningún equipo del torneo).' : 'Presente, pero no estaba inscrita.'];
 
                     continue;
                 }

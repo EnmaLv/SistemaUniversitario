@@ -21,15 +21,7 @@
 
             @include('components.alert')
 
-            @if ($bloque && $actividadBloque)
-                @canRoute('admin.deportes.calendarios.show')
-                <a href="{{ route('admin.deportes.calendarios.show', $bloque->acb_id) }}"
-                    class="inline-flex items-center gap-2 text-xs font-semibold transition-opacity hover:opacity-75"
-                    style="color:var(--text-muted);">
-                    <i class="fas fa-arrow-left text-[10px]"></i> Volver a {{ $actividadBloque->nombre_acb }}
-                </a>
-                @endcanRoute
-            @endif
+            @include('admin.deportes.partials.volver', ['fallback' => $bloque ? route('admin.deportes.calendarios.show', $bloque->acb_id) : route('admin.deportes.calendarios.index')])
 
             {{-- Encabezado --}}
             <div class="mt-2 mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -65,30 +57,6 @@
             </div>
 
             @include('admin.deportes.partials.errores')
-
-            {{-- Selector de actividad y bloque --}}
-            <div class="mb-6 rounded-2xl border p-3 shadow-sm" style="background-color:var(--bg-card);border-color:var(--border-color);">
-                <form method="GET" action="{{ route('admin.deportes.inscripciones.index') }}" class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                    <label for="filtro_hde_id" class="shrink-0 text-xs font-bold uppercase tracking-wider px-1" style="color:var(--text-muted);">
-                        Bloque
-                    </label>
-                    <select id="filtro_hde_id" name="hde_id" onchange="this.form.submit()"
-                        class="w-full rounded-xl border px-3 py-2 text-sm font-medium outline-none focus:ring-2 focus:ring-red-500"
-                        style="{{ $estiloCampo }}">
-                        <option value="">Selecciona una actividad y bloque (o revisa preinscripciones pendientes)...</option>
-                        @foreach ($actividades as $opcionActividad)
-                            <optgroup label="{{ $opcionActividad->nombre_acb }} · {{ $opcionActividad->descripcionCuando() }}">
-                                @foreach ($opcionActividad->horarios as $opcion)
-                                    <option value="{{ $opcion->id_bab }}" @selected($bloque && (int) $bloque->id_bab === (int) $opcion->id_bab)>
-                                        {{ $opcion->actividad?->nombre_acd }} · {{ $opcion->espacio?->nombre_epd }} · {{ $opcion->horas() }} ({{ $opcion->inscritos_count }}{{ $opcion->cupo_maximo_bab ? ' / ' . $opcion->cupo_maximo_bab : '' }} inscritos)
-                                    </option>
-                                @endforeach
-                            </optgroup>
-                        @endforeach
-                    </select>
-                    <noscript><button type="submit" class="rounded-xl bg-red-800 px-4 py-2 text-sm font-bold text-white">Ver</button></noscript>
-                </form>
-            </div>
 
             {{-- Tab 1: Inscritos --}}
             <div x-show="tab === 'inscritos'">

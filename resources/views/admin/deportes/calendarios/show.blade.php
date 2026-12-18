@@ -11,11 +11,7 @@
     <div class="pt-6 pb-12 min-h-[calc(100vh-4rem)]" x-data="{ tab: 'bloques' }">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
-            <a href="{{ route('admin.deportes.calendarios.index') }}"
-                class="inline-flex items-center gap-2 text-xs font-semibold transition-opacity hover:opacity-75"
-                style="color:var(--text-muted);">
-                <i class="fas fa-arrow-left text-[10px]"></i> Volver a actividades
-            </a>
+            @include('admin.deportes.partials.volver', ['fallback' => route('admin.deportes.calendarios.index')])
 
             <div class="mt-2 mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div class="min-w-0">

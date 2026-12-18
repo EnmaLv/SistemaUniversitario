@@ -48,13 +48,6 @@
                     <span class="truncate">Torneos</span>
                 </a>
                 @endcanMenu
-                @canMenu('deportes_inscripciones')
-                <a href="{{ route('admin.deportes.inscripciones.index') }}"
-                    class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->routeIs('admin.deportes.inscripciones.*') ? 'bg-[#623739] text-white font-semibold' : 'text-white/80 hover:bg-[#623739]/60 hover:text-white' }}">
-                    <i class="fas fa-user-plus text-xs w-4 text-center flex-shrink-0"></i>
-                    <span class="truncate">Inscripciones</span>
-                </a>
-                @endcanMenu
                 @canMenu('deportes_asistencia')
                 <a href="{{ route('admin.deportes.asistencia.index') }}"
                     class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->routeIs('admin.deportes.asistencia.*') ? 'bg-[#623739] text-white font-semibold' : 'text-white/80 hover:bg-[#623739]/60 hover:text-white' }}">

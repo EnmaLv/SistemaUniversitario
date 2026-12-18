@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 
 class AsistenciaDeportivaController extends Controller
 {
-    public const DIAS_RECIENTES = 14;
+    public const DIAS_RECIENTES = 7;
 
     public function index(Request $request)
     {

@@ -9,12 +9,7 @@
     <div class="pt-6 pb-12 min-h-[calc(100vh-4rem)]">
         <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
 
-            <a href="{{ route('admin.deportes.actividades.index') }}"
-                class="inline-flex items-center gap-2 text-sm font-semibold transition-colors hover:opacity-80"
-                style="color:var(--text-muted);">
-                <i class="fas fa-arrow-left text-xs"></i>
-                Volver a disciplinas
-            </a>
+            @include('admin.deportes.partials.volver', ['fallback' => route('admin.deportes.actividades.index')])
 
             <div class="mt-2 mb-6">
                 <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color:var(--text-main);">
