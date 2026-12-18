@@ -67,117 +67,40 @@
         Vista Previa de Plantilla · {{ $plantillaDoc->codigo_pld }}
     </div>
 
-    @php
-        $bloquesOrdenados = $plantillaDoc->bloques_json_pld ?? [];
-        $renderizoDatosBd = false;
-        $renderizoCierreFirmas = false;
-    @endphp
+    @include('pdf.partials.encabezado-plantilla', ['usarEjemplos' => true])
 
-    @if(!empty($bloquesOrdenados))
-        @foreach($bloquesOrdenados as $bloque)
-            @php
-                $tipoBloque = $bloque['tipo'] ?? '';
-                $visibleBloque = (bool) ($bloque['visible'] ?? true);
-            @endphp
+    <div class="preview-bd-box">
+        <div class="preview-bd-title">Vista Previa de Datos del Sistema (Base de Datos)</div>
+        <p class="preview-bd-desc">
+            Bloque protegido generado automáticamente al emitir <strong>{{ $plantillaDoc->nombre_pld }}</strong>.
+            Los siguientes campos dinámicos están disponibles para interpolación en textos personalizados:
+        </p>
+        <table class="preview-bd-table">
+            <thead>
+                <tr>
+                    <th style="width: 34%;">Campo</th>
+                    <th style="width: 28%;">Token</th>
+                    <th style="width: 38%;">Valor de Ejemplo</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($plantillaDoc->campos_bd_json_pld ?? [] as $campo)
+                    <tr>
+                        <td>{{ $campo['etiqueta'] ?? '-' }}</td>
+                        <td class="preview-token">&#123;&#123;{{ $campo['token'] ?? '' }}&#125;&#125;</td>
+                        <td>{{ $campo['ejemplo'] ?? '-' }}</td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="3" style="text-align: center; color: #6b7280;">
+                            Datos tabulares generados dinámicamente desde la base de datos.
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 
-            @if($tipoBloque === 'titulo' && $visibleBloque)
-                @include('pdf.partials.encabezado-plantilla', [
-                    'soloParte' => 'titulo',
-                    'usarEjemplos' => true,
-                ])
-            @elseif($tipoBloque === 'parrafo_intro' && $visibleBloque)
-                @include('pdf.partials.encabezado-plantilla', [
-                    'soloParte' => 'intro',
-                    'usarEjemplos' => true,
-                ])
-            @elseif($tipoBloque === 'datos_bd')
-                @php $renderizoDatosBd = true; @endphp
-                <div class="preview-bd-box">
-                    <div class="preview-bd-title">Vista Previa de Datos del Sistema (Base de Datos)</div>
-                    <p class="preview-bd-desc">
-                        Bloque protegido generado automáticamente al emitir <strong>{{ $plantillaDoc->nombre_pld }}</strong>.
-                        Los siguientes campos dinámicos están disponibles para interpolación en textos personalizados:
-                    </p>
-                    <table class="preview-bd-table">
-                        <thead>
-                            <tr>
-                                <th style="width: 34%;">Campo</th>
-                                <th style="width: 28%;">Token</th>
-                                <th style="width: 38%;">Valor de Ejemplo</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($plantillaDoc->campos_bd_json_pld ?? [] as $campo)
-                                <tr>
-                                    <td>{{ $campo['etiqueta'] ?? '-' }}</td>
-                                    <td class="preview-token">&#123;&#123;{{ $campo['token'] ?? '' }}&#125;&#125;</td>
-                                    <td>{{ $campo['ejemplo'] ?? '-' }}</td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="3" style="text-align: center; color: #6b7280;">
-                                        Datos tabulares generados dinámicamente desde la base de datos.
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            @elseif($tipoBloque === 'parrafo' && $visibleBloque)
-                @php
-                    $contenidoParrafo = \App\Services\FormatoDocumentoService::interpolarTexto(
-                        (string) ($bloque['contenido'] ?? ''),
-                        $tokensDoc ?? [],
-                        $plantillaDoc,
-                        true
-                    );
-                    $alineacionParrafo = in_array($bloque['alineacion'] ?? 'left', ['left', 'center', 'right', 'justify'], true)
-                        ? $bloque['alineacion']
-                        : 'left';
-                    $offsetParrafoMm = (int) ($bloque['offset_x_mm'] ?? 0);
-                    $offsetStyleParrafo = '';
-                    if ($offsetParrafoMm > 0) {
-                        $offsetStyleParrafo = "padding-left: {$offsetParrafoMm}mm;";
-                    } elseif ($offsetParrafoMm < 0) {
-                        $offsetStyleParrafo = 'padding-right: ' . abs($offsetParrafoMm) . 'mm;';
-                    }
-                @endphp
-                @if($contenidoParrafo !== '')
-                    <div class="pld-custom-block" style="text-align: {{ $alineacionParrafo }}; {{ $offsetStyleParrafo }}">
-                        {!! nl2br(e($contenidoParrafo)) !!}
-                    </div>
-                @endif
-            @elseif($tipoBloque === 'firmas')
-                @php $renderizoCierreFirmas = true; @endphp
-                @include('pdf.partials.cierre-firmas-plantilla', [
-                    'soloParte' => 'cierre_firmas',
-                    'usarEjemplos' => true,
-                ])
-            @endif
-        @endforeach
-
-        @if(!$renderizoDatosBd)
-            <div class="preview-bd-box">
-                <div class="preview-bd-title">Vista Previa de Datos del Sistema (Base de Datos)</div>
-                <p class="preview-bd-desc">Contenido principal generado desde base de datos para {{ $plantillaDoc->nombre_pld }}.</p>
-            </div>
-        @endif
-
-        @if(!$renderizoCierreFirmas)
-            @include('pdf.partials.cierre-firmas-plantilla', [
-                'soloParte' => 'cierre_firmas',
-                'usarEjemplos' => true,
-            ])
-        @endif
-    @else
-        @include('pdf.partials.encabezado-plantilla', ['usarEjemplos' => true])
-
-        <div class="preview-bd-box">
-            <div class="preview-bd-title">Vista Previa de Datos del Sistema (Base de Datos)</div>
-            <p class="preview-bd-desc">Contenido principal generado desde base de datos para {{ $plantillaDoc->nombre_pld }}.</p>
-        </div>
-
-        @include('pdf.partials.cierre-firmas-plantilla', ['usarEjemplos' => true])
-    @endif
+    @include('pdf.partials.cierre-firmas-plantilla', ['usarEjemplos' => true])
 </body>
 </html>

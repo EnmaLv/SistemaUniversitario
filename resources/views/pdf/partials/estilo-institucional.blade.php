@@ -15,6 +15,20 @@
 
     $headerTopPosMm = -($headerHeightMm + 4);
     $footerBottomPosMm = -($footerHeightMm + 2);
+
+    $bloqueDatosBd = $plantillaDoc->obtenerBloque('datos_bd') ?? [];
+    $firmasAncladasAbajo = $plantillaDoc->firmasAncladasAbajo();
+    $pinnedBottomMm = 2;
+    $datosFontSize = !empty($bloqueDatosBd['tamano_px'])
+        ? max(8, min(36, (int) $bloqueDatosBd['tamano_px']))
+        : null;
+    $datosBodyFontCss = $datosFontSize ? "{$datosFontSize}px" : '10pt';
+    $datosFuente = trim((string) ($bloqueDatosBd['fuente'] ?? ''));
+    $bodyFontFamily = $datosFuente !== '' ? "'{$datosFuente}', '{$fontFamily}'" : "'{$fontFamily}'";
+    $datosInterlineado = !empty($bloqueDatosBd['interlineado'])
+        ? max(1.0, min(2.5, (float) $bloqueDatosBd['interlineado']))
+        : 1.45;
+    $datosColor = trim((string) ($bloqueDatosBd['color'] ?? '')) ?: '#1f2937';
 @endphp
 <style>
     @page {
@@ -22,12 +36,12 @@
     }
 
     body {
-        font-family: '{{ $fontFamily }}', Helvetica, Arial, sans-serif;
-        font-size: 10pt;
-        line-height: 1.45;
-        color: #1f2937;
+        font-family: {!! $bodyFontFamily !!}, Helvetica, Arial, sans-serif;
+        font-size: {{ $datosBodyFontCss }};
+        line-height: {{ $datosInterlineado }};
+        color: {{ $datosColor }};
         margin: 0;
-        padding: 0;
+        padding: 0{{ $firmasAncladasAbajo ? ' 0 24mm 0' : '' }};
     }
 
     header.fig-header {
@@ -151,5 +165,30 @@
         font-style: italic;
         color: #6b7280;
         margin: 0.5mm 0 0 0;
+    }
+
+    .pld-pinned-signatures {
+        position: fixed;
+        bottom: {{ $pinnedBottomMm }}mm;
+        left: 0;
+        right: 0;
+    }
+
+    .pld-pinned-signatures .pld-signatures-table {
+        margin-top: 0;
+    }
+
+    .pld-rich-content p {
+        margin: 0 0 1.5mm 0;
+    }
+
+    .pld-rich-content p:last-child {
+        margin-bottom: 0;
+    }
+
+    .pld-rich-content ul,
+    .pld-rich-content ol {
+        margin: 1mm 0 1.5mm 5mm;
+        padding-left: 3mm;
     }
 </style>

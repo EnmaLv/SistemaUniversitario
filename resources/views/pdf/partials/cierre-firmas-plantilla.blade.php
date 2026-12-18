@@ -4,66 +4,101 @@
     $tokensDoc = $tokensDoc ?? [];
     $usarEjemplos = $usarEjemplos ?? false;
     $soloParte = $soloParte ?? 'ambos';
+    $bloqueDatosBd = $plantillaDoc->obtenerBloque('datos_bd') ?? [];
+    $margenAbajoDatosBd = max(0, (int) ($bloqueDatosBd['margen_abajo_mm'] ?? 0));
 @endphp
 
-@if(in_array($soloParte, ['ambos', 'personalizados'], true))
-    @foreach($plantillaDoc->bloquesPersonalizados() as $bloque)
-        @php
-            $contenidoBloque = \App\Services\FormatoDocumentoService::interpolarTexto(
-                (string) ($bloque['contenido'] ?? ''),
-                $tokensDoc,
-                $plantillaDoc,
-                $usarEjemplos
-            );
-            $alineacionBloque = in_array($bloque['alineacion'] ?? 'left', ['left', 'center', 'right', 'justify'], true)
-                ? $bloque['alineacion']
-                : 'left';
-            $offsetBloqueMm = (int) ($bloque['offset_x_mm'] ?? 0);
-            $offsetStyleBloque = '';
-            if ($offsetBloqueMm > 0) {
-                $offsetStyleBloque = "padding-left: {$offsetBloqueMm}mm;";
-            } elseif ($offsetBloqueMm < 0) {
-                $offsetStyleBloque = 'padding-right: ' . abs($offsetBloqueMm) . 'mm;';
-            }
-        @endphp
-        @if($contenidoBloque !== '')
-            <div class="pld-custom-block" style="text-align: {{ $alineacionBloque }}; {{ $offsetStyleBloque }}">
-                {!! nl2br(e($contenidoBloque)) !!}
-            </div>
-        @endif
+@if($soloParte === 'ambos')
+    @if($margenAbajoDatosBd > 0)
+        <div style="height: {{ $margenAbajoDatosBd }}mm;"></div>
+    @endif
+
+    @foreach($plantillaDoc->bloquesDespuesDeDatosBd() as $bloque)
+        @include('pdf.partials.render-bloque-plantilla', [
+            'bloque' => $bloque,
+            'plantillaDoc' => $plantillaDoc,
+            'formatoGlobal' => $formatoGlobal,
+            'tokensDoc' => $tokensDoc,
+            'usarEjemplos' => $usarEjemplos,
+        ])
     @endforeach
-@endif
 
-@if(in_array($soloParte, ['ambos', 'cierre', 'cierre_firmas'], true) && filled($plantillaDoc->texto_cierre_pld))
-    <div class="pld-closing">
-        {!! nl2br(e(\App\Services\FormatoDocumentoService::interpolarTexto($plantillaDoc->texto_cierre_pld, $tokensDoc, $plantillaDoc, $usarEjemplos))) !!}
-    </div>
-@endif
-
-@if(in_array($soloParte, ['ambos', 'firmas', 'cierre_firmas'], true) && $plantillaDoc->bloqueVisible('firmas'))
-    @php
-        $firmasVisibles = $plantillaDoc->firmasVisibles();
-    @endphp
-    @if(!empty($firmasVisibles))
+    @if($plantillaDoc->firmasAncladasAbajo())
         @php
-            $colWidth = round(100 / count($firmasVisibles), 2);
+            $bloqueFirmas = $plantillaDoc->obtenerBloque('firmas') ?? [
+                'id' => 'firmas',
+                'tipo' => 'firmas',
+                'visible' => true,
+                'anclar_abajo' => true,
+            ];
         @endphp
-        <table class="pld-signatures-table">
-            <tr>
-                @foreach($firmasVisibles as $firma)
-                    <td style="width: {{ $colWidth }}%;">
-                        <div class="pld-signature-line">
-                            {{ $firma['nombre'] ?? '' }}
-                        </div>
-                        @if(filled($firma['cargo'] ?? null))
-                            <p class="pld-signature-role">{{ $firma['cargo'] }}</p>
-                        @endif
-                        @if(filled($firma['subtitulo'] ?? null))
-                            <p class="pld-signature-sub">{{ $firma['subtitulo'] }}</p>
-                        @endif
-                    </td>
-                @endforeach
-            </tr>
-        </table>
+        <div class="pld-pinned-signatures">
+            @include('pdf.partials.render-bloque-plantilla', [
+                'bloque' => $bloqueFirmas,
+                'plantillaDoc' => $plantillaDoc,
+                'formatoGlobal' => $formatoGlobal,
+                'tokensDoc' => $tokensDoc,
+                'usarEjemplos' => $usarEjemplos,
+            ])
+        </div>
+    @endif
+@else
+    @if($soloParte === 'personalizados')
+        @foreach($plantillaDoc->bloquesPersonalizados() as $bloque)
+            @include('pdf.partials.render-bloque-plantilla', [
+                'bloque' => $bloque,
+                'plantillaDoc' => $plantillaDoc,
+                'formatoGlobal' => $formatoGlobal,
+                'tokensDoc' => $tokensDoc,
+                'usarEjemplos' => $usarEjemplos,
+            ])
+        @endforeach
+    @endif
+
+    @if(in_array($soloParte, ['cierre', 'cierre_firmas'], true))
+        @php
+            $bloqueCierre = $plantillaDoc->obtenerBloque('cierre') ?? [
+                'id' => 'cierre',
+                'tipo' => 'parrafo_cierre',
+                'visible' => true,
+                'contenido' => (string) ($plantillaDoc->texto_cierre_pld ?? ''),
+            ];
+        @endphp
+        @include('pdf.partials.render-bloque-plantilla', [
+            'bloque' => $bloqueCierre,
+            'plantillaDoc' => $plantillaDoc,
+            'formatoGlobal' => $formatoGlobal,
+            'tokensDoc' => $tokensDoc,
+            'usarEjemplos' => $usarEjemplos,
+        ])
+    @endif
+
+    @if(in_array($soloParte, ['firmas', 'cierre_firmas'], true) && $plantillaDoc->bloqueVisible('firmas'))
+        @php
+            $bloqueFirmas = $plantillaDoc->obtenerBloque('firmas') ?? [
+                'id' => 'firmas',
+                'tipo' => 'firmas',
+                'visible' => true,
+            ];
+        @endphp
+        @if($plantillaDoc->firmasAncladasAbajo())
+            <div class="pld-pinned-signatures">
+                @include('pdf.partials.render-bloque-plantilla', [
+                    'bloque' => $bloqueFirmas,
+                    'plantillaDoc' => $plantillaDoc,
+                    'formatoGlobal' => $formatoGlobal,
+                    'tokensDoc' => $tokensDoc,
+                    'usarEjemplos' => $usarEjemplos,
+                ])
+            </div>
+        @else
+            @include('pdf.partials.render-bloque-plantilla', [
+                'bloque' => $bloqueFirmas,
+                'plantillaDoc' => $plantillaDoc,
+                'formatoGlobal' => $formatoGlobal,
+                'tokensDoc' => $tokensDoc,
+                'usarEjemplos' => $usarEjemplos,
+            ])
+        @endif
     @endif
 @endif

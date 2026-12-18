@@ -854,18 +854,13 @@ class FormatoDocumentoService
     }
 
     /**
-     * Reemplaza tokens {{token}} en textos de plantilla usando valores reales o ejemplos.
+     * Construye el mapa de tokens reemplazables a partir de valores reales y ejemplos de plantilla.
      */
-    public static function interpolarTexto(
-        ?string $texto,
+    private static function construirMapaTokens(
         array $valores = [],
         ?PlantillaDocumento $plantilla = null,
         bool $usarEjemplos = false
-    ): string {
-        if ($texto === null || $texto === '') {
-            return '';
-        }
-
+    ): array {
         $mapa = [];
 
         if ($usarEjemplos && $plantilla) {
@@ -883,6 +878,24 @@ class FormatoDocumentoService
             }
         }
 
+        return $mapa;
+    }
+
+    /**
+     * Reemplaza tokens {{token}} en textos de plantilla usando valores reales o ejemplos.
+     */
+    public static function interpolarTexto(
+        ?string $texto,
+        array $valores = [],
+        ?PlantillaDocumento $plantilla = null,
+        bool $usarEjemplos = false
+    ): string {
+        if ($texto === null || $texto === '') {
+            return '';
+        }
+
+        $mapa = self::construirMapaTokens($valores, $plantilla, $usarEjemplos);
+
         $resultado = preg_replace_callback('/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/', function ($coincidencia) use ($mapa) {
             $token = $coincidencia[1];
 
@@ -890,6 +903,186 @@ class FormatoDocumentoService
         }, $texto);
 
         return strip_tags((string) $resultado);
+    }
+
+    /**
+     * Sanitiza HTML rico proveniente del editor visual garantizando compatibilidad con DomPDF y seguridad XSS.
+     */
+    public static function sanitizarHtmlRico(?string $html): string
+    {
+        if ($html === null || trim($html) === '') {
+            return '';
+        }
+
+        // 1. Convertir chips visuales de token <span data-token="codigo">...</span> a {{codigo}}
+        $limpio = preg_replace(
+            '/<span\b[^>]*\bdata-token\s*=\s*["\']([a-zA-Z0-9_.-]+)["\'][^>]*>(?:(?!<span\b).)*?<\/span>/si',
+            '{{$1}}',
+            $html
+        ) ?? $html;
+
+        // 2. Convertir etiquetas <font> generadas por document.execCommand a <span style="...">
+        $mapaTamanosFont = [
+            '1' => '10px',
+            '2' => '12px',
+            '3' => '14px',
+            '4' => '16px',
+            '5' => '20px',
+            '6' => '24px',
+            '7' => '30px',
+        ];
+
+        $limpio = preg_replace_callback('/<font\b([^>]*)>/i', function ($m) use ($mapaTamanosFont) {
+            $attrs = $m[1] ?? '';
+            $estilos = [];
+
+            if (preg_match('/\bsize\s*=\s*["\']?\s*([1-7])\s*["\']?/i', $attrs, $mSize)) {
+                $estilos[] = 'font-size: ' . $mapaTamanosFont[$mSize[1]];
+            }
+
+            if (preg_match('/\bcolor\s*=\s*["\']([^"\']+)["\']/i', $attrs, $mColor)) {
+                $color = trim($mColor[1]);
+                if (preg_match('/^(#[0-9a-fA-F]{3,8}|rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)|[a-zA-Z]+)$/', $color)) {
+                    $estilos[] = 'color: ' . $color;
+                }
+            }
+
+            if (preg_match('/\bstyle\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i', $attrs, $mStyle)) {
+                $extra = trim($mStyle[1] !== '' ? $mStyle[1] : ($mStyle[2] ?? ''));
+                if ($extra !== '') {
+                    $estilos[] = rtrim($extra, ';');
+                }
+            }
+
+            return !empty($estilos)
+                ? '<span style="' . htmlspecialchars(implode('; ', $estilos), ENT_QUOTES, 'UTF-8') . '">'
+                : '<span>';
+        }, $limpio) ?? $limpio;
+
+        $limpio = preg_replace('/<\/font\s*>/i', '</span>', $limpio) ?? $limpio;
+
+        // 3. Eliminar etiquetas peligrosas con su contenido
+        $limpio = preg_replace(
+            '/<\s*(script|style|iframe|object|embed)\b[^>]*>.*?<\s*\/\s*\1\s*>/si',
+            '',
+            $limpio
+        ) ?? $limpio;
+
+        // 4. Conservar únicamente etiquetas HTML seguras para DomPDF
+        $permitidas = '<b><strong><i><em><u><s><span><p><div><br><ul><ol><li><table><thead><tbody><tr><th><td><hr>';
+        $limpio = strip_tags($limpio, $permitidas);
+
+        // 5. Limpiar atributos permitiendo solo style, colspan y rowspan, y filtrar propiedades CSS seguras
+        $propiedadesCssSeguras = [
+            'font-size',
+            'font-weight',
+            'font-style',
+            'text-decoration',
+            'color',
+            'background-color',
+            'text-align',
+            'line-height',
+            'margin',
+            'margin-top',
+            'margin-bottom',
+            'margin-left',
+            'margin-right',
+            'padding',
+            'border',
+            'width',
+        ];
+
+        $limpio = preg_replace_callback('/<([a-zA-Z0-9]+)(\s+[^>]*)?(\/?)>/', function ($m) use ($propiedadesCssSeguras) {
+            $tag = strtolower($m[1]);
+            $attrsRaw = $m[2] ?? '';
+            $autoCierre = $m[3] === '/' || in_array($tag, ['br', 'hr'], true) ? ' /' : '';
+
+            if (trim($attrsRaw) === '') {
+                return '<' . $tag . $autoCierre . '>';
+            }
+
+            $attrsLimpios = [];
+
+            if (preg_match('/\bstyle\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i', $attrsRaw, $mStyle)) {
+                $styleRaw = html_entity_decode($mStyle[1] !== '' ? $mStyle[1] : ($mStyle[2] ?? ''), ENT_QUOTES, 'UTF-8');
+                $declaracionesSeguras = [];
+
+                foreach (explode(';', $styleRaw) as $declaracion) {
+                    $partes = explode(':', $declaracion, 2);
+                    if (count($partes) !== 2) {
+                        continue;
+                    }
+
+                    $propiedad = strtolower(trim($partes[0]));
+                    $valor = trim($partes[1]);
+
+                    if (!in_array($propiedad, $propiedadesCssSeguras, true) || $valor === '') {
+                        continue;
+                    }
+
+                    if (preg_match('/(url\s*\(|expression\s*\(|javascript:|vbscript:|data:|position\s*:|\bfixed\b|\babsolute\b|[<>{}"\'])/i', $valor)) {
+                        continue;
+                    }
+
+                    if (!preg_match('/^[a-zA-Z0-9\s#%.,()+\-\/]+$/', $valor)) {
+                        continue;
+                    }
+
+                    $declaracionesSeguras[] = $propiedad . ': ' . $valor;
+                }
+
+                if (!empty($declaracionesSeguras)) {
+                    $attrsLimpios[] = 'style="' . htmlspecialchars(implode('; ', $declaracionesSeguras), ENT_QUOTES, 'UTF-8') . '"';
+                }
+            }
+
+            if (in_array($tag, ['td', 'th'], true)) {
+                if (preg_match('/\bcolspan\s*=\s*["\']?(\d+)["\']?/i', $attrsRaw, $mCol)) {
+                    $colspan = max(1, min(50, (int) $mCol[1]));
+                    $attrsLimpios[] = 'colspan="' . $colspan . '"';
+                }
+                if (preg_match('/\browspan\s*=\s*["\']?(\d+)["\']?/i', $attrsRaw, $mRow)) {
+                    $rowspan = max(1, min(50, (int) $mRow[1]));
+                    $attrsLimpios[] = 'rowspan="' . $rowspan . '"';
+                }
+            }
+
+            $attrsStr = !empty($attrsLimpios) ? ' ' . implode(' ', $attrsLimpios) : '';
+
+            return '<' . $tag . $attrsStr . $autoCierre . '>';
+        }, $limpio) ?? $limpio;
+
+        return trim($limpio);
+    }
+
+    /**
+     * Sanitiza HTML rico, interpola tokens {{token}} escapados y respeta saltos de línea en texto plano.
+     */
+    public static function renderizarHtmlRico(
+        ?string $contenido,
+        array $valores = [],
+        ?PlantillaDocumento $plantilla = null,
+        bool $usarEjemplos = false
+    ): string {
+        $htmlLimpio = self::sanitizarHtmlRico($contenido);
+        if ($htmlLimpio === '') {
+            return '';
+        }
+
+        $mapa = self::construirMapaTokens($valores, $plantilla, $usarEjemplos);
+
+        $resultado = preg_replace_callback('/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/', function ($coincidencia) use ($mapa) {
+            $token = $coincidencia[1];
+
+            return array_key_exists($token, $mapa) ? e($mapa[$token]) : $coincidencia[0];
+        }, $htmlLimpio);
+
+        $tieneBloquesHtml = preg_match('/<(p|div|br|ul|ol|table)\b/i', (string) $contenido) === 1;
+        if (!$tieneBloquesHtml) {
+            $resultado = nl2br((string) $resultado);
+        }
+
+        return (string) $resultado;
     }
 
     /**
@@ -936,7 +1129,11 @@ class FormatoDocumentoService
         $colorAcento = self::normalizarColorHexWord($formato->color_acento_fig ?: '#991b1b');
 
         $phpWord->setDefaultFontName($fuente);
-        $phpWord->setDefaultFontSize(11);
+        $bloqueDatosBd = $plantilla->obtenerBloque('datos_bd') ?? [];
+        $tamanoDatosPt = !empty($bloqueDatosBd['tamano_px'])
+            ? round(max(8, min(36, (int) $bloqueDatosBd['tamano_px'])) * 0.75, 1)
+            : 11;
+        $phpWord->setDefaultFontSize($tamanoDatosPt);
 
         $twips = fn ($mm) => (int) round(((float) $mm) * 56.6929);
 
@@ -1014,42 +1211,14 @@ class FormatoDocumentoService
             );
         }
 
-        // Título y subtítulo del documento
-        if ($plantilla->bloqueVisible('encabezado_titulo')) {
-            $jcTitulo = self::mapearAlineacionWord($plantilla->alineacion_titulo_pld);
-            $pStyleTitulo = ['alignment' => $jcTitulo, 'spaceAfter' => 60];
-            $offsetMm = (int) ($plantilla->offset_titulo_x_mm_pld ?? 0);
-            if ($offsetMm > 0) {
-                $pStyleTitulo['indentation'] = ['left' => $twips($offsetMm)];
-            } elseif ($offsetMm < 0) {
-                $pStyleTitulo['indentation'] = ['right' => $twips(abs($offsetMm))];
-            }
-
-            $tamanoPt = max(10, (int) round(($plantilla->tamano_titulo_px_pld ?: 16) * 0.75));
-            $section->addText(
-                (string) $plantilla->titulo_documento_pld,
-                ['bold' => true, 'size' => $tamanoPt, 'color' => $colorAcento],
-                $pStyleTitulo
-            );
-
-            if (filled($plantilla->subtitulo_documento_pld)) {
-                $section->addText(
-                    (string) $plantilla->subtitulo_documento_pld,
-                    ['size' => 10, 'color' => '4B5563'],
-                    array_merge($pStyleTitulo, ['spaceAfter' => 140])
-                );
-            }
+        // Bloques anteriores a los datos de Base de Datos en su orden configurado
+        foreach ($plantilla->bloquesAntesDeDatosBd() as $bloque) {
+            self::renderizarBloquePhpWord($section, $bloque, $plantilla, $formato, $tokens);
         }
 
-        // Párrafo introductorio
-        if ($plantilla->bloqueVisible('intro') && filled($plantilla->texto_intro_pld)) {
-            $intro = self::interpolarTexto($plantilla->texto_intro_pld, $tokens, $plantilla, false);
-            self::agregarTextoMultilinea(
-                $section,
-                $intro,
-                ['size' => 10.5, 'color' => '1F2937'],
-                ['alignment' => Jc::BOTH, 'spaceAfter' => 140]
-            );
+        $margenArribaBd = max(0, (int) ($bloqueDatosBd['margen_arriba_mm'] ?? 0));
+        if ($margenArribaBd > 0) {
+            $section->addText('', [], ['spaceBefore' => $twips($margenArribaBd), 'spaceAfter' => 0]);
         }
 
         return [
@@ -1060,86 +1229,421 @@ class FormatoDocumentoService
     }
 
     /**
-     * Agrega bloques personalizados, texto de cierre y sección de firmas en PhpWord.
+     * Agrega bloques posteriores a datos_bd y firmas (normales o ancladas abajo) en PhpWord.
      */
     public static function cerrarPhpWord($section, PlantillaDocumento $plantilla, array $tokens = []): void
     {
+        $formato = self::formatoGlobal();
         $twips = fn ($mm) => (int) round(((float) $mm) * 56.6929);
 
-        foreach ($plantilla->bloquesPersonalizados() as $bloque) {
-            $contenido = self::interpolarTexto((string) ($bloque['contenido'] ?? ''), $tokens, $plantilla, false);
-            if ($contenido === '') {
+        $bloqueDatosBd = $plantilla->obtenerBloque('datos_bd') ?? [];
+        $margenAbajoBd = max(0, (int) ($bloqueDatosBd['margen_abajo_mm'] ?? 0));
+        if ($margenAbajoBd > 0) {
+            $section->addText('', [], ['spaceBefore' => $twips($margenAbajoBd), 'spaceAfter' => 0]);
+        }
+
+        foreach ($plantilla->bloquesDespuesDeDatosBd() as $bloque) {
+            self::renderizarBloquePhpWord($section, $bloque, $plantilla, $formato, $tokens);
+        }
+
+        if ($plantilla->firmasAncladasAbajo()) {
+            $bloqueFirmas = $plantilla->obtenerBloque('firmas') ?? ['id' => 'firmas', 'tipo' => 'firmas', 'visible' => true];
+            $section->addTextBreak(4);
+            self::renderizarFirmasPhpWord($section, $plantilla, $bloqueFirmas);
+        }
+    }
+
+    /**
+     * Renderiza un bloque de plantilla individual dentro de una sección PhpWord.
+     */
+    private static function renderizarBloquePhpWord(
+        $section,
+        array $bloque,
+        PlantillaDocumento $plantilla,
+        FormatoImpresionGlobal $formato,
+        array $tokens = []
+    ): void {
+        $tipo = (string) ($bloque['tipo'] ?? '');
+        if ($tipo === '' || $tipo === 'datos_bd' || !(bool) ($bloque['visible'] ?? true)) {
+            return;
+        }
+
+        $twips = fn ($mm) => (int) round(((float) $mm) * 56.6929);
+        $colorAcento = self::normalizarColorHexWord($formato->color_acento_fig ?: '#991b1b');
+
+        $defaultPx = match ($tipo) {
+            'titulo' => (int) ($plantilla->tamano_titulo_px_pld ?: 16),
+            'subtitulo_seccion' => 13,
+            'firmas' => 11,
+            default => 12,
+        };
+        $tamanoPx = max(8, min(36, (int) ($bloque['tamano_px'] ?? $defaultPx)));
+        $tamanoPt = round($tamanoPx * 0.75, 1);
+
+        $defaultAlign = match ($tipo) {
+            'titulo' => $plantilla->alineacion_titulo_pld ?: 'center',
+            'parrafo_intro', 'parrafo_cierre' => 'justify',
+            'firmas' => 'center',
+            default => 'left',
+        };
+        $alineacion = self::mapearAlineacionWord($bloque['alineacion'] ?? $defaultAlign);
+
+        $margenArribaMm = max(0, min(120, (int) ($bloque['margen_arriba_mm'] ?? 0)));
+        $margenAbajoMm = max(0, min(80, (int) ($bloque['margen_abajo_mm'] ?? 3)));
+        $interlineado = max(1.0, min(2.5, (float) ($bloque['interlineado'] ?? 1.45)));
+
+        $pStyle = [
+            'alignment' => $alineacion,
+            'spaceBefore' => $twips($margenArribaMm),
+            'spaceAfter' => $twips($margenAbajoMm),
+            'lineHeight' => $interlineado,
+        ];
+
+        $offsetMm = max(-45, min(45, (int) ($bloque['offset_x_mm'] ?? ($tipo === 'titulo' ? ($plantilla->offset_titulo_x_mm_pld ?? 0) : 0))));
+        if ($offsetMm > 0) {
+            $pStyle['indentation'] = ['left' => $twips($offsetMm)];
+        } elseif ($offsetMm < 0) {
+            $pStyle['indentation'] = ['right' => $twips(abs($offsetMm))];
+        }
+
+        $colorDefault = $tipo === 'titulo' ? ($formato->color_acento_fig ?: '#991b1b') : '#1f2937';
+        $colorHex = self::normalizarColorHexWord((string) ($bloque['color'] ?? $colorDefault));
+
+        $negrita = array_key_exists('negrita', $bloque)
+            ? (bool) $bloque['negrita']
+            : in_array($tipo, ['titulo', 'subtitulo_seccion'], true);
+        $cursiva = (bool) ($bloque['cursiva'] ?? false);
+        $subrayado = (bool) ($bloque['subrayado'] ?? false);
+
+        $fontStyle = [
+            'size' => $tamanoPt,
+            'color' => $colorHex,
+            'bold' => $negrita,
+            'italic' => $cursiva,
+        ];
+        if ($subrayado) {
+            $fontStyle['underline'] = 'single';
+        }
+        if (!empty($bloque['fuente'])) {
+            $fontStyle['name'] = (string) $bloque['fuente'];
+        }
+
+        $mapa = self::construirMapaTokens($tokens, $plantilla, false);
+
+        switch ($tipo) {
+            case 'titulo':
+                if (filled($plantilla->titulo_documento_pld)) {
+                    $pStyleTitulo = $pStyle;
+                    if (filled($plantilla->subtitulo_documento_pld)) {
+                        $pStyleTitulo['spaceAfter'] = 40;
+                    }
+                    $section->addText((string) $plantilla->titulo_documento_pld, $fontStyle, $pStyleTitulo);
+                }
+                if (filled($plantilla->subtitulo_documento_pld)) {
+                    $subFont = array_merge($fontStyle, [
+                        'bold' => false,
+                        'size' => max(8.5, round($tamanoPt - 2.5, 1)),
+                        'color' => '4B5563',
+                    ]);
+                    $section->addText((string) $plantilla->subtitulo_documento_pld, $subFont, $pStyle);
+                }
+                break;
+
+            case 'parrafo_intro':
+                $rawIntro = filled($bloque['contenido'] ?? null)
+                    ? (string) $bloque['contenido']
+                    : (string) ($plantilla->texto_intro_pld ?? '');
+                if (trim($rawIntro) !== '') {
+                    self::agregarHtmlRicoPhpWord($section, $rawIntro, $fontStyle, $pStyle, $mapa);
+                }
+                break;
+
+            case 'parrafo_cierre':
+                $rawCierre = filled($bloque['contenido'] ?? null)
+                    ? (string) $bloque['contenido']
+                    : (string) ($plantilla->texto_cierre_pld ?? '');
+                if (trim($rawCierre) !== '') {
+                    self::agregarHtmlRicoPhpWord($section, $rawCierre, $fontStyle, $pStyle, $mapa);
+                }
+                break;
+
+            case 'parrafo':
+                $rawParrafo = (string) ($bloque['contenido'] ?? '');
+                if (trim($rawParrafo) !== '') {
+                    self::agregarHtmlRicoPhpWord($section, $rawParrafo, $fontStyle, $pStyle, $mapa);
+                }
+                break;
+
+            case 'subtitulo_seccion':
+                $rawSub = (string) ($bloque['contenido'] ?? $bloque['etiqueta'] ?? '');
+                if (trim($rawSub) !== '') {
+                    $subStyle = array_merge($pStyle, [
+                        'borderLeftSize' => 18,
+                        'borderLeftColor' => $colorAcento,
+                    ]);
+                    if (!empty($bloque['fondo'])) {
+                        $subStyle['shading'] = ['fill' => self::normalizarColorHexWord((string) $bloque['fondo'])];
+                    }
+                    self::agregarHtmlRicoPhpWord($section, $rawSub, $fontStyle, $subStyle, $mapa);
+                }
+                break;
+
+            case 'tabla_custom':
+                $tablaData = is_array($bloque['tabla'] ?? null) ? $bloque['tabla'] : [];
+                $filas = is_array($tablaData['filas'] ?? null) ? $tablaData['filas'] : [];
+                $conEncabezado = (bool) ($tablaData['encabezado'] ?? true);
+
+                if (!empty($filas)) {
+                    $anchoPct = max(30, min(100, (int) ($bloque['ancho_pct'] ?? 100)));
+                    $table = $section->addTable([
+                        'borderSize' => 6,
+                        'borderColor' => 'D1D5DB',
+                        'cellMargin' => 80,
+                        'width' => (int) round($anchoPct * 50),
+                        'unit' => TblWidth::PERCENT,
+                    ]);
+
+                    foreach ($filas as $rowIdx => $fila) {
+                        if (!is_array($fila) || empty($fila)) {
+                            continue;
+                        }
+                        $table->addRow();
+                        $anchoCelda = (int) floor(10000 / count($fila));
+                        $esHeader = ($rowIdx === 0 && $conEncabezado);
+
+                        foreach ($fila as $celda) {
+                            $textoCelda = html_entity_decode(
+                                self::interpolarTexto((string) $celda, $tokens, $plantilla, false),
+                                ENT_QUOTES | ENT_HTML5,
+                                'UTF-8'
+                            );
+                            $cellStyle = ['valign' => 'center'];
+                            $cellFont = $fontStyle;
+
+                            if ($esHeader) {
+                                $cellStyle['bgColor'] = $colorAcento;
+                                $cellFont['bold'] = true;
+                                $cellFont['color'] = 'FFFFFF';
+                            }
+
+                            $cell = $table->addCell($anchoCelda, $cellStyle);
+                            $cell->addText(
+                                $textoCelda === '' ? ' ' : $textoCelda,
+                                $cellFont,
+                                ['alignment' => $alineacion, 'spaceAfter' => 0]
+                            );
+                        }
+                    }
+
+                    if ($margenAbajoMm > 0) {
+                        $section->addText('', [], ['spaceBefore' => 0, 'spaceAfter' => $twips($margenAbajoMm)]);
+                    }
+                }
+                break;
+
+            case 'separador':
+                $grosor = max(1, min(6, (int) ($bloque['grosor_px'] ?? 1)));
+                $colorLinea = self::normalizarColorHexWord((string) ($bloque['color'] ?? '#D1D5DB'));
+                $section->addText('', [], [
+                    'spaceBefore' => $twips($margenArribaMm),
+                    'spaceAfter' => $twips($margenAbajoMm),
+                    'borderBottomSize' => $grosor * 4,
+                    'borderBottomColor' => $colorLinea,
+                ]);
+                break;
+
+            case 'espacio':
+                $altoMm = max(2, min(120, (int) ($bloque['alto_mm'] ?? 10)));
+                $section->addText('', [], ['spaceBefore' => $twips($altoMm), 'spaceAfter' => 0]);
+                break;
+
+            case 'firmas':
+                self::renderizarFirmasPhpWord($section, $plantilla, $bloque);
+                break;
+        }
+    }
+
+    /**
+     * Convierte HTML rico sanitizado e interpolado en párrafos/TextRuns de PhpWord conservando negritas, cursivas y subrayado.
+     */
+    private static function agregarHtmlRicoPhpWord(
+        $section,
+        string $html,
+        array $baseFontStyle,
+        array $paragraphStyle,
+        array $mapa
+    ): void {
+        $limpio = self::sanitizarHtmlRico($html);
+        if ($limpio === '') {
+            return;
+        }
+
+        $limpio = preg_replace_callback('/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/', function ($coincidencia) use ($mapa) {
+            $token = $coincidencia[1];
+
+            return array_key_exists($token, $mapa) ? $mapa[$token] : $coincidencia[0];
+        }, $limpio) ?? $limpio;
+
+        // Normalizar saltos de bloque a líneas independientes
+        $normalizado = preg_replace('/<\s*br\s*\/?>/i', "\n", $limpio) ?? $limpio;
+        $normalizado = preg_replace('/<\s*\/\s*(p|div|li|tr)\s*>/i', "\n", $normalizado) ?? $normalizado;
+        $normalizado = preg_replace('/<\s*li\b[^>]*>/i', '• ', $normalizado) ?? $normalizado;
+        $normalizado = preg_replace('/<\s*(p|div|ul|ol|table|thead|tbody|tr|th|td|hr)\b[^>]*>/i', '', $normalizado) ?? $normalizado;
+        $normalizado = preg_replace('/<\s*\/\s*(ul|ol|table|thead|tbody|th|td)\s*>/i', '', $normalizado) ?? $normalizado;
+
+        $lineas = preg_split('/\r\n|\r|\n/', $normalizado) ?: [];
+
+        foreach ($lineas as $linea) {
+            if (trim(strip_tags($linea)) === '') {
                 continue;
             }
 
-            $pStyle = [
-                'alignment' => self::mapearAlineacionWord($bloque['alineacion'] ?? 'left'),
-                'spaceAfter' => 120,
-            ];
+            $textRun = $section->addTextRun($paragraphStyle);
+            $partes = preg_split('/(<\/?(?:b|strong|i|em|u|s|span)\b[^>]*>)/i', $linea, -1, PREG_SPLIT_DELIM_CAPTURE);
 
-            $offsetMm = (int) ($bloque['offset_x_mm'] ?? 0);
-            if ($offsetMm > 0) {
-                $pStyle['indentation'] = ['left' => $twips($offsetMm)];
-            } elseif ($offsetMm < 0) {
-                $pStyle['indentation'] = ['right' => $twips(abs($offsetMm))];
-            }
+            $boldDepth = !empty($baseFontStyle['bold']) ? 1 : 0;
+            $italicDepth = !empty($baseFontStyle['italic']) ? 1 : 0;
+            $underlineDepth = !empty($baseFontStyle['underline']) ? 1 : 0;
+            $spanStack = [];
 
-            self::agregarTextoMultilinea($section, $contenido, ['size' => 10.5, 'color' => '1F2937'], $pStyle);
-        }
-
-        if (filled($plantilla->texto_cierre_pld)) {
-            $cierre = self::interpolarTexto($plantilla->texto_cierre_pld, $tokens, $plantilla, false);
-            self::agregarTextoMultilinea(
-                $section,
-                $cierre,
-                ['size' => 10.5, 'color' => '1F2937'],
-                ['alignment' => Jc::BOTH, 'spaceAfter' => 160]
-            );
-        }
-
-        if ($plantilla->bloqueVisible('firmas')) {
-            $firmas = $plantilla->firmasVisibles();
-            if (!empty($firmas)) {
-                $section->addTextBreak(2);
-
-                $tablaFirmas = $section->addTable([
-                    'borderSize' => 0,
-                    'borderColor' => 'FFFFFF',
-                    'width' => 5000,
-                    'unit' => TblWidth::PERCENT,
-                ]);
-                $tablaFirmas->addRow();
-
-                $anchoCelda = (int) floor(10000 / count($firmas));
-                foreach ($firmas as $firma) {
-                    $cell = $tablaFirmas->addCell($anchoCelda, ['valign' => 'top']);
-                    $cell->addText(
-                        '______________________________',
-                        ['size' => 9, 'color' => '374151'],
-                        ['alignment' => Jc::CENTER, 'spaceAfter' => 30]
-                    );
-                    if (filled($firma['nombre'] ?? null)) {
-                        $cell->addText(
-                            (string) $firma['nombre'],
-                            ['bold' => true, 'size' => 9.5, 'color' => '111827'],
-                            ['alignment' => Jc::CENTER, 'spaceAfter' => 20]
-                        );
-                    }
-                    if (filled($firma['cargo'] ?? null)) {
-                        $cell->addText(
-                            (string) $firma['cargo'],
-                            ['size' => 8.5, 'color' => '4B5563'],
-                            ['alignment' => Jc::CENTER, 'spaceAfter' => 15]
-                        );
-                    }
-                    if (filled($firma['subtitulo'] ?? null)) {
-                        $cell->addText(
-                            (string) $firma['subtitulo'],
-                            ['italic' => true, 'size' => 8, 'color' => '6B7280'],
-                            ['alignment' => Jc::CENTER, 'spaceAfter' => 0]
-                        );
-                    }
+            foreach ($partes ?: [] as $parte) {
+                if ($parte === '') {
+                    continue;
                 }
+
+                if (preg_match('/^<\s*(b|strong)\b[^>]*>$/i', $parte)) {
+                    $boldDepth++;
+                    continue;
+                }
+                if (preg_match('/^<\s*\/\s*(b|strong)\s*>$/i', $parte)) {
+                    $boldDepth = max(0, $boldDepth - 1);
+                    continue;
+                }
+                if (preg_match('/^<\s*(i|em)\b[^>]*>$/i', $parte)) {
+                    $italicDepth++;
+                    continue;
+                }
+                if (preg_match('/^<\s*\/\s*(i|em)\s*>$/i', $parte)) {
+                    $italicDepth = max(0, $italicDepth - 1);
+                    continue;
+                }
+                if (preg_match('/^<\s*u\b[^>]*>$/i', $parte)) {
+                    $underlineDepth++;
+                    continue;
+                }
+                if (preg_match('/^<\s*\/\s*u\s*>$/i', $parte)) {
+                    $underlineDepth = max(0, $underlineDepth - 1);
+                    continue;
+                }
+                if (preg_match('/^<\s*span\b([^>]*)>$/i', $parte, $mSpan)) {
+                    $spanStyle = [];
+                    $attrs = $mSpan[1] ?? '';
+                    if (preg_match('/font-weight\s*:\s*(bold|[6-9]00)/i', $attrs)) {
+                        $spanStyle['bold'] = true;
+                    }
+                    if (preg_match('/font-style\s*:\s*italic/i', $attrs)) {
+                        $spanStyle['italic'] = true;
+                    }
+                    if (preg_match('/text-decoration\s*:\s*underline/i', $attrs)) {
+                        $spanStyle['underline'] = 'single';
+                    }
+                    if (preg_match('/font-size\s*:\s*(\d+(?:\.\d+)?)px/i', $attrs, $mPx)) {
+                        $spanStyle['size'] = round(max(8, min(36, (float) $mPx[1])) * 0.75, 1);
+                    }
+                    if (preg_match('/\bcolor\s*:\s*(#[0-9a-fA-F]{6})/i', $attrs, $mCol)) {
+                        $spanStyle['color'] = self::normalizarColorHexWord($mCol[1]);
+                    }
+                    $spanStack[] = $spanStyle;
+                    continue;
+                }
+                if (preg_match('/^<\s*\/\s*span\s*>$/i', $parte)) {
+                    array_pop($spanStack);
+                    continue;
+                }
+                if (str_starts_with($parte, '<')) {
+                    continue;
+                }
+
+                $textoPlano = html_entity_decode($parte, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                $textoPlano = str_replace("\xc2\xa0", ' ', $textoPlano);
+                if ($textoPlano === '') {
+                    continue;
+                }
+
+                $runFont = $baseFontStyle;
+                $runFont['bold'] = $boldDepth > 0;
+                $runFont['italic'] = $italicDepth > 0;
+                if ($underlineDepth > 0) {
+                    $runFont['underline'] = 'single';
+                } else {
+                    unset($runFont['underline']);
+                }
+
+                foreach ($spanStack as $s) {
+                    $runFont = array_merge($runFont, $s);
+                }
+
+                $textRun->addText($textoPlano, $runFont);
+            }
+        }
+    }
+
+    /**
+     * Renderiza la tabla de firmas de la plantilla en PhpWord respetando estilos del bloque.
+     */
+    private static function renderizarFirmasPhpWord($section, PlantillaDocumento $plantilla, array $bloque = []): void
+    {
+        $firmas = $plantilla->firmasVisibles();
+        if (empty($firmas)) {
+            return;
+        }
+
+        $section->addTextBreak(2);
+
+        $tamanoPx = max(8, min(36, (int) ($bloque['tamano_px'] ?? 11)));
+        $tamanoPt = round($tamanoPx * 0.75, 1);
+        $negrita = array_key_exists('negrita', $bloque) ? (bool) $bloque['negrita'] : true;
+        $colorHex = self::normalizarColorHexWord((string) ($bloque['color'] ?? '#111827'));
+
+        $tablaFirmas = $section->addTable([
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+            'width' => 5000,
+            'unit' => TblWidth::PERCENT,
+        ]);
+        $tablaFirmas->addRow();
+
+        $anchoCelda = (int) floor(10000 / count($firmas));
+        foreach ($firmas as $firma) {
+            $anchoLineaPct = max(30, min(100, (int) ($firma['ancho_linea_pct'] ?? 80)));
+            $guiones = max(12, (int) round(30 * ($anchoLineaPct / 80)));
+
+            $cell = $tablaFirmas->addCell($anchoCelda, ['valign' => 'top']);
+            $cell->addText(
+                str_repeat('_', $guiones),
+                ['size' => $tamanoPt, 'color' => '374151'],
+                ['alignment' => Jc::CENTER, 'spaceAfter' => 30]
+            );
+            if (filled($firma['nombre'] ?? null)) {
+                $cell->addText(
+                    (string) $firma['nombre'],
+                    ['bold' => $negrita, 'size' => $tamanoPt, 'color' => $colorHex],
+                    ['alignment' => Jc::CENTER, 'spaceAfter' => 20]
+                );
+            }
+            if (filled($firma['cargo'] ?? null)) {
+                $cell->addText(
+                    (string) $firma['cargo'],
+                    ['size' => max(7.5, round($tamanoPt - 0.8, 1)), 'color' => '4B5563'],
+                    ['alignment' => Jc::CENTER, 'spaceAfter' => 15]
+                );
+            }
+            if (filled($firma['subtitulo'] ?? null)) {
+                $cell->addText(
+                    (string) $firma['subtitulo'],
+                    ['italic' => true, 'size' => max(7, round($tamanoPt - 1.2, 1)), 'color' => '6B7280'],
+                    ['alignment' => Jc::CENTER, 'spaceAfter' => 0]
+                );
             }
         }
     }
