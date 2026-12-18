@@ -801,6 +801,8 @@
                                                                             data-block-label="{{ $bloqueLabel }}"
                                                                             data-block-date="{{ $fechaDelDia }}"
                                                                             data-block-time="{{ $horarioBloque->hora_inicio_hpr }}"
+                                                                            data-block-start="{{ \Carbon\Carbon::parse($horarioBloque->hora_inicio_hpr)->format('H:i') }}"
+                                                                            data-block-end="{{ \Carbon\Carbon::parse($horarioBloque->hora_fin_hpr)->format('H:i') }}"
                                                                             data-block-active="{{ (int) $horarioBloque->status_id === \App\Models\salud\Horario::STATUS_ACTIVE ? 'true' : 'false' }}"
                                                                             data-pending-requests="{{ json_encode($citasEnSlot->map(fn($c) => ['id' => $c->id_cps, 'paciente' => $c->paciente->persona->nombres_per ?? ($c->paciente->persona->nombres_per ?? 'Paciente'), 'motivo' => $c->motivo_cps ?? 'Solicitud pendiente', 'estado' => $c->estado_cita_cps ?? 'pendiente'])->values()) }}"
                                                                             @if ($assignedCita) data-assigned-cita-id="{{ $assignedCita->id_cps }}"
@@ -1886,12 +1888,10 @@
                         return;
 
                     case 'posponer':
-                        const posponerDT = state.currentBlockDate ? new Date(state.currentBlockDate + 'T' + (Utils
-                            .normalize(state.currentBlockLabel || '').match(/(\d{1,2}:\d{2})/)?.[1] ||
-                            '00:00') + ':00') : new Date();
-                        if (posponerDT < new Date()) {
+                        const hoyLocalStr = new Date().toLocaleDateString('en-CA');
+                        if (state.currentBlockDate && state.currentBlockDate < hoyLocalStr) {
                             AppModal.show('Acción no permitida',
-                                'No puedes posponer una cita pasada. Registra su estado actual.', {
+                                'No puedes reagendar una cita de una fecha anterior a hoy. Registra su estado actual.', {
                                     type: 'alert',
                                     intent: 'warning'
                                 });
@@ -1899,7 +1899,7 @@
                             return;
                         }
                         Utils.confirm('¿Desea reagendar esta cita?',
-                                'La cita pasará a pendiente para que puedas proponer otra fecha.', {
+                                'La cita pasará a pendientes y esta hora quedará libre para atender a otra persona.', {
                                     btnColor: 'bg-amber-500 hover:bg-amber-600 shadow-sm'
                                 })
                             .then(result => {
@@ -1912,8 +1912,9 @@
                                     .then(res => {
                                         if (res.status === 'error') throw new Error(res.message);
                                         clearCellAssignment(id);
+                                        updateCalendarStatuses();
                                         if (typeof showToast === 'function') showToast(res.message ||
-                                            'Cita devuelta a pendientes.', 'success');
+                                            'Cita devuelta a pendientes. El horario quedó libre.', 'success');
                                         refreshAll();
                                         setTimeout(() => window.location.reload(), 500);
                                     })
@@ -1966,18 +1967,14 @@
             }
 
             function clearCellAssignment(citaId) {
-                document.querySelectorAll(
-                        `.block-slot-button[data-block-label="${state.currentBlockLabel}"][data-block-date="${state.currentBlockDate}"]`
-                    )
+                document.querySelectorAll(`.block-slot-button[data-assigned-cita-id="${citaId}"]`)
                     .forEach(cell => {
-                        if (cell.dataset.assignedCitaId == citaId) {
-                            delete cell.dataset.assignedBlock;
-                            delete cell.dataset.assignedPaciente;
-                            delete cell.dataset.assignedCitaId;
-                            delete cell.dataset.assignedEstado;
-                            const blockView = document.getElementById('agendaBlockManagerView');
-                            if (blockView && !blockView.classList.contains('hidden')) renderBlockRequests(cell);
-                        }
+                        delete cell.dataset.assignedBlock;
+                        delete cell.dataset.assignedPaciente;
+                        delete cell.dataset.assignedCitaId;
+                        delete cell.dataset.assignedEstado;
+                        const blockView = document.getElementById('agendaBlockManagerView');
+                        if (blockView && !blockView.classList.contains('hidden')) renderBlockRequests(cell);
                     });
             }
 
@@ -2143,17 +2140,31 @@
                 });
 
             let draggedId = null;
+            let draggedManualPatient = null;
+
             document.addEventListener('dragstart', (e) => {
+                const manualEl = e.target.closest?.('.draggable-manual-patient');
+                if (manualEl) {
+                    draggedManualPatient = {
+                        id: (manualEl.dataset.pacienteId || '').trim(),
+                        name: (manualEl.dataset.pacienteName || manualEl.dataset.patientName || 'Paciente').trim(),
+                    };
+                    draggedId = null;
+                    manualEl.classList.add('opacity-50');
+                    return;
+                }
                 const el = e.target.closest?.('.draggable-patient');
                 if (el) {
                     draggedId = el.dataset.citaId;
+                    draggedManualPatient = null;
                     el.classList.add('opacity-50');
                 }
             });
             document.addEventListener('dragend', (e) => {
-                const el = e.target.closest?.('.draggable-patient');
+                const el = e.target.closest?.('.draggable-patient, .draggable-manual-patient');
                 if (el) el.classList.remove('opacity-50');
                 draggedId = null;
+                draggedManualPatient = null;
             });
             document.addEventListener('dragover', (e) => {
                 const zone = e.target.closest('.drop-zone, #blockRequestsList, #blockConfirmedContainer');
@@ -2171,10 +2182,40 @@
                 e.preventDefault();
                 document.querySelectorAll('.drop-zone').forEach(z => z.classList.remove('ring-2',
                     'ring-red-400', 'ring-red-600', 'ring-offset-2', 'dark:ring-offset-gray-800'));
-                if (!draggedId) return;
 
                 const zone = e.target.closest('.drop-zone') || e.target.closest('#blockRequestsList') || e
                     .target.closest('#blockConfirmedContainer');
+
+                // Caso 1: Arrastre directo de persona sin cita previa -> abre modal prellenada con fecha y hora
+                if (draggedManualPatient) {
+                    const paciente = draggedManualPatient;
+                    draggedManualPatient = null;
+
+                    if (!zone || !zone.classList.contains('drop-zone')) return;
+
+                    if (zone.dataset.assignedBlock === 'true') {
+                        AppModal.alert('Horario ocupado', 'Este bloque ya tiene una cita asignada. Suelta al paciente en una hora libre.');
+                        return;
+                    }
+
+                    const fechaDrop = zone.dataset.blockDate || new Date().toLocaleDateString('en-CA');
+                    const horaInicioDrop = zone.dataset.blockStart || '';
+                    const horaFinDrop = zone.dataset.blockEnd || '';
+
+                    if (fechaDrop && horaFinDrop) {
+                        const finDropDT = new Date(fechaDrop + 'T' + horaFinDrop + ':00');
+                        if (finDropDT < new Date()) {
+                            AppModal.alert('Horario pasado', 'No puedes agendar citas en bloques horarios que ya finalizaron.');
+                            return;
+                        }
+                    }
+
+                    openManualCitaModalForDrop(paciente, fechaDrop, horaInicioDrop, horaFinDrop);
+                    return;
+                }
+
+                if (!draggedId) return;
+
                 if (!zone) {
                     draggedId = null;
                     return;
@@ -2185,17 +2226,18 @@
                     if (zone.dataset.blockDate) state.currentBlockDate = zone.dataset.blockDate;
                 }
 
-                const timeMatch = state.currentBlockLabel?.match(/(\d{1,2}:\d{2})/);
-                const timeStr = timeMatch ? timeMatch[1] : '00:00';
-                const dropDT = state.currentBlockDate ? new Date(state.currentBlockDate + 'T' + timeStr +
-                    ':00') : new Date();
+                const finHoraStr = zone.dataset?.blockEnd
+                    || state.currentBlockLabel?.match(/-\s*(\d{1,2}:\d{2})/)?.[1]
+                    || state.currentBlockLabel?.match(/(\d{1,2}:\d{2})/)?.[1]
+                    || '23:59';
+                const dropEndDT = state.currentBlockDate ? new Date(state.currentBlockDate + 'T' + finHoraStr + ':00') : new Date();
                 const draggedEl = document.querySelector(`li[data-cita-id="${draggedId}"]`);
                 const isManual = draggedEl?.dataset.isManual === '1';
                 const currentDraggedId = draggedId;
                 draggedId = null;
 
-                if (dropDT < new Date() && !isManual) {
-                    AppModal.alert('Error', 'No puedes agendar citas en fechas u horas pasadas.');
+                if (dropEndDT < new Date() && !isManual) {
+                    AppModal.alert('Error', 'No puedes agendar citas en fechas u horas que ya finalizaron.');
                     return;
                 }
 
@@ -2304,19 +2346,45 @@
                     return;
                 }
 
-                document.getElementById('manualPacienteId').value    = pacienteId;
-                document.getElementById('manualPacienteName').value  = pacienteName;
+                const hoy = new Date().toLocaleDateString('en-CA');
+                openManualCitaModalForDrop({ id: pacienteId, name: pacienteName }, hoy, '', '');
+            }
 
-                const hoy = new Date().toISOString().split('T')[0];
+            function openManualCitaModalForDrop(paciente, fecha, bloqueInicio, bloqueFin) {
+                if (!paciente?.id) {
+                    AppModal.alert('Error', 'No se pudo identificar al paciente.');
+                    return;
+                }
+
+                document.getElementById('manualPacienteId').value   = paciente.id;
+                document.getElementById('manualPacienteName').value = paciente.name || 'Paciente';
+
+                const hoy = new Date().toLocaleDateString('en-CA');
                 const fechaInput = document.getElementById('manualFecha');
-                fechaInput.value = hoy;
                 fechaInput.min   = hoy;
+                fechaInput.value = fecha && fecha >= hoy ? fecha : hoy;
 
                 populateManualBlocks();
+
+                if (bloqueInicio && bloqueFin) {
+                    const select = document.getElementById('manualBloque');
+                    const targetVal = `${bloqueInicio}|${bloqueFin}`;
+                    if (Array.from(select.options).some(o => o.value === targetVal)) {
+                        select.value = targetVal;
+                    } else {
+                        const opt = document.createElement('option');
+                        opt.value = targetVal;
+                        opt.textContent = `${bloqueInicio} - ${bloqueFin}`;
+                        select.appendChild(opt);
+                        select.disabled = false;
+                        select.value = targetVal;
+                    }
+                }
 
                 const modal = document.getElementById('manualCitaModal');
                 modal.classList.remove('hidden');
                 modal.classList.add('flex');
+                setTimeout(() => document.getElementById('manualPrioridad')?.focus(), 50);
             }
 
             window.closeManualCitaModal = function () {

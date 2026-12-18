@@ -105,8 +105,12 @@
         @if (isset($pacientesSinCita) && $pacientesSinCita->isNotEmpty())
             <div
                 class="{{ $citasPendientes->isEmpty() ? 'mt-1' : 'mt-3' }} pt-3 border-t border-slate-100 dark:border-slate-800">
-                <p class="text-[10px] font-bold tracking-wider uppercase text-slate-400 dark:text-slate-500 mb-2 px-1">
-                    Pacientes registrados sin cita</p>
+                <div class="flex items-center justify-between gap-2 mb-2 px-1">
+                    <p class="text-[10px] font-bold tracking-wider uppercase text-slate-400 dark:text-slate-500">
+                        Sin cita activa
+                    </p>
+                    <span class="text-[9px] font-semibold text-slate-400 dark:text-slate-500">Arrastra a una hora libre</span>
+                </div>
                 <ul id="patientsWithoutAppointmentList" class="space-y-2">
                     @foreach ($pacientesSinCita as $pacienteSinCita)
                         @php
@@ -115,22 +119,37 @@
                             $primerNombre = !empty($nombresArr) ? array_values($nombresArr)[0] : '';
                             $primerApellido = !empty($apellidosArr) ? array_values($apellidosArr)[0] : '';
                             $shortName = trim($primerNombre . ' ' . $primerApellido) ?: 'Paciente';
+                            $pacienteId = $pacienteSinCita->id_use ?? ($pacienteSinCita->id ?? $pacienteSinCita->getKey());
+                            $pacienteFullName = trim($pacienteSinCita->name ?? '') ?: $shortName;
                         @endphp
-                        <li class="pending-item patient-without-appointment bg-amber-50/20 dark:bg-amber-950/10 border border-amber-200/80 dark:border-amber-900/50 hover:border-amber-300 dark:hover:border-amber-700 rounded-2xl p-3 flex items-center justify-between transition-all group"
-                            data-patient-name="{{ trim($pacienteSinCita->name ?? '') ?: $shortName }}"
+                        <li class="pending-item patient-without-appointment draggable-manual-patient bg-amber-50/20 dark:bg-amber-950/10 border border-amber-200/80 dark:border-amber-900/50 hover:border-amber-300 dark:hover:border-amber-700 rounded-2xl p-3 flex items-center justify-between transition-all group cursor-grab active:cursor-grabbing shadow-sm hover:shadow"
+                            draggable="true"
+                            data-paciente-id="{{ $pacienteId }}"
+                            data-paciente-name="{{ $pacienteFullName }}"
+                            data-patient-name="{{ $pacienteFullName }}"
                             data-patient-cedula="{{ $pacienteSinCita->cedula ?? '' }}"
                             data-patient-without-appointment="true">
                             <div class="flex items-center gap-2.5 min-w-0">
+                                <svg class="w-3.5 h-3.5 text-amber-400/70 dark:text-amber-600 group-hover:text-amber-600 dark:group-hover:text-amber-400 shrink-0 transition-colors"
+                                    fill="currentColor" viewBox="0 0 16 16">
+                                    <path
+                                        d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 14a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0z" />
+                                </svg>
                                 <span
                                     class="shrink-0 h-2 w-2 rounded-full bg-amber-500 ring-4 ring-amber-100 dark:ring-amber-950"></span>
-                                <span
-                                    class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">{{ $shortName }}</span>
+                                <div class="min-w-0">
+                                    <span
+                                        class="block text-xs font-bold text-slate-800 dark:text-slate-200 truncate group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">{{ $shortName }}</span>
+                                    @if (!empty($pacienteSinCita->cedula))
+                                        <span class="block text-[10px] font-mono text-slate-400 dark:text-slate-500">{{ $pacienteSinCita->cedula }}</span>
+                                    @endif
+                                </div>
                             </div>
                             @canRoute('admin.psicologia.maestros.agenda.crear_cita_manual')
                             <button type="button"
                                 class="ml-2 shrink-0 agregar-manual-btn text-[11px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 rounded-xl px-2.5 py-1 border border-amber-200 dark:border-amber-800/80 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-all active:scale-95 shadow-2xs"
-                                data-paciente-id="{{ $pacienteSinCita->id_use ?? ($pacienteSinCita->id ?? $pacienteSinCita->getKey()) }}"
-                                data-paciente-name="{{ trim($pacienteSinCita->name ?? '') ?: $shortName }}">
+                                data-paciente-id="{{ $pacienteId }}"
+                                data-paciente-name="{{ $pacienteFullName }}">
                                 Agregar
                             </button>
                             @endcanRoute

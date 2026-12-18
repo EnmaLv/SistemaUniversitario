@@ -1183,19 +1183,21 @@ class Cita extends Model
                     return [false, 'Validación: Solo se pueden posponer citas que ya estén confirmadas.'];
                 }
 
-                if ($cita->fecha_cps && $cita->hora_cps) {
-                    $fechaSolo = Carbon::parse($cita->fecha_cps)->format('Y-m-d');
-                    $fechaHoraCita = Carbon::parse($fechaSolo . ' ' . $cita->hora_cps);
-                    if ($fechaHoraCita->isPast()) {
-                        return [false, 'Validación: No es posible posponer una cita cuya hora programada ya ha comenzado o pasado. En su lugar, registre si el paciente asistió o no.'];
+                if ($cita->fecha_cps) {
+                    $fechaSolo = Carbon::parse($cita->fecha_cps)->startOfDay();
+                    if ($fechaSolo->lt(Carbon::today())) {
+                        return [false, 'Validación: No es posible reagendar una cita de una fecha anterior a hoy. En su lugar, registre si el paciente asistió o no.'];
                     }
                 }
 
                 $cita->update([
-                    'estado_cita_cps' => 'pendiente',
-                    'bloque_propuesto_cps' => null,
-                    'bloques_propuestos_cps' => null,
-                    'propuesta_estado_cps' => null,
+                    'estado_cita_cps'                   => 'pendiente',
+                    'fecha_cps'                         => null,
+                    'hora_cps'                          => null,
+                    'confirmado_en_cps'                 => null,
+                    'bloque_propuesto_cps'              => null,
+                    'bloques_propuestos_cps'            => null,
+                    'propuesta_estado_cps'              => null,
                     'propuesta_bloque_seleccionado_cps' => null,
                 ]);
 
