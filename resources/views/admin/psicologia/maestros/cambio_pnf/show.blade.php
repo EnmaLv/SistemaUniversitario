@@ -107,7 +107,7 @@
                         </form>
                     @else
                         <div class="space-y-3 text-xs sm:text-sm">
-                            <p><strong>Estado actual:</strong> <span class="uppercase font-extrabold text-indigo-600">{{ str_replace('_', ' ', $caso->estado_ocp) }}</span></p>
+                            <p><strong>Estado actual:</strong> <span class="uppercase font-extrabold text-red-600">{{ str_replace('_', ' ', $caso->estado_ocp) }}</span></p>
                             <p><strong>Exposición de Motivos:</strong>
                                 @if ($caso->requiere_exposicion_motivos_ocp)
                                     {{ $caso->exposicion_consignada_ocp ? 'Consignada en físico' : 'Pendiente por consignar en físico' }}

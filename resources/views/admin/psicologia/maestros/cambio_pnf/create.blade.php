@@ -23,7 +23,7 @@
             @if (!empty($lapsoActivo))
                 <div style="background-color: var(--bg-card); border-color: var(--border-color);"
                     class="rounded-2xl border p-4 flex items-center gap-3">
-                    <i class="fas fa-calendar-check text-indigo-600"></i>
+                    <i class="fas fa-calendar-check text-red-600"></i>
                     <p class="text-xs sm:text-sm font-bold" style="color: var(--text-main);">
                         Lapso Académico Activo: {{ $lapsoActivo->codigo_laa }} ({{ \Carbon\Carbon::parse($lapsoActivo->fecha_inicio_laa)->format('d/m/Y') }} - {{ \Carbon\Carbon::parse($lapsoActivo->fecha_fin_laa)->format('d/m/Y') }})
                     </p>
@@ -132,7 +132,7 @@
                                         {{ old('psicologo_id') == $psi->id_use ? 'checked' : '' }} required>
                                     <div style="border-color: var(--border-color);"
                                         class="p-4 rounded-xl border peer-checked:border-red-800 peer-checked:ring-2 peer-checked:ring-red-800/30 peer-checked:bg-red-50/30 dark:peer-checked:bg-red-950/20 flex items-center gap-3 transition-all">
-                                        <span class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 flex items-center justify-center font-extrabold text-sm">
+                                        <span class="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 flex items-center justify-center font-extrabold text-sm">
                                             {{ mb_substr($nombre, 0, 1) }}
                                         </span>
                                         <div>

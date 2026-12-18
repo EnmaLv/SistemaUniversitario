@@ -91,7 +91,7 @@
                 </div>
                 <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="rounded-2xl border p-4">
                     <p class="text-[10px] font-bold uppercase text-gray-400">Asistencia Directa por Cédula</p>
-                    <p class="text-2xl font-black mt-1 text-indigo-600">{{ $resumen['espontaneos'] }}</p>
+                    <p class="text-2xl font-black mt-1 text-red-600">{{ $resumen['espontaneos'] }}</p>
                 </div>
             </div>
 

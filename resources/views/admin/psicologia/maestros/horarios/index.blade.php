@@ -5,9 +5,9 @@
     $esPsicologia = in_array($moduloActivo, ['psicologia', 'psicología', 'mental']);
 
     $themeColor = $esPsicologia ? 'indigo' : 'red';
-    $btnClass = $esPsicologia ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-red-600 hover:bg-red-700';
+    $btnClass = $esPsicologia ? 'bg-red-800 hover:bg-red-900' : 'bg-red-600 hover:bg-red-700';
     $focusRingClass = $esPsicologia
-        ? 'focus:ring-indigo-500/20 focus:border-indigo-500'
+        ? 'focus:ring-red-500/20 focus:border-red-500'
         : 'focus:ring-red-500/20 focus:border-red-500';
 
     $BLOQUES = [

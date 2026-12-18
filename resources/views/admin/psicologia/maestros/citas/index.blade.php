@@ -8,7 +8,7 @@
                 <div style="background-color: var(--bg-card); border-color: var(--border-color);"
                     class="mb-5 rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
                     <div class="flex items-center gap-3">
-                        <span class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                        <span class="w-9 h-9 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 flex items-center justify-center">
                             <i class="fas fa-calendar-check"></i>
                         </span>
                         <div>
@@ -42,7 +42,7 @@
                                 </button>
                                 <a href="{{ route('admin.psicologia.maestros.cambio_pnf.index') }}"
                                     class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-bold text-sm shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 active:scale-95 transition-all">
-                                    <i class="fas fa-exchange-alt text-xs text-indigo-600 dark:text-indigo-400"></i>
+                                    <i class="fas fa-exchange-alt text-xs text-red-600 dark:text-red-400"></i>
                                     <span>Cambio de PNF</span>
                                 </a>
                                 <a href="{{ route('admin.psicologia.maestros.informes.index') }}"
@@ -52,7 +52,7 @@
                                 </a>
                                 @canRoute('admin.psicologia.maestros.citas.create')
                                     <a href="{{ route('admin.psicologia.maestros.citas.create') }}"
-                                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-indigo-600 hover:bg-indigo-700' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                                         <i class="fas fa-plus text-xs"></i>
                                         <span>Solicitar cita</span>
                                     </a>
@@ -159,19 +159,19 @@
                                                             </span>
                                                             @if ($bloqueConfirmado)
                                                                 <span
-                                                                    class="text-[11px] font-bold text-sky-600 dark:text-sky-400 flex items-center gap-1">
+                                                                    class="text-[11px] font-bold text-red-600 dark:text-red-400 flex items-center gap-1">
                                                                     <i class="far fa-clock text-[10px]"></i>
                                                                     {{ $bloqueConfirmado }}
                                                                 </span>
                                                             @elseif ($cita->hora_cps)
                                                                 <span
-                                                                    class="text-[11px] font-bold text-sky-600 dark:text-sky-400 flex items-center gap-1">
+                                                                    class="text-[11px] font-bold text-red-600 dark:text-red-400 flex items-center gap-1">
                                                                     <i class="far fa-clock text-[10px]"></i>
                                                                     {{ \Carbon\Carbon::parse($cita->hora_cps)->format('g:i A') }}
                                                                 </span>
                                                             @endif
                                                             @if (($cita->tipo_cita_cps ?? 'regular') === 'cambio_pnf' || !empty($cita->ocp_id))
-                                                                <span class="inline-flex items-center gap-1 w-fit mt-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                                                                <span class="inline-flex items-center gap-1 w-fit mt-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300 border border-red-200 dark:border-red-800">
                                                                     <i class="fas fa-exchange-alt text-[9px]"></i> Cambio de PNF
                                                                 </span>
                                                             @endif
@@ -194,7 +194,7 @@
                                                     <td class="px-6 py-4 whitespace-nowrap text-center">
                                                         <div class="inline-flex items-center justify-center gap-2">
                                                             <span
-                                                                class="w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-400 flex items-center justify-center text-[10px] font-black shrink-0">{{ substr(optional($cita->psicologo->persona)->nombres_per ?: 'N', 0, 1) }}</span>
+                                                                class="w-6 h-6 rounded-full bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-400 flex items-center justify-center text-[10px] font-black shrink-0">{{ substr(optional($cita->psicologo->persona)->nombres_per ?: 'N', 0, 1) }}</span>
                                                             <span class="font-bold" style="color: var(--text-main);">
                                                                 {{ optional($cita->psicologo->persona)->nombres_per ?: 'No asignado' }}
                                                                 {{ optional($cita->psicologo->persona)->apellidos_per ?: '' }}
@@ -234,7 +234,7 @@
 
                                                     @if (!$puedePosponer && !$puedeCancelar && $esPaciente && $esCambioPnf)
                                                         <td class="px-6 py-4 whitespace-nowrap text-center">
-                                                            <span class="inline-flex items-center gap-1 text-[10px] text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 px-2.5 py-1 rounded-lg font-bold border border-indigo-200 dark:border-indigo-800"
+                                                            <span class="inline-flex items-center gap-1 text-[10px] text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 px-2.5 py-1 rounded-lg font-bold border border-red-200 dark:border-red-800"
                                                                 title="Las citas de Cambio de PNF no se pueden cancelar">
                                                                 <i class="fas fa-lock text-[9px]"></i>No cancelable
                                                             </span>
@@ -266,7 +266,7 @@
                                                                     </button>
                                                                 @endcanRoute
                                                             @elseif ($esPaciente && $esCambioPnf)
-                                                                <span class="inline-flex items-center gap-1 text-[10px] text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 px-2 py-1 rounded-lg font-bold border border-indigo-200 dark:border-indigo-800 whitespace-nowrap"
+                                                                <span class="inline-flex items-center gap-1 text-[10px] text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 px-2 py-1 rounded-lg font-bold border border-red-200 dark:border-red-800 whitespace-nowrap"
                                                                     title="Las citas de Cambio de PNF no se pueden cancelar">
                                                                     <i class="fas fa-lock text-[9px]"></i>No cancelable
                                                                 </span>
@@ -295,7 +295,7 @@
                                                     <tr class="bg-slate-50/60 dark:bg-gray-800/30 border-b border-slate-100 dark:border-gray-800">
                                                         <td colspan="{{ auth()->user()->tieneRol('psicologo') ? 6 : 5 }}" class="px-6 py-2.5">
                                                             <p class="text-xs font-semibold text-gray-600 dark:text-gray-300 flex items-center gap-2">
-                                                                <i class="fas fa-info-circle text-indigo-500"></i>
+                                                                <i class="fas fa-info-circle text-red-500"></i>
                                                                 @if ($cita->propuesta_estado_cps === 'posposicion_aceptada')
                                                                     El psicólogo aceptó el cambio de fecha y confirmó la cita en el nuevo horario.
                                                                 @elseif ($cita->propuesta_estado_cps === 'reasignada_por_psicologo')
@@ -317,7 +317,7 @@
                                                                 <span
                                                                     class="text-[10px] font-black text-slate-400 dark:text-gray-500 uppercase tracking-widest shrink-0">Fecha y bloque solicitado:</span>
                                                                 <span
-                                                                    class="px-2.5 py-0.5 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 border border-blue-100 dark:border-blue-800 rounded-lg text-[10px] font-bold">{{ $cita->bloques_sugeridos_cps }}</span>
+                                                                    class="px-2.5 py-0.5 bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 border border-red-100 dark:border-red-800 rounded-lg text-[10px] font-bold">{{ $cita->bloques_sugeridos_cps }}</span>
                                                             </div>
                                                         </td>
                                                     </tr>
@@ -355,7 +355,7 @@
                                 </button>
                                 <button type="button"
                                     onclick="document.getElementById('patientFilterModal').classList.remove('hidden'); document.getElementById('patientFilterModal').classList.add('flex');"
-                                    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl {{ $btnClass ?? 'bg-indigo-600 hover:bg-indigo-700' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all"
+                                    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all"
                                     title="Filtrar Fechas">
                                     <i class="fas fa-filter text-xs"></i>
                                     <span>Filtrar</span>
@@ -526,21 +526,21 @@
                     <label for="p_start_date"
                         class="block mb-2 text-sm font-black text-slate-700 dark:text-gray-300">Fecha de Inicio</label>
                     <input type="date" id="p_start_date" value="{{ now()->subMonth()->toDateString() }}"
-                        class="w-full rounded-2xl border-slate-200 dark:border-gray-600 bg-slate-50 dark:bg-gray-700 px-4 py-3 text-sm focus:border-blue-700 focus:ring-4 focus:ring-blue-700/10 transition-all font-medium text-slate-800 dark:text-white"
+                        class="w-full rounded-2xl border-slate-200 dark:border-gray-600 bg-slate-50 dark:bg-gray-700 px-4 py-3 text-sm focus:border-red-700 focus:ring-4 focus:ring-red-700/10 transition-all font-medium text-slate-800 dark:text-white"
                         required>
                 </div>
                 <div>
                     <label for="p_end_date"
                         class="block mb-2 text-sm font-black text-slate-700 dark:text-gray-300">Fecha de Fin</label>
                     <input type="date" id="p_end_date" value="{{ now()->toDateString() }}"
-                        class="w-full rounded-2xl border-slate-200 dark:border-gray-600 bg-slate-50 dark:bg-gray-700 px-4 py-3 text-sm focus:border-blue-700 focus:ring-4 focus:ring-blue-700/10 transition-all font-medium text-slate-800 dark:text-white"
+                        class="w-full rounded-2xl border-slate-200 dark:border-gray-600 bg-slate-50 dark:bg-gray-700 px-4 py-3 text-sm focus:border-red-700 focus:ring-4 focus:ring-red-700/10 transition-all font-medium text-slate-800 dark:text-white"
                         required>
                 </div>
                 <div class="pt-4 flex justify-end gap-2">
                     <button type="button" onclick="clearPatientFilter()"
                         class="px-6 py-3 bg-slate-100 hover:bg-slate-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-slate-700 dark:text-gray-300 font-bold rounded-2xl transition-all shadow-sm text-sm uppercase tracking-wider">Limpiar</button>
                     <button type="submit"
-                        class="px-6 py-3 bg-blue-800 hover:bg-blue-700 text-white font-bold rounded-2xl transition-all shadow-md shadow-blue-100 dark:shadow-blue-900/30 text-sm uppercase tracking-wider">Aplicar</button>
+                        class="px-6 py-3 bg-red-800 hover:bg-red-900 text-white font-bold rounded-2xl transition-all shadow-md shadow-red-100 dark:shadow-red-900/30 text-sm uppercase tracking-wider">Aplicar</button>
                 </div>
             </form>
         </div>
@@ -564,8 +564,8 @@
                     behavior: 'smooth',
                     block: 'center'
                 });
-                row.classList.add('ring-2', 'ring-blue-400', 'ring-inset');
-                setTimeout(() => row.classList.remove('ring-2', 'ring-blue-400', 'ring-inset'), 2000);
+                row.classList.add('ring-2', 'ring-red-400', 'ring-inset');
+                setTimeout(() => row.classList.remove('ring-2', 'ring-red-400', 'ring-inset'), 2000);
             }
         }
 
@@ -637,7 +637,7 @@
                                 tr.innerHTML = `
                                     <td class="px-6 py-4 whitespace-nowrap">
                                         <div class="flex items-center gap-3">
-                                            <div class="w-8 h-8 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded-xl flex items-center justify-center text-[10px] font-black uppercase">
+                                            <div class="w-8 h-8 bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 rounded-xl flex items-center justify-center text-[10px] font-black uppercase">
                                                 ${cita.psicologo.charAt(0)}
                                             </div>
                                             <span class="text-sm font-bold text-slate-700 dark:text-gray-300">${cita.psicologo}</span>
@@ -655,7 +655,7 @@
                                         </span>
                                     </td>
                                     <td class="px-6 py-4 text-right whitespace-nowrap">
-                                        <button onclick="showHistoryDetail(${cita.id})" class="w-9 h-9 rounded-xl border border-gray-200 dark:border-gray-700/60 dark:hover:border-blue-700/60 text-gray-400 hover:border-blue-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-600/10 dark:hover:bg-blue-950/50 inline-flex items-center justify-center transition-all active:scale-95" title="Ver detalle">
+                                        <button onclick="showHistoryDetail(${cita.id})" class="w-9 h-9 rounded-xl border border-gray-200 dark:border-gray-700/60 dark:hover:border-red-700/60 text-gray-400 hover:border-red-300 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-800/10 dark:hover:bg-red-950/50 inline-flex items-center justify-center transition-all active:scale-95" title="Ver detalle">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
                                         </button>
                                     </td>
@@ -692,7 +692,7 @@
 
             if (currentPage > 1) {
                 html +=
-                    `<button onclick="toggleHistoryView(true, ${currentPage - 1})" class="w-8 h-8 flex items-center justify-center text-slate-500 dark:text-gray-400 hover:text-blue-800 dark:hover:text-blue-400 hover:bg-slate-50 dark:hover:bg-gray-700 rounded-lg transition-all" title="Anterior"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg></button>`;
+                    `<button onclick="toggleHistoryView(true, ${currentPage - 1})" class="w-8 h-8 flex items-center justify-center text-slate-500 dark:text-gray-400 hover:text-red-800 dark:hover:text-red-400 hover:bg-slate-50 dark:hover:bg-gray-700 rounded-lg transition-all" title="Anterior"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg></button>`;
             } else {
                 html +=
                     `<button disabled class="w-8 h-8 flex items-center justify-center text-slate-300 dark:text-gray-600 rounded-lg cursor-not-allowed"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg></button>`;
@@ -708,16 +708,16 @@
             for (let i = start; i <= end; i++) {
                 if (i === currentPage) {
                     html +=
-                        `<button disabled class="w-8 h-8 flex items-center justify-center text-white bg-blue-800 font-medium rounded-lg shadow-sm text-sm">${i}</button>`;
+                        `<button disabled class="w-8 h-8 flex items-center justify-center text-white bg-red-800 font-medium rounded-lg shadow-sm text-sm">${i}</button>`;
                 } else {
                     html +=
-                        `<button onclick="toggleHistoryView(true, ${i})" class="w-8 h-8 flex items-center justify-center text-slate-600 dark:text-gray-300 hover:text-blue-800 dark:hover:text-blue-400 hover:bg-slate-50 dark:hover:bg-gray-700 font-medium rounded-lg transition-all text-sm">${i}</button>`;
+                        `<button onclick="toggleHistoryView(true, ${i})" class="w-8 h-8 flex items-center justify-center text-slate-600 dark:text-gray-300 hover:text-red-800 dark:hover:text-red-400 hover:bg-slate-50 dark:hover:bg-gray-700 font-medium rounded-lg transition-all text-sm">${i}</button>`;
                 }
             }
 
             if (currentPage < lastPage) {
                 html +=
-                    `<button onclick="toggleHistoryView(true, ${currentPage + 1})" class="w-8 h-8 flex items-center justify-center text-slate-500 dark:text-gray-400 hover:text-blue-800 dark:hover:text-blue-400 hover:bg-slate-50 dark:hover:bg-gray-700 rounded-lg transition-all" title="Siguiente"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg></button>`;
+                    `<button onclick="toggleHistoryView(true, ${currentPage + 1})" class="w-8 h-8 flex items-center justify-center text-slate-500 dark:text-gray-400 hover:text-red-800 dark:hover:text-red-400 hover:bg-slate-50 dark:hover:bg-gray-700 rounded-lg transition-all" title="Siguiente"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg></button>`;
             } else {
                 html +=
                     `<button disabled class="w-8 h-8 flex items-center justify-center text-slate-300 dark:text-gray-600 rounded-lg cursor-not-allowed"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg></button>`;
@@ -767,7 +767,7 @@
                         label: 'Estancado'
                     },
                     'en_progreso': {
-                        color: 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 border-blue-100 dark:border-blue-800',
+                        color: 'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/30 border-red-100 dark:border-red-800',
                         label: 'En Progreso'
                     },
                     'logrado': {
@@ -786,7 +786,7 @@
             content.innerHTML = `
                 <div class="grid grid-cols-2 gap-y-6 overflow-y-auto max-h-[70vh] pr-2 custom-scrollbar">
                     <div class="col-span-2 flex items-center gap-4 pb-4 border-b border-slate-50 dark:border-gray-700">
-                        <div class="w-12 h-12 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded-2xl flex items-center justify-center text-sm font-black uppercase">
+                        <div class="w-12 h-12 bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 rounded-2xl flex items-center justify-center text-sm font-black uppercase">
                             ${cita.psicologo.charAt(0)}
                         </div>
                         <div class="flex-1">
@@ -800,7 +800,7 @@
                     </div>
                     <div>
                         <p class="text-[10px] font-black text-slate-400 dark:text-gray-500 uppercase tracking-widest mb-1">Estado</p>
-                        <span class="text-[10px] font-black text-blue-700 dark:text-blue-400 uppercase tracking-widest">${statusLabel.toUpperCase()}</span>
+                        <span class="text-[10px] font-black text-red-700 dark:text-red-400 uppercase tracking-widest">${statusLabel.toUpperCase()}</span>
                     </div>
                     <div class="col-span-2">
                         <p class="text-[10px] font-black text-slate-400 dark:text-gray-500 uppercase tracking-widest mb-1">Motivo de Solicitud</p>
@@ -929,8 +929,8 @@
 
             AppModal.confirm('¿Confirmar respuesta?',
                 '¿Estás seguro de enviar esta respuesta a la propuesta de cambio de horario?', {
-                    iconColor: 'bg-blue-50 text-blue-700',
-                    btnColor: 'bg-blue-700 hover:bg-blue-800'
+                    iconColor: 'bg-red-50 text-red-700',
+                    btnColor: 'bg-red-900 hover:bg-red-800'
                 }).then(confirmed => {
                 if (!confirmed) return;
 
@@ -1018,8 +1018,8 @@
 
             AppModal.confirm('¿Confirmar respuesta?',
                 '¿Estás seguro de enviar esta respuesta a la propuesta de cambio de horario?', {
-                    iconColor: 'bg-blue-50 text-blue-700',
-                    btnColor: 'bg-blue-700 hover:bg-blue-800',
+                    iconColor: 'bg-red-50 text-red-700',
+                    btnColor: 'bg-red-900 hover:bg-red-800',
                     btnText: 'Sí, enviar'
                 }).then(confirmed => {
                 if (!confirmed) {
@@ -1168,13 +1168,13 @@
                             'bg-slate-100 dark:bg-gray-800/60 text-slate-300 dark:text-gray-600 cursor-not-allowed opacity-50';
                     } else if (isSelected) {
                         baseClasses +=
-                            'bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 hover:bg-sky-200 dark:hover:bg-sky-900/60 cursor-pointer border border-sky-400 dark:border-sky-500/60 shadow-sm';
+                            'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 hover:bg-red-200 dark:hover:bg-red-900/60 cursor-pointer border border-red-400 dark:border-red-500/60 shadow-sm';
                     } else {
                         baseClasses +=
                             'bg-white dark:bg-gray-800 text-slate-600 dark:text-gray-300 border border-slate-200 dark:border-gray-700 hover:border-slate-300 dark:hover:border-gray-600 cursor-pointer shadow-sm';
                     }
 
-                    if (isActive) baseClasses += ' ring-2 ring-sky-600 dark:ring-sky-400';
+                    if (isActive) baseClasses += ' ring-2 ring-red-600 dark:ring-red-400';
 
                     btn.className = baseClasses;
                     btn.innerHTML = `<span>${d.getDate()}</span>`;
@@ -1248,10 +1248,10 @@
 
                 if (state.selectedSlotsByDate[state.activeDay].includes(slot)) {
                     btn.className +=
-                        'border-sky-600 dark:border-sky-500 bg-sky-600 dark:bg-sky-400/10 text-white shadow-md scale-[1.02]';
+                        'border-red-600 dark:border-red-500 bg-red-800 dark:bg-red-400/10 text-white shadow-md scale-[1.02]';
                 } else {
                     btn.className +=
-                        'border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-700 dark:text-gray-300 hover:border-sky-400 dark:hover:border-sky-500/50 hover:bg-sky-50 dark:hover:bg-sky-950/30';
+                        'border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-700 dark:text-gray-300 hover:border-red-400 dark:hover:border-red-500/50 hover:bg-red-50 dark:hover:bg-red-950/30';
                 }
 
                 btn.textContent = slot;
@@ -1327,7 +1327,7 @@
                     btnSubmit.disabled = false;
                     btnSubmit.innerText = 'Enviar';
                     btnSubmit.className =
-                        'px-5 py-2 text-xs font-black bg-sky-600 hover:bg-sky-700 dark:bg-sky-600 dark:hover:bg-sky-500 text-white rounded-xl shadow-md transition-all active:scale-95';
+                        'px-5 py-2 text-xs font-black bg-red-800 hover:bg-red-900 dark:bg-red-800 dark:hover:bg-red-700 text-white rounded-xl shadow-md transition-all active:scale-95';
                     const helpText = document.getElementById(`minBlocksHelpText-${citaId}`);
                     if (helpText) helpText.classList.add('hidden');
                 }

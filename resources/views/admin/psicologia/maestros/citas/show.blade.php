@@ -5,7 +5,7 @@
 
     <div class="py-6">
         <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white shadow-xl rounded-3xl border-l-8 border-blue-700 p-8">
+            <div class="bg-white shadow-xl rounded-3xl border-l-8 border-red-700 p-8">
                 <h3 class="text-lg font-semibold mb-4">Cita con: {{ optional($cita->psicologo)->nombre_completo ?? 'No asignado' }}</h3>
                 <p><strong>Paciente:</strong> {{ optional($cita->paciente)->nombre_completo ?: 'No identificado' }}</p>
                 <p><strong>Fecha:</strong> {{ optional($cita->fecha_cps)->format('d/m/Y') ?: 'No definida' }}</p>

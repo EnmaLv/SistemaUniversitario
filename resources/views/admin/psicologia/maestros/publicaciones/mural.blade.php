@@ -3,10 +3,10 @@
         $moduloActivo = strtolower(session('modulo_activo', 'general'));
         $esPsicologia = in_array($moduloActivo, ['psicologia', 'psicología', 'mental']);
         $themeColor = $esPsicologia ? 'indigo' : 'blue';
-        $btnClass = $esPsicologia ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-blue-600 hover:bg-blue-700';
+        $btnClass = $esPsicologia ? 'bg-red-800 hover:bg-red-900' : 'bg-red-800 hover:bg-red-900';
         $focusRingClass = $esPsicologia
-            ? 'focus:ring-indigo-500/20 focus:border-indigo-500'
-            : 'focus:ring-blue-500/20 focus:border-blue-500';
+            ? 'focus:ring-red-500/20 focus:border-red-500'
+            : 'focus:ring-red-500/20 focus:border-red-500';
     @endphp
 
     <div class="pt-8 pb-12 min-h-[calc(100vh-4rem)]">
@@ -53,7 +53,7 @@
                                                 Solo para ti
                                             </span>
                                         @elseif($pub->alcance === 'programa_seccion')
-                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800">
                                                 <i class="fas fa-graduation-cap text-[9px]"></i>
                                                 PNF: {{ optional($pub->programa)->nombre_prg ?? 'Programa' }} {{ $pub->seccion_pub ? '· Sec. ' . $pub->seccion_pub : '' }}
                                             </span>

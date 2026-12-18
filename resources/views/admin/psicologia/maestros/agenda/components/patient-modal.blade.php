@@ -2,7 +2,7 @@
     <div class="w-full max-w-3xl overflow-hidden rounded-3xl bg-white dark:bg-slate-900 shadow-2xl border border-slate-200/80 dark:border-slate-800 transform transition-all">
         <div class="flex items-start justify-between gap-4 border-b border-slate-100 dark:border-slate-800/80 px-6 py-5 bg-slate-50/50 dark:bg-slate-900/50">
             <div class="space-y-1">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold tracking-wider uppercase bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 border border-sky-100 dark:border-sky-900/50">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold tracking-wider uppercase bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 border border-red-100 dark:border-red-900/50">
                     Perfil del paciente
                 </span>
                 <h2 id="patientModalName" class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight"></h2>
@@ -16,7 +16,7 @@
         <div id="patientModalContent" class="max-h-[70vh] overflow-y-auto space-y-8 p-6 md:p-8 custom-scrollbar">
             <section>
                 <div class="flex items-center gap-3 mb-5">
-                    <div class="w-8 h-8 bg-sky-50 dark:bg-sky-950/60 border border-sky-200/60 dark:border-sky-900/50 rounded-xl flex items-center justify-center text-sky-600 dark:text-sky-400 shadow-sm">
+                    <div class="w-8 h-8 bg-red-50 dark:bg-red-950/60 border border-red-200/60 dark:border-red-900/50 rounded-xl flex items-center justify-center text-red-600 dark:text-red-400 shadow-sm">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
                     </div>
                     <h3 class="text-base font-bold text-slate-800 dark:text-slate-200">Información Personal</h3>

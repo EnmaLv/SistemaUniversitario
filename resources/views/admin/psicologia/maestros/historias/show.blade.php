@@ -205,7 +205,7 @@
 
             <div class="mb-6">
                 <a href="{{ route('admin.psicologia.maestros.historias.index') }}"
-                    class="inline-flex items-center gap-2 text-xs font-bold text-gray-500 hover:text-indigo-600 transition-colors group">
+                    class="inline-flex items-center gap-2 text-xs font-bold text-gray-500 hover:text-red-600 transition-colors group">
                     <i class="fas fa-arrow-left text-xs transition-transform group-hover:-translate-x-1"></i>
                     <span>Volver al listado</span>
                 </a>
@@ -214,7 +214,7 @@
             <div style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
                 class="rounded-2xl border shadow-sm p-6 sm:p-8 mb-8 overflow-visible relative">
                 <div
-                    class="absolute top-0 right-0 w-64 h-64 bg-indigo-50/50 dark:bg-indigo-950/20 rounded-full -mr-32 -mt-32 pointer-events-none">
+                    class="absolute top-0 right-0 w-64 h-64 bg-red-50/50 dark:bg-red-950/20 rounded-full -mr-32 -mt-32 pointer-events-none">
                 </div>
 
                 <div class="relative flex flex-col md:flex-row md:items-center gap-6">
@@ -241,8 +241,8 @@
                         $hasPhoto = !empty($photoPath);
                     @endphp
                     <button type="button"
-                        class="open-patient-modal w-20 h-20 sm:w-24 sm:h-24 rounded-2xl flex items-center justify-center text-white font-bold text-2xl sm:text-3xl shadow-lg shadow-indigo-500/10 hover:scale-105 transition-all active:scale-95 overflow-hidden border border-indigo-100 dark:border-indigo-900/50 shrink-0"
-                        style="background: linear-gradient(135deg, #4f46e5, #6d28d9)" data-patient-type="user"
+                        class="open-patient-modal w-20 h-20 sm:w-24 sm:h-24 rounded-2xl flex items-center justify-center text-white font-bold text-2xl sm:text-3xl shadow-lg shadow-red-500/10 hover:scale-105 transition-all active:scale-95 overflow-hidden border border-red-100 dark:border-red-900/50 shrink-0"
+                        style="background: linear-gradient(135deg, #991b1b, #6d28d9)" data-patient-type="user"
                         data-patient-name="{{ $nombreCompleto }}"
                         data-patient-email="{{ $paciente->persona->correo_per ?? 'No disponible' }}"
                         data-patient-phone="{{ $paciente->persona->telefono_per ?? 'No disponible' }}"
@@ -276,15 +276,15 @@
                         </div>
                         <div class="flex flex-wrap gap-4 text-xs font-medium">
                             <div
-                                class="inline-flex items-center gap-3 bg-indigo-50/70 dark:bg-indigo-950/40 px-4 py-2 rounded-xl border border-indigo-100 dark:border-indigo-900/50">
-                                <span class="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 font-bold"
+                                class="inline-flex items-center gap-3 bg-red-50/70 dark:bg-red-950/40 px-4 py-2 rounded-xl border border-red-100 dark:border-red-900/50">
+                                <span class="flex items-center gap-2 text-red-600 dark:text-red-400 font-bold"
                                     title="Sesiones completadas con éxito">
                                     <i class="fas fa-calendar-check text-xs"></i>
                                     <span>{{ $stats['realizadas'] }} Sesiones Realizadas</span>
                                 </span>
-                                <div class="w-px h-4 bg-indigo-200 dark:bg-indigo-800"></div>
+                                <div class="w-px h-4 bg-red-200 dark:bg-red-800"></div>
                                 <button @click="showStats = true"
-                                    class="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 font-bold transition-colors group/btn"
+                                    class="flex items-center gap-1.5 text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 font-bold transition-colors group/btn"
                                     title="Ver historial de inasistencias y cancelaciones">
                                     <i
                                         class="fas fa-chart-pie text-xs transition-transform group-hover/btn:rotate-12"></i>
@@ -327,7 +327,7 @@
                                 target="_blank"
                                 class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
                                 <div
-                                    class="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/50 flex items-center justify-center text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40">
+                                    class="w-8 h-8 rounded-lg bg-red-50 dark:bg-red-950/50 flex items-center justify-center text-red-600 dark:text-red-400 border border-red-100 dark:border-red-900/40">
                                     <i class="fas fa-file-word text-sm"></i>
                                 </div>
                                 <div>
@@ -347,11 +347,11 @@
                 <div style="background-color: var(--bg-card); border-color: var(--border-color);"
                     class="flex gap-1.5 p-1.5 rounded-2xl shadow-sm border w-fit">
                     <a href="{{ route('admin.psicologia.maestros.historias.show', ['paciente' => $paciente->id_use, 'tab' => 'expediente']) }}"
-                        class="px-6 py-2.5 rounded-xl text-xs font-bold transition-all duration-300 {{ $tab === 'expediente' ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800' }}">
+                        class="px-6 py-2.5 rounded-xl text-xs font-bold transition-all duration-300 {{ $tab === 'expediente' ? 'bg-red-800 text-white shadow-md shadow-red-500/20' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800' }}">
                         Expediente General
                     </a>
                     <a href="{{ route('admin.psicologia.maestros.historias.show', ['paciente' => $paciente->id_use, 'tab' => 'evolucion']) }}"
-                        class="px-6 py-2.5 rounded-xl text-xs font-bold transition-all duration-300 {{ $tab === 'evolucion' ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800' }}">
+                        class="px-6 py-2.5 rounded-xl text-xs font-bold transition-all duration-300 {{ $tab === 'evolucion' ? 'bg-red-800 text-white shadow-md shadow-red-500/20' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800' }}">
                         Línea de Evolución
                     </a>
                 </div>
@@ -361,7 +361,7 @@
                         @if (auth()->user()->puedeRuta('admin.psicologia.maestros.historias.reportePdf') || auth()->user()->puedeRuta('admin.psicologia.maestros.historias.reporteWord'))
                         <div x-data="{ openExport: false }" class="relative z-10 w-full md:w-auto">
                             <button @click="openExport = !openExport" @click.away="openExport = false" type="button"
-                                class="w-full md:w-auto group flex items-center justify-center gap-2 px-5 py-2.5 bg-indigo-50/70 dark:bg-indigo-950/40 hover:bg-indigo-600 text-indigo-600 dark:text-indigo-400 hover:text-white rounded-xl text-xs font-bold transition-all border border-indigo-100 dark:border-indigo-900/50 shadow-sm active:scale-95 whitespace-nowrap">
+                                class="w-full md:w-auto group flex items-center justify-center gap-2 px-5 py-2.5 bg-red-50/70 dark:bg-red-950/40 hover:bg-red-800 text-red-600 dark:text-red-400 hover:text-white rounded-xl text-xs font-bold transition-all border border-red-100 dark:border-red-900/50 shadow-sm active:scale-95 whitespace-nowrap">
                                 <svg class="w-4 h-4 group-hover:scale-110 transition-transform" fill="none"
                                     stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -396,7 +396,7 @@
                                     target="_blank"
                                     class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
                                     <div
-                                        class="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/50 flex items-center justify-center text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40">
+                                        class="w-8 h-8 rounded-lg bg-red-50 dark:bg-red-950/50 flex items-center justify-center text-red-600 dark:text-red-400 border border-red-100 dark:border-red-900/40">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor"
                                             viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -422,7 +422,7 @@
                             <input type="text" id="buscador-secciones" x-model="searchQuery"
                                 @input="searchQuery = $event.target.value" placeholder="Buscar sección..."
                                 style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                class="w-full border rounded-xl py-2.5 pl-10 pr-4 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all shadow-sm placeholder-gray-400 dark:placeholder-gray-500">
+                                class="w-full border rounded-xl py-2.5 pl-10 pr-4 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-red-500/20 transition-all shadow-sm placeholder-gray-400 dark:placeholder-gray-500">
                             <span x-show="searchQuery" x-cloak
                                 class="absolute inset-y-0 right-0 flex items-center pr-3">
                                 <button type="button" @click="searchQuery = ''"
@@ -465,7 +465,7 @@
                                             @canRoute('admin.psicologia.maestros.historias.secciones.reorder')
                                             <button type="button"
                                                 @click.stop.prevent="reorderSection({{ $seccion->id_hsp }}, 'up')"
-                                                class="btn-subir p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 rounded-xl transition-all active:scale-95"
+                                                class="btn-subir p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition-all active:scale-95"
                                                 title="Subir sección">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor"
                                                     viewBox="0 0 24 24">
@@ -475,7 +475,7 @@
                                             </button>
                                             <button type="button"
                                                 @click.stop.prevent="reorderSection({{ $seccion->id_hsp }}, 'down')"
-                                                class="btn-bajar p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 rounded-xl transition-all active:scale-95"
+                                                class="btn-bajar p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition-all active:scale-95"
                                                 title="Bajar sección">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor"
                                                     viewBox="0 0 24 24">
@@ -511,12 +511,12 @@
                                                             name="segmentos_metadata[{{ $segmento->id_hsm }}][titulo]"
                                                             value="{{ $segmento->titulo_hsm }}"
                                                             style="color: var(--text-main);"
-                                                            class="w-full bg-transparent border-b border-dashed border-gray-300 dark:border-gray-700 pb-1 text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 focus:outline-none focus:border-indigo-500"
+                                                            class="w-full bg-transparent border-b border-dashed border-gray-300 dark:border-gray-700 pb-1 text-[10px] font-black uppercase tracking-wider text-red-600 dark:text-red-400 focus:outline-none focus:border-red-500"
                                                             placeholder="Título del segmento">
                                                     </div>
                                                     <div x-show="!isEditing" x-cloak>
                                                         <label
-                                                            class="block text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1">{{ $segmento->titulo_hsm ?? 'Información' }}</label>
+                                                            class="block text-[10px] font-black uppercase tracking-wider text-red-600 dark:text-red-400 mb-1">{{ $segmento->titulo_hsm ?? 'Información' }}</label>
                                                     </div>
                                                 </div>
 
@@ -525,13 +525,13 @@
                                                         x-for="vinculo in (vinculados['seg_{{ $segmento->id_hsm }}'] || [])"
                                                         :key="vinculo.link_id">
                                                         <span
-                                                            class="inline-flex items-center gap-1.5 px-3 py-1 bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 text-[10px] font-bold tracking-wider rounded-xl border border-indigo-100 dark:border-indigo-900/50 group/tag">
+                                                            class="inline-flex items-center gap-1.5 px-3 py-1 bg-red-50/70 dark:bg-red-950/40 text-red-600 dark:text-red-400 text-[10px] font-bold tracking-wider rounded-xl border border-red-100 dark:border-red-900/50 group/tag">
                                                             <span x-text="vinculo.nombre"></span>
                                                             @canRoute('admin.psicologia.maestros.historias.enfermedad.desvincular')
                                                             <button type="button"
                                                                 @click="desvincular(vinculo.link_id)"
                                                                 x-show="isEditing"
-                                                                class="hover:text-indigo-800 dark:hover:text-indigo-200 transition-colors">
+                                                                class="hover:text-red-800 dark:hover:text-red-200 transition-colors">
                                                                 <svg class="w-3 h-3" fill="none"
                                                                     stroke="currentColor" viewBox="0 0 24 24">
                                                                     <path stroke-linecap="round"
@@ -547,7 +547,7 @@
                                                 <textarea name="segmentos_extra[{{ $segmento->id_hsm }}]" rows="4" :readonly="!isEditing"
                                                     style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
                                                     :class="isEditing ?
-                                                        'border-indigo-300 dark:border-indigo-700 focus:ring-2 focus:ring-indigo-500/20' :
+                                                        'border-red-300 dark:border-red-700 focus:ring-2 focus:ring-red-500/20' :
                                                         'border-transparent pointer-events-none opacity-90'"
                                                     class="w-full border rounded-xl p-4 text-xs font-medium transition-all focus:outline-none placeholder-gray-400 dark:placeholder-gray-500">{{ $segmento->contenido_hsm }}</textarea>
 
@@ -580,7 +580,7 @@
                                                                 @keydown.enter.prevent="if(results.length > 0) vincular(results[0].id_efm, 'seg_{{ $segmento->id_hsm }}')"
                                                                 placeholder="Buscar..."
                                                                 style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                                                class="w-40 border rounded-xl py-1.5 px-3 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all shadow-sm placeholder-gray-400 dark:placeholder-gray-500">
+                                                                class="w-40 border rounded-xl py-1.5 px-3 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-red-500/20 transition-all shadow-sm placeholder-gray-400 dark:placeholder-gray-500">
 
                                                             <div x-show="query.length >= 2" x-cloak
                                                                 style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
@@ -594,15 +594,15 @@
                                                                     <template x-for="item in results"
                                                                         :key="item.id_efm">
                                                                         <button type="button"
-                                                                            class="w-full text-left p-2 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 rounded-xl transition-colors group"
+                                                                            class="w-full text-left p-2 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition-colors group"
                                                                             @click="vincular(item.id_efm, 'seg_{{ $segmento->id_hsm }}')">
                                                                             <div class="flex items-center gap-2">
                                                                                 <div class="w-1.5 h-1.5 rounded-full"
                                                                                     :class="item.categoria_efm === 'mental' ?
-                                                                                        'bg-indigo-400' :
-                                                                                        'bg-indigo-400'">
+                                                                                        'bg-red-400' :
+                                                                                        'bg-red-400'">
                                                                                 </div>
-                                                                                <div class="text-[10px] font-bold text-gray-700 dark:text-gray-300 group-hover:text-indigo-600 dark:group-hover:text-indigo-400"
+                                                                                <div class="text-[10px] font-bold text-gray-700 dark:text-gray-300 group-hover:text-red-600 dark:group-hover:text-red-400"
                                                                                     x-text="item.nombre_efm"></div>
                                                                             </div>
                                                                         </button>
@@ -617,7 +617,7 @@
                                                                 <div
                                                                     class="mt-2 pt-2 border-t border-gray-100 dark:border-gray-800">
                                                                     <a onclick="abrirModalCrearEnfermedad('modal-create-edit')"
-                                                                        class="block text-center text-[9px] font-black text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 uppercase tracking-widest">
+                                                                        class="block text-center text-[9px] font-black text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 uppercase tracking-widest">
                                                                         ¿No aparece? Crear nueva
                                                                     </a>
                                                                 </div>
@@ -628,7 +628,7 @@
                                                         <button type="button" @click="isOpen = !isOpen"
                                                             class="w-8 h-8 rounded-full flex items-center justify-center shadow-lg transition-all transform hover:scale-110 active:scale-95"
                                                             :class="isOpen ? 'bg-slate-100 dark:bg-gray-700 text-slate-400' :
-                                                                'bg-indigo-600 text-white shadow-indigo-100 dark:shadow-indigo-900/30'"
+                                                                'bg-red-800 text-white shadow-red-100 dark:shadow-red-900/30'"
                                                             title="Añadir condición">
                                                             <svg class="w-4 h-4" fill="none" stroke="currentColor"
                                                                 viewBox="0 0 24 24">
@@ -672,7 +672,7 @@
 
                             @canRoute('admin.psicologia.maestros.historias.update')
                             <button type="submit" x-show="isEditing" x-transition
-                                class="w-12 h-12 bg-indigo-50/70 dark:bg-indigo-950/40 hover:bg-indigo-600 text-indigo-600 dark:text-indigo-400 hover:text-white rounded-xl flex items-center justify-center transition-all shadow-sm border border-indigo-100 dark:border-indigo-900/50 active:scale-95 focus:outline-none"
+                                class="w-12 h-12 bg-red-50/70 dark:bg-red-950/40 hover:bg-red-800 text-red-600 dark:text-red-400 hover:text-white rounded-xl flex items-center justify-center transition-all shadow-sm border border-red-100 dark:border-red-900/50 active:scale-95 focus:outline-none"
                                 title="Actualizar Expediente">
                                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -732,7 +732,7 @@
                             <div class="relative group" x-data="{ dropOpen: false }" @mouseenter="dropOpen = true"
                                 @mouseleave="dropOpen = false">
                                 <button type="button"
-                                    class="flex items-center gap-2 px-5 py-2.5 bg-indigo-50/70 dark:bg-indigo-950/40 hover:bg-indigo-600 text-indigo-600 dark:text-indigo-400 hover:text-white rounded-xl text-xs font-bold transition-all shadow-sm border border-indigo-100 dark:border-indigo-900/50 active:scale-95 whitespace-nowrap">
+                                    class="flex items-center gap-2 px-5 py-2.5 bg-red-50/70 dark:bg-red-950/40 hover:bg-red-800 text-red-600 dark:text-red-400 hover:text-white rounded-xl text-xs font-bold transition-all shadow-sm border border-red-100 dark:border-red-900/50 active:scale-95 whitespace-nowrap">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
@@ -785,7 +785,7 @@
                                         <button type="button" @click="openExport('word'); dropOpen = false"
                                             class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors group">
                                             <div
-                                                class="w-8 h-8 bg-blue-50 dark:bg-blue-950/50 rounded-lg flex items-center justify-center text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40">
+                                                class="w-8 h-8 bg-red-50 dark:bg-red-950/50 rounded-lg flex items-center justify-center text-red-600 dark:text-red-400 border border-red-100 dark:border-red-900/40">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor"
                                                     viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round"
@@ -815,7 +815,7 @@
                             method="POST">
                             @csrf
                             <button type="submit"
-                                class="group flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-md active:scale-95 transition-all">
+                                class="group flex items-center gap-2 px-5 py-2.5 bg-red-800 hover:bg-red-900 text-white rounded-xl text-xs font-bold shadow-md active:scale-95 transition-all">
                                 <svg class="w-4 h-4 transition-transform group-hover:rotate-90" fill="none"
                                     stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -841,7 +841,7 @@
                                 <div
                                     class="relative flex flex-col md:flex-row gap-8 md:gap-0 items-start md:items-center">
                                     <div
-                                        class="absolute left-4 md:left-1/2 w-7 h-7 rounded-full z-10 -translate-x-1/2 border-4 {{ $cita->is_manual ? 'border-amber-500 bg-amber-50 dark:bg-amber-950' : 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950' }} shadow-sm">
+                                        class="absolute left-4 md:left-1/2 w-7 h-7 rounded-full z-10 -translate-x-1/2 border-4 {{ $cita->is_manual ? 'border-amber-500 bg-amber-50 dark:bg-amber-950' : 'border-red-600 bg-red-50 dark:bg-red-950' }} shadow-sm">
                                     </div>
                                     <div
                                         class="w-full md:w-[45%] {{ $index % 2 == 0 ? 'md:mr-auto md:pr-12 text-left md:text-right' : 'md:ml-auto md:pl-12 order-last md:order-none' }}">
@@ -850,7 +850,7 @@
                                             <div
                                                 class="flex {{ $index % 2 == 0 ? 'md:flex-row-reverse' : '' }} items-center gap-3 mb-3">
                                                 <span
-                                                    class="text-[10px] font-black {{ $cita->is_manual ? 'text-amber-600 dark:text-amber-400' : 'text-indigo-600 dark:text-indigo-400' }} uppercase tracking-wider">{{ $cita->fecha_cps?->translatedFormat('d M, Y') }}</span>
+                                                    class="text-[10px] font-black {{ $cita->is_manual ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400' }} uppercase tracking-wider">{{ $cita->fecha_cps?->translatedFormat('d M, Y') }}</span>
                                                 @if (!$cita->is_manual)
                                                     <span
                                                         class="w-1 h-1 bg-gray-300 dark:bg-gray-700 rounded-full"></span>
@@ -873,7 +873,7 @@
                                                 class="flex {{ $index % 2 == 0 ? 'md:flex-row-reverse' : '' }} flex-wrap gap-2">
                                                 @canRoute('admin.psicologia.maestros.citas.edit.note')
                                                 <a href="{{ route('admin.psicologia.maestros.citas.edit.note', $cita->id_cps) }}"
-                                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 rounded-xl text-[10px] font-bold uppercase tracking-wider border border-indigo-100 dark:border-indigo-900/50 hover:bg-indigo-600 hover:text-white transition-all active:scale-95"
+                                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-50/70 dark:bg-red-950/40 text-red-600 dark:text-red-400 rounded-xl text-[10px] font-bold uppercase tracking-wider border border-red-100 dark:border-red-900/50 hover:bg-red-800 hover:text-white transition-all active:scale-95"
                                                     title="Editar Nota">
                                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
                                                         viewBox="0 0 24 24">
@@ -983,7 +983,7 @@
                                             <div class="w-8 h-8 rounded-lg flex items-center justify-center border transition-colors"
                                                 :class="exportFormat === 'pdf' ?
                                                     'bg-red-50 dark:bg-red-950/50 border-red-100 dark:border-red-900/40 text-red-600 dark:text-red-400' :
-                                                    'bg-blue-50 dark:bg-blue-950/50 border-blue-100 dark:border-blue-900/40 text-blue-600 dark:text-blue-400'">
+                                                    'bg-red-50 dark:bg-red-950/50 border-red-100 dark:border-red-900/40 text-red-600 dark:text-red-400'">
                                                 <svg x-show="exportFormat === 'pdf'" class="w-4 h-4" fill="none"
                                                     stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round"
@@ -1007,12 +1007,12 @@
                                                 <button type="button" @click="exportFormat = 'pdf'"
                                                     class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all"
                                                     :class="exportFormat === 'pdf' ?
-                                                        'bg-indigo-600 text-white shadow-sm active:scale-95' :
+                                                        'bg-red-800 text-white shadow-sm active:scale-95' :
                                                         'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800'">PDF</button>
                                                 <button type="button" @click="exportFormat = 'word'"
                                                     class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all"
                                                     :class="exportFormat === 'word' ?
-                                                        'bg-indigo-600 text-white shadow-sm active:scale-95' :
+                                                        'bg-red-800 text-white shadow-sm active:scale-95' :
                                                         'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800'">Word</button>
                                             </div>
                                         </div>
@@ -1026,12 +1026,12 @@
                                             <button type="button" @click="modoDescarga = 'unificado'"
                                                 class="flex flex-col items-center gap-2 p-3 rounded-xl border transition-all active:scale-95"
                                                 :class="modoDescarga === 'unificado' ?
-                                                    'bg-indigo-50/70 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800/60' :
+                                                    'bg-red-50/70 dark:bg-red-950/40 border-red-200 dark:border-red-800/60' :
                                                     'hover:bg-gray-50 dark:hover:bg-gray-800/50'"
                                                 style="border-color: var(--border-color);">
                                                 <div class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors"
                                                     :class="modoDescarga === 'unificado' ?
-                                                        'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400' :
+                                                        'bg-red-100 dark:bg-red-900/50 text-red-600 dark:text-red-400' :
                                                         'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500'">
                                                     <svg class="w-4 h-4" fill="none" stroke="currentColor"
                                                         viewBox="0 0 24 24">
@@ -1044,7 +1044,7 @@
                                                 <div class="text-center">
                                                     <span class="text-xs font-bold block"
                                                         :class="modoDescarga === 'unificado' ?
-                                                            'text-indigo-600 dark:text-indigo-400' :
+                                                            'text-red-600 dark:text-red-400' :
                                                             'text-gray-600 dark:text-gray-300'">Un
                                                         solo documento</span>
                                                     <span class="text-[9px] text-gray-400 font-medium">Todas en 1
@@ -1054,12 +1054,12 @@
                                             <button type="button" @click="modoDescarga = 'individuales'"
                                                 class="flex flex-col items-center gap-2 p-3 rounded-xl border transition-all active:scale-95"
                                                 :class="modoDescarga === 'individuales' ?
-                                                    'bg-indigo-50/70 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800/60' :
+                                                    'bg-red-50/70 dark:bg-red-950/40 border-red-200 dark:border-red-800/60' :
                                                     'hover:bg-gray-50 dark:hover:bg-gray-800/50'"
                                                 style="border-color: var(--border-color);">
                                                 <div class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors"
                                                     :class="modoDescarga === 'individuales' ?
-                                                        'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400' :
+                                                        'bg-red-100 dark:bg-red-900/50 text-red-600 dark:text-red-400' :
                                                         'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500'">
                                                     <svg class="w-4 h-4" fill="none" stroke="currentColor"
                                                         viewBox="0 0 24 24">
@@ -1072,7 +1072,7 @@
                                                 <div class="text-center">
                                                     <span class="text-xs font-bold block"
                                                         :class="modoDescarga === 'individuales' ?
-                                                            'text-indigo-600 dark:text-indigo-400' :
+                                                            'text-red-600 dark:text-red-400' :
                                                             'text-gray-600 dark:text-gray-300'">Archivos
                                                         individuales</span>
                                                     <span class="text-[9px] text-gray-400 font-medium">Carpeta
@@ -1090,7 +1090,7 @@
                                             class="flex items-center gap-3 p-3 rounded-xl border cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors mb-3"
                                             style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color);">
                                             <input type="checkbox" x-model="selectAll" @change="toggleAll()"
-                                                class="w-4 h-4 rounded border-gray-300 dark:border-gray-700 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                                                class="w-4 h-4 rounded border-gray-300 dark:border-gray-700 text-red-600 focus:ring-red-500 cursor-pointer">
                                             <div>
                                                 <span class="text-xs font-bold" style="color: var(--text-main);">Todas
                                                     las notas</span>
@@ -1104,16 +1104,16 @@
                                                 <label
                                                     class="flex items-center gap-3 p-2.5 rounded-xl cursor-pointer transition-colors"
                                                     :class="selectedNotes.includes({{ $cita->id_cps }}) ?
-                                                        'bg-indigo-50/50 dark:bg-indigo-950/30' :
+                                                        'bg-red-50/50 dark:bg-red-950/30' :
                                                         'hover:bg-gray-50 dark:hover:bg-gray-800/50'">
                                                     <input type="checkbox" value="{{ $cita->id_cps }}"
                                                         :checked="selectedNotes.includes({{ $cita->id_cps }})"
                                                         @change="toggleNote({{ $cita->id_cps }})"
-                                                        class="w-4 h-4 rounded border-gray-300 dark:border-gray-700 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                                                        class="w-4 h-4 rounded border-gray-300 dark:border-gray-700 text-red-600 focus:ring-red-500 cursor-pointer">
                                                     <div class="flex-1 min-w-0">
                                                         <div class="flex items-center gap-2">
                                                             <span
-                                                                class="text-xs font-black text-indigo-600 dark:text-indigo-400 shrink-0">Nota
+                                                                class="text-xs font-black text-red-600 dark:text-red-400 shrink-0">Nota
                                                                 {{ $citasPaciente->total() - ($citasPaciente->currentPage() - 1) * $citasPaciente->perPage() - $index }}</span>
                                                             <span
                                                                 class="text-[10px] text-gray-400 font-medium truncate">{{ $cita->fecha_cps?->translatedFormat('d M, Y') }}</span>
@@ -1130,7 +1130,7 @@
                                     <div class="flex items-center justify-between text-xs font-medium text-gray-500 dark:text-gray-400 rounded-xl px-4 py-2.5 border"
                                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color);">
                                         <span>Notas seleccionadas</span>
-                                        <span class="font-black text-indigo-600 dark:text-indigo-400"
+                                        <span class="font-black text-red-600 dark:text-red-400"
                                             x-text="selectedNotes.length + ' de ' + allNoteIds.length"></span>
                                     </div>
 
@@ -1142,7 +1142,7 @@
                                         </template>
                                         <button type="button" @click="submitExport()"
                                             :disabled="selectedNotes.length === 0"
-                                            class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-200 dark:disabled:bg-gray-800 text-white disabled:text-gray-400 dark:disabled:text-gray-600 rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-md active:scale-95 disabled:active:scale-100 disabled:shadow-none">
+                                            class="w-full py-3 bg-red-800 hover:bg-red-900 disabled:bg-gray-200 dark:disabled:bg-gray-800 text-white disabled:text-gray-400 dark:disabled:text-gray-600 rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-md active:scale-95 disabled:active:scale-100 disabled:shadow-none">
                                             Descargar
                                         </button>
                                     </form>
@@ -1257,7 +1257,7 @@
                     <div class="flex items-center justify-between mb-8">
                         <div class="flex items-center gap-3">
                             <div
-                                class="w-12 h-12 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-100 dark:border-indigo-900/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shadow-sm">
+                                class="w-12 h-12 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-100 dark:border-red-900/40 text-red-600 dark:text-red-400 flex items-center justify-center shadow-sm">
                                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
@@ -1290,7 +1290,7 @@
                                     del Anexo Clínico <span class="text-red-500">*</span></label>
                                 <input type="text" name="titulo" x-model="search" required
                                     style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                    class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-sm font-medium transition-all"
+                                    class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 text-sm font-medium transition-all"
                                     placeholder="Ej: Prueba de Inteligencia">
                             </div>
 
@@ -1300,7 +1300,7 @@
                                     General (Opcional)</label>
                                 <input type="text" name="descripcion_general" x-model="descripcion"
                                     style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                    class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-sm font-medium transition-all"
+                                    class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 text-sm font-medium transition-all"
                                     placeholder="Ej: Evaluación cognitiva detallada">
                             </div>
 
@@ -1339,12 +1339,12 @@
                                 <div class="space-y-3">
                                     <template x-for="(seg, index) in segmentos" :key="index">
                                         <div class="flex items-center gap-3 animate-fade-in-up">
-                                            <div class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-100 dark:border-indigo-900/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xs font-black"
+                                            <div class="w-8 h-8 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-100 dark:border-red-900/40 text-red-600 dark:text-red-400 flex items-center justify-center text-xs font-black"
                                                 x-text="index + 1"></div>
                                             <input type="text" :name="'segmentos_titulos[]'"
                                                 x-model="segmentos[index]" required
                                                 style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                                class="flex-1 h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-xs font-bold transition-all"
+                                                class="flex-1 h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 text-xs font-bold transition-all"
                                                 :placeholder="'Título del campo ' + (index + 1)">
                                         </div>
                                     </template>
@@ -1381,7 +1381,7 @@
                                         <input type="text" x-model="queryPlantilla" @focus="openDropdown = true"
                                             placeholder="Escriba para buscar o haga clic para ver recientes..."
                                             style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                            class="w-full h-11 px-4 border rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all mb-2">
+                                            class="w-full h-11 px-4 border rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all mb-2">
 
                                         <div x-show="openDropdown"
                                             style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
@@ -1389,7 +1389,7 @@
                                             x-cloak>
 
                                             <div
-                                                class="px-4 py-2.5 bg-gray-50/50 dark:bg-gray-900/50 text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-wider border-b border-gray-100 dark:border-gray-800">
+                                                class="px-4 py-2.5 bg-gray-50/50 dark:bg-gray-900/50 text-[10px] font-black text-red-600 dark:text-red-400 uppercase tracking-wider border-b border-gray-100 dark:border-gray-800">
                                                 <span x-show="queryPlantilla === ''">Últimas disponibles
                                                     agregadas:</span>
                                                 <span x-show="queryPlantilla !== ''">Resultados encontrados:</span>
@@ -1414,7 +1414,7 @@
                                                     openDropdown = false;
                                                     queryPlantilla = '';
                                                 "
-                                                    class="w-full text-left px-4 py-3 text-sm font-bold text-gray-700 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-100 dark:hover:bg-gray-800/50 border-b border-gray-100 dark:border-gray-800 last:border-0 transition-colors flex flex-col gap-1">
+                                                    class="w-full text-left px-4 py-3 text-sm font-bold text-gray-700 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-800/50 border-b border-gray-100 dark:border-gray-800 last:border-0 transition-colors flex flex-col gap-1">
                                                     <span x-text="plantilla.titulo"
                                                         style="color: var(--text-main);"></span>
                                                     <span x-show="plantilla.descripcion_general"
@@ -1435,7 +1435,7 @@
                                 Cancelar
                             </button>
                             <button type="submit"
-                                class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md active:scale-95 transition-all">
+                                class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-bold shadow-md active:scale-95 transition-all">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
@@ -1501,7 +1501,7 @@
                                 interacciones registradas</p>
                         </div>
                         <span
-                            class="text-4xl font-extrabold text-indigo-600 dark:text-indigo-400">{{ $stats['total'] }}</span>
+                            class="text-4xl font-extrabold text-red-600 dark:text-red-400">{{ $stats['total'] }}</span>
                     </div>
 
                     <div class="grid grid-cols-2 gap-3 mb-3">
@@ -1555,7 +1555,7 @@
                             <div class="flex items-center justify-between mb-1">
                                 <p class="text-[10px] font-black uppercase tracking-wider text-gray-400">Canc.
                                     psicólogo</p>
-                                <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor"
+                                <svg class="w-3.5 h-3.5 text-red-400" fill="none" stroke="currentColor"
                                     viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
                                         d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>

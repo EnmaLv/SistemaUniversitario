@@ -3,10 +3,10 @@
         $moduloActivo = strtolower(session('modulo_activo', 'general'));
         $esPsicologia = in_array($moduloActivo, ['psicologia', 'psicología', 'mental']);
         $themeColor = $esPsicologia ? 'indigo' : 'blue';
-        $btnClass = $esPsicologia ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-blue-600 hover:bg-blue-700';
+        $btnClass = $esPsicologia ? 'bg-red-800 hover:bg-red-900' : 'bg-red-800 hover:bg-red-900';
         $focusRingClass = $esPsicologia
-            ? 'focus:ring-indigo-500/20 focus:border-indigo-500'
-            : 'focus:ring-blue-500/20 focus:border-blue-500';
+            ? 'focus:ring-red-500/20 focus:border-red-500'
+            : 'focus:ring-red-500/20 focus:border-red-500';
     @endphp
 
     <div class="pt-8 pb-12 min-h-[calc(100vh-4rem)]">
@@ -35,7 +35,7 @@
                 class="rounded-2xl border shadow-sm overflow-hidden p-6 sm:p-8">
 
                 <form action="{{ route('admin.psicologia.maestros.publicaciones.store') }}" method="POST" enctype="multipart/form-data" 
-                      x-data="{ tipo: '{{ old('tipo', 'texto') }}', colorFondo: '{{ old('color_fondo', 'bg-indigo-600') }}', alcance: '{{ old('alcance', 'todos') }}' }">
+                      x-data="{ tipo: '{{ old('tipo', 'texto') }}', colorFondo: '{{ old('color_fondo', 'bg-red-800') }}', alcance: '{{ old('alcance', 'todos') }}' }">
                     @csrf
 
                     <div class="space-y-6">
@@ -95,10 +95,10 @@
                                 Selecciona un Color de Fondo
                             </label>
                             <div class="flex flex-wrap gap-3">
-                                <template x-for="color in ['bg-indigo-600', 'bg-blue-600', 'bg-teal-600', 'bg-emerald-600', 'bg-rose-600', 'bg-amber-500', 'bg-purple-600', 'bg-slate-800']">
+                                <template x-for="color in ['bg-red-800', 'bg-red-800', 'bg-teal-600', 'bg-emerald-600', 'bg-rose-600', 'bg-amber-500', 'bg-purple-600', 'bg-slate-800']">
                                     <label class="cursor-pointer">
                                         <input type="radio" name="color_fondo" :value="color" x-model="colorFondo" class="sr-only">
-                                        <div :class="[color, colorFondo === color ? 'ring-2 ring-offset-2 ring-indigo-500 dark:ring-offset-gray-900 scale-110' : 'opacity-80 hover:opacity-100']" 
+                                        <div :class="[color, colorFondo === color ? 'ring-2 ring-offset-2 ring-red-500 dark:ring-offset-gray-900 scale-110' : 'opacity-80 hover:opacity-100']" 
                                              class="w-9 h-9 rounded-xl shadow-sm transition-all transform"></div>
                                     </label>
                                 </template>

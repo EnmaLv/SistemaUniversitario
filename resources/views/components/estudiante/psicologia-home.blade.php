@@ -6,7 +6,7 @@
             <div class="flex justify-between items-start z-10">
                 <div class="max-w-[80%]">
                     <span
-                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 mb-3 border border-indigo-100 dark:border-indigo-800">
+                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-red-50 dark:bg-red-900/40 text-red-600 dark:text-red-400 mb-3 border border-red-100 dark:border-red-800">
                         <i class="fas fa-brain text-[10px]"></i> Psico-Guía
                     </span>
                     @php
@@ -26,7 +26,7 @@
                     <h2 class="text-2xl sm:text-3xl font-black leading-tight tracking-tight"
                         style="color: var(--text-main);">
                         {{ $saludo ?? 'Buenos días' }},<br>
-                        <span class="text-indigo-600 dark:text-indigo-400">
+                        <span class="text-red-600 dark:text-red-400">
                             {{ auth()->user()->persona->nombres_per ?? (auth()->user()->nombres ?? auth()->user()->name) }}
                         </span>
                     </h2>
@@ -35,7 +35,7 @@
                     </p>
                 </div>
                 <div
-                    class="p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-900/50 shrink-0">
+                    class="p-3 rounded-2xl bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 border border-red-100 dark:border-red-900/50 shrink-0">
                     <i class="fas fa-heart-pulse text-xl"></i>
                 </div>
             </div>
@@ -52,7 +52,7 @@
             <div class="z-10 pt-2">
                 @canRoute('admin.psicologia.maestros.citas.create')
                 <a href="{{ route('admin.psicologia.maestros.citas.create') }}"
-                    class="w-full inline-flex items-center justify-center gap-2.5 py-3.5 px-5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold rounded-2xl shadow-md active:scale-95 transition-all text-sm">
+                    class="w-full inline-flex items-center justify-center gap-2.5 py-3.5 px-5 bg-red-800 hover:bg-red-900 active:bg-red-800 text-white font-bold rounded-2xl shadow-md active:scale-95 transition-all text-sm">
                     <span>Agendar Nueva Cita</span>
                     <i class="fas fa-calendar-plus text-xs"></i>
                 </a>
@@ -129,7 +129,7 @@
                         @php
                             $esAprobada = str_contains($notificacionCita->type, 'Confirmed');
                             $mensajeNotif = $esAprobada ? '¡Cita aprobada!' : 'Cita rechazada';
-                            $colorMascota = $esAprobada ? 'text-amber-400' : 'text-indigo-400';
+                            $colorMascota = $esAprobada ? 'text-amber-400' : 'text-red-400';
                         @endphp
                         <div
                             class="absolute left-1/2 -translate-x-1/2 -top-24 z-20 flex flex-col items-center @if ($esAprobada) animate-bounce @endif pointer-events-none drop-shadow-lg">
@@ -157,7 +157,7 @@
                 <div>
                     <div class="flex items-center gap-2.5 mb-3">
                         <div
-                            class="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-900/30 border border-sky-100 dark:border-sky-800 flex items-center justify-center text-sky-600 dark:text-sky-400">
+                            class="w-8 h-8 rounded-xl bg-red-50 dark:bg-red-900/30 border border-red-100 dark:border-red-800 flex items-center justify-center text-red-600 dark:text-red-400">
                             <i class="fas fa-calendar-days text-xs"></i>
                         </div>
                         <h3 class="text-sm font-extrabold uppercase tracking-wider" style="color: var(--text-main);">
@@ -186,7 +186,7 @@
                                 for ($i = 1; $i <= $daysInMonth; $i++) {
                                     $isToday = $i === $today;
                                     $classes = $isToday
-                                        ? 'bg-indigo-600 text-white rounded-full font-bold shadow-sm'
+                                        ? 'bg-red-800 text-white rounded-full font-bold shadow-sm'
                                         : 'text-gray-600 dark:text-gray-300 font-medium hover:bg-gray-200 dark:hover:bg-gray-700/50 rounded-full';
                                     echo '<div class="text-[10px] w-5 h-5 flex items-center justify-center mx-auto transition-colors ' .
                                         $classes .
@@ -202,7 +202,7 @@
                 <div class="mt-3 pt-2 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between">
                     <span class="text-[11px] font-bold text-gray-400">Hoy, {{ $now->translatedFormat('d M') }}</span>
                     @if (!empty($proximaCita) && \Carbon\Carbon::parse($proximaCita->fecha_cps)->isToday())
-                        <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400">1 Sesión programada</span>
+                        <span class="text-xs font-bold text-red-600 dark:text-red-400">1 Sesión programada</span>
                     @else
                         <span class="text-xs font-bold text-gray-500">Sin citas hoy</span>
                     @endif
@@ -249,7 +249,7 @@
                                         Valor seleccionado:
                                     </span>
                                     <span id="mood-value"
-                                        class="text-sm font-black text-indigo-600 dark:text-indigo-300">
+                                        class="text-sm font-black text-red-600 dark:text-red-300">
                                         7
                                     </span>
                                     <span class="text-xs font-bold text-gray-500 dark:text-gray-300">/ 10</span>
@@ -279,7 +279,7 @@
                                 </script>
 
                                 <button type="submit"
-                                    class="w-full mt-2 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl active:scale-95 transition-all shadow-sm">
+                                    class="w-full mt-2 py-2 bg-red-800 hover:bg-red-900 text-white text-xs font-bold rounded-xl active:scale-95 transition-all shadow-sm">
                                     Guardar Ánimo
                                 </button>
                             </form>
@@ -315,7 +315,7 @@
                                                 {{ $pub->titulo }}
                                             </span>
                                             <a href="{{ route('admin.psicologia.maestros.publicaciones.mural') }}#pub-{{ $pub->id }}"
-                                                class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 shrink-0 text-xs"
+                                                class="text-red-600 dark:text-red-400 hover:text-red-800 shrink-0 text-xs"
                                                 title="Ver en mural">
                                                 <i class="fas fa-external-link-alt text-[10px]"></i>
                                             </a>
@@ -357,7 +357,7 @@
                 return `<svg class="${baseClass} text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9" stroke-width="3"/><line x1="15" y1="9" x2="15.01" y2="9" stroke-width="3"/></svg>`;
             case 9:
             case 10:
-                return `<svg class="${baseClass} text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 3 4 3 4-3 4-3v-1H8v1z" fill="currentColor"/><line x1="9" y1="9" x2="9.01" y2="9" stroke-width="3"/><line x1="15" y1="9" x2="15.01" y2="9" stroke-width="3"/></svg>`;
+                return `<svg class="${baseClass} text-red-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 3 4 3 4-3 4-3v-1H8v1z" fill="currentColor"/><line x1="9" y1="9" x2="9.01" y2="9" stroke-width="3"/><line x1="15" y1="9" x2="15.01" y2="9" stroke-width="3"/></svg>`;
         }
         return '';
     }
@@ -377,13 +377,13 @@
         width: 18px;
         height: 18px;
         border-radius: 9999px;
-        background: #4338ca;
+        background: #7f1d1d;
         border: 2px solid white;
         box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
     }
 
     .dark .mood-range::-webkit-slider-thumb {
-        background: #a5b4fc;
+        background: #fca5a5;
         border-color: #1e293b;
     }
 
@@ -391,12 +391,12 @@
         width: 18px;
         height: 18px;
         border-radius: 9999px;
-        background: #4338ca;
+        background: #7f1d1d;
         border: 2px solid white;
     }
 
     .dark .mood-range::-moz-range-thumb {
-        background: #a5b4fc;
+        background: #fca5a5;
         border-color: #1e293b;
     }
 </style>

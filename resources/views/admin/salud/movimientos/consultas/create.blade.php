@@ -161,7 +161,7 @@
                                 class="relative inline-flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-bold tabular-nums"
                                 :class="completos === checklist.length ?
                                     'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' :
-                                    'bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300'"
+                                    'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300'"
                                 x-text="`${completos}/${checklist.length}`"></span>
                             <span class="text-sm font-semibold cx-text"
                                 x-text="completos === checklist.length ? '¡Listo para continuar!' : 'Progreso'"></span>
@@ -188,7 +188,7 @@
 
                             <div class="h-1 rounded-full bg-gray-200 dark:bg-gray-800 overflow-hidden mb-3">
                                 <div class="h-full rounded-full transition-[width] duration-300"
-                                    :class="completos === checklist.length ? 'bg-emerald-500' : 'bg-sky-600'"
+                                    :class="completos === checklist.length ? 'bg-emerald-500' : 'bg-red-800'"
                                     :style="`width: ${(completos / checklist.length) * 100}%`"></div>
                             </div>
 
@@ -267,7 +267,7 @@
                                 <div class="p-3 rounded-xl border text-xs leading-relaxed"
                                     :class="esEnfermeria
                                         ? 'border-emerald-200 dark:border-emerald-900 bg-emerald-50/70 dark:bg-emerald-950/25 text-emerald-800 dark:text-emerald-200'
-                                        : 'border-sky-200 dark:border-sky-900 bg-sky-50/70 dark:bg-sky-950/25 text-sky-800 dark:text-sky-200'">
+                                        : 'border-red-200 dark:border-red-900 bg-red-50/70 dark:bg-red-950/25 text-red-800 dark:text-red-200'">
                                     <template x-if="esConsulta">
                                         <p>
                                             <strong class="font-bold">Consulta médica:</strong>
@@ -317,9 +317,9 @@
                                 </label>
 
                                 <div x-show="pacienteId" x-cloak
-                                    class="flex items-center gap-2.5 p-2 rounded-lg border border-sky-200 dark:border-sky-900 bg-sky-50/70 dark:bg-sky-950/30">
+                                    class="flex items-center gap-2.5 p-2 rounded-lg border border-red-200 dark:border-red-900 bg-red-50/70 dark:bg-red-950/30">
                                     <span
-                                        class="w-8 h-8 rounded-full bg-sky-600 text-white flex items-center justify-center text-xs font-bold shrink-0"
+                                        class="w-8 h-8 rounded-full bg-red-800 text-white flex items-center justify-center text-xs font-bold shrink-0"
                                         x-text="iniciales(pacienteNombre)" aria-hidden="true"></span>
                                     <div class="min-w-0 flex-1">
                                         <p class="text-sm font-semibold cx-text truncate leading-tight"
@@ -392,7 +392,7 @@
                                     <div
                                         class="flex items-center gap-2.5 p-2 rounded-lg border border-gray-200 dark:border-gray-800 cx-soft">
                                         <span
-                                            class="w-8 h-8 rounded-full bg-sky-600/15 text-sky-700 dark:text-sky-300 flex items-center justify-center text-xs font-bold shrink-0"
+                                            class="w-8 h-8 rounded-full bg-red-800/15 text-red-700 dark:text-red-300 flex items-center justify-center text-xs font-bold shrink-0"
                                             aria-hidden="true">
                                             <i class="fas {{ $esEnfermera ? 'fa-user-nurse' : 'fa-user-doctor' }}"></i>
                                         </span>
@@ -611,7 +611,7 @@
                                         aria-label="Enfermedades seleccionadas">
                                         <template x-for="item in seleccionadas" :key="item.id">
                                             <li
-                                                class="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-0.5 rounded-md text-[11px] font-semibold border border-sky-200 dark:border-sky-900 bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200">
+                                                class="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-0.5 rounded-md text-[11px] font-semibold border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200">
                                                 <span x-text="item.nombre"></span>
                                                 <span x-show="item.codigo" class="font-medium opacity-60"
                                                     x-text="item.codigo"></span>

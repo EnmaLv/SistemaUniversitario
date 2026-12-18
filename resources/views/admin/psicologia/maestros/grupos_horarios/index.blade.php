@@ -37,7 +37,7 @@
                 <div style="background-color: var(--bg-card); border-color: var(--border-color);"
                     class="p-4 mb-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 shadow-sm">
                     <div class="flex items-center gap-3">
-                        <span class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                        <span class="w-9 h-9 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 flex items-center justify-center">
                             <i class="fas fa-calendar-check"></i>
                         </span>
                         <div>
@@ -97,7 +97,7 @@
                                     <td class="px-6 py-4 text-center whitespace-nowrap">
                                         @if (!empty($grupo->laa_id) && isset($lapsosMap) && $lapsosMap->has($grupo->laa_id))
                                             @php $lapGrupo = $lapsosMap->get($grupo->laa_id); @endphp
-                                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800">
                                                 <i class="fas fa-graduation-cap text-[9px]"></i> {{ $lapGrupo->codigo_laa }}
                                             </span>
                                         @else
@@ -116,7 +116,7 @@
                                         <button type="button"
                                             data-target="grupoModal-{{ $grupo->id_gha }}"
                                             onclick="event.stopPropagation(); openGrupoModal(this)"
-                                            class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-sky-500 hover:bg-sky-100 dark:hover:bg-sky-950/50 transition-colors"
+                                            class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-100 dark:hover:bg-red-950/50 transition-colors"
                                             title="Ver detalle del grupo">
                                             <i class="fas fa-eye text-xs"></i>
                                         </button>

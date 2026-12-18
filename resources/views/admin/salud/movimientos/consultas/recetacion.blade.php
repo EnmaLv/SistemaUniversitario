@@ -62,7 +62,7 @@
                                 class="relative inline-flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-bold tabular-nums"
                                 :class="completos === checklist.length ?
                                     'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' :
-                                    'bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300'"
+                                    'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300'"
                                 x-text="`${completos}/${checklist.length}`"></span>
                             <span class="text-sm font-semibold cx-text"
                                 x-text="completos === checklist.length ? '¡Listo para continuar!' : 'Progreso'"></span>
@@ -89,7 +89,7 @@
 
                             <div class="h-1 rounded-full bg-gray-200 dark:bg-gray-800 overflow-hidden mb-3">
                                 <div class="h-full rounded-full transition-[width] duration-300"
-                                    :class="completos === checklist.length ? 'bg-emerald-500' : 'bg-sky-600'"
+                                    :class="completos === checklist.length ? 'bg-emerald-500' : 'bg-red-800'"
                                     :style="`width: ${(completos / checklist.length) * 100}%`"></div>
                             </div>
 
@@ -162,7 +162,7 @@
                             {{-- Encabezado de la tarjeta --}}
                             <div class="flex items-start gap-3 px-5 pt-5">
                                 <span
-                                    class="w-7 h-7 rounded-lg bg-sky-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5"
+                                    class="w-7 h-7 rounded-lg bg-red-800 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5"
                                     x-text="index + 1" aria-hidden="true"></span>
 
                                 {{-- Buscador de medicamento --}}
@@ -228,7 +228,7 @@
                                                 @mouseenter="activo = i" @mousedown.prevent="elegir(p)">
                                                 <span class="truncate" x-text="p.nombre"></span>
                                                 <i x-show="item.producto_id === p.id"
-                                                    class="fas fa-check text-[10px] text-sky-600"
+                                                    class="fas fa-check text-[10px] text-red-600"
                                                     aria-hidden="true"></i>
                                             </button>
                                         </template>
@@ -320,8 +320,8 @@
                                                 <button type="button" @click="fijarDuracion(item, n)"
                                                     class="px-2 py-0.5 rounded-md text-xs font-semibold border transition-colors"
                                                     :class="dias(item) === n ?
-                                                        'bg-sky-600 border-sky-600 text-white' :
-                                                        'border-gray-200 dark:border-gray-700 cx-muted hover:border-sky-400'"
+                                                        'bg-red-800 border-red-600 text-white' :
+                                                        'border-gray-200 dark:border-gray-700 cx-muted hover:border-red-400'"
                                                     x-text="`${n} d`" :aria-pressed="dias(item) === n"></button>
                                             </template>
                                         </div>

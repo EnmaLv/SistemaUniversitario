@@ -82,7 +82,7 @@
         
         .badge-confirmada { background-color: #dcfce7; color: #166534; }
         .badge-pendiente { background-color: #fef9c3; color: #854d0e; }
-        .badge-realizada { background-color: #dbeafe; color: #1e40af; }
+        .badge-realizada { background-color: #fee2e2; color: #7f1d1d; }
         .badge-cancelada { background-color: #ffe4e6; color: #be123c; }
         .badge-rechazada { background-color: #fce7f3; color: #9d174d; }
         .badge-no_asistio { background-color: #ffedd5; color: #c2410c; }
@@ -324,7 +324,7 @@
                             <div class="chart-axis-container">
                                 @php
                                     $maxCountEstado = empty($totales) ? 1 : max(1, max($totales));
-                                    $estadoColors = ['#0ea5e9','#10b981','#f43f5e','#f59e0b','#8b5cf6','#64748b'];
+                                    $estadoColors = ['#dc2626','#10b981','#f43f5e','#f59e0b','#8b5cf6','#64748b'];
                                     $idxEstado = 0;
                                 @endphp
                                 <table style="width: 100%; border: none; margin: 0; padding: 0;">
@@ -434,7 +434,7 @@
                             <div class="chart-axis-container">
                                 @php
                                     $maxCount = max(1, max($resumen['edades']['rangos']));
-                                    $edadColors = ['#6366f1','#0ea5e9','#10b981','#f59e0b','#f43f5e'];
+                                    $edadColors = ['#dc2626','#dc2626','#10b981','#f59e0b','#f43f5e'];
                                     $idx = 0;
                                 @endphp
                                 <table style="width: 100%; border: none; margin: 0; padding: 0;">
@@ -544,7 +544,7 @@
                                         @endphp
                                         <td style="vertical-align: bottom; text-align: center; border: none; padding: 0 6px;">
                                             <div style="font-size: 11px; color: #334155; font-weight: 900; margin-bottom: 4px;">{{ $cantidad }}</div>
-                                            <div style="background-color: #0ea5e9; width: 32px; height: {{ $height }}px; margin: 0 auto; border-radius: 6px 6px 0 0; opacity: 0.8;"></div>
+                                            <div style="background-color: #dc2626; width: 32px; height: {{ $height }}px; margin: 0 auto; border-radius: 6px 6px 0 0; opacity: 0.8;"></div>
                                             <div style="font-size: 9px; margin-top: 6px; color: #475569; font-weight: 700;">Sem {{ $weekNum }}</div>
                                         </td>
                                     @endforeach
@@ -585,7 +585,7 @@
                             <div class="chart-axis-container">
                                 @php
                                     $maxCountPrio = max(1, max($resumen['prioridades']));
-                                    $prioColors = ['#f43f5e','#f59e0b','#10b981','#0ea5e9','#6366f1'];
+                                    $prioColors = ['#f43f5e','#f59e0b','#10b981','#dc2626','#dc2626'];
                                     $idx = 0;
                                 @endphp
                                 <table style="width: 100%; border: none; margin: 0; padding: 0;">
@@ -625,7 +625,7 @@
                             <div class="chart-axis-container">
                                 @php
                                     $maxCountAnimo = max(1, max($resumen['estados_animo']));
-                                    $animoColors = ['#8b5cf6','#ec4899','#14b8a6','#f97316','#84cc16', '#3b82f6'];
+                                    $animoColors = ['#8b5cf6','#ec4899','#14b8a6','#f97316','#84cc16', '#dc2626'];
                                     $idx = 0;
                                 @endphp
                                 <table style="width: 100%; border: none; margin: 0; padding: 0;">

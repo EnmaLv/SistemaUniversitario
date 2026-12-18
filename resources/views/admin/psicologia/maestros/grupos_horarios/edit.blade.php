@@ -17,7 +17,7 @@
                         <label for="nombre" class="mb-1 block text-sm font-semibold" style="color: var(--text-main);">Nombre del Grupo</label>
                         <input id="nombre" name="nombre" type="text" value="{{ old('nombre', $grupoHorario->nombre_gha) }}" required autofocus
                             style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);"
-                            class="w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                            class="w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500">
                         @error('nombre') <p class="mt-2 text-sm text-rose-600">{{ $message }}</p> @enderror
                     </div>
 
@@ -25,7 +25,7 @@
                         <label for="laa_id" class="mb-1 block text-sm font-semibold" style="color: var(--text-main);">Lapso Académico</label>
                         <select id="laa_id" name="laa_id"
                             style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);"
-                            class="w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                            class="w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500">
                             <option value="">-- Sin lapso específico --</option>
                             @foreach (($lapsos ?? []) as $lap)
                                 <option value="{{ $lap->id_laa }}" {{ old('laa_id', $grupoHorario->laa_id) == $lap->id_laa ? 'selected' : '' }}>

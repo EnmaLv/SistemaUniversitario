@@ -5,7 +5,7 @@
 
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <span class="px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    <span class="px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase bg-red-50 text-red-700 border border-red-200">
                         {{ $taller->nombre_tab ?? 'Taller de Psicología' }}
                     </span>
                     <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1" style="color: var(--text-main);">

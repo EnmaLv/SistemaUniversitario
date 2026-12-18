@@ -31,7 +31,7 @@
 
                     {{-- Badge Presentación (Si es medicamento) --}}
                     @if ($esMedicamento)
-                        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400"
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border bg-red-50 dark:bg-red-950/30 text-red-800 dark:text-red-300"
                             style="border-color: var(--border-color);">
                             <i class="fas fa-box"></i>
                             {{ optional($producto->presentacion)->nombre_enp ?? 'Presentación no definida' }}

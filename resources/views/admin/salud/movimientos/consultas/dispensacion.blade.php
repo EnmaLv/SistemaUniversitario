@@ -207,7 +207,7 @@
                                             <label :for="`em_cant_${item.producto.id}`" class="cx-label">
                                                 Cantidad a entregar<span class="cx-req" aria-hidden="true">*</span>
                                             </label>
-                                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500/30 focus-within:border-sky-600"
+                                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-600"
                                                 style="border-color: var(--border-color);"
                                                 :style="excedeEmergencia(item) ? 'border-color:#e11d48' : ''">
                                                 <input type="number" :id="`em_cant_${item.producto.id}`"
@@ -247,11 +247,11 @@
                                                         :key="a.codigo">
                                                         <li class="inline-flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-lg border text-xs"
                                                             :class="i === 0 ?
-                                                                'border-sky-200 dark:border-sky-900 bg-sky-50 dark:bg-sky-950/30' :
+                                                                'border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30' :
                                                                 ''"
                                                             style="border-color: var(--border-color);">
                                                             <span
-                                                                class="font-bold tabular-nums text-sky-700 dark:text-sky-300"
+                                                                class="font-bold tabular-nums text-red-700 dark:text-red-300"
                                                                 x-text="`${fmt(a.toma)} ${item.producto.unidad_base}`"></span>
                                                             <span class="cx-faint">del lote</span>
                                                             <span class="font-semibold cx-text"
@@ -395,7 +395,7 @@
                                             value="0">
                                         <input type="checkbox" name="items[{{ $detalle->id_drm }}][dispensar]"
                                             value="1" x-model="dispensar" {{ $sinStock ? 'disabled' : '' }}
-                                            class="mt-0.5 w-5 h-5 rounded border-gray-300 text-sky-600 focus:ring-sky-500 disabled:opacity-40 shrink-0">
+                                            class="mt-0.5 w-5 h-5 rounded border-gray-300 text-red-600 focus:ring-red-500 disabled:opacity-40 shrink-0">
 
                                         <span class="flex-1 min-w-0">
                                             <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -444,7 +444,7 @@
                                                 <div>
                                                     <label for="cantidad_{{ $detalle->id_drm }}"
                                                         class="cx-label">Cantidad recetada que se entrega</label>
-                                                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500/30 focus-within:border-sky-600"
+                                                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-600"
                                                         style="border-color: var(--border-color);"
                                                         :style="excede ? 'border-color:#e11d48' : ''">
                                                         <input type="number" id="cantidad_{{ $detalle->id_drm }}"
@@ -492,11 +492,11 @@
                                                                 :key="a.codigo">
                                                                 <li class="inline-flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-lg border text-xs"
                                                                     :class="i === 0 ?
-                                                                        'border-sky-200 dark:border-sky-900 bg-sky-50 dark:bg-sky-950/30' :
+                                                                        'border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30' :
                                                                         ''"
                                                                     style="border-color: var(--border-color);">
                                                                     <span
-                                                                        class="font-bold tabular-nums text-sky-700 dark:text-sky-300"
+                                                                        class="font-bold tabular-nums text-red-700 dark:text-red-300"
                                                                         x-text="`${fmt(a.toma)} ${unidadBase}`"></span>
                                                                     <span class="cx-faint">del lote</span>
                                                                     <span class="font-semibold cx-text"
@@ -578,7 +578,7 @@
                     @if ($dispensacionesExistentes->isNotEmpty())
                         <details class="cx-card group" @if (!$receta->tieneItemsPendientes()) open @endif>
                             <summary
-                                class="flex items-center justify-between gap-3 px-5 py-4 cursor-pointer list-none rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-600">
+                                class="flex items-center justify-between gap-3 px-5 py-4 cursor-pointer list-none rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-600">
                                 <span class="flex items-center gap-3">
                                     <i class="fas fa-clock-rotate-left text-sm text-emerald-600 dark:text-emerald-400"
                                         aria-hidden="true"></i>
@@ -626,7 +626,7 @@
                     <div class="cx-card p-5">
                         <div class="flex items-center gap-3">
                             <span
-                                class="w-10 h-10 rounded-full bg-sky-600 text-white flex items-center justify-center text-sm font-bold shrink-0"
+                                class="w-10 h-10 rounded-full bg-red-800 text-white flex items-center justify-center text-sm font-bold shrink-0"
                                 aria-hidden="true">
                                 {{ mb_strtoupper(mb_substr($paciente->nombres_per ?? '?', 0, 1) . mb_substr($paciente->apellidos_per ?? '', 0, 1)) }}
                             </span>
@@ -706,7 +706,7 @@
                                         : `${seleccionados.length} de ${items.length}`"></span>
                             </div>
                             <div class="mt-3 h-1.5 rounded-full bg-gray-200 dark:bg-gray-800 overflow-hidden">
-                                <div class="h-full rounded-full bg-sky-600 transition-[width] duration-300"
+                                <div class="h-full rounded-full bg-red-800 transition-[width] duration-300"
                                     :style="`width: ${esEmergencia
                                         ? (emergenciaItems.length > 0 ? 100 : 0)
                                         : (items.length ? (seleccionados.length / items.length) * 100 : 0)}%`">
@@ -768,7 +768,7 @@
                                     'bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400': modalType === 'warning',
                                     'bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400': modalType === 'confirm' &&
                                         cantidadSeleccionadosModal === 0,
-                                    'bg-sky-100 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400': modalType === 'confirm' &&
+                                    'bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-400': modalType === 'confirm' &&
                                         cantidadSeleccionadosModal > 0,
                                 }">
                                 <i class="fas text-lg"
