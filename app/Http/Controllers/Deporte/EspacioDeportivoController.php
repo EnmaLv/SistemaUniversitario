@@ -27,7 +27,9 @@ class EspacioDeportivoController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('admin.deportes.espacios.index', compact('espacios', 'buscar', 'estado'));
+        $sedes = SedesDeporte::opciones();
+
+        return view('admin.deportes.espacios.index', compact('espacios', 'buscar', 'estado', 'sedes'));
     }
 
     public function create()

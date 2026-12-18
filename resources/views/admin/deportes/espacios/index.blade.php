@@ -17,11 +17,11 @@
 
                 <div class="flex items-center gap-3">
                     @canRoute('admin.deportes.espacios.create')
-                        <a href="{{ route('admin.deportes.espacios.create') }}"
-                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                        <button type="button" onclick="abrirModalCrearEspacio()"
+                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                             <i class="fas fa-plus text-xs"></i>
                             <span>Registrar espacio</span>
-                        </a>
+                        </button>
                     @endcanRoute
                 </div>
             </div>
@@ -136,7 +136,8 @@
                                         @include('admin.deportes.partials.estado', ['status' => $espacio->status_id])
                                     </td>
                                     <x-table-actions :id="$espacio->id_epd" baseUrl="admin/deportes/espacios" :show="false"
-                                        :status="(int) $espacio->status_id === 1" />
+                                        :status="(int) $espacio->status_id === 1"
+                                        :on-edit="'abrirModalEditarEspacio(' . json_encode(['nombre_epd' => $espacio->nombre_epd, 'ubicacion_epd' => $espacio->ubicacion_epd, 'sed_id' => $espacio->sed_id, 'descripcion_epd' => $espacio->descripcion_epd], JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP) . ', `' . route('admin.deportes.espacios.update', $espacio->id_epd) . '`)'" />
                                 </x-table-row>
                             @empty
                                 <tr>
@@ -160,4 +161,184 @@
 
         </div>
     </div>
+
+    @php
+        $sedeDefectoEspacio = old('sed_id', \App\Support\Sedes\SedeActiva::idParaCrear() ?? $sedes->first()?->id_sed);
+    @endphp
+
+    {{-- Modal Crear / Editar Espacio Deportivo --}}
+    <div id="modalEspacio"
+        class="fixed inset-0 z-50 {{ $errors->hasAny(['nombre_epd', 'ubicacion_epd', 'sed_id', 'descripcion_epd']) ? 'flex' : 'hidden' }} items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="cerrarModalEspacio()"></div>
+        <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+            class="relative w-full max-w-md rounded-2xl border shadow-xl overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-4 border-b" style="border-color: var(--border-color);">
+                <h3 id="modalEspacioTitle" class="text-base font-extrabold tracking-tight" style="color: var(--text-main);">
+                    Registrar espacio deportivo
+                </h3>
+                <button type="button" onclick="cerrarModalEspacio()"
+                    class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors">
+                    <i class="fas fa-times text-sm"></i>
+                </button>
+            </div>
+
+            <form id="modalEspacioForm" action="{{ route('admin.deportes.espacios.store') }}" method="POST" class="rd-prevent-double-submit">
+                @csrf
+                <input type="hidden" name="_method" id="modalEspacioMethod" value="POST">
+
+                <div class="px-5 py-5 flex flex-col gap-4">
+                    <div>
+                        <label for="modalEspacioNombre" class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                            Nombre <span class="text-rose-600">*</span>
+                        </label>
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                            style="border-color: var(--border-color);">
+                            <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                                style="border-color: var(--border-color);">
+                                <i class="fas fa-map-marker-alt text-sm"></i>
+                            </span>
+                            <input type="text" id="modalEspacioNombre" name="nombre_epd" maxlength="150" required
+                                placeholder="Ej: Cancha de usos múltiples" value="{{ old('nombre_epd') }}"
+                                style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none">
+                        </div>
+                        @error('nombre_epd')
+                            <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="modalEspacioUbicacion" class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                            Ubicación <span class="normal-case font-medium text-gray-400">(opcional)</span>
+                        </label>
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                            style="border-color: var(--border-color);">
+                            <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                                style="border-color: var(--border-color);">
+                                <i class="fas fa-location-dot text-sm"></i>
+                            </span>
+                            <input type="text" id="modalEspacioUbicacion" name="ubicacion_epd" maxlength="255"
+                                placeholder="Ej: Detrás del edificio administrativo" value="{{ old('ubicacion_epd') }}"
+                                style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none">
+                        </div>
+                        @error('ubicacion_epd')
+                            <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="modalEspacioSede" class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                            Sede
+                        </label>
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                            style="border-color: var(--border-color);">
+                            <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                                style="border-color: var(--border-color);">
+                                <i class="fas fa-building text-sm"></i>
+                            </span>
+                            <select id="modalEspacioSede" name="sed_id"
+                                style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none"
+                                @disabled($sedes->count() <= 1)>
+                                @foreach ($sedes as $sede)
+                                    <option value="{{ $sede->id_sed }}" @selected((int) $sedeDefectoEspacio === (int) $sede->id_sed)>
+                                        {{ $sede->nombre_sed }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        @if ($sedes->count() <= 1)
+                            <input type="hidden" name="sed_id" value="{{ $sedes->first()?->id_sed ?? $sedeDefectoEspacio }}">
+                        @endif
+                        @error('sed_id')
+                            <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="modalEspacioDescripcion" class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                            Descripción <span class="normal-case font-medium text-gray-400">(opcional)</span>
+                        </label>
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                            style="border-color: var(--border-color);">
+                            <span class="flex items-start justify-center px-3.5 pt-3 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                                style="border-color: var(--border-color);">
+                                <i class="fas fa-align-left text-sm"></i>
+                            </span>
+                            <textarea id="modalEspacioDescripcion" name="descripcion_epd" rows="2" maxlength="2000"
+                                placeholder="Superficie, condiciones, capacidad..."
+                                style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none">{{ old('descripcion_epd') }}</textarea>
+                        </div>
+                        @error('descripcion_epd')
+                            <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 px-5 py-4 border-t" style="border-color: var(--border-color);">
+                    <button type="button" onclick="cerrarModalEspacio()"
+                        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
+                        style="border-color: var(--border-color); color: var(--text-main);">
+                        Cancelar
+                    </button>
+                    <button type="submit"
+                        class="rd-submit-btn inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                        <i class="fas fa-check text-xs"></i> <span id="modalEspacioBtnText">Guardar</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function abrirModalCrearEspacio() {
+            const form = document.getElementById('modalEspacioForm');
+            form.action = @json(route('admin.deportes.espacios.store'));
+            document.getElementById('modalEspacioMethod').value = 'POST';
+            document.getElementById('modalEspacioTitle').innerText = 'Registrar espacio deportivo';
+            document.getElementById('modalEspacioBtnText').innerText = 'Guardar';
+            document.getElementById('modalEspacioNombre').value = '';
+            document.getElementById('modalEspacioUbicacion').value = '';
+            document.getElementById('modalEspacioDescripcion').value = '';
+            const sedeSelect = document.getElementById('modalEspacioSede');
+            if (sedeSelect) sedeSelect.value = @json((string) $sedeDefectoEspacio);
+            const modal = document.getElementById('modalEspacio');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => document.getElementById('modalEspacioNombre')?.focus(), 50);
+        }
+
+        function abrirModalEditarEspacio(espacio, updateUrl) {
+            const form = document.getElementById('modalEspacioForm');
+            form.action = updateUrl;
+            document.getElementById('modalEspacioMethod').value = 'PUT';
+            document.getElementById('modalEspacioTitle').innerText = 'Editar espacio deportivo';
+            document.getElementById('modalEspacioBtnText').innerText = 'Actualizar';
+            document.getElementById('modalEspacioNombre').value = espacio.nombre_epd || '';
+            document.getElementById('modalEspacioUbicacion').value = espacio.ubicacion_epd || '';
+            document.getElementById('modalEspacioDescripcion').value = espacio.descripcion_epd || '';
+            const sedeSelect = document.getElementById('modalEspacioSede');
+            if (sedeSelect && espacio.sed_id) sedeSelect.value = String(espacio.sed_id);
+            const modal = document.getElementById('modalEspacio');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => document.getElementById('modalEspacioNombre')?.focus(), 50);
+        }
+
+        function cerrarModalEspacio() {
+            const modal = document.getElementById('modalEspacio');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = '';
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') cerrarModalEspacio();
+        });
+    </script>
 </x-app-layout>

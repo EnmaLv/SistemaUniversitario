@@ -10,15 +10,16 @@
     <div class="pt-6 pb-12 min-h-[calc(100vh-4rem)]">
         <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
 
-            @include('admin.deportes.partials.volver', ['fallback' => route('admin.deportes.espacios.index')])
-
-            <div class="mt-2 mb-6">
-                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color:var(--text-main);">
-                    {{ $editando ? 'Editar espacio deportivo' : 'Registrar espacio deportivo' }}
-                </h1>
-                <p class="mt-1 text-sm" style="color:var(--text-muted);">
-                    Registra la instalación, su ubicación y la sede donde estará disponible.
-                </p>
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color:var(--text-main);">
+                        {{ $editando ? 'Editar espacio deportivo' : 'Registrar espacio deportivo' }}
+                    </h1>
+                    <p class="mt-1 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
+                        Registra la instalación, ubicación y sede disponible.
+                    </p>
+                </div>
+                @include('admin.deportes.partials.volver', ['fallback' => route('admin.deportes.espacios.index'), 'boton' => true])
             </div>
 
             @include('admin.deportes.partials.errores')
