@@ -204,10 +204,10 @@ class AgendaController extends Controller
     public function dailyCitas(Request $request)
     {
         $user = $this->verificarAcceso();
-        $psicologoId = $user->id_use;
+        $psicologoId = (int) ($request->input('psicologo_id') ?: $user->id_use);
         $fecha = $request->input('fecha');
 
-        return response()->json(Cita::obtenerCitasDiariasJson($psicologoId, $fecha));
+        return response()->json(Cita::obtenerCitasDiariasJson($psicologoId, $fecha)->values());
     }
 
     public function estadisticas(Request $request)

@@ -240,43 +240,43 @@
                             class="{{ $view === 'week' ? 'xl:col-span-3' : 'w-full' }} relative order-1 xl:order-2">
                             <div id="agendaMainView" class="transition-all duration-300 w-full rounded-3xl">
                                 @if ($view === 'month')
-                                    <div
-                                        class="bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700/60 shadow-sm overflow-x-auto overflow-y-auto max-h-[calc(100vh-250px)] invisible-scrollbar relative">
+                                    <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                                        class="bg-white dark:bg-gray-800 rounded-2xl border shadow-sm overflow-x-auto overflow-y-auto max-h-[calc(100vh-250px)] invisible-scrollbar relative">
                                         <div class="min-w-[700px]">
-                                            <div style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
-                                                class="grid grid-cols-7 border-b border-gray-200 dark:border-gray-700/60 bg-gray-50/90 dark:bg-gray-800/90 backdrop-blur-md sticky top-0 z-10">
-                                                @foreach (['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁ'] as $diaLabel)
+                                            <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                                                class="grid grid-cols-7 border-b sticky top-0 z-10">
+                                                @foreach (['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'] as $diaLabel)
                                                     <div
-                                                        class="py-4 text-center text-[10px] bg-gray-200/50 dark:bg-black/20 font-black text-gray-600 dark:text-gray-400 uppercase tracking-wider">
+                                                        class="py-3 text-center text-[11px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                                                         {{ $diaLabel }}</div>
                                                 @endforeach
                                             </div>
-                                            <div style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
+                                            <div style="background-color: var(--bg-card); border-color: var(--border-color);"
                                                 class="grid grid-cols-7">
                                                 @foreach ($calendarioData as $data)
                                                     <div onclick="openDailyAgenda(this, '{{ $data['date'] }}')"
-                                                        class="min-h-[120px] p-2 border-b border-r border-gray-100 dark:border-gray-700/40 relative group cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700/30 transition-all {{ !$data['isCurrentMonth'] ? 'bg-gray-200/30 dark:bg-gray-900/80' : '' }} {{ $data['isToday'] ? 'bg-red-200/70 dark:bg-red-800/10 hover:bg-red-200 dark:hover:bg-red-900/30' : '' }}"
+                                                        class="min-h-[115px] p-2.5 border-b border-r border-dashed border-gray-200 dark:border-gray-800 relative group cursor-pointer hover:bg-red-50/30 dark:hover:bg-white/[0.03] transition-colors {{ !$data['isCurrentMonth'] ? 'opacity-45' : '' }} {{ $data['isToday'] ? 'bg-red-50/40 dark:bg-red-950/15' : '' }}"
                                                         data-date="{{ $data['date'] }}">
                                                         <div class="flex justify-between items-start mb-2">
                                                             <span
-                                                                class="text-xs font-black {{ $data['isToday'] ? 'w-7 h-7 bg-red-800 text-white rounded-xl flex items-center justify-center shadow-sm' : ($data['isCurrentMonth'] ? 'text-gray-900 dark:text-gray-200' : 'text-gray-300 dark:text-gray-600') }}">
+                                                                class="text-xs font-extrabold {{ $data['isToday'] ? 'w-7 h-7 bg-red-800 text-white rounded-lg flex items-center justify-center shadow-xs' : ($data['isCurrentMonth'] ? 'text-gray-800 dark:text-gray-200' : 'text-gray-400 dark:text-gray-600') }}">
                                                                 {{ $data['day'] }}
                                                             </span>
                                                         </div>
                                                         <div
-                                                            class="space-y-1 overflow-y-auto max-h-[80px] custom-scrollbar pointer-events-none">
+                                                            class="space-y-1 overflow-y-auto max-h-[78px] custom-scrollbar pointer-events-none">
                                                             @foreach ($data['citas']->where('estado_cita_cps', '!=', 'cancelada') as $cita)
                                                                 <div
-                                                                    class="px-2 py-1 rounded-lg text-[9px] font-extrabold truncate
+                                                                    class="px-2 py-1 rounded-lg text-[10px] font-bold truncate border
                                                                     {{ $cita->estado_cita_cps === 'confirmada'
-                                                                        ? 'bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/60'
+                                                                        ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60'
                                                                         : ($cita->estado_cita_cps === 'realizada'
-                                                                            ? 'bg-red-100 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/60'
+                                                                            ? 'bg-red-50 dark:bg-red-950/30 text-red-800 dark:text-red-300 border-red-200 dark:border-red-800/60'
                                                                             : ($cita->estado_cita_cps === 'no_asistio'
-                                                                                ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60'
-                                                                                : 'bg-gray-100 dark:bg-gray-700/60 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-600')) }}">
+                                                                                ? 'bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60'
+                                                                                : 'bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-gray-700')) }}">
                                                                     {{ $cita->hora_cps ? \Carbon\Carbon::parse($cita->hora_cps)->format('g:i A') : 'S/H' }}
-                                                                    - {{ $cita->paciente->persona->nombres_per }}
+                                                                    · {{ $cita->paciente->persona->nombres_per }}
                                                                 </div>
                                                             @endforeach
                                                         </div>
@@ -328,7 +328,7 @@
                                                             class="group hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
                                                             <td class="py-4">
                                                                 <div class="flex items-center gap-3">
-                                                                    <div class="w-9 h-9 text-{{ $themeColor ?? 'indigo' }}-600 dark:text-{{ $themeColor ?? 'indigo' }}-400 border border-{{ $themeColor ?? 'indigo' }}-200 dark:border-{{ $themeColor ?? 'indigo me' }}-800/40 rounded-xl flex items-center justify-center text-xs font-black uppercase"
+                                                                    <div class="w-9 h-9 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800/40 rounded-xl flex items-center justify-center text-xs font-black uppercase"
                                                                         style="background-color: rgba(0,0,0,0.02);">
                                                                         {{ substr($cita->paciente->persona->nombres_per, 0, 1) }}
                                                                     </div>
@@ -405,8 +405,9 @@
                                                                         'hora_programada_iso' => $cita->hora_cps ? \Carbon\Carbon::parse($cita->hora_cps)->format('H:i') : null,
                                                                         'cancelado_por' => $cita->cancelado_por_cps ?? null,
                                                                         'motivo_rechazo' => $cita->motivo_rechazo_propuesta_cps ?? null,
+                                                                        'solo_lectura' => true,
                                                                     ]) }})"
-                                                                    class="w-9 h-9 rounded-xl border border-gray-200 dark:border-gray-700/60 text-gray-400 hover:text-{{ $themeColor ?? 'indigo' }}-600 hover:border-{{ $themeColor ?? 'indigo' }}-300 inline-flex items-center justify-center transition-all active:scale-95">
+                                                                    class="w-9 h-9 rounded-xl border border-gray-200 dark:border-gray-700/60 text-gray-400 hover:text-red-700 hover:border-red-300 inline-flex items-center justify-center transition-all active:scale-95">
                                                                     <i class="fas fa-eye text-xs"></i>
                                                                 </button>
                                                             </td>
@@ -484,14 +485,16 @@
                                         @endphp
 
                                         <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-                                            class="overflow-x-auto overflow-y-auto max-h-[calc(100vh-250px)] rounded-3xl border border-gray-200 dark:border-gray-700/60 bg-white dark:bg-gray-800 shadow-sm invisible-scrollbar relative">
+                                            class="overflow-x-auto overflow-y-auto max-h-[calc(100vh-250px)] rounded-2xl border bg-white dark:bg-gray-800 shadow-sm invisible-scrollbar relative">
                                             <table
-                                                class="min-w-[800px] w-full divide-y divide-gray-300 dark:divide-gray-700/60 text-sm bg-gray-100/40 dark:bg-black/10">
+                                                class="min-w-[800px] w-full divide-y divide-gray-100 dark:divide-gray-800 text-sm"
+                                                style="background-color: var(--bg-card);">
                                                 <thead
-                                                    class="px-4 py-2 text-[10px] bg-gray-200/40 dark:bg-black/20 font-black uppercase tracking-wider text-center">
+                                                    class="text-[10px] font-black uppercase tracking-wider text-center border-b border-gray-200 dark:border-gray-800"
+                                                    style="background-color: var(--bg-card);">
                                                     <tr>
                                                         <th
-                                                            class="px-4 py-4 text-center text-[10px] font-black text-gray-900 dark:text-gray-300 uppercase tracking-wider border-r border-gray-300 dark:border-gray-700/60">
+                                                            class="px-4 py-3.5 text-center text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-wider border-r border-dashed border-gray-200 dark:border-gray-800">
                                                             Hora</th>
                                                         @foreach ($dias as $diaHeaderIndex => $dia)
                                                             @php
@@ -501,12 +504,12 @@
                                                                 $esHoy = $fechaColumna->isToday();
                                                             @endphp
                                                             <th
-                                                                class="px-4 py-3 text-center uppercase tracking-wider {{ $esHoy ? 'bg-red-100/90 dark:bg-red-950/30' : '' }}">
+                                                                class="px-3 py-3 text-center uppercase tracking-wider {{ $esHoy ? 'bg-red-50/50 dark:bg-red-950/20' : '' }}">
                                                                 <div class="flex flex-col items-center gap-1">
                                                                     <span
-                                                                        class="text-[10px] font-black {{ $esHoy ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-gray-300' }} tracking-wider">{{ $dia }}</span>
+                                                                        class="text-[10px] font-black {{ $esHoy ? 'text-red-700 dark:text-red-400' : 'text-gray-500 dark:text-gray-400' }} tracking-wider">{{ $dia }}</span>
                                                                     <span
-                                                                        class="{{ $esHoy ? 'w-7 h-7 bg-red-800 dark:bg-red-900/30 text-white rounded-xl flex items-center justify-center text-[11px] font-black shadow-sm' : 'text-[13px] font-black text-gray-800 dark:text-gray-200' }}">
+                                                                        class="{{ $esHoy ? 'w-7 h-7 bg-red-800 text-white rounded-lg flex items-center justify-center text-[11px] font-black shadow-xs' : 'text-[13px] font-extrabold text-gray-800 dark:text-gray-200' }}">
                                                                         {{ $fechaColumna->day }}
                                                                     </span>
                                                                 </div>
@@ -514,7 +517,7 @@
                                                         @endforeach
                                                     </tr>
                                                 </thead>
-                                                <tbody class="divide-y divide-gray-300 dark:divide-gray-700/60">
+                                                <tbody class="divide-y divide-dashed divide-gray-200 dark:divide-gray-800">
                                                     @php $sectionActual = null; @endphp
                                                     @foreach ($intervalos as $intervalo)
                                                         @php
@@ -522,9 +525,9 @@
                                                         @endphp
 
                                                         @if ($sectionActual !== $seccion)
-                                                            <tr class="bg-gray-100/50 dark:bg-gray-900/40">
+                                                            <tr>
                                                                 <td colspan="6"
-                                                                    class="px-4 py-2 text-[11px] bg-gray-200/40 dark:bg-black/20 border-b border-gray-300 dark:border-gray-700/60 font-black uppercase tracking-wider text-center">
+                                                                    class="px-4 py-2 text-[10px] border-b border-gray-200 dark:border-gray-800 font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 text-left">
                                                                     {{ $seccion }}</td>
                                                             </tr>
                                                             @php $sectionActual = $seccion; @endphp
@@ -532,7 +535,7 @@
 
                                                         <tr class="disease-row">
                                                             <td
-                                                                class="px-4 py-4 text-center text-[10px] font-black text-gray-600 dark:text-gray-400 border-r border-gray-300 dark:border-gray-700/60">
+                                                                class="px-3 py-3 text-center text-[11px] font-bold text-gray-500 dark:text-gray-400 border-r border-dashed border-gray-200 dark:border-gray-800 whitespace-nowrap">
                                                                 {{ \Carbon\Carbon::parse($intervalo['inicio'])->format('g:i') }}
                                                                 -
                                                                 {{ \Carbon\Carbon::parse($intervalo['fin'])->format('g:i') }}
@@ -2508,39 +2511,41 @@
                     }
                 })
                 .then(res => res.ok ? res.json() : Promise.reject(res))
-                .then(citas => {
+                .then(raw => {
+                    const citas = Array.isArray(raw) ? raw : Object.values(raw || {});
+                    const esc = (str) => String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
                     content.innerHTML = '';
                     if (!citas.length) {
                         content.innerHTML = `<div class="flex flex-col items-center justify-center py-12 text-center">
-                            <div class="w-16 h-16 rounded-2xl flex items-center justify-center mb-4 border border-gray-200 dark:border-gray-700/60 shadow-sm">
+                            <div class="w-16 h-16 rounded-2xl flex items-center justify-center mb-4 border border-dashed border-gray-200 dark:border-gray-700">
                                 <svg class="w-8 h-8 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                             </div>
-                            <p class="text-xs font-black text-gray-400 dark:text-gray-500 uppercase tracking-wider">Sin citas para este día</p>
+                            <p class="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Sin citas para este día</p>
                         </div>`;
                     } else {
                         citas.forEach(cita => {
                             const div = document.createElement('div');
                             div.className =
-                                'flex items-center justify-between p-4 rounded-2xl border border-gray-200 dark:border-gray-700/60 transition-all group shadow-sm';
+                                'flex items-center justify-between p-4 rounded-2xl border border-gray-200 dark:border-gray-700/60 transition-all shadow-xs';
                             const badgeMap = {
-                                confirmada: 'bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800/60',
-                                realizada: 'bg-red-800 dark:bg-red-950/40 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800/60',
+                                confirmada: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60',
+                                realizada: 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800/60',
                                 no_asistio: 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800/60'
                             };
                             const badgeClass = badgeMap[cita.estado] ||
                                 'bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-gray-700/60';
+                            const horaTexto = cita.hora || 'S/H';
                             div.innerHTML = `
-                                <div class="flex items-center gap-4">
-                                    <div class="w-12 h-12 rounded-2xl border border-red-200 dark:border-red-800/60 flex items-center justify-center text-red-600 dark:text-red-400 font-black shadow-sm transition-transform">
-                                        ${cita.hora !== 'S/H' ? cita.hora.split(':')[0] : '--'}
+                                <div class="flex items-center gap-3.5 min-w-0">
+                                    <div class="px-3 py-2 rounded-xl border border-red-200 dark:border-red-800/60 bg-red-50/50 dark:bg-red-950/30 text-red-800 dark:text-red-300 text-xs font-extrabold whitespace-nowrap">
+                                        ${esc(horaTexto)}
                                     </div>
-                                    <div>
-                                        <p class="text-sm font-black text-gray-900 dark:text-white leading-none mb-1.5">${Utils.escapeHtml(cita.paciente)}</p>
-                                        <p class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-wider">${cita.hora}</p>
+                                    <div class="min-w-0">
+                                        <p class="text-sm font-bold text-gray-900 dark:text-white truncate">${esc(cita.paciente)}</p>
                                     </div>
                                 </div>
-                                <span class="px-3 py-1.5 rounded-xl border text-[9px] font-black uppercase tracking-wider ${badgeClass}">
-                                    ${cita.estado === 'no_asistio' ? 'Ausente' : cita.estado}
+                                <span class="shrink-0 ml-2 px-3 py-1 rounded-xl border text-[10px] font-extrabold uppercase tracking-wider ${badgeClass}">
+                                    ${esc(cita.estado === 'no_asistio' ? 'Ausente' : cita.estado)}
                                 </span>`;
                             content.appendChild(div);
                         });
@@ -2593,7 +2598,7 @@
             const actionsContainer = document.getElementById('detalleCitaActions');
             if (actionsContainer) {
                 actionsContainer.querySelectorAll('.dynamic-action-btn').forEach(b => b.remove());
-                if (data.estado === 'confirmada' || data.estado === 'confirmada_reprogramada') {
+                if (!data.solo_lectura && (data.estado === 'confirmada' || data.estado === 'confirmada_reprogramada')) {
                     const id = currentCitaId;
                     const setBlock = () => {
                         if (data.fecha_programada_iso) window.state ? window.state.currentBlockDate = data
