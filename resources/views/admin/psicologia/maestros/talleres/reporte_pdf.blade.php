@@ -3,25 +3,29 @@
 <head>
     <meta charset="UTF-8">
     <title>Reporte Estadístico de Asistencia a Talleres</title>
+    @include('pdf.partials.estilo-institucional', ['codigoPlantilla' => 'psicologia_talleres'])
     <style>
-        body { font-family: DejaVu Sans, sans-serif; font-size: 10px; color: #1f2937; margin: 20px; }
-        .header { text-align: center; border-bottom: 2px solid #991b1b; padding-bottom: 10px; margin-bottom: 14px; }
-        .header h2 { margin: 0; font-size: 14px; color: #991b1b; text-transform: uppercase; }
-        .header p { margin: 3px 0 0; font-size: 10px; color: #4b5563; }
+        .sub-header { text-align: center; border-bottom: 2px solid #991b1b; padding-bottom: 8px; margin-bottom: 14px; font-size: 10px; color: #4b5563; }
         table.summary { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
         table.summary td { width: 25%; border: 1px solid #d1d5db; padding: 6px 8px; vertical-align: top; }
         table.summary h4 { margin: 0 0 4px; font-size: 9px; text-transform: uppercase; color: #991b1b; }
         table.data { width: 100%; border-collapse: collapse; margin-top: 8px; }
         table.data th { background: #991b1b; color: #ffffff; padding: 6px; font-size: 9px; text-align: left; text-transform: uppercase; }
         table.data td { border-bottom: 1px solid #e5e7eb; padding: 5px 6px; font-size: 9px; }
-        .footer { margin-top: 16px; font-size: 9px; text-align: right; color: #6b7280; }
+        .footer-meta { margin-top: 14px; font-size: 9px; text-align: right; color: #6b7280; }
     </style>
 </head>
 <body>
-    <div class="header">
-        <h2>Universidad Politécnica Territorial del Oeste de Sucre "Clodosbaldo Russián"</h2>
-        <p>Bienestar Estudiantil - Área de Psicología</p>
-        <p><strong>Listado Nominal y Estadísticas de Asistencia a Talleres ({{ $resumen['total_asistencias'] }} asistentes)</strong></p>
+    @php
+        $tokensDoc = [
+            'fecha_emision' => now()->format('d/m/Y'),
+        ];
+    @endphp
+    @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'psicologia_talleres'])
+    @include('pdf.partials.encabezado-plantilla', ['codigoPlantilla' => 'psicologia_talleres', 'tokensDoc' => $tokensDoc ?? []])
+
+    <div class="sub-header">
+        <strong>Listado Nominal y Estadísticas de Asistencia a Talleres ({{ $resumen['total_asistencias'] }} asistentes)</strong>
     </div>
 
     <table class="summary">
@@ -87,8 +91,10 @@
         </tbody>
     </table>
 
-    <div class="footer">
+    <div class="footer-meta">
         Generado el {{ now()->format('d/m/Y g:i A') }}
     </div>
+
+    @include('pdf.partials.cierre-firmas-plantilla', ['codigoPlantilla' => 'psicologia_talleres', 'tokensDoc' => $tokensDoc ?? []])
 </body>
 </html>

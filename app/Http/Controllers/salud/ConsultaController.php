@@ -311,9 +311,10 @@ class ConsultaController extends Controller
             optional($consulta->fecha_cme)->format('Y-m-d') ?? 'sin-fecha'
         );
 
-        return Pdf::loadView(self::VISTA . '.recipe', compact('consulta'))
-            ->setPaper('letter', 'portrait')
-            ->stream($nombreArchivo);
+        $pdf = Pdf::loadView(self::VISTA . '.recipe', compact('consulta'));
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'salud_recipe', paperOverride: 'letter');
+
+        return $pdf->stream($nombreArchivo);
     }
 
     public function constancia(Consulta $consulta)
@@ -326,14 +327,15 @@ class ConsultaController extends Controller
 
         $nombreArchivo = sprintf('constancia-%s.pdf', $numero);
 
-        return Pdf::loadView(self::VISTA . '.constancia', [
+        $pdf = Pdf::loadView(self::VISTA . '.constancia', [
             'consulta' => $consulta,
             'numero'   => $numero,
             'programa' => $programa,
             'emision'  => $emision,
-        ])
-            ->setPaper('letter', 'portrait')
-            ->stream($nombreArchivo);
+        ]);
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'salud_constancia');
+
+        return $pdf->stream($nombreArchivo);
     }
 
     public function buscarEnfermedades(BusquedaRequest $request)

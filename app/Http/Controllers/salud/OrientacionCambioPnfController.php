@@ -392,6 +392,7 @@ class OrientacionCambioPnfController extends Controller
 
         $pdf = Pdf::loadView('admin.psicologia.maestros.cambio_pnf.reporte_pdf', array_merge($datos, compact('filtros')))
             ->setPaper('a4', 'landscape');
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'psicologia_cambio_pnf');
 
         return $pdf->stream('Reporte_Cambio_PNF_' . now()->format('Ymd_His') . '.pdf');
     }

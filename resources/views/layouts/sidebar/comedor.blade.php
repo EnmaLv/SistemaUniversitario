@@ -66,6 +66,17 @@
     </div>
 </div>
 @endcanMenu
+
+@canMenu(['comedor_recetas', 'comedor_registro_diario', 'registro_diario'])
+<a href="{{ route('admin.formatos_documentos.modulo', 'comedor') }}"
+    class="w-full flex items-center h-10 rounded-lg px-3 gap-2.5 text-white/90 hover:bg-[#623739] hover:text-white transition-all min-w-0 {{ request()->routeIs('admin.formatos_documentos.*') && request()->route('modulo') === 'comedor' ? 'bg-[#623739] text-white font-semibold' : '' }}"
+    :class="sidebarOpen ? 'px-3' : 'justify-center px-0'" title="Formatos de Impresión">
+    <i class="fas fa-file-lines text-base w-5 text-center flex-shrink-0 text-white"></i>
+    <span class="text-sm font-medium truncate" :class="sidebarOpen ? 'block' : 'hidden'">
+        Formatos de Impresión
+    </span>
+</a>
+@endcanMenu
 @endcanMenu
 
 @canMenu($inventarioKeys)

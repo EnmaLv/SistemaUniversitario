@@ -3,49 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <title>Constancia de Asistencia - {{ $paciente->persona->nombres_per }}</title>
+    @include('pdf.partials.estilo-institucional', ['codigoPlantilla' => 'psicologia_constancia'])
     <style>
-        @page { margin: 100px 60px 65px 60px; }
-        header { position: fixed; top: -60px; left: 0px; right: 0px; height: 50px; text-align: center; }
-        footer { position: fixed; bottom: -60px; left: 0px; right: 0px; height: 50px; text-align: center; }
-        body {
-            font-family: 'Helvetica', 'Arial', sans-serif;
-            color: #111827;
-            margin: 0;
-            padding: 10px 20px;
-            font-size: 12px;
-            line-height: 1.6;
-        }
-        .header {
-            width: 100%;
-            border-bottom: 3px solid #374151;
-            padding-bottom: 15px;
-            margin-bottom: 45px;
-        }
-        .header td {
-            vertical-align: middle;
-        }
-        .logo-text {
-            font-size: 22px;
-            font-weight: bold;
-            color: #111827;
-        }
-        .doc-info {
-            text-align: right;
-        }
-        .doc-title {
-            font-size: 15px;
-            font-weight: bold;
-            color: #111827;
-            text-transform: uppercase;
-        }
         .doc-subtitle {
-            font-size: 9px;
+            font-size: 10px;
             color: #6b7280;
             text-transform: uppercase;
-            margin-top: 5px;
+            text-align: center;
+            margin-bottom: 16px;
         }
         .content-body {
-            margin-top: 40px;
+            margin-top: 20px;
             font-size: 13px;
             color: #374151;
             text-align: justify;
@@ -53,12 +21,12 @@
         .salutation {
             font-weight: bold;
             font-size: 14px;
-            margin-bottom: 30px;
+            margin-bottom: 24px;
             color: #111827;
         }
         .text-paragraph {
             text-indent: 30px;
-            margin-bottom: 25px;
+            margin-bottom: 20px;
         }
         .confidentiality-notice {
             background-color: #f9fafb;
@@ -66,52 +34,29 @@
             padding: 12px 18px;
             font-size: 11px;
             color: #4b5563;
-            margin-top: 30px;
-            margin-bottom: 50px;
+            margin-top: 24px;
+            margin-bottom: 30px;
             font-style: italic;
-        }
-        .footer-sign {
-            margin-top: 80px;
-            text-align: center;
-        }
-        .signature-line {
-            width: 250px;
-            border-top: 1px solid #374151;
-            margin: 0 auto 10px auto;
-        }
-        .signature-text {
-            font-size: 12px;
-            font-weight: bold;
-            color: #111827;
-            text-transform: uppercase;
-        }
-        .date-text {
-            font-size: 10px;
-            color: #6b7280;
-            margin-top: 5px;
         }
     </style>
 </head>
 <body>
-    <header>
-        <img src="{{ public_path('img/encabezado.png') }}" style="width: 100%; max-height: 50px; object-fit: contain;" alt="Encabezado" onerror="this.style.display='none'">
-    </header>
-    <footer>
-        <img src="{{ public_path('img/pie.png') }}" style="width: 100%; max-height: 50px; object-fit: contain;" alt="Pie de Página" onerror="this.style.display='none'">
-    </footer>
+    @php
+        $pacienteNombre = trim(($paciente->persona->nombres_per ?? '') . ' ' . ($paciente->persona->apellidos_per ?? ''));
+        $psicologoNombre = trim(($psicologo->persona->nombres_per ?? '') . ' ' . ($psicologo->persona->apellidos_per ?? ''));
+        $tokensDoc = [
+            'codigo' => $cita->id_cps ?? '',
+            'paciente_nombre' => $pacienteNombre,
+            'cedula' => $paciente->persona->cedula_per ?? '',
+            'psicologo_nombre' => $psicologoNombre,
+            'fecha_emision' => now()->format('d/m/Y'),
+        ];
+    @endphp
+    @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'psicologia_constancia'])
+    @include('pdf.partials.encabezado-plantilla', ['codigoPlantilla' => 'psicologia_constancia', 'tokensDoc' => $tokensDoc ?? []])
 
     <main>
-        <table class="header">
-            <tr>
-                <td style="width: 50%;">
-                    <span class="logo-text">Psico-Guía</span>
-                </td>
-                <td style="width: 50%;" class="doc-info">
-                    <div class="doc-title">Constancia de Asistencia</div>
-                    <div class="doc-subtitle">Psic. {{ strtoupper($psicologo->persona->nombres_per . ' ' . $psicologo->persona->apellidos_per) }}</div>
-                </td>
-            </tr>
-        </table>
+        <div class="doc-subtitle">Psic. {{ strtoupper($psicologoNombre) }}</div>
 
         <div class="content-body">
             <div class="salutation">A QUIEN PUEDA INTERESAR:</div>
@@ -141,11 +86,8 @@
             </div>
         </div>
 
-        <div class="footer-sign">
-            <div class="signature-line"></div>
-            <div class="signature-text">Psic. {{ $psicologo->persona->nombres_per }} {{ $psicologo->persona->nombres_per }}</div>
-            <div class="date-text">Firma y Sello del Psicólogo</div>
-        </div>
     </main>
+
+    @include('pdf.partials.cierre-firmas-plantilla', ['codigoPlantilla' => 'psicologia_constancia', 'tokensDoc' => $tokensDoc ?? []])
 </body>
 </html>

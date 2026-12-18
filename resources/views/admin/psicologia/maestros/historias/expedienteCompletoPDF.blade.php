@@ -3,49 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <title>Expediente Completo - {{ $paciente->persona->nombres_per }}</title>
+    @include('pdf.partials.estilo-institucional', ['codigoPlantilla' => 'psicologia_historia_expediente'])
     <style>
-        @page { margin: 80px 18mm 80px 18mm; }
-        header { position: fixed; top: -60px; left: 0px; right: 0px; height: 50px; text-align: center; }
-        footer { position: fixed; bottom: -60px; left: 0px; right: 0px; height: 50px; text-align: center; }
-        body {
-            font-family: 'Helvetica', 'Arial', sans-serif;
-            color: #111827;
-            margin: 0;
-            padding: 0;
-            font-size: 11px;
-        }
-
-        .membrete {
-            width: 100%;
-            border-bottom: 3px solid #374151;
-            padding-bottom: 12px;
-            margin-bottom: 22px;
-        }
-        .membrete td { vertical-align: middle; }
-        .logo-text {
-            font-size: 20px;
-            font-weight: bold;
-            color: #111827;
-            letter-spacing: 1px;
-        }
-        .logo-sub {
-            font-size: 9px;
-            color: #6b7280;
-            text-transform: uppercase;
-            margin-top: 2px;
-        }
-        .doc-info { text-align: right; }
-        .doc-title {
-            font-size: 15px;
-            font-weight: bold;
-            color: #111827;
-            text-transform: uppercase;
-        }
         .doc-subtitle {
-            font-size: 9px;
+            font-size: 10px;
             color: #6b7280;
             text-transform: uppercase;
-            margin-top: 4px;
+            text-align: center;
+            margin-bottom: 14px;
         }
 
         .patient-card {
@@ -185,53 +150,29 @@
             line-height: 1.6;
         }
 
-        .footer {
-            margin-top: 45px;
-            text-align: center;
-        }
-        .signature-line {
-            width: 250px;
-            border-top: 1px solid #374151;
-            margin: 0 auto 8px auto;
-        }
-        .signature-text {
-            font-size: 10px;
-            font-weight: bold;
-            color: #111827;
-        }
-        .date-text {
-            font-size: 9px;
-            color: #6b7280;
-            margin-top: 4px;
-        }
-
         .page-break { page-break-after: always; }
         .divider { border: none; border-top: 1px solid #e5e7eb; margin: 18px 0; }
     </style>
 </head>
 <body>
-
-    <header>
-        <img src="{{ public_path('img/encabezado.png') }}" style="width: 100%; max-height: 50px; object-fit: contain;" alt="Encabezado" onerror="this.style.display='none'">
-    </header>
-    <footer>
-        <img src="{{ public_path('img/pie.png') }}" style="width: 100%; max-height: 50px; object-fit: contain;" alt="Pie de Página" onerror="this.style.display='none'">
-    </footer>
+    @php
+        $pacienteNombre = trim(($paciente->persona->nombres_per ?? '') . ' ' . ($paciente->persona->apellidos_per ?? ''));
+        $psicologoNombre = Auth::user()?->persona
+            ? trim(Auth::user()->persona->nombres_per . ' ' . Auth::user()->persona->apellidos_per)
+            : (Auth::user()->name ?? '');
+        $tokensDoc = [
+            'codigo' => $historia->id_hcl ?? '',
+            'paciente_nombre' => $pacienteNombre,
+            'cedula' => $paciente->persona->cedula_per ?? '',
+            'psicologo_nombre' => $psicologoNombre,
+            'fecha_emision' => date('d/m/Y'),
+        ];
+    @endphp
+    @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'psicologia_historia_expediente'])
+    @include('pdf.partials.encabezado-plantilla', ['codigoPlantilla' => 'psicologia_historia_expediente', 'tokensDoc' => $tokensDoc ?? []])
 
     <main>
-    <table class="membrete">
-        <tr>
-            <td style="width: 50%;">
-                <div class="logo-text">Psico-Guía UPTP</div>
-                <div class="logo-sub">Sistema de Gestión Psicológica</div>
-            </td>
-            <td style="width: 50%;" class="doc-info">
-                <div class="doc-title">Expediente Clínico General</div>
-                <div class="doc-subtitle">DR. {{ strtoupper(Auth::user()->persona->nombres_per . ' ' . Auth::user()->persona->apellidos_per) }} | PSICÓLOGO</div>
-                <div class="doc-subtitle">Fecha: {{ date('d/m/Y') }}</div>
-            </td>
-        </tr>
-    </table>
+    <div class="doc-subtitle">DR. {{ strtoupper($psicologoNombre) }} | PSICÓLOGO | Fecha: {{ date('d/m/Y') }}</div>
 
     <div class="patient-card">
         <div class="patient-name">{{ $paciente->persona->nombres_per }} {{ $paciente->persona->apellidos_per }}</div>
@@ -307,19 +248,7 @@
     @endforeach
 
     <div class="page-break"></div>
-    <table class="membrete">
-        <tr>
-            <td style="width: 50%;">
-                <div class="logo-text">Psico-Guía UPTP</div>
-                <div class="logo-sub">Sistema de Gestión Psicológica</div>
-            </td>
-            <td style="width: 50%;" class="doc-info">
-                <div class="doc-title">Notas de Evolución</div>
-                <div class="doc-subtitle">DR. {{ strtoupper(Auth::user()->persona->nombres_per . ' ' . Auth::user()->persona->apellidos_per) }} | PSICÓLOGO</div>
-                <div class="doc-subtitle">Fecha: {{ date('d/m/Y') }}</div>
-            </td>
-        </tr>
-    </table>
+    <div class="section-title main">Notas de Evolución</div>
 
     <div class="section-title">Cronología de Sesiones</div>
 
@@ -373,12 +302,9 @@
         @endforeach
     @endif
 
-    <div class="footer">
-        <div class="signature-line"></div>
-        <div class="signature-text">FIRMA Y SELLO DEL PSICÓLOGO</div>
-        <div class="date-text">Fecha de Emisión: {{ date('d/m/Y') }}</div>
-    </div>
     </main>
+
+    @include('pdf.partials.cierre-firmas-plantilla', ['codigoPlantilla' => 'psicologia_historia_expediente', 'tokensDoc' => $tokensDoc ?? []])
 
 </body>
 </html>

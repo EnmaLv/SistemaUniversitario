@@ -1144,6 +1144,7 @@ class CitaController extends Controller
 
         $pdf = Pdf::loadView('admin.psicologia.maestros.historias.constanciaPDF', compact('cita', 'paciente', 'psicologo'))
             ->setPaper('a4', 'portrait');
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'psicologia_constancia');
 
         $slugPaciente = $paciente ? Str::slug($paciente->name) : 'paciente';
 

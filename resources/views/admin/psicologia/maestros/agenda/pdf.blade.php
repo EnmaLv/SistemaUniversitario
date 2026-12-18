@@ -4,51 +4,17 @@
 <head>
     <meta charset="UTF-8">
     <title>Agenda Semanal</title>
+    @include('pdf.partials.estilo-institucional', ['codigoPlantilla' => 'psicologia_agenda'])
     <style>
-        body {
-            font-family: 'Nunito', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            color: #334155;
-        }
-
-        @page {
-            margin: 40px 25px 80px 25px;
-        }
-
-        header {
-            position: fixed;
-            top: -60px;
-            left: 0px;
-            right: 0px;
-            height: 50px;
-            text-align: center;
-        }
-
-        footer {
-            position: fixed;
-            bottom: -60px;
-            left: 0px;
-            right: 0px;
-            height: 50px;
-            text-align: center;
-        }
-
         .header-title {
             text-align: center;
-            margin-bottom: 25px;
-            margin-top: 10px;
-        }
-
-        .header-title h1 {
-            margin: 0;
-            font-size: 18px;
-            font-weight: 800;
-            color: #03133dff;
-            letter-spacing: 0.5px;
+            margin-bottom: 18px;
+            margin-top: 6px;
         }
 
         .header-title p {
-            margin: 5px 0 0;
-            font-size: 12px;
+            margin: 4px 0 0;
+            font-size: 11px;
             font-weight: 600;
             color: #64748b;
         }
@@ -127,23 +93,21 @@
             color: #bec5ceff;
             font-weight: bold;
         }
-
-        .watermark {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            opacity: 0.15;
-            z-index: -10;
-            width: 60%;
-        }
     </style>
 </head>
 
 <body>
+    @php
+        $psicologoNombre = trim(($psicologo->persona->nombres_per ?? '') . ' ' . ($psicologo->persona->apellidos_per ?? ''));
+        $tokensDoc = [
+            'psicologo_nombre' => $psicologoNombre ?: ($psicologo->username_use ?? 'Psicólogo'),
+            'fecha_emision' => now()->format('d/m/Y'),
+        ];
+    @endphp
+    @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'psicologia_agenda'])
+    @include('pdf.partials.encabezado-plantilla', ['codigoPlantilla' => 'psicologia_agenda', 'tokensDoc' => $tokensDoc ?? []])
 
     @foreach ($semanasInfo as $indexInfo => $semana)
-        <img src="{{ public_path('img/logo-universidad-watermark.png') }}" class="watermark" alt="Logo de fondo">
         @php
             $currentDate = $semana['currentDate'];
             $citasCalendario = $semana['citasCalendario'];
@@ -152,9 +116,11 @@
         <main>
             <div class="header-title">
                 @if ($loop->first)
-                    <h1>{{ count($semanasInfo) > 1 ? 'AGENDA DEL MES' : 'AGENDA SEMANAL' }}</h1>
-                    <p>{{ mb_strtoupper($psicologo->persona->nombres_per ?? 'PSICÓLOGO NO ASIGNADO') }}
-                        {{ mb_strtoupper($psicologo->persona->apellidos_per ?? 'N/A') }}</p>
+                    <p style="font-size: 13px; color: #1f2937; text-transform: uppercase;">
+                        {{ count($semanasInfo) > 1 ? 'Agenda del Mes' : 'Agenda Semanal' }} —
+                        {{ mb_strtoupper($psicologo->persona->nombres_per ?? 'PSICÓLOGO NO ASIGNADO') }}
+                        {{ mb_strtoupper($psicologo->persona->apellidos_per ?? 'N/A') }}
+                    </p>
                 @endif
                 <p>SEMANA DEL {{ $currentDate->copy()->startOfWeek(\Carbon\Carbon::MONDAY)->format('d/m/Y') }} AL
                     {{ $currentDate->copy()->endOfWeek(\Carbon\Carbon::FRIDAY)->format('d/m/Y') }}</p>
@@ -367,6 +333,8 @@
             <div style="page-break-after: always;"></div>
         @endif
     @endforeach
+
+    @include('pdf.partials.cierre-firmas-plantilla', ['codigoPlantilla' => 'psicologia_agenda', 'tokensDoc' => $tokensDoc ?? []])
 </body>
 
 </html>

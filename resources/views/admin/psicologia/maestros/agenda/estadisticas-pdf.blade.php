@@ -3,20 +3,8 @@
 <head>
     <meta charset="utf-8">
     <title>Estadísticas de Citas</title>
+    @include('pdf.partials.estilo-institucional', ['codigoPlantilla' => 'psicologia_estadisticas'])
     <style>
-        body {
-            font-family: 'Nunito', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            color: #334155;
-            margin: 30px;
-            padding: 0;
-        }
-        @page { margin: 80px 20px 80px 20px; }
-        header { position: fixed; top: -60px; left: 0px; right: 0px; height: 50px; text-align: center; }
-        footer { position: fixed; bottom: -60px; left: 0px; right: 0px; height: 50px; text-align: center; }
-        
-        .page-number:after { content: counter(page); }
-        .footer-text { font-size: 10px; color: #94a3b8; }
-        
         .content { margin-top: 10px; }
         
         .title {
@@ -159,31 +147,24 @@
         }
 
         .clear { clear: both; }
-
-        .watermark {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            opacity: 0.05;
-            width: 60%;
-            z-index: -1;
-        }
     </style>
 </head>
 <body>
-    
-    <header>
-        <img src="{{ public_path('img/encabezado.png') }}" style="width: 94%; max-height: 50px; object-fit: contain;" alt="Encabezado" onerror="this.style.display='none'">
-    </header>
-
-    <footer>
-        <img src="{{ public_path('img/pie.png') }}" style="width: 94%; max-height: 50px; object-fit: contain;" alt="Pie de Página" onerror="this.style.display='none'">
-    </footer>
+    @php
+        $psicologoNombre = $psicologo->nombre_completo
+            ?? (trim(($psicologo->persona->nombres_per ?? '') . ' ' . ($psicologo->persona->apellidos_per ?? ''))
+            ?: ($psicologo->name ?? ''));
+        $tokensDoc = [
+            'psicologo_nombre' => $psicologoNombre,
+            'fecha_emision' => now()->format('d/m/Y'),
+        ];
+    @endphp
+    @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'psicologia_estadisticas'])
+    @include('pdf.partials.encabezado-plantilla', ['codigoPlantilla' => 'psicologia_estadisticas', 'tokensDoc' => $tokensDoc ?? []])
 
     <main class="content">
         <div style="text-align: center; margin-bottom: 20px;">
-            <div class="title">
+            <div class="title" style="font-size: 15px;">
                 @if(isset($reportType) && $reportType === 'citas_estados')
                     Reporte de Citas y Estados
                 @elseif(isset($reportType) && $reportType === 'demografico')
@@ -196,7 +177,7 @@
                     Reporte Completo de Estadísticas
                 @endif
             </div>
-            <div class="subtitle">Psicólogo: {{ $psicologo->nombre_completo ?? '' }}</div>
+            <div class="subtitle">Psicólogo: {{ $psicologoNombre }}</div>
         </div>
         <div class="filters-container">
             <div class="filter-item">
@@ -673,6 +654,8 @@
         
         <div class="clear"></div>
     </main>
+
+    @include('pdf.partials.cierre-firmas-plantilla', ['codigoPlantilla' => 'psicologia_estadisticas', 'tokensDoc' => $tokensDoc ?? []])
 
     <script type="text/php">
         if (isset($pdf)) {

@@ -199,11 +199,14 @@ class TorneoDeportivoController extends Controller
 
         abort_unless($torneo->horario && $torneo->horario->calendario, 404);
 
-        return Pdf::loadView('admin.deportes.carteles.pdf', [
+        $pdf = Pdf::loadView('admin.deportes.carteles.pdf', [
             'actividad' => $torneo->horario->calendario,
             'bloques'   => collect([$torneo->horario]),
             'torneo'    => $torneo,
-        ])->setPaper('letter', 'portrait')->stream('cartel_torneo_' . $torneo->id_tde . '.pdf');
+        ]);
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'deportes_cartel');
+
+        return $pdf->stream('cartel_torneo_' . $torneo->id_tde . '.pdf');
     }
 
     public function storeEquipo(Request $request, TorneoDeportivo $torneo)

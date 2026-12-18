@@ -55,7 +55,8 @@ class SolvenciaDeporteController extends Controller
         $emisor = trim((string) ($usuario?->nombre_completo ?: $usuario?->username_use));
         $sede = DB::table('sede')->where('id_sed', SedeActiva::idParaCrear())->value('nombre_sed');
 
-        $pdf = Pdf::loadView('admin.deportes.solvencia.pdf', compact('resultado', 'emisor', 'sede'))->setPaper('a4', 'portrait');
+        $pdf = Pdf::loadView('admin.deportes.solvencia.pdf', compact('resultado', 'emisor', 'sede'));
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'deportes_solvencia');
 
         $nombre = ($resultado['solvente'] ? 'constancia_solvencia_' : 'constancia_no_solvencia_') . $persona->id_per . '_' . now()->format('Y-m-d') . '.pdf';
 

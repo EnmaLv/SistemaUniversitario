@@ -3,20 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <title>Horario Semanal</title>
+    @include('pdf.partials.estilo-institucional', ['codigoPlantilla' => 'psicologia_horarios'])
     <style>
-        
-        body {
-            font-family: 'Nunito', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            color: #374151;
-        }
-        
-        @page { margin: 40px 25px 80px 25px; }
-        header { position: fixed; top: -60px; left: 0px; right: 0px; height: 50px; text-align: center; }
-        footer { position: fixed; bottom: -60px; left: 0px; right: 0px; height: 50px; text-align: center; }
-        
-        .header-title { text-align: center; margin-bottom: 25px; margin-top: 10px; }
-        .header-title h1 { margin: 0; font-size: 18px; font-weight: 800; color: #111827; letter-spacing: 1px; }
-        .header-title p { margin: 5px 0 0; font-size: 12px; font-weight: 600; color: #6b7280; }
+        .header-title { text-align: center; margin-bottom: 18px; margin-top: 6px; }
+        .header-title p { margin: 4px 0 0; font-size: 12px; font-weight: 600; color: #6b7280; }
         
         table { 
             width: 100%; 
@@ -85,24 +75,21 @@
             font-weight: 800;
             font-size: 14px;
         }
-
-        .watermark {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            opacity: 0.08;
-            z-index: -10;
-            width: 55%;
-        }
     </style>
 </head>
 <body>
-    <img src="{{ public_path('img/logo-universidad-watermark.png') }}" class="watermark" alt="Logo de fondo">
+    @php
+        $psicologoNombre = trim(($psicologo->persona->nombres_per ?? '') . ' ' . ($psicologo->persona->apellidos_per ?? ''));
+        $tokensDoc = [
+            'psicologo_nombre' => $psicologoNombre ?: ($psicologo->name ?? 'Psicólogo'),
+            'fecha_emision' => now()->format('d/m/Y'),
+        ];
+    @endphp
+    @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'psicologia_horarios'])
+    @include('pdf.partials.encabezado-plantilla', ['codigoPlantilla' => 'psicologia_horarios', 'tokensDoc' => $tokensDoc ?? []])
 
     <main>
         <div class="header-title">
-            <h1>HORARIO LABORAL</h1>
             <p>{{ mb_strtoupper($psicologo->persona->nombres_per ?? 'PSICÓLOGO NO ASIGNADO') }} {{ mb_strtoupper($psicologo->persona->apellidos_per ?? 'N/A') }}</p>
         </div>
 
@@ -196,5 +183,7 @@
             </tbody>
         </table>
     </main>
+
+    @include('pdf.partials.cierre-firmas-plantilla', ['codigoPlantilla' => 'psicologia_horarios', 'tokensDoc' => $tokensDoc ?? []])
 </body>
 </html>

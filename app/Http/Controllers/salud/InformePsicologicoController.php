@@ -458,6 +458,7 @@ class InformePsicologicoController extends Controller
 
         $pdf = Pdf::loadView('admin.psicologia.maestros.informes.pdf', $datos)
             ->setPaper('a4', 'portrait');
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'psicologia_informe');
 
         return $pdf->stream("Informe_Psicologico_{$informe->codigo_ips}.pdf");
     }
@@ -485,9 +486,10 @@ class InformePsicologicoController extends Controller
 
         ini_set('memory_limit', '512M');
         $datos = $this->construirDatosPdf($informe);
-        $pdfContent = Pdf::loadView('admin.psicologia.maestros.informes.pdf', $datos)
-            ->setPaper('a4', 'portrait')
-            ->output();
+        $pdf = Pdf::loadView('admin.psicologia.maestros.informes.pdf', $datos)
+            ->setPaper('a4', 'portrait');
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'psicologia_informe');
+        $pdfContent = $pdf->output();
 
         $correo = trim($validated['correo_destino']);
 

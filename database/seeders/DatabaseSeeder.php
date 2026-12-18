@@ -41,6 +41,7 @@ class DatabaseSeeder extends Seeder
             NotaEvolucionSeeder::class,
             EstadoAnimoSeeder::class,
             PlantillaGlobalSeeder::class,
+            PlantillaDocumentoSeeder::class,
             PrioridadesSeeder::class,
             UnidadDosisSeeder::class,
             MedicamentoSeeder::class,

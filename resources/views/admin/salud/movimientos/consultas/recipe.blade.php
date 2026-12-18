@@ -1,93 +1,41 @@
+@php
+    $pacienteNombre = trim(($consulta->paciente->nombres_per ?? '') . ' ' . ($consulta->paciente->apellidos_per ?? ''));
+    $medicoNombre = trim(($consulta->medico->nombres_per ?? '') . ' ' . ($consulta->medico->apellidos_per ?? ''));
+    $cedula = $consulta->paciente->cedula_per ?? 'S/N';
+    $numero = '#' . str_pad($consulta->id_cme, 5, '0', STR_PAD_LEFT);
+    $tokensDoc = [
+        'paciente_nombre' => $pacienteNombre,
+        'cedula'          => $cedula,
+        'numero'          => $numero,
+        'medico_nombre'   => $medicoNombre,
+        'fecha_emision'   => optional($consulta->fecha_cme)->format('d/m/Y') ?? now()->format('d/m/Y'),
+    ];
+@endphp
 <!DOCTYPE html>
 <html lang="es">
 
 <head>
     <meta charset="UTF-8">
     <title>Récipe Médico</title>
+    @include('pdf.partials.estilo-institucional', ['codigoPlantilla' => 'salud_recipe'])
     <style>
-        @page {
-            margin: 8mm;
-        }
-
-        body {
-            font-family: 'Helvetica', 'Arial', sans-serif;
-            background-color: #ffffff;
-            margin: 0;
-            padding: 0;
-            color: #1a1a1a;
-            font-size: 8pt;
-        }
-
-        .recipe-quadrant {
-            position: relative;
-            width: 98mm;
-            height: 130mm;
-            padding: 4mm 5mm 4mm 3mm;
-            border-right: 1px dashed #cbd5e1;
-            border-bottom: 1px dashed #cbd5e1;
-            box-sizing: border-box;
-            overflow: hidden;
-        }
-
-        .institutional-header {
-            text-align: center;
-            margin-bottom: 2mm;
-        }
-
-        .header-image {
-            max-height: 32px;
-            max-width: 100%;
-            width: auto;
-            height: auto;
-            display: block;
-            margin: 0 auto;
-        }
-
-        .document-header {
-            display: table;
-            width: 100%;
-            margin-bottom: 2mm;
-        }
-
-        .document-header-left {
-            display: table-cell;
-            vertical-align: middle;
-            text-align: left;
-        }
-
-        .document-header-left h3 {
-            font-size: 9.5pt;
-            margin: 0;
-            font-weight: bold;
-            color: #111111;
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
-        }
-
-        .document-header-left p {
-            margin: 1px 0 0 0;
-            font-size: 7pt;
-            color: #555555;
-        }
-
-        .document-header-right {
-            display: table-cell;
-            vertical-align: middle;
+        .folio-bar {
             text-align: right;
+            margin-bottom: 10px;
         }
 
         .folio-box {
             display: inline-block;
-            padding: 2px 5px;
-            font-size: 8pt;
+            padding: 4px 10px;
+            font-size: 10pt;
             font-weight: bold;
-            border: 0.5pt solid #cbd5e1;
+            border: 0.75pt solid #cbd5e1;
             color: #111111;
         }
 
         .folio-box span {
             display: block;
-            font-size: 6.5pt;
+            font-size: 7pt;
             color: #666666;
             font-weight: normal;
             text-transform: uppercase;
@@ -97,7 +45,7 @@
         .info-grid {
             display: table;
             width: 100%;
-            margin-bottom: 2.5mm;
+            margin-bottom: 12px;
         }
 
         .info-row {
@@ -108,24 +56,24 @@
             display: table-cell;
             width: 50%;
             vertical-align: top;
-            font-size: 7.2pt;
-            line-height: 1.35;
-            padding: 1.5px 4px 1.5px 0;
+            font-size: 9.5pt;
+            line-height: 1.45;
+            padding: 4px 10px 4px 0;
             color: #222222;
         }
 
         .info-cell + .info-cell {
-            padding: 1.5px 0 1.5px 4px;
+            padding: 4px 0 4px 10px;
         }
 
         .info-cell strong.label {
             display: block;
-            font-size: 7pt;
+            font-size: 8.5pt;
             text-transform: uppercase;
             letter-spacing: 0.4px;
-            border-bottom: 0.5pt solid #cbd5e1;
-            padding-bottom: 1.5px;
-            margin-bottom: 2px;
+            border-bottom: 0.75pt solid #cbd5e1;
+            padding-bottom: 3px;
+            margin-bottom: 5px;
             color: #111111;
         }
 
@@ -139,14 +87,14 @@
         }
 
         .rx-header {
-            border-bottom: 0.5pt solid #5a5a5a;
-            padding-bottom: 1.5px;
-            margin-bottom: 2mm;
+            border-bottom: 1pt solid #5a5a5a;
+            padding-bottom: 3px;
+            margin-bottom: 10px;
         }
 
         .rx-header h2 {
             margin: 0;
-            font-size: 8.5pt;
+            font-size: 10.5pt;
             color: #222222;
             text-transform: uppercase;
             letter-spacing: 0.6px;
@@ -158,29 +106,30 @@
         }
 
         .medication-item {
-            margin-bottom: 3.5px;
-            padding-bottom: 3px;
-            border-bottom: 0.5pt dashed #cbd5e1;
+            margin-bottom: 9px;
+            padding-bottom: 8px;
+            border-bottom: 0.75pt dashed #cbd5e1;
+            page-break-inside: avoid;
         }
 
         .med-name {
             font-weight: bold;
-            font-size: 8pt;
+            font-size: 10pt;
             color: #111111;
-            line-height: 1.25;
+            line-height: 1.35;
         }
 
         .med-qty {
             font-weight: normal;
-            font-size: 7.5pt;
+            font-size: 9.5pt;
             color: #333333;
         }
 
         .med-instructions {
             color: #333333;
-            line-height: 1.25;
-            font-size: 7.2pt;
-            margin-top: 1px;
+            line-height: 1.4;
+            font-size: 9pt;
+            margin-top: 3px;
         }
 
         .med-instructions strong {
@@ -189,95 +138,65 @@
 
         .med-note {
             display: block;
-            margin-top: 1px;
+            margin-top: 3px;
             color: #444444;
-            font-size: 7pt;
+            font-size: 8.5pt;
             font-style: italic;
         }
 
         .general-notes {
-            margin-top: 3px;
-            font-size: 7pt;
+            margin-top: 10px;
+            font-size: 9pt;
             color: #333333;
-            line-height: 1.25;
+            line-height: 1.4;
         }
 
         .empty-rx {
             color: #666666;
             font-style: italic;
             text-align: center;
-            margin-top: 4mm;
-            font-size: 7.5pt;
-            padding: 4mm;
-            border: 0.5pt dashed #cbd5e1;
-        }
-
-        .quadrant-bottom {
-            position: absolute;
-            bottom: 4mm;
-            left: 3mm;
-            right: 5mm;
-            text-align: center;
+            margin-top: 14px;
+            font-size: 9.5pt;
+            padding: 14px;
+            border: 0.75pt dashed #cbd5e1;
         }
 
         .signature-area {
             width: 100%;
             text-align: center;
-            margin-bottom: 2mm;
+            margin-top: 42px;
+            margin-bottom: 12px;
+            page-break-inside: avoid;
         }
 
         .signature-line {
-            width: 48mm;
-            border-top: 0.75pt solid #111111;
-            margin: 0 auto 2px auto;
+            width: 220px;
+            border-top: 1pt solid #111111;
+            margin: 0 auto 5px auto;
         }
 
         .signature-text {
-            font-size: 7pt;
+            font-size: 9pt;
             color: #222222;
-            line-height: 1.25;
+            line-height: 1.35;
         }
 
         .signature-text strong {
             color: #111111;
-            font-size: 7.5pt;
-        }
-
-        .footer {
-            text-align: center;
-            font-size: 6.5pt;
-            color: #666666;
-            border-top: 0.5pt solid #cbd5e1;
-            padding-top: 2px;
-        }
-
-        .footer p {
-            margin: 0;
-        }
-
-        .footer .footer-brand {
-            color: #111111;
-            font-weight: bold;
+            font-size: 9.5pt;
         }
     </style>
 </head>
 
 <body>
-    <div class="recipe-quadrant">
-        <div class="institutional-header">
-            <img src="{{ public_path('img/CintilloUPTP.png') }}" class="header-image" alt="Encabezado Institucional">
-        </div>
+    @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'salud_recipe'])
+    @include('pdf.partials.encabezado-plantilla', ['codigoPlantilla' => 'salud_recipe', 'tokensDoc' => $tokensDoc ?? []])
 
-        <div class="document-header">
-            <div class="document-header-left">
-                <h3>Récipe Médico</h3>
-                <p>Indicaciones y tratamiento farmacológico</p>
-            </div>
-            <div class="document-header-right">
-                <div class="folio-box">
-                    <span>Consulta N°</span>
-                    #{{ str_pad($consulta->id_cme, 5, '0', STR_PAD_LEFT) }}
-                </div>
+    <main>
+        <div class="folio-bar">
+            <div class="folio-box">
+                <span>Consulta N°</span>
+                {{ $numero }}
             </div>
         </div>
 
@@ -351,21 +270,17 @@
             @endif
         </div>
 
-        <div class="quadrant-bottom">
-            <div class="signature-area">
-                <div class="signature-line"></div>
-                <div class="signature-text">
-                    <strong>Dr(a). {{ $consulta->medico->nombres_per }}
-                        {{ $consulta->medico->apellidos_per }}</strong><br>
-                    Firma y sello médico
-                </div>
-            </div>
-
-            <div class="footer">
-                <p><span class="footer-brand">Servicio Médico Universitario</span> &middot; UPTP Juan Jesús Montilla</p>
+        <div class="signature-area">
+            <div class="signature-line"></div>
+            <div class="signature-text">
+                <strong>Dr(a). {{ $consulta->medico->nombres_per }}
+                    {{ $consulta->medico->apellidos_per }}</strong><br>
+                Firma y sello médico
             </div>
         </div>
-    </div>
+
+        @include('pdf.partials.cierre-firmas-plantilla', ['codigoPlantilla' => 'salud_recipe', 'tokensDoc' => $tokensDoc ?? []])
+    </main>
 </body>
 
 </html>

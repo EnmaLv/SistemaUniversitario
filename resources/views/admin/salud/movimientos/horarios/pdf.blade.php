@@ -4,30 +4,20 @@
 <head>
     <meta charset="UTF-8">
     <title>Horario de Consultorio - {{ $consultorio->nombre_csr }}</title>
+    @include('pdf.partials.estilo-institucional', ['codigoPlantilla' => 'salud_horarios'])
     <style>
-        body {
-            font-family: 'Nunito', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            color: #334155;
-            margin: 0;
-            padding: 0;
-        }
-
-        @page {
-            margin: 35px 25px 35px 25px;
-        }
-
         .header-title {
             text-align: center;
             margin-bottom: 12px;
             margin-top: 5px;
         }
 
-        .header-title h1 {
+        .header-title h2 {
             margin: 0;
             padding-bottom: 3px;
-            font-size: 17px;
+            font-size: 15px;
             font-weight: 800;
-            color: #03133d;
+            color: #7f1d1d;
             letter-spacing: 0.5px;
             text-transform: uppercase;
         }
@@ -169,6 +159,14 @@
 </head>
 
 <body>
+    @php
+        $tokensDoc = [
+            'consultorio'   => $consultorio->nombre_csr ?? '',
+            'fecha_emision' => now()->format('d/m/Y'),
+        ];
+    @endphp
+    @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'salud_horarios'])
+    @include('pdf.partials.encabezado-plantilla', ['codigoPlantilla' => 'salud_horarios', 'tokensDoc' => $tokensDoc ?? []])
 
     @if (file_exists(public_path('img/logo-universidad-watermark.png')))
         <img src="{{ public_path('img/logo-universidad-watermark.png') }}" class="watermark" alt="Logo de fondo">
@@ -177,7 +175,6 @@
     {{-- PÁGINA 1: RESUMEN DE HORARIOS --}}
     <main>
         <div class="header-title">
-            <h1>PROGRAMACIÓN DE HORARIOS DE CONSULTORIO</h1>
             <p>{{ mb_strtoupper($consultorio->nombre_csr) }}</p>
         </div>
 
@@ -235,7 +232,7 @@
 
         <main>
             <div class="header-title">
-                <h1>DETALLE DE PERSONAL Y ASIGNACIONES</h1>
+                <h2>DETALLE DE PERSONAL Y ASIGNACIONES</h2>
                 <p>{{ mb_strtoupper($consultorio->nombre_csr) }}</p>
             </div>
 
@@ -280,6 +277,7 @@
         </main>
     @endif
 
+    @include('pdf.partials.cierre-firmas-plantilla', ['codigoPlantilla' => 'salud_horarios', 'tokensDoc' => $tokensDoc ?? []])
 </body>
 
 </html>

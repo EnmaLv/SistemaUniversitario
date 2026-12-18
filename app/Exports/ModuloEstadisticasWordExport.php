@@ -5,7 +5,6 @@ namespace App\Exports;
 use Carbon\Carbon;
 use PhpOffice\PhpWord\IOFactory;
 use PhpOffice\PhpWord\PhpWord;
-use PhpOffice\PhpWord\SimpleType\Jc;
 
 class ModuloEstadisticasWordExport
 {
@@ -17,34 +16,13 @@ class ModuloEstadisticasWordExport
         string $periodo = 'mensual'
     ): string {
         $phpWord = new PhpWord();
-        $phpWord->setDefaultFontName('Arial');
-        $phpWord->setDefaultFontSize(11);
-
-        $section = $phpWord->addSection([
-            'marginTop'    => 1440,
-            'marginBottom' => 1440,
-            'marginLeft'   => 1440,
-            'marginRight'  => 1440,
-        ]);
-
-        // Header / Footer Institucional
-        $header = $section->addHeader();
-        if (file_exists(public_path('img/encabezado.png'))) {
-            $header->addImage(public_path('img/encabezado.png'), ['width' => 450, 'alignment' => Jc::CENTER]);
-        }
-
-        $footer = $section->addFooter();
-        if (file_exists(public_path('img/pie.png'))) {
-            $footer->addImage(public_path('img/pie.png'), ['width' => 450, 'alignment' => Jc::CENTER]);
-        }
-
-        // Título
-        $titleStyle    = ['bold' => true, 'size' => 18, 'color' => '0F172A'];
-        $subtitleStyle = ['bold' => true, 'size' => 12, 'color' => '64748B'];
-
-        $section->addText('REPORTE ESTADÍSTICO DE ' . mb_strtoupper($modulo), $titleStyle, ['alignment' => Jc::CENTER]);
-        $section->addText("Módulo {$modulo} — Coordinación de Bienestar Estudiantil", $subtitleStyle, ['alignment' => Jc::CENTER]);
-        $section->addTextBreak(1);
+        $cfg = \App\Services\FormatoDocumentoService::configurarPhpWord(
+            $phpWord,
+            'general_estadisticas_modulo',
+            ['modulo' => $modulo, 'periodo' => $periodo]
+        );
+        $section = $cfg['section'];
+        $plantilla = $cfg['plantilla'];
 
         // Metadatos
         $filterStyle      = ['bold' => true, 'size' => 11, 'color' => '1B1B1B'];
@@ -104,6 +82,8 @@ class ModuloEstadisticasWordExport
                 $table->addCell(3000)->addText($valText, $valStyle);
             }
         }
+
+        \App\Services\FormatoDocumentoService::cerrarPhpWord($section, $plantilla, ['modulo' => $modulo, 'periodo' => $periodo]);
 
         $tempFile = tempnam(sys_get_temp_dir(), 'word_est_') . '.docx';
         $writer   = IOFactory::createWriter($phpWord, 'Word2007');

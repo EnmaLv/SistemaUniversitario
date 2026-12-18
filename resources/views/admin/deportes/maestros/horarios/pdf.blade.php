@@ -3,10 +3,8 @@
 <head>
     <meta charset="utf-8">
     <title>Horarios de los espacios deportivos</title>
+    @include('pdf.partials.estilo-institucional', ['codigoPlantilla' => 'deportes_horarios'])
     <style>
-        @page { size: a4 landscape; margin: 10mm; }
-        body { font-family: DejaVu Sans, sans-serif; font-size: 9px; color: #111827; }
-        h1 { margin: 0; font-size: 16px; text-align: center; color: #7f1d1d; text-transform: uppercase; }
         .sub { text-align: center; margin: 3px 0 10px; color: #374151; font-size: 10px; }
         table { width: 100%; border-collapse: collapse; table-layout: fixed; }
         th { background: #7f1d1d; color: #fff; padding: 5px 3px; font-size: 9px; text-transform: uppercase; }
@@ -21,7 +19,15 @@
     </style>
 </head>
 <body>
-    <h1>Horarios de los espacios deportivos</h1>
+    @php
+        $tokensDoc = [
+            'semana'        => $lunes->format('d/m/Y') . ' al ' . $domingo->format('d/m/Y'),
+            'fecha_emision' => now()->format('d/m/Y'),
+        ];
+    @endphp
+    @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'deportes_horarios'])
+    @include('pdf.partials.encabezado-plantilla', ['codigoPlantilla' => 'deportes_horarios', 'tokensDoc' => $tokensDoc ?? []])
+
     <p class="sub">Semana del {{ $lunes->format('d/m/Y') }} al {{ $domingo->format('d/m/Y') }}</p>
 
     <table>
@@ -58,5 +64,7 @@
     </table>
 
     <p class="pie">Rojo: una sola vez · Azul: se repite cada semana · Naranja: torneo. Generado el {{ now()->format('d/m/Y h:i A') }}.</p>
+
+    @include('pdf.partials.cierre-firmas-plantilla', ['codigoPlantilla' => 'deportes_horarios', 'tokensDoc' => $tokensDoc ?? []])
 </body>
 </html>

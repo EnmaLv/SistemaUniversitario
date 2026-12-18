@@ -21,9 +21,10 @@ class HorarioDeporteController extends Controller
     {
         $datos = $this->agenda($request);
 
-        return Pdf::loadView('admin.deportes.maestros.horarios.pdf', $datos)
-            ->setPaper('a4', 'landscape')
-            ->stream('agenda_deportes_' . $datos['lunes']->format('Y-m-d') . '.pdf');
+        $pdf = Pdf::loadView('admin.deportes.maestros.horarios.pdf', $datos);
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'deportes_horarios');
+
+        return $pdf->stream('agenda_deportes_' . $datos['lunes']->format('Y-m-d') . '.pdf');
     }
 
     private function agenda(Request $request): array

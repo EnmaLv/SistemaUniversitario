@@ -161,11 +161,14 @@ class CalendarioDeportivoController extends Controller
 
         $torneo = $calendario->esTorneo() ? $bloques->first()->torneos()->latest('id_tde')->first() : null;
 
-        return Pdf::loadView('admin.deportes.carteles.pdf', [
+        $pdf = Pdf::loadView('admin.deportes.carteles.pdf', [
             'actividad' => $calendario,
             'bloques'   => $bloques,
             'torneo'    => $torneo,
-        ])->setPaper('letter', 'portrait')->stream('cartel_actividad_' . $calendario->id_acb . '.pdf');
+        ]);
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'deportes_cartel');
+
+        return $pdf->stream('cartel_actividad_' . $calendario->id_acb . '.pdf');
     }
 
     private function datosFormulario(?DeporteCalendario $actividad): array

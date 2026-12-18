@@ -13,28 +13,18 @@ class EstadisticasWordExport
     public static function generate($citas, $resumen, $fechaInicio, $fechaFin, $estado, $avanceNombre, $estadoAnimoNombre, $prioridad, $psicologo, $periodo)
     {
         $phpWord = new PhpWord();
-        $phpWord->setDefaultFontName('Arial');
-        $phpWord->setDefaultFontSize(11);
-        
-        $section = $phpWord->addSection([
-            'marginTop' => 1440,
-            'marginBottom' => 1440,
-            'marginLeft' => 1440,
-            'marginRight' => 1440,
-        ]);
 
-        $header = $section->addHeader();
-        $header->addImage(public_path('img/encabezado.png'), ['width' => 450, 'alignment' => Jc::CENTER]);
-        $footer = $section->addFooter();
-        $footer->addImage(public_path('img/pie.png'), ['width' => 450, 'alignment' => Jc::CENTER]);
-
-        // Encabezado del reporte
-        $titleStyle = ['bold' => true, 'size' => 18, 'color' => '0F172A'];
-        $subtitleStyle = ['bold' => true, 'size' => 12, 'color' => '64748B'];
-        $section->addText('REPORTE COMPLETO DE ESTADÍSTICAS', $titleStyle, ['alignment' => Jc::CENTER]);
-        
         $psicologoNombre = $psicologo->nombres ?? $psicologo->name ?? '';
         if (isset($psicologo->apellidos)) $psicologoNombre .= ' ' . $psicologo->apellidos;
+
+        [$section, $plantilla] = \App\Services\FormatoDocumentoService::configurarPhpWord(
+            $phpWord,
+            'psicologia_estadisticas',
+            ['psicologo_nombre' => trim($psicologoNombre)]
+        );
+
+        // Subtítulo del reporte
+        $subtitleStyle = ['bold' => true, 'size' => 12, 'color' => '64748B'];
         $section->addText('Psicólogo: ' . trim($psicologoNombre), $subtitleStyle, ['alignment' => Jc::CENTER]);
         $section->addTextBreak(1);
 
@@ -203,6 +193,8 @@ class EstadisticasWordExport
                 self::addSummaryRow($summaryTable, '- ' . $animo . ':', $cantidad);
             }
         }
+
+        \App\Services\FormatoDocumentoService::cerrarPhpWord($section, $plantilla);
 
         $objWriter = IOFactory::createWriter($phpWord, 'Word2007');
         

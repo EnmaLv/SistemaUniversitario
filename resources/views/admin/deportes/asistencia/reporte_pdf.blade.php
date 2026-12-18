@@ -8,16 +8,22 @@
         $listas[] = [$reporte['cerrada'] ? 'Inasistentes' : 'Pendientes (asistencia sin cerrar)', $reporte['inasistentes']];
         $listas[] = [$actividad?->esTorneo() ? 'Asistieron sin estar en un equipo' : 'Asistieron sin estar inscritos', $reporte['no_inscritos']];
     }
+
+    $tokensDoc = [
+        'actividad'     => $torneo?->nombre_tde ?? $actividad?->nombre_cld ?? '',
+        'disciplina'    => $bloque->actividad?->nombre_acd ?? '',
+        'espacio'       => $bloque->espacio?->nombre_epd ?? '',
+        'fecha_evento'  => $fecha->format('d/m/Y'),
+        'fecha_emision' => now()->format('d/m/Y'),
+    ];
 @endphp
 <!doctype html>
 <html lang="es">
 <head>
     <meta charset="utf-8">
     <title>Reporte de asistencia</title>
+    @include('pdf.partials.estilo-institucional', ['codigoPlantilla' => 'deportes_asistencia_reporte'])
     <style>
-        @page { size: letter portrait; margin: 14mm 12mm; }
-        body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #111827; }
-        h1 { margin: 0; font-size: 18px; text-align: center; color: #7f1d1d; text-transform: uppercase; }
         h2 { font-size: 12px; margin: 14px 0 4px; color: #7f1d1d; text-transform: uppercase; }
         .sub { text-align: center; margin: 4px 0 14px; color: #374151; }
         .resumen { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
@@ -31,7 +37,9 @@
     </style>
 </head>
 <body>
-    <h1>Reporte de asistencia</h1>
+    @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'deportes_asistencia_reporte'])
+    @include('pdf.partials.encabezado-plantilla', ['codigoPlantilla' => 'deportes_asistencia_reporte', 'tokensDoc' => $tokensDoc ?? []])
+
     <p class="sub">
         <strong>{{ $torneo?->nombre_tde ?? $actividad?->nombre_cld }}</strong><br>
         {{ $bloque->actividad?->nombre_acd }} · {{ $bloque->espacio?->nombre_epd }} · {{ \App\Models\Deporte\DeporteCalendario::DIAS_LEGIBLES[\App\Models\Deporte\DeporteCalendario::diaDeFecha($fecha)] }} {{ $fecha->format('d/m/Y') }} · {{ $bloque->horas() }}
@@ -72,5 +80,7 @@
         {{ $reporte['cerrada'] ? 'Asistencia cerrada el ' . $sesion->cerrada_en_sad?->format('d/m/Y h:i A') . '.' : 'Asistencia sin cerrar.' }}
         Generado el {{ now()->format('d/m/Y h:i A') }}.
     </p>
+
+    @include('pdf.partials.cierre-firmas-plantilla', ['codigoPlantilla' => 'deportes_asistencia_reporte', 'tokensDoc' => $tokensDoc ?? []])
 </body>
 </html>

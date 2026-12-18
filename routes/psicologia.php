@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\Configuracion\PlantillaDocumentoController;
 use App\Http\Controllers\salud\AgendaController;
 use App\Http\Controllers\salud\HorarioController;
 use App\Http\Controllers\salud\AvanceSesionController;
@@ -192,4 +193,10 @@ Route::middleware('rol.psicologo')->group(function () {
     Route::post('/psicologia/maestros/historias/{paciente}/evolucion', [HistoriaController::class, 'storeEvolucion'])->name('admin.psicologia.maestros.historias.evolucion.store');
     Route::post('/psicologia/maestros/historias/{paciente}/evolucion-pdf', [HistoriaController::class, 'evolucionPdf'])->name('admin.psicologia.maestros.historias.evolucion.pdf');
     Route::post('/psicologia/maestros/historias/{paciente}/evolucion-word', [HistoriaController::class, 'evolucionWord'])->name('admin.psicologia.maestros.historias.evolucion.word');
+
+    Route::get('/psicologia/maestros/formatos-documentos', [PlantillaDocumentoController::class, 'indexPsicologia'])->name('admin.psicologia.maestros.formatos_documentos.index');
+    Route::get('/psicologia/maestros/formatos-documentos/{id}/editar', [PlantillaDocumentoController::class, 'editPsicologia'])->whereNumber('id')->name('admin.psicologia.maestros.formatos_documentos.edit');
+    Route::put('/psicologia/maestros/formatos-documentos/{id}', [PlantillaDocumentoController::class, 'updatePsicologia'])->whereNumber('id')->name('admin.psicologia.maestros.formatos_documentos.update');
+    Route::post('/psicologia/maestros/formatos-documentos/{id}/restaurar', [PlantillaDocumentoController::class, 'restaurarPsicologia'])->whereNumber('id')->name('admin.psicologia.maestros.formatos_documentos.restaurar');
+    Route::get('/psicologia/maestros/formatos-documentos/{id}/preview-pdf', [PlantillaDocumentoController::class, 'previewPdfPsicologia'])->whereNumber('id')->name('admin.psicologia.maestros.formatos_documentos.preview_pdf');
 });

@@ -374,6 +374,7 @@ class HorarioController extends Controller
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('admin.psicologia.maestros.horarios.pdf', compact('horariosPorDia', 'dias', 'psicologo'))
             ->setPaper('a4', 'landscape');
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'psicologia_horarios');
 
         return $pdf->stream('Horario_Psicologo_' . \Illuminate\Support\Str::slug($psicologo->name) . '.pdf');
     }

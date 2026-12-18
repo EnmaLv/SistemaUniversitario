@@ -3,12 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <title>Informe Psicológico {{ $informe->codigo_ips }}</title>
+    @include('pdf.partials.estilo-institucional', ['codigoPlantilla' => 'psicologia_informe'])
     <style>
-        body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #1f2937; margin: 28px 34px; line-height: 1.5; }
-        .header { text-align: center; border-bottom: 2px solid #991b1b; padding-bottom: 12px; margin-bottom: 18px; }
-        .header .inst { font-size: 10px; font-weight: bold; color: #4b5563; text-transform: uppercase; letter-spacing: 0.5px; }
-        .header h1 { margin: 4px 0; font-size: 16px; color: #991b1b; text-transform: uppercase; }
-        .header .meta { font-size: 10px; color: #374151; }
+        .meta { text-align: center; font-size: 10px; color: #374151; border-bottom: 2px solid #991b1b; padding-bottom: 8px; margin-bottom: 16px; }
         .box { border: 1px solid #d1d5db; border-radius: 6px; padding: 12px 14px; margin-bottom: 14px; background: #f9fafb; }
         .box-title { font-size: 10px; font-weight: bold; text-transform: uppercase; color: #991b1b; border-bottom: 1px solid #e5e7eb; padding-bottom: 4px; margin-bottom: 8px; }
         table.info { width: 100%; border-collapse: collapse; }
@@ -16,22 +13,28 @@
         .section { margin-bottom: 14px; }
         .section h3 { font-size: 11px; font-weight: bold; text-transform: uppercase; color: #111827; border-left: 3px solid #991b1b; padding-left: 8px; margin-bottom: 6px; }
         .section p { margin: 0; text-align: justify; white-space: pre-line; font-size: 11px; }
-        .signatures { width: 100%; border-collapse: collapse; margin-top: 52px; }
-        .signatures td { width: 50%; text-align: center; padding: 0 22px; vertical-align: bottom; }
-        .sig-line { border-top: 1px solid #111827; padding-top: 6px; margin-top: 48px; font-size: 10px; }
-        .stamp-note { font-size: 9px; color: #6b7280; margin-top: 4px; }
-        .footer { margin-top: 26px; border-top: 1px solid #e5e7eb; padding-top: 8px; font-size: 9px; color: #6b7280; text-align: center; }
+        .note-footer { margin-top: 16px; border-top: 1px solid #e5e7eb; padding-top: 8px; font-size: 9px; color: #6b7280; text-align: center; }
     </style>
 </head>
 <body>
-    <div class="header">
-        <div class="inst">República Bolivariana de Venezuela<br>Universidad Politécnica Territorial del Oeste de Sucre "Clodosbaldo Russián"</div>
-        <h1>Informe Psicológico Emitible</h1>
-        <div class="meta">
-            <strong>Código:</strong> {{ $informe->codigo_ips }} &nbsp;|&nbsp;
-            <strong>Fecha de Emisión:</strong> {{ now()->format('d/m/Y') }} &nbsp;|&nbsp;
-            <strong>Lapso:</strong> {{ optional($informe->lapso)->codigo_laa ?? 'Vigente' }}
-        </div>
+    @php
+        $pacienteNombre = $pacientePersona ? trim($pacientePersona->nombres_per . ' ' . $pacientePersona->apellidos_per) : 'N/A';
+        $psicologoNombre = $psicologoPersona ? trim($psicologoPersona->nombres_per . ' ' . $psicologoPersona->apellidos_per) : 'Psicólogo Tratante';
+        $tokensDoc = [
+            'codigo' => $informe->codigo_ips ?? '',
+            'paciente_nombre' => $pacienteNombre,
+            'cedula' => $pacientePersona->cedula_per ?? '-',
+            'psicologo_nombre' => $psicologoNombre,
+            'fecha_emision' => now()->format('d/m/Y'),
+        ];
+    @endphp
+    @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'psicologia_informe'])
+    @include('pdf.partials.encabezado-plantilla', ['codigoPlantilla' => 'psicologia_informe', 'tokensDoc' => $tokensDoc ?? []])
+
+    <div class="meta">
+        <strong>Código:</strong> {{ $informe->codigo_ips }} &nbsp;|&nbsp;
+        <strong>Fecha de Emisión:</strong> {{ now()->format('d/m/Y') }} &nbsp;|&nbsp;
+        <strong>Lapso:</strong> {{ optional($informe->lapso)->codigo_laa ?? 'Vigente' }}
     </div>
 
     <div class="box">
@@ -84,27 +87,14 @@
         </div>
     @endif
 
-    <table class="signatures">
-        <tr>
-            <td>
-                <div class="sig-line">
-                    <strong>{{ $psicologoPersona ? trim($psicologoPersona->nombres_per . ' ' . $psicologoPersona->apellidos_per) : 'Psicólogo Tratante' }}</strong><br>
-                    Psicólogo / Área de Salud Mental UPTP
-                </div>
-                <div class="stamp-note">Firma manuscrita y sello húmedo del profesional</div>
-            </td>
-            <td>
-                <div class="sig-line">
-                    <strong>Dirección de Bienestar Estudiantil</strong><br>
-                    Recepción y Validación Institucional
-                </div>
-                <div class="stamp-note">Firma y sello húmedo de Bienestar Estudiantil</div>
-            </td>
-        </tr>
-    </table>
+    <div style="margin-top: 14px; font-size: 10px; color: #374151;">
+        <strong>Profesional Tratante:</strong> {{ $psicologoNombre }} — Psicólogo / Área de Salud Mental UPTP
+    </div>
 
-    <div class="footer">
+    <div class="note-footer">
         Documento emitido con fines administrativos e institucionales. La historia clínica y notas privadas de sesión permanecen bajo reserva profesional.
     </div>
+
+    @include('pdf.partials.cierre-firmas-plantilla', ['codigoPlantilla' => 'psicologia_informe', 'tokensDoc' => $tokensDoc ?? []])
 </body>
 </html>

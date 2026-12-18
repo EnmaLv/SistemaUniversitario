@@ -285,7 +285,8 @@
             $gestionPsicoOpen = request()->routeIs('admin.psicologia.maestros.talleres.*')
                 || request()->routeIs('admin.psicologia.maestros.cambio_pnf.*')
                 || request()->routeIs('admin.psicologia.maestros.informes.*')
-                || request()->routeIs('admin.psicologia.maestros.familiares.*');
+                || request()->routeIs('admin.psicologia.maestros.familiares.*')
+                || request()->routeIs('admin.psicologia.maestros.formatos_documentos.*');
         @endphp
         <div x-data="{ open: {{ $gestionPsicoOpen ? 'true' : 'false' }} }" class="w-full space-y-1">
             <button @click="open = !open"
@@ -328,6 +329,13 @@
                         class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->routeIs('admin.psicologia.maestros.familiares.*') ? 'bg-[#623739] text-white font-semibold' : 'text-white/80 hover:bg-[#623739]/60 hover:text-white' }}">
                         <i class="fas fa-people-roof text-xs w-4 text-center flex-shrink-0"></i>
                         <span class="truncate">Familiares Comunidad</span>
+                    </a>
+                @endcanMenu
+                @canMenu('informes_psicologia')
+                    <a href="{{ route('admin.psicologia.maestros.formatos_documentos.index') }}"
+                        class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->routeIs('admin.psicologia.maestros.formatos_documentos.*') ? 'bg-[#623739] text-white font-semibold' : 'text-white/80 hover:bg-[#623739]/60 hover:text-white' }}">
+                        <i class="fas fa-file-lines text-xs w-4 text-center flex-shrink-0"></i>
+                        <span class="truncate">Formatos PDF / Word</span>
                     </a>
                 @endcanMenu
             </div>

@@ -115,14 +115,16 @@ class BitacoraController extends Controller
         $registros = BitacoraModelo::query()->filtrar($filtros)->orderByDesc('id_bis')->limit($limite)->get();
         $total = BitacoraModelo::query()->filtrar($filtros)->count();
 
-        $pdf = Pdf::loadView('admin.configuracion.bitacora.pdf', [
+        $pdf = Pdf::loadView('admin.configuracion.bitacora.pdf', array_merge([
             'registros' => $registros,
             'filtros'   => $filtros,
             'total'     => $total,
             'limite'    => $limite,
             'generado'  => now(),
             'usuario'   => auth()->user(),
-        ])->setPaper('letter', 'landscape');
+        ], \App\Services\FormatoDocumentoService::datosVistaPdf('admin_bitacora')));
+
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'admin_bitacora');
 
         return $pdf->download('bitacora_' . now()->format('Ymd_His') . '.pdf');
     }

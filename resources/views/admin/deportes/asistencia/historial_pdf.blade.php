@@ -3,10 +3,8 @@
 <head>
     <meta charset="utf-8">
     <title>Asistencia por persona</title>
+    @include('pdf.partials.estilo-institucional', ['codigoPlantilla' => 'deportes_asistencia_historial'])
     <style>
-        @page { size: letter portrait; margin: 14mm 12mm; }
-        body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #111827; }
-        h1 { margin: 0; font-size: 18px; text-align: center; color: #7f1d1d; text-transform: uppercase; }
         .sub { text-align: center; margin: 4px 0 14px; color: #374151; }
         .resumen { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
         .resumen td { border: 1px solid #d1d5db; padding: 6px; text-align: center; }
@@ -19,7 +17,16 @@
     </style>
 </head>
 <body>
-    <h1>Asistencia por persona</h1>
+    @php
+        $tokensDoc = [
+            'actividad'     => $actividad->nombre_cld ?? '',
+            'sede'          => $actividad->sede?->nombre_sed ?? '',
+            'fecha_emision' => now()->format('d/m/Y'),
+        ];
+    @endphp
+    @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'deportes_asistencia_historial'])
+    @include('pdf.partials.encabezado-plantilla', ['codigoPlantilla' => 'deportes_asistencia_historial', 'tokensDoc' => $tokensDoc ?? []])
+
     <p class="sub">
         <strong>{{ $actividad->nombre_cld }}</strong><br>
         {{ $actividad->descripcionCuando() }}{{ $actividad->sede ? ' · ' . $actividad->sede->nombre_sed : '' }}
@@ -63,5 +70,7 @@
     </table>
 
     <p class="nota">Solo cuentan las sesiones con la asistencia cerrada. Generado el {{ now()->format('d/m/Y h:i A') }}.</p>
+
+    @include('pdf.partials.cierre-firmas-plantilla', ['codigoPlantilla' => 'deportes_asistencia_historial', 'tokensDoc' => $tokensDoc ?? []])
 </body>
 </html>

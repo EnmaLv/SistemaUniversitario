@@ -20,21 +20,16 @@ class EstadisticasModuloExportService
     ): Response {
         ini_set('memory_limit', '512M');
 
-        $pdf = Pdf::loadView('pdf.modulo-estadisticas', [
+        $pdf = Pdf::loadView('pdf.modulo-estadisticas', array_merge([
             'modulo'      => $modulo,
             'subtitulo'   => $subtitulo,
             'resumen'     => $resumen,
             'fechaInicio' => $fechaInicio,
             'fechaFin'    => $fechaFin,
             'periodo'     => $periodo,
-        ]);
+        ], \App\Services\FormatoDocumentoService::datosVistaPdf('general_estadisticas_modulo', ['modulo' => $modulo])));
 
-        $pdf->setPaper('A4', 'landscape');
-        $pdf->setOptions([
-            'isRemoteEnabled'      => true,
-            'isHtml5ParserEnabled' => true,
-            'defaultFont'          => 'DejaVu Sans',
-        ]);
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'general_estadisticas_modulo');
 
         $slug = Str::slug($modulo);
         return $pdf->stream("reporte-{$slug}-" . now()->format('Ymd_His') . '.pdf');

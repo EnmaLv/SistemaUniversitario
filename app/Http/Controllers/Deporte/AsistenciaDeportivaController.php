@@ -158,11 +158,14 @@ class AsistenciaDeportivaController extends Controller
     {
         $bloque = ServicioAsistencia::bloque($sesion);
 
-        return Pdf::loadView('admin.deportes.asistencia.reporte_pdf', [
+        $pdf = Pdf::loadView('admin.deportes.asistencia.reporte_pdf', [
             'sesion'  => $sesion->load('cerradaPor.persona'),
             'bloque'  => $bloque,
             'reporte' => ServicioAsistencia::reporteEvento($sesion, $bloque),
-        ])->setPaper('letter', 'portrait')->stream('asistencia_' . $sesion->id_sab . '.pdf');
+        ]);
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'deportes_asistencia_reporte');
+
+        return $pdf->stream('asistencia_' . $sesion->id_sab . '.pdf');
     }
 
     public function historial(DeporteCalendario $calendario)
@@ -182,9 +185,12 @@ class AsistenciaDeportivaController extends Controller
     {
         abort_unless($calendario->esRecurrente(), 404);
 
-        return Pdf::loadView('admin.deportes.asistencia.historial_pdf', [
+        $pdf = Pdf::loadView('admin.deportes.asistencia.historial_pdf', [
             'actividad' => $calendario->load(['programa', 'sede', 'horarios.detalleDeporte', 'horarios.actividad', 'horarios.espacio']),
             'historial' => ServicioAsistencia::historial($calendario),
-        ])->setPaper('letter', 'portrait')->stream('historial_asistencia_' . $calendario->id_acb . '.pdf');
+        ]);
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'deportes_asistencia_historial');
+
+        return $pdf->stream('historial_asistencia_' . $calendario->id_acb . '.pdf');
     }
 }

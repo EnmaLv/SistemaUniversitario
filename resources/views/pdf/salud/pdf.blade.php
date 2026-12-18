@@ -4,70 +4,16 @@
 <head>
     <meta charset="UTF-8">
     <title>Reporte Estadístico de Salud</title>
+    @include('pdf.partials.estilo-institucional', ['codigoPlantilla' => 'salud_estadisticas'])
     <style>
-        @page {
-            margin: 30px 40px 60px 40px;
-        }
-
         * {
             box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Arial', ;
-            background-color: #ffffff;
-            margin: 0;
-            padding: 0;
-            color: #1f2937;
-            font-size: 9.5px;
-            line-height: 1.5;
         }
 
         /* ============================================================
            COLOR DE ACENTO ÚNICO
            ============================================================ */
         /* --accent: #1f4e3d (verde institucional apagado) */
-
-        /* ===================== HEADER ===================== */
-        .institutional-header {
-            text-align: center;
-            padding-top: 0;
-            margin-bottom: 18px;
-        }
-
-        .header-image {
-            max-height: 95px;
-            width: 100%;
-            object-fit: contain;
-        }
-
-        /* ===================== TÍTULO ===================== */
-        .document-title {
-            text-align: left;
-            margin-bottom: 4px;
-        }
-
-        .document-title h1 {
-            font-size: 15px;
-            margin: 0;
-            font-weight: normal;
-            color: #111827;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-        }
-
-        .document-title p {
-            margin: 2px 0 0 0;
-            font-size: 9px;
-            color: #6b7280;
-            letter-spacing: 0.3px;
-        }
-
-        .document-header-line {
-            border-bottom: 1px solid #1f4e3d;
-            margin-top: 8px;
-            margin-bottom: 18px;
-        }
 
         /* ===================== METADATA ===================== */
         .metadata {
@@ -385,110 +331,20 @@
             font-size: 8.5px;
             font-style: italic;
         }
-
-        /* ===================== FIRMA ===================== */
-        .signatures {
-            margin-top: 50px;
-            page-break-inside: avoid;
-        }
-
-        .signatures table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        .signatures td {
-            width: 50%;
-            text-align: center;
-            padding: 0 20px;
-            vertical-align: bottom;
-        }
-
-        .signature-line {
-            border-top: 1px solid #9ca3af;
-            width: 180px;
-            margin: 40px auto 6px auto;
-        }
-
-        .signature-name {
-            font-size: 8.5px;
-            color: #111827;
-            font-weight: bold;
-            margin-bottom: 2px;
-        }
-
-        .signature-role {
-            font-size: 7.5px;
-            color: #9ca3af;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-        }
-
-        /* ===================== FOOTER ===================== */
-        .footer {
-            position: fixed;
-            bottom: -40px;
-            left: 0;
-            right: 0;
-            padding-top: 6px;
-            border-top: 1px solid #e5e7eb;
-            font-size: 7.5px;
-            color: #9ca3af;
-        }
-
-        .footer table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        .footer td {
-            padding: 0;
-        }
-
-        .footer .left {
-            text-align: left;
-        }
-
-        .footer .right {
-            text-align: right;
-        }
-
-        .footer .page-num:after {
-            content: counter(page);
-        }
     </style>
 </head>
 
 <body>
-
-    {{-- ============================================================ --}}
-    {{-- ENCABEZADO INSTITUCIONAL --}}
-    {{-- ============================================================ --}}
     @php
-        $cintilloPath = public_path('img/CintilloUPTP.png');
-        $cintilloBase64 = file_exists($cintilloPath)
-            ? 'data:image/png;base64,' . base64_encode(file_get_contents($cintilloPath))
-            : null;
+        $tokensDoc = [
+            'periodo'       => \Carbon\Carbon::parse($fechaInicio)->format('d/m/Y') . ' - ' . \Carbon\Carbon::parse($fechaFin)->format('d/m/Y'),
+            'tipo'          => $periodo ?? 'Personalizado',
+            'alcance'       => $reportType ?? 'Completo',
+            'fecha_emision' => now()->format('d/m/Y'),
+        ];
     @endphp
-
-    @if ($cintilloBase64)
-        <div class="institutional-header">
-            <img src="{{ $cintilloBase64 }}" class="header-image" alt="Encabezado Institucional">
-        </div>
-    @else
-        <div class="institutional-header" style="padding: 20px; text-align: center; border-bottom: 1px solid #e5e7eb;">
-            <p style="color: #9ca3af; font-size: 9px; margin: 0;">[Imagen institucional no disponible]</p>
-        </div>
-    @endif
-
-    {{-- ============================================================ --}}
-    {{-- TÍTULO --}}
-    {{-- ============================================================ --}}
-    <div class="document-title">
-        <h1>Reporte Estadístico</h1>
-        <p>Análisis de consultas, recetas y dispensaciones</p>
-    </div>
-    <div class="document-header-line"></div>
+    @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'salud_estadisticas'])
+    @include('pdf.partials.encabezado-plantilla', ['codigoPlantilla' => 'salud_estadisticas', 'tokensDoc' => $tokensDoc ?? []])
 
     {{-- ============================================================ --}}
     {{-- METADATA --}}
@@ -1225,41 +1081,7 @@
         </div>
     @endif
 
-    {{-- ============================================================ --}}
-    {{-- FIRMAS --}}
-    {{-- ============================================================ --}}
-    <div class="signatures">
-        <table>
-            <tr>
-                <td>
-                    <div class="signature-line"></div>
-                    <div class="signature-name">Coordinación de Salud</div>
-                    <div class="signature-role">Sello y firma</div>
-                </td>
-                <td>
-                    <div class="signature-line"></div>
-                    <div class="signature-name">Dirección de Bienestar Estudiantil</div>
-                    <div class="signature-role">Sello y firma</div>
-                </td>
-            </tr>
-        </table>
-    </div>
-
-    {{-- ============================================================ --}}
-    {{-- FOOTER --}}
-    {{-- ============================================================ --}}
-    <div class="footer">
-        <table>
-            <tr>
-                <td class="left">
-                    UPTP · Reporte Estadístico del Módulo Salud · {{ now()->format('d/m/Y H:i') }}
-                </td>
-                <td class="right">
-                    Página <span class="page-num"></span>
-                </td>
-            </tr>
-        </table>
-    </div>
+    @include('pdf.partials.cierre-firmas-plantilla', ['codigoPlantilla' => 'salud_estadisticas', 'tokensDoc' => $tokensDoc ?? []])
 
 </body>
 

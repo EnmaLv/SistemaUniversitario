@@ -99,6 +99,7 @@ class HistoriaController extends Controller
 
         $pdf = PDF::loadView('admin.psicologia.maestros.historias.listadoPDF', compact('historias', 'search', 'filterNames'))
             ->setPaper('a4', 'landscape');
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'psicologia_historia_listado');
 
         return $pdf->stream('Listado_Pacientes_' . date('Y_m_d') . '.pdf');
     }
@@ -412,6 +413,7 @@ class HistoriaController extends Controller
 
         $pdf = PDF::loadView('admin.psicologia.maestros.historias.reportePDF', compact('paciente', 'historia', 'seccionesPersonalizadas', 'stats', 'enfermedadesVinculadas'))
             ->setPaper('a4', 'portrait');
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'psicologia_historia_reporte');
 
         return $pdf->stream('Expediente_General_' . Str::slug($paciente->name) . '.pdf');
     }
@@ -463,6 +465,7 @@ class HistoriaController extends Controller
 
         $pdf = PDF::loadView('admin.psicologia.maestros.historias.expedienteCompletoPDF', compact('paciente', 'historia', 'seccionesPersonalizadas', 'enfermedadesVinculadas', 'citasSeleccionadas', 'stats'))
             ->setPaper('a4', 'portrait');
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'psicologia_historia_expediente');
 
         return $pdf->stream('Expediente_Completo_' . Str::slug($paciente->name) . '.pdf');
     }
@@ -532,6 +535,7 @@ class HistoriaController extends Controller
                 foreach ($citasSeleccionadas as $cita) {
                     $citasUna = collect([$cita]);
                     $pdf = PDF::loadView('admin.psicologia.maestros.historias.evolucionPDF', ['paciente' => $paciente, 'historia' => $historia, 'citasSeleccionadas' => $citasUna, 'stats' => $stats])->setPaper('a4', 'portrait');
+                    \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'psicologia_historia_evolucion');
                     $fecha = $cita->fecha_cps ? $cita->fecha_cps->format('Y-m-d') : 'SinFecha';
                     $pdfContent = $pdf->output();
                     $zip->addFromString("Nota_{$count}_{$fecha}.pdf", $pdfContent);
@@ -545,6 +549,7 @@ class HistoriaController extends Controller
 
         $pdf = PDF::loadView('admin.psicologia.maestros.historias.evolucionPDF', compact('paciente', 'historia', 'citasSeleccionadas', 'stats'))
             ->setPaper('a4', 'portrait');
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'psicologia_historia_evolucion');
 
         return $pdf->stream('Evolucion_' . Str::slug($paciente->name) . '.pdf');
     }

@@ -3,25 +3,29 @@
 <head>
     <meta charset="UTF-8">
     <title>Reporte General de Cambio de PNF</title>
+    @include('pdf.partials.estilo-institucional', ['codigoPlantilla' => 'psicologia_cambio_pnf'])
     <style>
-        body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #1f2937; margin: 20px; }
-        .header { text-align: center; border-bottom: 2px solid #991b1b; padding-bottom: 10px; margin-bottom: 15px; }
-        .header h2 { margin: 0; font-size: 15px; color: #991b1b; text-transform: uppercase; }
-        .header p { margin: 3px 0 0; font-size: 10px; color: #4b5563; }
+        .sub-header { text-align: center; border-bottom: 2px solid #991b1b; padding-bottom: 8px; margin-bottom: 14px; font-size: 11px; color: #4b5563; }
         .stats { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
         .stats td { border: 1px solid #d1d5db; padding: 6px 10px; text-align: center; background: #f9fafb; }
         .stats .val { font-size: 15px; font-weight: bold; color: #111827; display: block; }
         table.data { width: 100%; border-collapse: collapse; margin-top: 10px; }
         table.data th { background: #991b1b; color: #ffffff; padding: 6px; font-size: 10px; text-align: left; text-transform: uppercase; }
         table.data td { border-bottom: 1px solid #e5e7eb; padding: 6px; font-size: 10px; }
-        .footer { margin-top: 18px; font-size: 9px; text-align: right; color: #6b7280; }
+        .footer-meta { margin-top: 14px; font-size: 9px; text-align: right; color: #6b7280; }
     </style>
 </head>
 <body>
-    <div class="header">
-        <h2>Universidad Politécnica Territorial del Oeste de Sucre "Clodosbaldo Russián"</h2>
-        <p>Dirección de Bienestar Estudiantil - Área de Psicología y Orientación Vocacional</p>
-        <p><strong>Reporte General de Solicitudes de Cambio de PNF</strong></p>
+    @php
+        $tokensDoc = [
+            'fecha_emision' => now()->format('d/m/Y'),
+        ];
+    @endphp
+    @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'psicologia_cambio_pnf'])
+    @include('pdf.partials.encabezado-plantilla', ['codigoPlantilla' => 'psicologia_cambio_pnf', 'tokensDoc' => $tokensDoc ?? []])
+
+    <div class="sub-header">
+        <strong>Reporte General de Solicitudes de Cambio de PNF</strong>
     </div>
 
     <table class="stats">
@@ -67,8 +71,10 @@
         </tbody>
     </table>
 
-    <div class="footer">
+    <div class="footer-meta">
         Generado el {{ now()->format('d/m/Y g:i A') }}
     </div>
+
+    @include('pdf.partials.cierre-firmas-plantilla', ['codigoPlantilla' => 'psicologia_cambio_pnf', 'tokensDoc' => $tokensDoc ?? []])
 </body>
 </html>

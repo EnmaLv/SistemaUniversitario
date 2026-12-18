@@ -4,62 +4,17 @@
 <head>
     <meta charset="UTF-8">
     <title>Reporte Estadístico de {{ $modulo }}</title>
+    @include('pdf.partials.estilo-institucional', ['codigoPlantilla' => 'general_estadisticas_modulo'])
     <style>
-        @page {
-            margin: 30px 40px 60px 40px;
-        }
-
         * {
             box-sizing: border-box;
         }
 
         body {
             font-family: 'Arial', sans-serif;
-            background-color: #ffffff;
-            margin: 0;
-            padding: 0;
             color: #1f2937;
             font-size: 9.5px;
             line-height: 1.5;
-        }
-
-        .institutional-header {
-            text-align: center;
-            padding-top: 0;
-            margin-bottom: 18px;
-        }
-
-        .header-image {
-            max-height: 95px;
-            width: 100%;
-            object-fit: contain;
-        }
-
-        .document-title {
-            text-align: left;
-            margin-bottom: 4px;
-        }
-
-        .document-title h1 {
-            font-size: 15px;
-            margin: 0;
-            font-weight: normal;
-            color: #111827;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-        }
-
-        .document-title p {
-            margin: 2px 0 0 0;
-            font-size: 9px;
-            color: #6b7280;
-            letter-spacing: 0.3px;
-        }
-
-        .document-header-line {
-            border-bottom: 1px solid #1f4e3d;
-            margin-top: 8px;
-            margin-bottom: 18px;
         }
 
         .metadata {
@@ -208,93 +163,22 @@
             font-weight: bold;
             color: #111827;
         }
-
-        .signatures {
-            margin-top: 38px;
-            page-break-inside: avoid;
-        }
-
-        .signatures table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        .signatures td {
-            width: 50%;
-            text-align: center;
-            padding: 0 28px;
-            vertical-align: top;
-        }
-
-        .signature-line {
-            border-top: 1px solid #374151;
-            width: 75%;
-            margin: 0 auto 6px auto;
-        }
-
-        .signature-name {
-            font-size: 9.5px;
-            font-weight: bold;
-            color: #111827;
-        }
-
-        .signature-role {
-            font-size: 7.5px;
-            letter-spacing: 0.8px;
-            text-transform: uppercase;
-            color: #9ca3af;
-            margin-top: 2px;
-        }
-
-        .footer {
-            position: fixed;
-            bottom: -40px;
-            left: 0;
-            right: 0;
-            height: 28px;
-            border-top: 1px solid #e5e7eb;
-            padding-top: 6px;
-            font-size: 7.5px;
-            color: #9ca3af;
-        }
-
-        .footer table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        .footer td.left {
-            text-align: left;
-        }
-
-        .footer td.right {
-            text-align: right;
-        }
-
-        .page-num:before {
-            content: counter(page);
-        }
     </style>
 </head>
 
 <body>
-    <div class="institutional-header">
-        @php
-            $encabezadoPath = public_path('img/encabezado.png');
-            $cintilloBase64 = file_exists($encabezadoPath)
-                ? 'data:image/png;base64,' . base64_encode(file_get_contents($encabezadoPath))
-                : null;
-        @endphp
-        @if ($cintilloBase64)
-            <img src="{{ $cintilloBase64 }}" class="header-image" alt="Encabezado Institucional">
-        @endif
-    </div>
-
-    <div class="document-title">
-        <h1>REPORTE ESTADÍSTICO</h1>
-        <p>{{ $subtitulo }}</p>
-    </div>
-    <div class="document-header-line"></div>
+    @php
+        $tokensDoc = [
+            'fecha_emision' => now()->format('d/m/Y H:i'),
+            'modulo' => $modulo,
+            'subtitulo' => $subtitulo ?? '',
+            'periodo' => ucfirst($periodo ?? 'Mensual'),
+            'fecha_inicio' => \Carbon\Carbon::parse($fechaInicio)->format('d/m/Y'),
+            'fecha_fin' => \Carbon\Carbon::parse($fechaFin)->format('d/m/Y'),
+        ];
+    @endphp
+    @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'general_estadisticas_modulo'])
+    @include('pdf.partials.encabezado-plantilla', ['codigoPlantilla' => 'general_estadisticas_modulo', 'tokensDoc' => $tokensDoc ?? []])
 
     <div class="metadata">
         <table>
@@ -424,35 +308,7 @@
         </table>
     @endif
 
-    <div class="signatures">
-        <table>
-            <tr>
-                <td>
-                    <div class="signature-line"></div>
-                    <div class="signature-name">Coordinación de {{ $modulo }}</div>
-                    <div class="signature-role">Sello y firma</div>
-                </td>
-                <td>
-                    <div class="signature-line"></div>
-                    <div class="signature-name">Dirección de Bienestar Estudiantil</div>
-                    <div class="signature-role">Sello y firma</div>
-                </td>
-            </tr>
-        </table>
-    </div>
-
-    <div class="footer">
-        <table>
-            <tr>
-                <td class="left">
-                    UPTP · Reporte Estadístico del Módulo {{ $modulo }} · {{ now()->format('d/m/Y H:i') }}
-                </td>
-                <td class="right">
-                    Página <span class="page-num"></span>
-                </td>
-            </tr>
-        </table>
-    </div>
+    @include('pdf.partials.cierre-firmas-plantilla', ['codigoPlantilla' => 'general_estadisticas_modulo', 'tokensDoc' => $tokensDoc ?? []])
 </body>
 
 </html>

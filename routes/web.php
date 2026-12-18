@@ -9,7 +9,9 @@ use App\Http\Controllers\SedeController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\Admin\Configuracion\BitacoraController;
 use App\Http\Controllers\Admin\Configuracion\EmpleosController;
+use App\Http\Controllers\Admin\Configuracion\FormatoImpresionGlobalController;
 use App\Http\Controllers\Admin\Configuracion\PermisosController;
+use App\Http\Controllers\Admin\Configuracion\PlantillaDocumentoController;
 use App\Http\Controllers\Admin\Configuracion\RolesController;
 use App\Http\Controllers\Admin\Configuracion\SeguridadBloqueosController;
 use App\Http\Controllers\Admin\Configuracion\TransferenciaPoderController;
@@ -425,6 +427,23 @@ Route::middleware(['auth'])->group(function () {
         // BECA
         require __DIR__ . '/beca.php';
 
+        // FORMATOS DE DOCUMENTOS POR MÓDULO
+        Route::get('/formatos-documentos/modulo/{modulo}', [PlantillaDocumentoController::class, 'indexModulo'])
+            ->whereIn('modulo', ['administracion', 'comedor', 'salud', 'deportes'])
+            ->name('admin.formatos_documentos.modulo');
+        Route::get('/formatos-documentos/{id}/editar', [PlantillaDocumentoController::class, 'edit'])
+            ->whereNumber('id')
+            ->name('admin.formatos_documentos.edit');
+        Route::put('/formatos-documentos/{id}', [PlantillaDocumentoController::class, 'update'])
+            ->whereNumber('id')
+            ->name('admin.formatos_documentos.update');
+        Route::post('/formatos-documentos/{id}/restaurar', [PlantillaDocumentoController::class, 'restaurar'])
+            ->whereNumber('id')
+            ->name('admin.formatos_documentos.restaurar');
+        Route::get('/formatos-documentos/{id}/preview-pdf', [PlantillaDocumentoController::class, 'previewPdf'])
+            ->whereNumber('id')
+            ->name('admin.formatos_documentos.preview_pdf');
+
 
         Route::prefix('configuracion')
             ->middleware(\App\Http\Middleware\CheckMenuPermission::class)
@@ -459,6 +478,11 @@ Route::middleware(['auth'])->group(function () {
 
                 Route::get('/transferencia-poder', [TransferenciaPoderController::class, 'index'])->name('admin.configuracion.transferencia_poder.index');
                 Route::post('/transferencia-poder', [TransferenciaPoderController::class, 'transferir'])->name('admin.configuracion.transferencia_poder.transferir');
+
+                Route::get('/formato-impresion', [FormatoImpresionGlobalController::class, 'index'])->name('admin.configuracion.formato_impresion.index');
+                Route::put('/formato-impresion', [FormatoImpresionGlobalController::class, 'update'])->name('admin.configuracion.formato_impresion.update');
+                Route::post('/formato-impresion/restaurar', [FormatoImpresionGlobalController::class, 'restaurar'])->name('admin.configuracion.formato_impresion.restaurar');
+                Route::get('/formato-impresion/preview-pdf', [FormatoImpresionGlobalController::class, 'previewPdf'])->name('admin.configuracion.formato_impresion.preview_pdf');
             });
     });
 });

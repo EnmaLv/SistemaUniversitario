@@ -1118,6 +1118,7 @@ class TallerPsicologiaController extends Controller
 
         $pdf = Pdf::loadView('admin.psicologia.maestros.talleres.reporte_pdf', $datos)
             ->setPaper('a4', 'landscape');
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'psicologia_talleres');
 
         return $pdf->stream('Estadisticas_Asistencia_Talleres_Psicologia_' . now()->format('Ymd_His') . '.pdf');
     }

@@ -3,27 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <title>Reporte de Pacientes</title>
+    @include('pdf.partials.estilo-institucional', ['codigoPlantilla' => 'psicologia_historia_listado'])
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            font-size: 11px;
-            color: #333;
-        }
-        @page { margin: 80px 20px 80px 20px; }
-        header { position: fixed; top: -60px; left: 0px; right: 0px; height: 50px; text-align: center; }
-        footer { position: fixed; bottom: -60px; left: 0px; right: 0px; height: 50px; text-align: center; }
         .header {
             text-align: center;
-            margin-bottom: 20px;
-        }
-        .header h2 {
-            margin: 0;
-            color: #111827;
+            margin-bottom: 16px;
         }
         .header p {
-            margin: 5px 0 0;
+            margin: 4px 0 0;
             color: #666;
-            font-size: 12px;
+            font-size: 11px;
         }
         table {
             width: 100%;
@@ -49,15 +38,15 @@
     </style>
 </head>
 <body>
-    <header>
-        <img src="{{ public_path('img/encabezado.png') }}" style="width: 100%; max-height: 50px; object-fit: contain;" alt="Encabezado" onerror="this.style.display='none'">
-    </header>
-    <footer>
-        <img src="{{ public_path('img/pie.png') }}" style="width: 100%; max-height: 50px; object-fit: contain;" alt="Pie de Página" onerror="this.style.display='none'">
-    </footer>
+    @php
+        $tokensDoc = [
+            'fecha_emision' => date('d/m/Y'),
+        ];
+    @endphp
+    @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'psicologia_historia_listado'])
+    @include('pdf.partials.encabezado-plantilla', ['codigoPlantilla' => 'psicologia_historia_listado', 'tokensDoc' => $tokensDoc ?? []])
     <main>
     <div class="header">
-        <h2>Reporte de Pacientes - Historial Clínico</h2>
         @if(!empty($search))
             <p>Pacientes filtrados por: <strong>"{{ $search }}"</strong></p>
         @else
@@ -114,6 +103,9 @@
         </tbody>
     </table>
     </main>
+
+    @include('pdf.partials.cierre-firmas-plantilla', ['codigoPlantilla' => 'psicologia_historia_listado', 'tokensDoc' => $tokensDoc ?? []])
+
     <script type="text/php">
         if (isset($pdf)) {
             $x = 750;

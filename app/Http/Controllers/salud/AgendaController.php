@@ -292,6 +292,7 @@ class AgendaController extends Controller
             'periodo' => $request->input('periodo', 'mensual'),
             'reportType' => $reportType
         ]);
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'psicologia_estadisticas');
 
         return $pdf->stream('estadisticas_citas.pdf');
     }
@@ -357,6 +358,7 @@ class AgendaController extends Controller
             'admin.psicologia.maestros.agenda.pdf',
             compact('semanasInfo', 'dias', 'psicologo', 'horarios', 'horariosPorDia')
         )->setPaper('a4', 'landscape');
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'psicologia_agenda');
 
         return $pdf->stream('Agenda_Semanal_' . Str::slug($psicologo->username_use ?? 'Psicologo') . '.pdf');
     }
