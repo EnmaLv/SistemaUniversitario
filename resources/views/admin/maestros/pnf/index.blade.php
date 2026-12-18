@@ -13,8 +13,7 @@
         </div>
         <div class="flex items-center gap-3">
             @canRoute('admin.maestros.pnf.store')
-                <button type="button"
-                    onclick="const modal = document.getElementById('modalCrearPnf'); modal?.classList.remove('hidden'); modal?.classList.add('flex'); document.querySelector('#modalCrearPnf input[name=&quot;nombre&quot;]')?.focus();"
+                <button type="button" onclick="abrirModalCrearPnf()"
                     class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                     <i class="fas fa-plus text-xs"></i>
                     <span>Nuevo programa</span>
@@ -73,8 +72,12 @@
                                 @endif
                             </td>
                             <x-table-actions :id="$pnf->id_prg" baseUrl="admin/maestros/pnf" :status="$pnf->status_id == 1" :show="false" :edit="false" :toggle="false">
-                                        @canRoute('admin.maestros.pnf.edit')
-                                            <a href="{{ route('admin.maestros.pnf.edit', ['id' => $pnf->id_prg]) }}" onclick="event.stopPropagation()" class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-amber-500 hover:bg-amber-100 dark:hover:bg-amber-950/50 transition-colors" title="Editar"><i class="fas fa-edit text-xs"></i></a>
+                                        @canRoute('admin.maestros.pnf.update')
+                                            <button type="button"
+                                                onclick="event.stopPropagation(); abrirModalEditarPnf({{ json_encode(['nombre' => $pnf->nombre_prg, 'correo' => $pnf->correo_coordinacion_prg, 'status_id' => $pnf->status_id], JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP) }}, '{{ route('admin.maestros.pnf.update', ['id' => $pnf->id_prg]) }}')"
+                                                class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-amber-500 hover:bg-amber-100 dark:hover:bg-amber-950/50 transition-colors" title="Editar">
+                                                <i class="fas fa-edit text-xs"></i>
+                                            </button>
                                         @endcanRoute
                                         @if ($pnf->status_id == 1)
                                             @canRoute('admin.maestros.pnf.destroy')
@@ -106,14 +109,107 @@
         @endif
     </div>
 
-    <div id="modalCrearPnf" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4">
-        <div class="w-full max-w-lg rounded-2xl border shadow-2xl" style="background-color: var(--bg-card); border-color: var(--border-color);">
-            <div class="flex items-center justify-between border-b px-5 py-4" style="border-color: var(--border-color);"><h3 class="text-lg font-semibold" style="color: var(--text-main);">Crear programa de formación</h3><button type="button" class="text-gray-400 hover:text-red-600" onclick="closeModal('modalCrearPnf')"><i class="fas fa-times"></i></button></div>
-            <form action="{{ route('admin.maestros.pnf.store') }}" method="POST" class="space-y-4 p-5">
-                @csrf <input type="hidden" name="from" value="{{ request('from') }}">
-                <div><label class="mb-2 block text-sm font-bold" style="color: var(--text-main);">Nombre del programa</label><div class="flex items-center rounded-xl border" style="background-color: var(--input-bg); border-color: var(--border-color);"><span class="px-3 text-gray-400"><i class="fas fa-graduation-cap"></i></span><input type="text" name="nombre" class="w-full rounded-xl border-0 bg-transparent px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-red-500/30" style="color: var(--text-main);" placeholder="Ingrese el nombre" value="{{ old('nombre') }}" required></div>@error('nombre')<p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p>@enderror</div>
-                <div><label class="mb-2 block text-sm font-bold" style="color: var(--text-main);">Correo de coordinación (opcional)</label><div class="flex items-center rounded-xl border" style="background-color: var(--input-bg); border-color: var(--border-color);"><span class="px-3 text-gray-400"><i class="fas fa-envelope"></i></span><input type="email" name="correo_coordinacion_prg" maxlength="255" class="w-full rounded-xl border-0 bg-transparent px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-red-500/30" style="color: var(--text-main);" placeholder="coordinacion@uptp.edu.ve" value="{{ old('correo_coordinacion_prg') }}"></div>@error('correo_coordinacion_prg')<p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p>@enderror</div>
-                <div class="flex justify-end gap-3 border-t pt-4" style="border-color: var(--border-color);"><button type="button" class="rounded-xl border px-4 py-2 text-sm font-bold" style="border-color: var(--border-color); color: var(--text-main);" onclick="closeModal('modalCrearPnf')">Cancelar</button><button type="submit" class="rounded-xl bg-red-800 px-4 py-2 text-sm font-extrabold text-white hover:bg-red-900">Guardar Programa</button></div>
+    {{-- Modal para crear y editar programa de formación --}}
+    <div id="modalPnf"
+        class="fixed inset-0 z-50 {{ $errors->has('nombre') || $errors->has('correo_coordinacion_prg') || $errors->has('status_id') ? 'flex' : 'hidden' }} items-center justify-center p-4">
+
+        <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="cerrarModalPnf()"></div>
+
+        <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+            class="relative w-full max-w-md rounded-2xl border shadow-xl overflow-hidden">
+
+            <div class="flex items-center justify-between px-5 py-4 border-b" style="border-color: var(--border-color);">
+                <h3 class="flex items-center gap-2 text-base font-extrabold tracking-tight" style="color: var(--text-main);">
+                    <i id="modalPnfIcon" class="fas fa-plus-circle text-red-800"></i>
+                    <span id="modalPnfTitle">Nuevo Programa de Formación</span>
+                </h3>
+                <button type="button" onclick="cerrarModalPnf()"
+                    class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors">
+                    <i class="fas fa-times text-sm"></i>
+                </button>
+            </div>
+
+            <form id="modalPnfForm" action="{{ old('_modal_action', route('admin.maestros.pnf.store')) }}" method="POST" class="rd-prevent-double-submit">
+                @csrf
+                <input type="hidden" name="_method" id="modalPnfMethod" value="{{ old('_method', 'POST') }}">
+                <input type="hidden" name="_modal_action" id="modalPnfAction" value="{{ old('_modal_action', route('admin.maestros.pnf.store')) }}">
+                <input type="hidden" name="from" value="{{ request('from') }}">
+
+                <div class="px-5 py-5 flex flex-col gap-4">
+                    <div>
+                        <label for="modalPnfNombre" class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                            Nombre del programa <span class="text-rose-600">*</span>
+                        </label>
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                            style="border-color: var(--border-color);">
+                            <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                                style="border-color: var(--border-color);">
+                                <i class="fas fa-graduation-cap text-sm"></i>
+                            </span>
+                            <input type="text" id="modalPnfNombre" name="nombre" maxlength="255" required
+                                placeholder="Ej: Ingeniería en Informática" value="{{ old('nombre') }}"
+                                style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
+                        </div>
+                        @error('nombre')
+                            <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="modalPnfCorreo" class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                            Correo de coordinación <span class="normal-case font-medium text-gray-400">(opcional)</span>
+                        </label>
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                            style="border-color: var(--border-color);">
+                            <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                                style="border-color: var(--border-color);">
+                                <i class="fas fa-envelope text-sm"></i>
+                            </span>
+                            <input type="email" id="modalPnfCorreo" name="correo_coordinacion_prg" maxlength="255"
+                                placeholder="coordinacion@uptp.edu.ve" value="{{ old('correo_coordinacion_prg') }}"
+                                style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
+                        </div>
+                        @error('correo_coordinacion_prg')
+                            <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div id="modalPnfStatusWrap" class="{{ old('_method') === 'PUT' ? '' : 'hidden' }}">
+                        <label for="modalPnfStatus" class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                            Estado
+                        </label>
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                            style="border-color: var(--border-color);">
+                            <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                                style="border-color: var(--border-color);">
+                                <i class="fas fa-toggle-on text-sm"></i>
+                            </span>
+                            <select id="modalPnfStatus" name="status_id"
+                                style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
+                                <option value="1" {{ old('status_id', 1) == 1 ? 'selected' : '' }}>Activo</option>
+                                <option value="2" {{ old('status_id') == 2 ? 'selected' : '' }}>Inactivo</option>
+                            </select>
+                        </div>
+                        @error('status_id')
+                            <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 px-5 py-4 border-t" style="border-color: var(--border-color);">
+                    <button type="button" onclick="cerrarModalPnf()"
+                        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
+                        style="border-color: var(--border-color); color: var(--text-main);">
+                        Cancelar
+                    </button>
+                    <button type="submit"
+                        class="rd-submit-btn inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                        <i class="fas fa-check text-xs"></i> <span id="modalPnfBtnText">Guardar</span>
+                    </button>
+                </div>
             </form>
         </div>
     </div>
@@ -121,8 +217,55 @@
     </div>
 @push('js')
     <script>
-        function openModal(id) { document.getElementById(id)?.classList.replace('hidden', 'flex'); }
-        function closeModal(id) { document.getElementById(id)?.classList.replace('flex', 'hidden'); }
+        function abrirModalCrearPnf() {
+            const storeUrl = @json(route('admin.maestros.pnf.store'));
+            document.getElementById('modalPnfForm').action = storeUrl;
+            document.getElementById('modalPnfAction').value = storeUrl;
+            document.getElementById('modalPnfMethod').value = 'POST';
+            document.getElementById('modalPnfTitle').innerText = 'Nuevo Programa de Formación';
+            document.getElementById('modalPnfBtnText').innerText = 'Guardar';
+            document.getElementById('modalPnfIcon').className = 'fas fa-plus-circle text-red-800';
+            document.getElementById('modalPnfNombre').value = '';
+            document.getElementById('modalPnfCorreo').value = '';
+            document.getElementById('modalPnfStatus').value = '1';
+            document.getElementById('modalPnfStatusWrap').classList.add('hidden');
+            const modal = document.getElementById('modalPnf');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => document.getElementById('modalPnfNombre')?.focus(), 50);
+        }
+
+        function abrirModalEditarPnf(pnf, updateUrl) {
+            document.getElementById('modalPnfForm').action = updateUrl;
+            document.getElementById('modalPnfAction').value = updateUrl;
+            document.getElementById('modalPnfMethod').value = 'PUT';
+            document.getElementById('modalPnfTitle').innerText = 'Editar Programa de Formación';
+            document.getElementById('modalPnfBtnText').innerText = 'Actualizar';
+            document.getElementById('modalPnfIcon').className = 'fas fa-edit text-red-800';
+            document.getElementById('modalPnfNombre').value = pnf.nombre || '';
+            document.getElementById('modalPnfCorreo').value = pnf.correo || '';
+            document.getElementById('modalPnfStatus').value = String(pnf.status_id || 1);
+            document.getElementById('modalPnfStatusWrap').classList.remove('hidden');
+            const modal = document.getElementById('modalPnf');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => document.getElementById('modalPnfNombre')?.focus(), 50);
+        }
+
+        function cerrarModalPnf() {
+            const modal = document.getElementById('modalPnf');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = '';
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') cerrarModalPnf();
+        });
+
         function confirmDelete(event, button) {
             event.preventDefault();
             Swal.fire({ title: '¿Estás seguro?', text: button.closest('form').action.includes('/activar') ? '¿Desea activar el programa?' : '¿Desea inactivar el programa?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#991b1b', cancelButtonColor: '#4b5563', confirmButtonText: 'Sí, continuar', cancelButtonText: 'Cancelar' }).then((result) => { if (result.isConfirmed) button.closest('form').submit(); });

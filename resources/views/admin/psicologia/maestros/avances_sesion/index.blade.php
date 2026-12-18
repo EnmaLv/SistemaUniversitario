@@ -23,12 +23,12 @@
                 </div>
 
                 <div class="flex items-center gap-3">
-                    @canRoute('admin.psicologia.maestros.avances_sesion.create')
-                        <a href="{{ route('admin.psicologia.maestros.avances_sesion.create') }}"
+                    @canRoute('admin.psicologia.maestros.avances_sesion.store')
+                        <button type="button" onclick="abrirModalCrearAvance()"
                             class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                             <i class="fas fa-plus text-xs"></i>
                             <span>Nuevo Avance</span>
-                        </a>
+                        </button>
                     @endcanRoute
                 </div>
             </div>
@@ -122,7 +122,12 @@
                                     @else
                                         <x-table-actions :id="$avance->id_avs"
                                             baseUrl="admin/psicologia/maestros/avances_sesion"
-                                            :show="false" :edit="true" :toggle="false">
+                                            :show="false" :edit="true" :toggle="false"
+                                            :on-edit="'abrirModalEditarAvance(' .
+                                                json_encode(['nombre' => $avance->nombre_avs, 'valor' => $avance->valor_avs, 'descripcion' => $avance->descripcion_avs], JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP) .
+                                                ', `' .
+                                                route('admin.psicologia.maestros.avances_sesion.update', $avance->id_avs) .
+                                                '`)'">
                                             @canRoute('admin.psicologia.maestros.avances_sesion.destroy')
                                                 <form action="{{ route('admin.psicologia.maestros.avances_sesion.destroy', $avance->id_avs) }}"
                                                     method="POST" class="inline">
@@ -161,4 +166,156 @@
 
         </div>
     </div>
+
+    {{-- Modal para crear y editar avance de sesión --}}
+    <div id="modalAvance"
+        class="fixed inset-0 z-50 {{ $errors->has('nombre') || $errors->has('valor') || $errors->has('descripcion') ? 'flex' : 'hidden' }} items-center justify-center p-4">
+
+        <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="cerrarModalAvance()"></div>
+
+        <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+            class="relative w-full max-w-md rounded-2xl border shadow-xl overflow-hidden">
+
+            <div class="flex items-center justify-between px-5 py-4 border-b" style="border-color: var(--border-color);">
+                <h3 class="flex items-center gap-2 text-base font-extrabold tracking-tight" style="color: var(--text-main);">
+                    <i id="modalAvanceIcon" class="fas fa-plus-circle text-red-800"></i>
+                    <span id="modalAvanceTitle">Nuevo Avance de Sesión</span>
+                </h3>
+                <button type="button" onclick="cerrarModalAvance()"
+                    class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors">
+                    <i class="fas fa-times text-sm"></i>
+                </button>
+            </div>
+
+            <form id="modalAvanceForm" action="{{ old('_modal_action', route('admin.psicologia.maestros.avances_sesion.store')) }}" method="POST" class="rd-prevent-double-submit">
+                @csrf
+                <input type="hidden" name="_method" id="modalAvanceMethod" value="{{ old('_method', 'POST') }}">
+                <input type="hidden" name="_modal_action" id="modalAvanceAction" value="{{ old('_modal_action', route('admin.psicologia.maestros.avances_sesion.store')) }}">
+
+                <div class="px-5 py-5 flex flex-col gap-4">
+                    <div>
+                        <label for="modalAvanceNombre" class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                            Nombre del Avance <span class="text-rose-600">*</span>
+                        </label>
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                            style="border-color: var(--border-color);">
+                            <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                                style="border-color: var(--border-color);">
+                                <i class="fas fa-chart-line text-sm"></i>
+                            </span>
+                            <input type="text" id="modalAvanceNombre" name="nombre" maxlength="100" required
+                                placeholder="Ej: Mejoría significativa" value="{{ old('nombre') }}"
+                                style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
+                        </div>
+                        @error('nombre')
+                            <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="modalAvanceValor" class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                            Valor Numérico (1 - 10) <span class="text-rose-600">*</span>
+                        </label>
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                            style="border-color: var(--border-color);">
+                            <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                                style="border-color: var(--border-color);">
+                                <i class="fas fa-hashtag text-sm"></i>
+                            </span>
+                            <input type="number" id="modalAvanceValor" name="valor" min="1" max="10" required
+                                placeholder="Ej: 5" value="{{ old('valor') }}"
+                                oninput="if(this.value > 10) this.value = 10; if(this.value < 0) this.value = 0; if(this.value.length > 2) this.value = this.value.slice(0, 2);"
+                                style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
+                        </div>
+                        @error('valor')
+                            <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="modalAvanceDescripcion" class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                            Descripción <span class="normal-case font-medium text-gray-400">(opcional)</span>
+                        </label>
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                            style="border-color: var(--border-color);">
+                            <span class="flex items-start justify-center px-3.5 pt-3 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                                style="border-color: var(--border-color);">
+                                <i class="fas fa-align-left text-sm"></i>
+                            </span>
+                            <textarea id="modalAvanceDescripcion" name="descripcion" rows="3"
+                                placeholder="Detalles o criterios para asignar este avance..."
+                                style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">{{ old('descripcion') }}</textarea>
+                        </div>
+                        @error('descripcion')
+                            <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 px-5 py-4 border-t" style="border-color: var(--border-color);">
+                    <button type="button" onclick="cerrarModalAvance()"
+                        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
+                        style="border-color: var(--border-color); color: var(--text-main);">
+                        Cancelar
+                    </button>
+                    <button type="submit"
+                        class="rd-submit-btn inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                        <i class="fas fa-check text-xs"></i> <span id="modalAvanceBtnText">Guardar</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function abrirModalCrearAvance() {
+            const storeUrl = @json(route('admin.psicologia.maestros.avances_sesion.store'));
+            document.getElementById('modalAvanceForm').action = storeUrl;
+            document.getElementById('modalAvanceAction').value = storeUrl;
+            document.getElementById('modalAvanceMethod').value = 'POST';
+            document.getElementById('modalAvanceTitle').innerText = 'Nuevo Avance de Sesión';
+            document.getElementById('modalAvanceBtnText').innerText = 'Guardar';
+            document.getElementById('modalAvanceIcon').className = 'fas fa-plus-circle text-red-800';
+            document.getElementById('modalAvanceNombre').value = '';
+            document.getElementById('modalAvanceValor').value = '';
+            document.getElementById('modalAvanceDescripcion').value = '';
+            const modal = document.getElementById('modalAvance');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => document.getElementById('modalAvanceNombre')?.focus(), 50);
+        }
+
+        function abrirModalEditarAvance(avance, updateUrl) {
+            document.getElementById('modalAvanceForm').action = updateUrl;
+            document.getElementById('modalAvanceAction').value = updateUrl;
+            document.getElementById('modalAvanceMethod').value = 'PUT';
+            document.getElementById('modalAvanceTitle').innerText = 'Editar Avance de Sesión';
+            document.getElementById('modalAvanceBtnText').innerText = 'Actualizar';
+            document.getElementById('modalAvanceIcon').className = 'fas fa-edit text-red-800';
+            document.getElementById('modalAvanceNombre').value = avance.nombre || '';
+            document.getElementById('modalAvanceValor').value = avance.valor ?? '';
+            document.getElementById('modalAvanceDescripcion').value = avance.descripcion || '';
+            const modal = document.getElementById('modalAvance');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => document.getElementById('modalAvanceNombre')?.focus(), 50);
+        }
+
+        function cerrarModalAvance() {
+            const modal = document.getElementById('modalAvance');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = '';
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') cerrarModalAvance();
+        });
+    </script>
 </x-app-layout>

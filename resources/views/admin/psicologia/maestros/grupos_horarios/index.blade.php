@@ -25,6 +25,15 @@
                 </div>
 
                 <div class="flex items-center gap-3">
+                    @if (empty($tieneCitasPendientes))
+                        @canRoute('admin.psicologia.maestros.grupos_horarios.store')
+                            <button type="button" onclick="abrirModalCrearGrupoHorario()"
+                                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                                <i class="fas fa-plus text-xs"></i>
+                                <span>Nuevo Grupo</span>
+                            </button>
+                        @endcanRoute
+                    @endif
                     <a href="{{ route('admin.psicologia.maestros.horarios.index') }}"
                         class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-bold text-sm shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 active:scale-95 transition-all">
                         <i class="fas fa-arrow-left text-xs"></i>
@@ -150,11 +159,20 @@
                                                 @endcanRoute
                                             @endif
 
+                                            @canRoute('admin.psicologia.maestros.grupos_horarios.update')
+                                                <button type="button"
+                                                    onclick="event.stopPropagation(); abrirModalEditarGrupoHorario({{ json_encode(['nombre' => $grupo->nombre_gha, 'laa_id' => $grupo->laa_id], JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP) }}, '{{ route('admin.psicologia.maestros.grupos_horarios.update', $grupo->id_gha) }}')"
+                                                    class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-amber-500 hover:bg-amber-100 dark:hover:bg-amber-950/50 transition-colors"
+                                                    title="Editar datos del grupo">
+                                                    <i class="fas fa-edit text-xs"></i>
+                                                </button>
+                                            @endcanRoute
+
                                             <a href="{{ route('admin.psicologia.maestros.horarios.index', ['grupo' => $grupo->id_gha]) }}"
                                                 onclick="event.stopPropagation()"
-                                                class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-amber-500 hover:bg-amber-100 dark:hover:bg-amber-950/50 transition-colors"
+                                                class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-100 dark:hover:bg-red-950/50 transition-colors"
                                                 title="Editar bloques de este grupo">
-                                                <i class="fas fa-edit text-xs"></i>
+                                                <i class="fas fa-calendar-alt text-xs"></i>
                                             </a>
 
                                             @canRoute('admin.psicologia.maestros.grupos_horarios.destroy')
@@ -370,5 +388,138 @@
                 target.classList.add('hidden');
             }
         });
+
+        function abrirModalCrearGrupoHorario() {
+            const storeUrl = @json(route('admin.psicologia.maestros.grupos_horarios.store'));
+            document.getElementById('modalGrupoHorarioForm').action = storeUrl;
+            document.getElementById('modalGrupoHorarioAction').value = storeUrl;
+            document.getElementById('modalGrupoHorarioMethod').value = 'POST';
+            document.getElementById('modalGrupoHorarioTitle').innerText = 'Nuevo Grupo de Horarios';
+            document.getElementById('modalGrupoHorarioBtnText').innerText = 'Guardar';
+            document.getElementById('modalGrupoHorarioIcon').className = 'fas fa-plus-circle text-red-800';
+            document.getElementById('modalGrupoHorarioNombre').value = '';
+            document.getElementById('modalGrupoHorarioLapso').value = @json((string) (optional($lapsoActivo ?? null)->id_laa ?? ''));
+            const modal = document.getElementById('modalGrupoHorario');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => document.getElementById('modalGrupoHorarioNombre')?.focus(), 50);
+        }
+
+        function abrirModalEditarGrupoHorario(grupo, updateUrl) {
+            document.getElementById('modalGrupoHorarioForm').action = updateUrl;
+            document.getElementById('modalGrupoHorarioAction').value = updateUrl;
+            document.getElementById('modalGrupoHorarioMethod').value = 'PUT';
+            document.getElementById('modalGrupoHorarioTitle').innerText = 'Editar Grupo de Horarios';
+            document.getElementById('modalGrupoHorarioBtnText').innerText = 'Actualizar';
+            document.getElementById('modalGrupoHorarioIcon').className = 'fas fa-edit text-red-800';
+            document.getElementById('modalGrupoHorarioNombre').value = grupo.nombre || '';
+            document.getElementById('modalGrupoHorarioLapso').value = grupo.laa_id ? String(grupo.laa_id) : '';
+            const modal = document.getElementById('modalGrupoHorario');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => document.getElementById('modalGrupoHorarioNombre')?.focus(), 50);
+        }
+
+        function cerrarModalGrupoHorario() {
+            const modal = document.getElementById('modalGrupoHorario');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = '';
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') cerrarModalGrupoHorario();
+        });
     </script>
+
+    {{-- Modal para crear y editar grupo de horarios --}}
+    <div id="modalGrupoHorario"
+        class="fixed inset-0 z-50 {{ $errors->has('nombre') || $errors->has('laa_id') ? 'flex' : 'hidden' }} items-center justify-center p-4">
+
+        <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="cerrarModalGrupoHorario()"></div>
+
+        <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+            class="relative w-full max-w-md rounded-2xl border shadow-xl overflow-hidden">
+
+            <div class="flex items-center justify-between px-5 py-4 border-b" style="border-color: var(--border-color);">
+                <h3 class="flex items-center gap-2 text-base font-extrabold tracking-tight" style="color: var(--text-main);">
+                    <i id="modalGrupoHorarioIcon" class="fas fa-plus-circle text-red-800"></i>
+                    <span id="modalGrupoHorarioTitle">Nuevo Grupo de Horarios</span>
+                </h3>
+                <button type="button" onclick="cerrarModalGrupoHorario()"
+                    class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors">
+                    <i class="fas fa-times text-sm"></i>
+                </button>
+            </div>
+
+            <form id="modalGrupoHorarioForm" action="{{ old('_modal_action', route('admin.psicologia.maestros.grupos_horarios.store')) }}" method="POST" class="rd-prevent-double-submit">
+                @csrf
+                <input type="hidden" name="_method" id="modalGrupoHorarioMethod" value="{{ old('_method', 'POST') }}">
+                <input type="hidden" name="_modal_action" id="modalGrupoHorarioAction" value="{{ old('_modal_action', route('admin.psicologia.maestros.grupos_horarios.store')) }}">
+
+                <div class="px-5 py-5 flex flex-col gap-4">
+                    <div>
+                        <label for="modalGrupoHorarioNombre" class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                            Nombre del Grupo <span class="text-rose-600">*</span>
+                        </label>
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                            style="border-color: var(--border-color);">
+                            <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                                style="border-color: var(--border-color);">
+                                <i class="fas fa-layer-group text-sm"></i>
+                            </span>
+                            <input type="text" id="modalGrupoHorarioNombre" name="nombre" maxlength="255" required
+                                placeholder="Ej: Horario Regular 2026-II" value="{{ old('nombre') }}"
+                                style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
+                        </div>
+                        @error('nombre')
+                            <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="modalGrupoHorarioLapso" class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                            Lapso Académico <span class="normal-case font-medium text-gray-400">(opcional)</span>
+                        </label>
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                            style="border-color: var(--border-color);">
+                            <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                                style="border-color: var(--border-color);">
+                                <i class="fas fa-graduation-cap text-sm"></i>
+                            </span>
+                            <select id="modalGrupoHorarioLapso" name="laa_id"
+                                style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
+                                <option value="">-- Usar lapso académico activo --</option>
+                                @foreach (($lapsos ?? ($lapsosMap ?? [])) as $lap)
+                                    <option value="{{ $lap->id_laa }}" {{ old('laa_id', optional($lapsoActivo ?? null)->id_laa) == $lap->id_laa ? 'selected' : '' }}>
+                                        {{ $lap->codigo_laa }} ({{ \Carbon\Carbon::parse($lap->fecha_inicio_laa)->format('d/m/Y') }} - {{ \Carbon\Carbon::parse($lap->fecha_fin_laa)->format('d/m/Y') }})
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        @error('laa_id')
+                            <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 px-5 py-4 border-t" style="border-color: var(--border-color);">
+                    <button type="button" onclick="cerrarModalGrupoHorario()"
+                        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
+                        style="border-color: var(--border-color); color: var(--text-main);">
+                        Cancelar
+                    </button>
+                    <button type="submit"
+                        class="rd-submit-btn inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                        <i class="fas fa-check text-xs"></i> <span id="modalGrupoHorarioBtnText">Guardar</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 </x-app-layout>

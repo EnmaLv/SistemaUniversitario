@@ -23,8 +23,14 @@ class GrupoHorarioController extends Controller
             ->orderByDesc('fecha_inicio_laa')
             ->get()
             ->keyBy('id_laa');
+        $lapsos = DB::table('lapso_academico')
+            ->where('status_id', 1)
+            ->whereNull('deleted_at')
+            ->orderByDesc('es_actual_laa')
+            ->orderByDesc('fecha_inicio_laa')
+            ->get();
 
-        return view('admin.psicologia.maestros.grupos_horarios.index', compact('grupos', 'tieneCitasPendientes', 'lapsoActivo', 'lapsosMap'));
+        return view('admin.psicologia.maestros.grupos_horarios.index', compact('grupos', 'tieneCitasPendientes', 'lapsoActivo', 'lapsosMap', 'lapsos'));
     }
 
     public function create()

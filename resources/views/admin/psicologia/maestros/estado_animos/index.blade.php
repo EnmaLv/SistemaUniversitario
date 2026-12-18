@@ -23,12 +23,12 @@
                 </div>
 
                 <div class="flex items-center gap-3">
-                    @canRoute('admin.psicologia.maestros.estado_animos.create')
-                        <a href="{{ route('admin.psicologia.maestros.estado_animos.create') }}"
+                    @canRoute('admin.psicologia.maestros.estado_animos.store')
+                        <button type="button" onclick="abrirModalCrearEstadoAnimo()"
                             class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                             <i class="fas fa-plus text-xs"></i>
                             <span>Nuevo Estado de Ánimo</span>
-                        </a>
+                        </button>
                     @endcanRoute
                 </div>
             </div>
@@ -116,7 +116,12 @@
                                     @else
                                         <x-table-actions :id="$estado->id_esa"
                                             baseUrl="admin/psicologia/maestros/estado_animos"
-                                            :show="false" :edit="true" :toggle="false">
+                                            :show="false" :edit="true" :toggle="false"
+                                            :on-edit="'abrirModalEditarEstadoAnimo(' .
+                                                json_encode(['nombre' => $estado->nombre_esa, 'valor' => $estado->valor_esa], JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP) .
+                                                ', `' .
+                                                route('admin.psicologia.maestros.estado_animos.update', $estado->id_esa) .
+                                                '`)'">
                                             @canRoute('admin.psicologia.maestros.estado_animos.destroy')
                                                 <form action="{{ route('admin.psicologia.maestros.estado_animos.destroy', $estado->id_esa) }}"
                                                     method="POST" class="inline">
@@ -155,4 +160,162 @@
 
         </div>
     </div>
+
+    {{-- Modal para crear y editar estado de ánimo --}}
+    <div id="modalEstadoAnimo"
+        class="fixed inset-0 z-50 {{ $errors->has('nombre') || $errors->has('valor') ? 'flex' : 'hidden' }} items-center justify-center p-4">
+
+        <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="cerrarModalEstadoAnimo()"></div>
+
+        <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+            class="relative w-full max-w-md rounded-2xl border shadow-xl overflow-hidden">
+
+            <div class="flex items-center justify-between px-5 py-4 border-b" style="border-color: var(--border-color);">
+                <h3 class="flex items-center gap-2 text-base font-extrabold tracking-tight" style="color: var(--text-main);">
+                    <i id="modalEstadoAnimoIcon" class="fas fa-plus-circle text-red-800"></i>
+                    <span id="modalEstadoAnimoTitle">Nuevo Estado de Ánimo</span>
+                </h3>
+                <button type="button" onclick="cerrarModalEstadoAnimo()"
+                    class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors">
+                    <i class="fas fa-times text-sm"></i>
+                </button>
+            </div>
+
+            <form id="modalEstadoAnimoForm" action="{{ old('_modal_action', route('admin.psicologia.maestros.estado_animos.store')) }}" method="POST" class="rd-prevent-double-submit">
+                @csrf
+                <input type="hidden" name="_method" id="modalEstadoAnimoMethod" value="{{ old('_method', 'POST') }}">
+                <input type="hidden" name="_modal_action" id="modalEstadoAnimoAction" value="{{ old('_modal_action', route('admin.psicologia.maestros.estado_animos.store')) }}">
+
+                <div class="px-5 py-5 flex flex-col gap-4">
+                    <div>
+                        <label for="modalEstadoAnimoNombre" class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                            Nombre del Estado <span class="text-rose-600">*</span>
+                        </label>
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                            style="border-color: var(--border-color);">
+                            <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                                style="border-color: var(--border-color);">
+                                <i class="fas fa-smile text-sm"></i>
+                            </span>
+                            <input type="text" id="modalEstadoAnimoNombre" name="nombre" maxlength="50" required
+                                placeholder="Ej: Esperanzado, Motivado..." value="{{ old('nombre') }}"
+                                style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
+                        </div>
+                        @error('nombre')
+                            <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="modalEstadoAnimoValor" class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                            Valor en la Escala (1 - 10) <span class="text-rose-600">*</span>
+                        </label>
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                            style="border-color: var(--border-color);">
+                            <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                                style="border-color: var(--border-color);">
+                                <i class="fas fa-sliders-h text-sm"></i>
+                            </span>
+                            <select id="modalEstadoAnimoValor" name="valor" required
+                                style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
+                                <option value="">Selecciona un valor disponible...</option>
+                                @foreach (($valoresDisponibles ?? []) as $v)
+                                    <option value="{{ $v }}" {{ old('valor') == $v ? 'selected' : '' }}>Nivel {{ $v }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        @error('valor')
+                            <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                        @enderror
+                        <p class="mt-1.5 text-[11px] text-gray-500 dark:text-gray-400">
+                            1 = Nivel más bajo · 10 = Nivel más alto. Solo valores disponibles.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 px-5 py-4 border-t" style="border-color: var(--border-color);">
+                    <button type="button" onclick="cerrarModalEstadoAnimo()"
+                        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
+                        style="border-color: var(--border-color); color: var(--text-main);">
+                        Cancelar
+                    </button>
+                    <button type="submit"
+                        class="rd-submit-btn inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                        <i class="fas fa-check text-xs"></i> <span id="modalEstadoAnimoBtnText">Guardar</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const ESTADO_ANIMO_VALORES_LIBRES = @json(array_values($valoresDisponibles ?? []));
+
+        function poblarValoresEstadoAnimo(valorActual = null) {
+            const select = document.getElementById('modalEstadoAnimoValor');
+            if (!select) return;
+            const valores = [...ESTADO_ANIMO_VALORES_LIBRES];
+            if (valorActual !== null && valorActual !== '' && !valores.includes(Number(valorActual))) {
+                valores.push(Number(valorActual));
+            }
+            valores.sort((a, b) => a - b);
+            select.innerHTML = '<option value="">Selecciona un valor disponible...</option>';
+            valores.forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = v;
+                opt.textContent = 'Nivel ' + v;
+                if (valorActual !== null && Number(valorActual) === Number(v)) {
+                    opt.selected = true;
+                }
+                select.appendChild(opt);
+            });
+        }
+
+        function abrirModalCrearEstadoAnimo() {
+            const storeUrl = @json(route('admin.psicologia.maestros.estado_animos.store'));
+            document.getElementById('modalEstadoAnimoForm').action = storeUrl;
+            document.getElementById('modalEstadoAnimoAction').value = storeUrl;
+            document.getElementById('modalEstadoAnimoMethod').value = 'POST';
+            document.getElementById('modalEstadoAnimoTitle').innerText = 'Nuevo Estado de Ánimo';
+            document.getElementById('modalEstadoAnimoBtnText').innerText = 'Guardar';
+            document.getElementById('modalEstadoAnimoIcon').className = 'fas fa-plus-circle text-red-800';
+            document.getElementById('modalEstadoAnimoNombre').value = '';
+            poblarValoresEstadoAnimo(null);
+            const modal = document.getElementById('modalEstadoAnimo');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => document.getElementById('modalEstadoAnimoNombre')?.focus(), 50);
+        }
+
+        function abrirModalEditarEstadoAnimo(estado, updateUrl) {
+            document.getElementById('modalEstadoAnimoForm').action = updateUrl;
+            document.getElementById('modalEstadoAnimoAction').value = updateUrl;
+            document.getElementById('modalEstadoAnimoMethod').value = 'PUT';
+            document.getElementById('modalEstadoAnimoTitle').innerText = 'Editar Estado de Ánimo';
+            document.getElementById('modalEstadoAnimoBtnText').innerText = 'Actualizar';
+            document.getElementById('modalEstadoAnimoIcon').className = 'fas fa-edit text-red-800';
+            document.getElementById('modalEstadoAnimoNombre').value = estado.nombre || '';
+            poblarValoresEstadoAnimo(estado.valor);
+            const modal = document.getElementById('modalEstadoAnimo');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => document.getElementById('modalEstadoAnimoNombre')?.focus(), 50);
+        }
+
+        function cerrarModalEstadoAnimo() {
+            const modal = document.getElementById('modalEstadoAnimo');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = '';
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') cerrarModalEstadoAnimo();
+        });
+    </script>
 </x-app-layout>

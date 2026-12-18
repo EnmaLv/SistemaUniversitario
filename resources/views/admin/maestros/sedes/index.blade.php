@@ -14,12 +14,12 @@
                     </p>
                 </div>
                 <div class="flex items-center gap-3">
-                    @canRoute('admin.maestros.sedes.create')
-                        <a href="{{ route('admin.maestros.sedes.create') }}"
+                    @canRoute('admin.maestros.sedes.store')
+                        <button type="button" onclick="abrirModalCrearSede()"
                             class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                             <i class="fas fa-plus text-xs"></i>
                             <span>Nueva sede</span>
-                        </a>
+                        </button>
                     @endcanRoute
                 </div>
             </div>
@@ -103,7 +103,12 @@
                                         @endif
                                     </td>
                                     <x-table-actions :id="$sede->id_sed" baseUrl="admin/maestros/sedes"
-                                        :status="(int) $sede->status_id === 1" :show="false" />
+                                        :status="(int) $sede->status_id === 1" :show="false"
+                                        :on-edit="'abrirModalEditarSede(' .
+                                            json_encode(['nombre' => $sede->nombre_sed, 'telefono' => $sede->telefono_sed, 'direccion' => $sede->direccion_sed], JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP) .
+                                            ', `' .
+                                            route('admin.maestros.sedes.update', $sede->id_sed) .
+                                            '`)'" />
                                 </x-table-row>
                             @empty
                                 <tr>
@@ -126,12 +131,162 @@
         </div>
     </div>
 
+    {{-- Modal para crear y editar sede --}}
+    <div id="modalSede"
+        class="fixed inset-0 z-50 {{ $errors->has('nombre') || $errors->has('telefono') || $errors->has('direccion') ? 'flex' : 'hidden' }} items-center justify-center p-4">
+
+        <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="cerrarModalSede()"></div>
+
+        <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+            class="relative w-full max-w-md rounded-2xl border shadow-xl overflow-hidden">
+
+            <div class="flex items-center justify-between px-5 py-4 border-b" style="border-color: var(--border-color);">
+                <h3 class="flex items-center gap-2 text-base font-extrabold tracking-tight" style="color: var(--text-main);">
+                    <i id="modalSedeIcon" class="fas fa-plus-circle text-red-800"></i>
+                    <span id="modalSedeTitle">Nueva Sede o Anexo</span>
+                </h3>
+                <button type="button" onclick="cerrarModalSede()"
+                    class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors">
+                    <i class="fas fa-times text-sm"></i>
+                </button>
+            </div>
+
+            <form id="modalSedeForm" action="{{ old('_modal_action', route('admin.maestros.sedes.store')) }}" method="POST" class="rd-prevent-double-submit">
+                @csrf
+                <input type="hidden" name="_method" id="modalSedeMethod" value="{{ old('_method', 'POST') }}">
+                <input type="hidden" name="_modal_action" id="modalSedeAction" value="{{ old('_modal_action', route('admin.maestros.sedes.store')) }}">
+                <input type="hidden" name="from" value="{{ request('from') }}">
+
+                <div class="px-5 py-5 flex flex-col gap-4">
+                    <div>
+                        <label for="modalSedeNombre" class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                            Nombre de la sede <span class="text-rose-600">*</span>
+                        </label>
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                            style="border-color: var(--border-color);">
+                            <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                                style="border-color: var(--border-color);">
+                                <i class="fas fa-building text-sm"></i>
+                            </span>
+                            <input type="text" id="modalSedeNombre" name="nombre" maxlength="255" required
+                                placeholder="Ej: Sede principal" value="{{ old('nombre') }}"
+                                style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
+                        </div>
+                        @error('nombre')
+                            <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="modalSedeTelefono" class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                            Teléfono <span class="normal-case font-medium text-gray-400">(opcional)</span>
+                        </label>
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                            style="border-color: var(--border-color);">
+                            <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                                style="border-color: var(--border-color);">
+                                <i class="fas fa-phone text-sm"></i>
+                            </span>
+                            <input type="text" id="modalSedeTelefono" name="telefono" maxlength="30"
+                                placeholder="(123) 456-7890" value="{{ old('telefono') }}"
+                                style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
+                        </div>
+                        @error('telefono')
+                            <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="modalSedeDireccion" class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                            Dirección <span class="normal-case font-medium text-gray-400">(opcional)</span>
+                        </label>
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                            style="border-color: var(--border-color);">
+                            <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                                style="border-color: var(--border-color);">
+                                <i class="fas fa-map-marker-alt text-sm"></i>
+                            </span>
+                            <input type="text" id="modalSedeDireccion" name="direccion" maxlength="255"
+                                placeholder="Ingrese la dirección de la sede" value="{{ old('direccion') }}"
+                                style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
+                        </div>
+                        @error('direccion')
+                            <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 px-5 py-4 border-t" style="border-color: var(--border-color);">
+                    <button type="button" onclick="cerrarModalSede()"
+                        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
+                        style="border-color: var(--border-color); color: var(--text-main);">
+                        Cancelar
+                    </button>
+                    <button type="submit"
+                        class="rd-submit-btn inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                        <i class="fas fa-check text-xs"></i> <span id="modalSedeBtnText">Guardar</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     @push('js')
         <script>
             document.getElementById('estadoToggle')?.addEventListener('change', function() {
                 const url = new URL(window.location.href);
                 url.searchParams.set('activo', this.checked ? '1' : '0');
                 window.location.href = url.toString();
+            });
+
+            function abrirModalCrearSede() {
+                const storeUrl = @json(route('admin.maestros.sedes.store'));
+                document.getElementById('modalSedeForm').action = storeUrl;
+                document.getElementById('modalSedeAction').value = storeUrl;
+                document.getElementById('modalSedeMethod').value = 'POST';
+                document.getElementById('modalSedeTitle').innerText = 'Nueva Sede o Anexo';
+                document.getElementById('modalSedeBtnText').innerText = 'Guardar';
+                document.getElementById('modalSedeIcon').className = 'fas fa-plus-circle text-red-800';
+                document.getElementById('modalSedeNombre').value = '';
+                document.getElementById('modalSedeTelefono').value = '';
+                document.getElementById('modalSedeDireccion').value = '';
+                const modal = document.getElementById('modalSede');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                document.body.style.overflow = 'hidden';
+                setTimeout(() => document.getElementById('modalSedeNombre')?.focus(), 50);
+            }
+
+            function abrirModalEditarSede(sede, updateUrl) {
+                document.getElementById('modalSedeForm').action = updateUrl;
+                document.getElementById('modalSedeAction').value = updateUrl;
+                document.getElementById('modalSedeMethod').value = 'PUT';
+                document.getElementById('modalSedeTitle').innerText = 'Editar Sede o Anexo';
+                document.getElementById('modalSedeBtnText').innerText = 'Actualizar';
+                document.getElementById('modalSedeIcon').className = 'fas fa-edit text-red-800';
+                document.getElementById('modalSedeNombre').value = sede.nombre || '';
+                document.getElementById('modalSedeTelefono').value = sede.telefono || '';
+                document.getElementById('modalSedeDireccion').value = sede.direccion || '';
+                const modal = document.getElementById('modalSede');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                document.body.style.overflow = 'hidden';
+                setTimeout(() => document.getElementById('modalSedeNombre')?.focus(), 50);
+            }
+
+            function cerrarModalSede() {
+                const modal = document.getElementById('modalSede');
+                if (!modal) return;
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                document.body.style.overflow = '';
+            }
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') cerrarModalSede();
             });
         </script>
     @endpush

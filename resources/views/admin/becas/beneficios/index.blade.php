@@ -15,13 +15,13 @@
                     </p>
                 </div>
 
-                @canRoute('admin.becas.beneficios.create')
+                @canRoute('admin.becas.beneficios.store')
                 <div class="flex items-center gap-3">
-                    <a href="{{ route('admin.becas.beneficios.create') }}"
+                    <button type="button" onclick="abrirModalCrearBeneficio()"
                         class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                         <i class="fas fa-plus text-xs"></i>
                         <span>Nuevo Beneficio</span>
-                    </a>
+                    </button>
                 </div>
                 @endcanRoute
             </div>
@@ -140,7 +140,16 @@
                                     </td>
 
                                     <x-table-actions :id="$beneficio->id_bes" baseUrl="admin/becas/beneficios"
-                                        :status="1" :show="false"/>
+                                        :status="1" :show="false"
+                                        :on-edit="'abrirModalEditarBeneficio(' .
+                                            json_encode([
+                                                'nombre_beneficio' => $beneficio->nombre_beneficio_bes,
+                                                'descripcion' => $beneficio->descripcion_bes,
+                                                'status' => $beneficio->estaActivo() ? 1 : 0,
+                                            ], JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP) .
+                                            ', `' .
+                                            route('admin.becas.beneficios.update', $beneficio->id_bes) .
+                                            '`)'" />
                                 </x-table-row>
                             @empty
                                 <tr>
@@ -165,9 +174,156 @@
         </div>
     </div>
 
+    {{-- Modal para crear y editar beneficio --}}
+    <div id="modalBeneficio"
+        class="fixed inset-0 z-50 {{ $errors->has('nombre_beneficio') || $errors->has('descripcion') || $errors->has('status') ? 'flex' : 'hidden' }} items-center justify-center p-4">
+
+        <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="cerrarModalBeneficio()"></div>
+
+        <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+            class="relative w-full max-w-md rounded-2xl border shadow-xl overflow-hidden">
+
+            <div class="flex items-center justify-between px-5 py-4 border-b" style="border-color: var(--border-color);">
+                <h3 class="flex items-center gap-2 text-base font-extrabold tracking-tight" style="color: var(--text-main);">
+                    <i id="modalBeneficioIcon" class="fas fa-plus-circle text-red-800"></i>
+                    <span id="modalBeneficioTitle">Nuevo Beneficio</span>
+                </h3>
+                <button type="button" onclick="cerrarModalBeneficio()"
+                    class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors">
+                    <i class="fas fa-times text-sm"></i>
+                </button>
+            </div>
+
+            <form id="modalBeneficioForm" action="{{ old('_modal_action', route('admin.becas.beneficios.store')) }}" method="POST" class="rd-prevent-double-submit">
+                @csrf
+                <input type="hidden" name="_method" id="modalBeneficioMethod" value="{{ old('_method', 'POST') }}">
+                <input type="hidden" name="_modal_action" id="modalBeneficioAction" value="{{ old('_modal_action', route('admin.becas.beneficios.store')) }}">
+
+                <div class="px-5 py-5 flex flex-col gap-4">
+                    <div>
+                        <label for="modalBeneficioNombre" class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                            Nombre del beneficio <span class="text-rose-600">*</span>
+                        </label>
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                            style="border-color: var(--border-color);">
+                            <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                                style="border-color: var(--border-color);">
+                                <i class="fas fa-gift text-sm"></i>
+                            </span>
+                            <input type="text" id="modalBeneficioNombre" name="nombre_beneficio" maxlength="255" required
+                                placeholder="Ej: Ayuda económica" value="{{ old('nombre_beneficio') }}"
+                                style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
+                        </div>
+                        @error('nombre_beneficio')
+                            <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="modalBeneficioDescripcion" class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                            Descripción <span class="normal-case font-medium text-gray-400">(opcional)</span>
+                        </label>
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                            style="border-color: var(--border-color);">
+                            <span class="flex items-start justify-center px-3.5 pt-3 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                                style="border-color: var(--border-color);">
+                                <i class="fas fa-align-left text-sm"></i>
+                            </span>
+                            <textarea id="modalBeneficioDescripcion" name="descripcion" rows="3"
+                                placeholder="Descripción del beneficio"
+                                style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">{{ old('descripcion') }}</textarea>
+                        </div>
+                        @error('descripcion')
+                            <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <span class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                            Estado
+                        </span>
+                        <label class="inline-flex cursor-pointer items-center gap-3 px-3 py-2 rounded-xl border" style="border-color: var(--border-color);">
+                            <input type="hidden" name="status" value="0">
+                            <input type="checkbox" id="modalBeneficioStatus" name="status" value="1" class="peer sr-only"
+                                {{ old('status', 1) ? 'checked' : '' }}>
+                            <span class="relative h-6 w-10 rounded-full bg-gray-300 transition peer-checked:bg-red-700 dark:bg-gray-700">
+                                <span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition peer-checked:translate-x-4"></span>
+                            </span>
+                            <span class="text-sm font-semibold" style="color: var(--text-main);">Activo</span>
+                        </label>
+                        @error('status')
+                            <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 px-5 py-4 border-t" style="border-color: var(--border-color);">
+                    <button type="button" onclick="cerrarModalBeneficio()"
+                        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
+                        style="border-color: var(--border-color); color: var(--text-main);">
+                        Cancelar
+                    </button>
+                    <button type="submit"
+                        class="rd-submit-btn inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                        <i class="fas fa-check text-xs"></i> <span id="modalBeneficioBtnText">Guardar</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
         document.getElementById('filtersToggle').addEventListener('click', function () {
             document.getElementById('filters').classList.toggle('hidden');
+        });
+
+        function abrirModalCrearBeneficio() {
+            const storeUrl = @json(route('admin.becas.beneficios.store'));
+            document.getElementById('modalBeneficioForm').action = storeUrl;
+            document.getElementById('modalBeneficioAction').value = storeUrl;
+            document.getElementById('modalBeneficioMethod').value = 'POST';
+            document.getElementById('modalBeneficioTitle').innerText = 'Nuevo Beneficio';
+            document.getElementById('modalBeneficioBtnText').innerText = 'Guardar';
+            document.getElementById('modalBeneficioIcon').className = 'fas fa-plus-circle text-red-800';
+            document.getElementById('modalBeneficioNombre').value = '';
+            document.getElementById('modalBeneficioDescripcion').value = '';
+            document.getElementById('modalBeneficioStatus').checked = true;
+            const modal = document.getElementById('modalBeneficio');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => document.getElementById('modalBeneficioNombre')?.focus(), 50);
+        }
+
+        function abrirModalEditarBeneficio(beneficio, updateUrl) {
+            document.getElementById('modalBeneficioForm').action = updateUrl;
+            document.getElementById('modalBeneficioAction').value = updateUrl;
+            document.getElementById('modalBeneficioMethod').value = 'PUT';
+            document.getElementById('modalBeneficioTitle').innerText = 'Editar Beneficio';
+            document.getElementById('modalBeneficioBtnText').innerText = 'Actualizar';
+            document.getElementById('modalBeneficioIcon').className = 'fas fa-edit text-red-800';
+            document.getElementById('modalBeneficioNombre').value = beneficio.nombre_beneficio || '';
+            document.getElementById('modalBeneficioDescripcion').value = beneficio.descripcion || '';
+            document.getElementById('modalBeneficioStatus').checked = Number(beneficio.status) === 1;
+            const modal = document.getElementById('modalBeneficio');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => document.getElementById('modalBeneficioNombre')?.focus(), 50);
+        }
+
+        function cerrarModalBeneficio() {
+            const modal = document.getElementById('modalBeneficio');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = '';
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') cerrarModalBeneficio();
         });
     </script>
 </x-app-layout>
