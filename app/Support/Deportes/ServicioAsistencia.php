@@ -370,7 +370,20 @@ class ServicioAsistencia
             ->get();
 
         $presentes = $marcas->where('estado_aab', AsistenciaDeportiva::ESTADO_PRESENTE)->values();
+        $presentesIds = $presentes->pluck('per_id')->map(fn ($id) => (int) $id)->flip();
         $usaInscritos = (bool) $bloque->calendario?->usaInscritos();
+
+        $pendientes = $esperados
+            ->reject(fn ($esperado) => $presentesIds->has((int) $esperado->per_id))
+            ->sortBy(fn ($esperado) => mb_strtolower(($esperado->persona?->apellidos_per ?? '') . ' ' . ($esperado->persona?->nombres_per ?? '')))
+            ->map(fn ($esperado) => [
+                'per_id' => $esperado->per_id,
+                'cedula' => $esperado->persona?->cedula_per,
+                'nombre' => ServicioInscripcion::nombre($esperado->persona),
+                'grupo'  => $esperado->grupo,
+            ])
+            ->values()
+            ->all();
 
         return [
             'usa_inscritos'       => $usaInscritos,
@@ -378,11 +391,13 @@ class ServicioAsistencia
             'total_presentes'     => $presentes->count(),
             'presentes_inscritos' => $presentes->filter(fn ($marca) => isset($esperados[(int) $marca->per_id]))->count(),
             'total_inscritos'     => $esperados->count(),
+            'pendientes'          => $pendientes,
             'presentes'           => $presentes->map(fn ($marca) => [
                 'id'       => $marca->id_aab,
                 'cedula'   => $marca->persona?->cedula_per,
                 'nombre'   => $marca->persona ? ServicioInscripcion::nombre($marca->persona) : 'Persona eliminada',
                 'inscrito' => isset($esperados[(int) $marca->per_id]),
+                'grupo'    => $esperados[(int) $marca->per_id]->grupo ?? null,
             ])->values()->all(),
         ];
     }

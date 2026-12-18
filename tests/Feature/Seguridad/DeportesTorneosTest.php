@@ -200,7 +200,7 @@ class DeportesTorneosTest extends SeguridadTestCase
             ->assertSessionHasErrors('hde_id');
         $this->assertSame(0, DB::table('inscripcion_actividad_bienestar')->where('bab_id', $bloque)->count());
 
-        $this->get(route('admin.deportes.torneos.show', $torneo))->assertOk()->assertSee('Cómo inscribir un equipo')->assertSee('Los Halcones');
+        $this->get(route('admin.deportes.torneos.show', $torneo))->assertOk()->assertSee('Equipos inscritos')->assertSee('Los Halcones');
 
         $ayer = Carbon::yesterday()->toDateString();
         $this->post(route('admin.deportes.asistencia.store'), ['hde_id' => $bloque, 'fecha' => $ayer])->assertSessionHasNoErrors();
