@@ -1,6 +1,7 @@
 <x-app-layout>
     @php
         $esPsicologia = $plantilla->modulo_pld === 'psicologia';
+        $esPersonalizada = (bool) ($plantilla->es_personalizada_pld ?? false);
 
         $rutaVolver = $esPsicologia
             ? route('admin.psicologia.maestros.formatos_documentos.index')
@@ -18,9 +19,21 @@
             ? route('admin.psicologia.maestros.formatos_documentos.preview_pdf', $plantilla->id_pld)
             : route('admin.formatos_documentos.preview_pdf', $plantilla->id_pld);
 
+        $rutaEmitir = $esPsicologia
+            ? route('admin.psicologia.maestros.formatos_documentos.emitir', $plantilla->id_pld)
+            : route('admin.formatos_documentos.emitir', $plantilla->id_pld);
+
         $bloquesIniciales = is_array($plantilla->bloques_json_pld) ? $plantilla->bloques_json_pld : [];
         $firmasIniciales  = is_array($plantilla->firmas_json_pld) ? $plantilla->firmas_json_pld : [];
-        $camposBd         = is_array($plantilla->campos_bd_json_pld) ? $plantilla->campos_bd_json_pld : [];
+        $camposBd         = is_array($plantilla->campos_bd_json_pld) && ! empty($plantilla->campos_bd_json_pld)
+            ? $plantilla->campos_bd_json_pld
+            : (is_array($fuenteActual['tokens'] ?? null) ? $fuenteActual['tokens'] : []);
+
+        $fuentesLista = array_values(is_array($fuentesModulo ?? null) ? $fuentesModulo : []);
+        $fuenteDatosInicial = old('fuente_datos_pld', $plantilla->fuente_datos_pld ?? 'ninguna');
+        $configColumnasInicial = old('columnas_fuente_json')
+            ? json_decode(old('columnas_fuente_json'), true)
+            : ($configColumnas ?? ['mostrar_indice' => true, 'mostrar_totales' => false, 'columnas' => []]);
 
         $urlCintillo = \App\Services\FormatoDocumentoService::urlPublicaImagen($formatoGlobal->cintillo_path_fig ?? null);
         $urlLogoIzq  = \App\Services\FormatoDocumentoService::urlPublicaImagen($formatoGlobal->logo_izq_path_fig ?? null);
@@ -28,6 +41,13 @@
         $urlPieImg   = \App\Services\FormatoDocumentoService::urlPublicaImagen($formatoGlobal->pie_imagen_path_fig ?? null);
 
         $editorConfig = [
+            'esPersonalizada'  => $esPersonalizada,
+            'nombreFormato'    => old('nombre_pld', $plantilla->nombre_pld ?? ''),
+            'descripcionFormato' => old('descripcion_pld', $plantilla->descripcion_pld ?? ''),
+            'fuenteDatos'      => $fuenteDatosInicial,
+            'fuentesCatalogo'  => $fuentesLista,
+            'configColumnas'   => $configColumnasInicial,
+            'rutaEmitir'       => $rutaEmitir,
             'titulo'           => old('titulo_documento_pld', $plantilla->titulo_documento_pld ?? ''),
             'subtitulo'        => old('subtitulo_documento_pld', $plantilla->subtitulo_documento_pld ?? ''),
             'alineacionTitulo' => old('alineacion_titulo_pld', $plantilla->alineacion_titulo_pld ?? 'center'),
@@ -68,7 +88,7 @@
         }
     </style>
 
-    <div class="pt-5 pb-14 min-h-[calc(100vh-4rem)]" x-data="editorWordDocumento(@js($editorConfig))">
+    <div class="pt-5 pb-14 min-h-[calc(100vh-4rem)]" x-data="editorWordDocumento(@js($editorConfig))" @keydown.escape.window="modalEmitirAbierto = false">
         <div class="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8">
 
             @include('components.alert')
@@ -86,19 +106,36 @@
 
             {{-- Encabezado de página (CERO iconos dentro de h1) --}}
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-                <div>
-                    <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight" style="color: var(--text-main);">
-                        Editor Visual · {{ $plantilla->nombre_pld }}
-                    </h1>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                <div class="min-w-0 flex-1">
+                    @if ($esPersonalizada)
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight shrink-0" style="color: var(--text-main);">
+                                Editor Visual ·
+                            </h1>
+                            <input type="text" x-model="nombreFormato" maxlength="180"
+                                placeholder="Nombre del formato..."
+                                class="w-full sm:max-w-md rounded-xl border px-3 py-1.5 text-base font-extrabold focus:outline-none focus:ring-2 focus:ring-red-700/30 focus:border-red-700"
+                                style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);">
+                        </div>
+                    @else
+                        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight" style="color: var(--text-main);">
+                            Editor Visual · {{ $plantilla->nombre_pld }}
+                        </h1>
+                    @endif
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
                         Haz clic sobre cualquier elemento de la hoja para editarlo como en Word, selecciona palabras para darles formato o arrastra bloques libremente.
                     </p>
                 </div>
-                <div class="flex items-center gap-2 text-xs">
+                <div class="flex items-center gap-2 text-xs shrink-0">
+                    @if ($esPersonalizada)
+                        <span class="px-2.5 py-1 rounded-lg bg-red-800 text-white font-bold">
+                            Personalizado
+                        </span>
+                    @endif
                     <span class="px-2.5 py-1 rounded-lg bg-red-50 text-red-800 border border-red-200 font-bold dark:bg-red-950/40 dark:text-red-300 dark:border-red-900">
                         PDF
                     </span>
-                    @if (str_contains(strtolower((string) $plantilla->formatos_pld), 'word'))
+                    @if ($esPersonalizada || str_contains(strtolower((string) $plantilla->formatos_pld), 'word'))
                         <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-bold dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900">
                             WORD
                         </span>
@@ -143,19 +180,27 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2">
-                        <a href="{{ $rutaPreview }}" target="_blank"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
-                            style="border-color: var(--border-color); color: var(--text-main);">
-                            <i class="fas fa-file-pdf text-red-700"></i>
-                            <span>Vista previa PDF real</span>
-                        </a>
+                        @if ($esPersonalizada)
+                            <button type="button" @click="abrirModalEmitir()"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-extrabold shadow-sm active:scale-95 transition-all">
+                                <i class="fas fa-print"></i>
+                                <span>Emitir PDF / Word</span>
+                            </button>
+                        @else
+                            <a href="{{ $rutaPreview }}" target="_blank"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
+                                style="border-color: var(--border-color); color: var(--text-main);">
+                                <i class="fas fa-file-pdf text-red-700"></i>
+                                <span>Vista previa PDF real</span>
+                            </a>
 
-                        <button type="button" @click="confirmarRestaurar()"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold hover:bg-red-50 dark:hover:bg-red-950/30 transition-all"
-                            style="border-color: var(--border-color); color: var(--text-main);">
-                            <i class="fas fa-rotate-left text-gray-500"></i>
-                            <span>Restaurar original</span>
-                        </button>
+                            <button type="button" @click="confirmarRestaurar()"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold hover:bg-red-50 dark:hover:bg-red-950/30 transition-all"
+                                style="border-color: var(--border-color); color: var(--text-main);">
+                                <i class="fas fa-rotate-left text-gray-500"></i>
+                                <span>Restaurar original</span>
+                            </button>
+                        @endif
 
                         <button type="button" @click="enviarFormulario()"
                             class="inline-flex items-center gap-2 px-4 py-1.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs sm:text-sm font-bold shadow-md active:scale-95 transition-all">
@@ -346,14 +391,22 @@
             </div>
 
             {{-- Formulario oculto de restauración --}}
-            <form id="form-restaurar-plantilla" action="{{ $rutaRestaurar }}" method="POST" class="hidden">
-                @csrf
-            </form>
+            @if (! $esPersonalizada)
+                <form id="form-restaurar-plantilla" action="{{ $rutaRestaurar }}" method="POST" class="hidden">
+                    @csrf
+                </form>
+            @endif
 
             {{-- Formulario principal --}}
             <form x-ref="formPlantilla" action="{{ $rutaUpdate }}" method="POST">
                 @csrf
                 @method('PUT')
+                @if ($esPersonalizada)
+                    <input type="hidden" name="nombre_pld" :value="nombreFormato">
+                    <input type="hidden" name="descripcion_pld" :value="descripcionFormato">
+                    <input type="hidden" name="fuente_datos_pld" :value="fuenteDatos">
+                    <input type="hidden" name="columnas_fuente_json" x-ref="columnasFuenteJsonInput">
+                @endif
                 <input type="hidden" name="titulo_documento_pld" :value="titulo">
                 <input type="hidden" name="subtitulo_documento_pld" :value="subtitulo">
                 <input type="hidden" name="alineacion_titulo_pld" :value="alineacionTitulo">
@@ -370,6 +423,134 @@
 
                     {{-- PANEL IZQUIERDO SIMPLE E INTUITIVO --}}
                     <div class="lg:col-span-4 space-y-4">
+
+                        {{-- 0. Configuración del formato personalizado y columnas de tabla automática --}}
+                        @if ($esPersonalizada)
+                            <div class="rounded-2xl border p-4 shadow-sm space-y-3"
+                                style="background-color: var(--bg-card); border-color: var(--border-color);">
+                                <div class="flex items-center justify-between gap-2 pb-2 border-b" style="border-color: var(--border-color);">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-7 h-7 rounded-lg bg-red-800 text-white flex items-center justify-center text-xs">
+                                            <i class="fas fa-database"></i>
+                                        </span>
+                                        <h2 class="text-sm font-extrabold" style="color: var(--text-main);">
+                                            Datos del formato
+                                        </h2>
+                                    </div>
+                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-red-50 text-red-800 border border-red-200">
+                                        Personalizado
+                                    </span>
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-bold mb-1" style="color: var(--text-main);">
+                                        Fuente de datos automáticos
+                                    </label>
+                                    <select :value="fuenteDatos" @change="cambiarFuenteDatos($event.target.value)"
+                                        class="w-full rounded-xl border px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-red-700/30 focus:border-red-700"
+                                        style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);">
+                                        <template x-for="f in fuentesCatalogo" :key="f.clave">
+                                            <option :value="f.clave" x-text="f.nombre" :selected="f.clave === fuenteDatos"></option>
+                                        </template>
+                                    </select>
+                                    <template x-if="fuenteActual()">
+                                        <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400" x-text="fuenteActual().descripcion"></p>
+                                    </template>
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-bold mb-1" style="color: var(--text-main);">
+                                        Descripción breve <span class="text-gray-400 font-normal">(opcional)</span>
+                                    </label>
+                                    <input type="text" x-model="descripcionFormato" maxlength="350"
+                                        placeholder="Describe para qué se usa este reporte..."
+                                        class="w-full rounded-xl border px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-red-700/30"
+                                        style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);">
+                                </div>
+                            </div>
+
+                            {{-- Configurador visual de Columnas de la Tabla Automática --}}
+                            <template x-if="fuenteDatos !== 'ninguna' && configColumnas">
+                                <div class="rounded-2xl border p-4 shadow-sm space-y-3 transition-all"
+                                    :class="bloqueActivo()?.tipo === 'datos_bd' ? 'ring-2 ring-red-700/40 border-red-700' : ''"
+                                    style="background-color: var(--bg-card); border-color: var(--border-color);">
+                                    <div class="flex items-center justify-between gap-2 pb-2 border-b" style="border-color: var(--border-color);">
+                                        <div>
+                                            <span class="block text-[10px] font-bold uppercase tracking-wider text-red-800 dark:text-red-300">
+                                                Tabla automática
+                                            </span>
+                                            <h2 class="text-sm font-extrabold" style="color: var(--text-main);">
+                                                Columnas de la tabla automática
+                                            </h2>
+                                        </div>
+                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 text-amber-900">
+                                            🔒 En vivo
+                                        </span>
+                                    </div>
+
+                                    {{-- Switches globales de tabla --}}
+                                    <div class="space-y-2">
+                                        <label class="flex items-center justify-between gap-2 p-2 rounded-xl border cursor-pointer hover:bg-gray-50 dark:hover:bg-white/5"
+                                            style="border-color: var(--border-color);">
+                                            <span class="text-xs font-bold" style="color: var(--text-main);">Numerar filas (#)</span>
+                                            <input type="checkbox" x-model="configColumnas.mostrar_indice"
+                                                class="h-4 w-4 rounded border-gray-300 text-red-800 focus:ring-red-700">
+                                        </label>
+
+                                        <label class="flex items-center justify-between gap-2 p-2 rounded-xl border cursor-pointer hover:bg-gray-50 dark:hover:bg-white/5"
+                                            style="border-color: var(--border-color);">
+                                            <span class="text-xs font-bold" style="color: var(--text-main);">Mostrar fila de TOTALES al final</span>
+                                            <input type="checkbox" x-model="configColumnas.mostrar_totales"
+                                                class="h-4 w-4 rounded border-gray-300 text-red-800 focus:ring-red-700">
+                                        </label>
+                                    </div>
+
+                                    {{-- Lista interactiva de columnas --}}
+                                    <div class="space-y-1.5">
+                                        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-gray-500">
+                                            Marca, renombra y ordena (Izq → Der)
+                                        </span>
+
+                                        <template x-for="(col, cIdx) in configColumnas.columnas" :key="col.key">
+                                            <div class="flex items-center gap-1.5 p-2 rounded-xl border transition-all"
+                                                :class="col.visible ? 'bg-red-50/30 dark:bg-red-950/15 border-red-200 dark:border-red-900/50' : 'opacity-65'"
+                                                style="border-color: var(--border-color);">
+                                                <input type="checkbox" x-model="col.visible"
+                                                    class="h-4 w-4 rounded border-gray-300 text-red-800 focus:ring-red-700 shrink-0"
+                                                    title="Activar o desactivar columna">
+
+                                                <input type="text" x-model="col.etiqueta" maxlength="80"
+                                                    placeholder="Título columna..."
+                                                    class="flex-1 min-w-0 rounded-lg border px-2 py-1 text-xs font-bold focus:outline-none focus:border-red-700"
+                                                    style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);">
+
+                                                <select x-model="col.alineacion"
+                                                    class="rounded-lg border px-1.5 py-1 text-[10px] font-bold focus:outline-none shrink-0"
+                                                    style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
+                                                    title="Alineación de columna">
+                                                    <option value="left">Izq</option>
+                                                    <option value="center">Cen</option>
+                                                    <option value="right">Der</option>
+                                                </select>
+
+                                                <div class="flex items-center gap-0.5 shrink-0">
+                                                    <button type="button" @click="moverColumna(cIdx, -1)" :disabled="cIdx === 0"
+                                                        class="px-1.5 py-1 rounded hover:bg-gray-100 dark:hover:bg-white/10 text-gray-600 disabled:opacity-25 text-[11px] font-bold"
+                                                        title="Mover a la izquierda">
+                                                        ↑
+                                                    </button>
+                                                    <button type="button" @click="moverColumna(cIdx, 1)" :disabled="cIdx === configColumnas.columnas.length - 1"
+                                                        class="px-1.5 py-1 rounded hover:bg-gray-100 dark:hover:bg-white/10 text-gray-600 disabled:opacity-25 text-[11px] font-bold"
+                                                        title="Mover a la derecha">
+                                                        ↓
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+                            </template>
+                        @endif
 
                         {{-- 1. Propiedades rápidas del elemento seleccionado --}}
                         <template x-if="bloqueActivo()">
@@ -619,33 +800,37 @@
                                 Haz clic (o arrastra) una ficha para insertarla en el párrafo donde estés escribiendo. Aparecerá protegida con candado para que nadie rompa su código interno.
                             </p>
 
-                            @if (empty($camposBd))
+                            <template x-if="camposBd.length === 0">
                                 <p class="text-xs text-gray-400 italic">Esta plantilla no define fichas dinámicas individuales.</p>
-                            @else
-                                <div class="flex flex-wrap gap-1.5">
-                                    <template x-for="campo in camposBd" :key="campo.token">
-                                        <button type="button"
-                                            draggable="true"
-                                            @mousedown.prevent
-                                            @dragstart="iniciarDragFicha($event, campo.token)"
-                                            @click="insertarToken(campo.token)"
-                                            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30 hover:bg-amber-100 dark:hover:bg-amber-900/40 text-left transition-all cursor-pointer">
-                                            <span class="text-[11px]">🔒</span>
-                                            <span class="text-[11px] font-bold text-stone-800 dark:text-stone-200" x-text="campo.etiqueta"></span>
-                                            <span class="text-[10px] text-gray-500 dark:text-gray-400 hidden sm:inline" x-text="'· ' + (campo.ejemplo || '')"></span>
-                                        </button>
-                                    </template>
-                                </div>
+                            </template>
 
-                                <div class="mt-3 p-2.5 rounded-xl border border-dashed text-[11px]"
-                                    style="border-color: var(--border-color); background-color: rgba(0,0,0,0.02);">
-                                    <span class="block font-bold text-gray-500 dark:text-gray-400 uppercase text-[10px] mb-1">
-                                        Cómo se leerá con datos reales:
-                                    </span>
-                                    <p class="text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-line"
-                                        x-text="previsualizarTextoConEjemplos()"></p>
+                            <template x-if="camposBd.length > 0">
+                                <div>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <template x-for="campo in camposBd" :key="campo.token">
+                                            <button type="button"
+                                                draggable="true"
+                                                @mousedown.prevent
+                                                @dragstart="iniciarDragFicha($event, campo.token)"
+                                                @click="insertarToken(campo.token)"
+                                                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30 hover:bg-amber-100 dark:hover:bg-amber-900/40 text-left transition-all cursor-pointer">
+                                                <span class="text-[11px]">🔒</span>
+                                                <span class="text-[11px] font-bold text-stone-800 dark:text-stone-200" x-text="campo.etiqueta"></span>
+                                                <span class="text-[10px] text-gray-500 dark:text-gray-400 hidden sm:inline" x-text="'· ' + (campo.ejemplo || '')"></span>
+                                            </button>
+                                        </template>
+                                    </div>
+
+                                    <div class="mt-3 p-2.5 rounded-xl border border-dashed text-[11px]"
+                                        style="border-color: var(--border-color); background-color: rgba(0,0,0,0.02);">
+                                        <span class="block font-bold text-gray-500 dark:text-gray-400 uppercase text-[10px] mb-1">
+                                            Cómo se leerá con datos reales:
+                                        </span>
+                                        <p class="text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-line"
+                                            x-text="previsualizarTextoConEjemplos()"></p>
+                                    </div>
                                 </div>
-                            @endif
+                            </template>
                         </div>
 
                         {{-- 3. Orden y Visibilidad de Secciones --}}
@@ -867,33 +1052,94 @@
                                                         :style="estiloTextoBloque(bloque)">
                                                         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                                                             <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold">
-                                                                🔒 Datos dinámicos de Base de Datos (No modificable)
+                                                                <span x-text="esPersonalizada && fuenteActual() ? ('🔒 Tabla automática: ' + fuenteActual().nombre) : '🔒 Datos dinámicos de Base de Datos (No modificable)'"></span>
                                                             </span>
                                                             <span class="text-[10px] text-amber-800 font-medium">
                                                                 Se completan automáticamente al generar el PDF / Word
                                                             </span>
                                                         </div>
 
-                                                        @if (! empty($camposBd))
-                                                            <div class="rounded-lg border border-stone-200 bg-white overflow-hidden">
-                                                                <div class="px-2.5 py-1 text-[10px] font-bold text-white"
-                                                                    :style="`background-color: ${colorAcento};`">
-                                                                    Vista de ejemplo de los registros del sistema
-                                                                </div>
-                                                                <div class="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-stone-100">
-                                                                    @foreach (array_slice($camposBd, 0, 6) as $campo)
-                                                                        <div class="px-2.5 py-1.5 flex items-center justify-between gap-2 border-b border-stone-100">
-                                                                            <span class="font-bold text-gray-600">{{ $campo['etiqueta'] ?? $campo['token'] }}:</span>
-                                                                            <span class="text-gray-800 truncate">{{ $campo['ejemplo'] ?? 'Dato de ejemplo' }}</span>
+                                                        {{-- Vista EN VIVO para formatos personalizados con fuente de tabla --}}
+                                                        <template x-if="esPersonalizada && fuenteDatos !== 'ninguna' && configColumnas">
+                                                            <div class="rounded-lg border border-stone-300 bg-white overflow-x-auto">
+                                                                <template x-if="columnasVisibles().length === 0 && !configColumnas.mostrar_indice">
+                                                                    <div class="p-3 text-center text-xs text-amber-800 font-semibold">
+                                                                        Activa al menos una columna en el panel izquierdo "Columnas de la tabla automática".
+                                                                    </div>
+                                                                </template>
+
+                                                                <template x-if="columnasVisibles().length > 0 || configColumnas.mostrar_indice">
+                                                                    <table class="w-full border-collapse text-[10.5px]">
+                                                                        <thead>
+                                                                            <tr class="text-white" :style="`background-color: ${colorAcento};`">
+                                                                                <th x-show="configColumnas.mostrar_indice"
+                                                                                    class="border border-stone-300 px-2 py-1.5 text-center font-extrabold w-8">
+                                                                                    #
+                                                                                </th>
+                                                                                <template x-for="col in columnasVisibles()" :key="col.key">
+                                                                                    <th class="border border-stone-300 px-2 py-1.5 font-extrabold"
+                                                                                        :style="`text-align: ${col.alineacion || 'left'};`"
+                                                                                        x-text="col.etiqueta || col.key"></th>
+                                                                                </template>
+                                                                            </tr>
+                                                                        </thead>
+                                                                        <tbody>
+                                                                            <template x-for="rowIdx in [1, 2]" :key="rowIdx">
+                                                                                <tr :class="rowIdx % 2 === 0 ? 'bg-stone-50' : 'bg-white'">
+                                                                                    <td x-show="configColumnas.mostrar_indice"
+                                                                                        class="border border-stone-200 px-2 py-1.5 text-center font-semibold text-gray-500"
+                                                                                        x-text="rowIdx"></td>
+                                                                                    <template x-for="col in columnasVisibles()" :key="col.key + '_' + rowIdx">
+                                                                                        <td class="border border-stone-200 px-2 py-1.5 text-gray-800"
+                                                                                            :style="`text-align: ${col.alineacion || 'left'};`"
+                                                                                            x-text="valorEjemploColumna(col, rowIdx)"></td>
+                                                                                    </template>
+                                                                                </tr>
+                                                                            </template>
+                                                                        </tbody>
+                                                                        <tfoot x-show="configColumnas.mostrar_totales">
+                                                                            <tr class="bg-stone-100 font-extrabold text-gray-900">
+                                                                                <td x-show="configColumnas.mostrar_indice"
+                                                                                    class="border border-stone-300 px-2 py-1.5 text-center">
+                                                                                    TOTAL
+                                                                                </td>
+                                                                                <template x-for="(col, vIdx) in columnasVisibles()" :key="'tot_' + col.key">
+                                                                                    <td class="border border-stone-300 px-2 py-1.5"
+                                                                                        :style="`text-align: ${col.alineacion || 'left'};`"
+                                                                                        x-text="valorTotalColumna(col, vIdx)"></td>
+                                                                                </template>
+                                                                            </tr>
+                                                                        </tfoot>
+                                                                    </table>
+                                                                </template>
+                                                            </div>
+                                                        </template>
+
+                                                        {{-- Vista estándar para plantillas base del sistema --}}
+                                                        <template x-if="!esPersonalizada">
+                                                            <div>
+                                                                @if (! empty($camposBd))
+                                                                    <div class="rounded-lg border border-stone-200 bg-white overflow-hidden">
+                                                                        <div class="px-2.5 py-1 text-[10px] font-bold text-white"
+                                                                            :style="`background-color: ${colorAcento};`">
+                                                                            Vista de ejemplo de los registros del sistema
                                                                         </div>
-                                                                    @endforeach
-                                                                </div>
+                                                                        <div class="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-stone-100">
+                                                                            @foreach (array_slice($camposBd, 0, 6) as $campo)
+                                                                                <div class="px-2.5 py-1.5 flex items-center justify-between gap-2 border-b border-stone-100">
+                                                                                    <span class="font-bold text-gray-600">{{ $campo['etiqueta'] ?? $campo['token'] }}:</span>
+                                                                                    <span class="text-gray-800 truncate">{{ $campo['ejemplo'] ?? 'Dato de ejemplo' }}</span>
+                                                                                </div>
+                                                                            @endforeach
+                                                                        </div>
+                                                                    </div>
+                                                                @else
+                                                                    <div class="rounded-lg border border-stone-200 bg-white p-2.5 text-gray-600">
+                                                                        Tabla y fichas oficiales generadas automáticamente desde la base de datos.
+                                                                    </div>
+                                                                @endif
                                                             </div>
-                                                        @else
-                                                            <div class="rounded-lg border border-stone-200 bg-white p-2.5 text-gray-600">
-                                                                Tabla y fichas oficiales generadas automáticamente desde la base de datos.
-                                                            </div>
-                                                        @endif
+                                                        </template>
                                                     </div>
                                                 </template>
 
@@ -1010,11 +1256,147 @@
                 </div>
             </form>
         </div>
+
+        {{-- MODAL DE EMISIÓN RÁPIDA PDF / WORD (#modalEmitirReporte) --}}
+        @if ($esPersonalizada)
+            <div id="modalEmitirReporte"
+                x-show="modalEmitirAbierto"
+                x-transition.opacity
+                style="display: none;"
+                class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+
+                <div @click.outside="modalEmitirAbierto = false"
+                    class="w-full max-w-lg rounded-2xl border shadow-2xl overflow-hidden"
+                    style="background-color: var(--bg-card); border-color: var(--border-color);">
+
+                    <div class="px-6 py-4 bg-red-800 text-white flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                                <i class="fas fa-print text-base"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <h3 class="text-base font-extrabold leading-tight truncate" x-text="nombreFormato || 'Emitir reporte'"></h3>
+                                <p class="text-[11px] text-red-100 truncate" x-text="'Fuente: ' + (fuenteActual()?.nombre || 'Documento libre')"></p>
+                            </div>
+                        </div>
+                        <button type="button" @click="modalEmitirAbierto = false"
+                            class="w-8 h-8 rounded-lg hover:bg-white/15 flex items-center justify-center text-white transition-all shrink-0">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+
+                    <div class="p-6 space-y-4">
+                        <div class="p-3 rounded-xl border border-amber-200 bg-amber-50/70 text-[11px] text-amber-900 font-semibold">
+                            Si acabas de cambiar columnas o textos en la hoja, haz clic primero en <strong>Guardar formato</strong> para que el reporte emitido incluya tus últimos cambios.
+                        </div>
+
+                        <template x-if="fuenteActual()?.tiene_fechas">
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="block text-xs font-extrabold uppercase tracking-wide mb-1.5" style="color: var(--text-main);">
+                                        Período del reporte
+                                    </label>
+                                    <select x-model="filtrosEmitir.rango"
+                                        class="w-full rounded-xl border px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-red-700/30 focus:border-red-700"
+                                        style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);">
+                                        <option value="este_mes">Este mes</option>
+                                        <option value="hoy">Hoy</option>
+                                        <option value="esta_semana">Esta semana</option>
+                                        <option value="este_anio">Este año</option>
+                                        <option value="todo">Todo el historial</option>
+                                        <option value="personalizado">Rango personalizado (Desde / Hasta)</option>
+                                    </select>
+                                </div>
+
+                                <div x-show="filtrosEmitir.rango === 'personalizado'" class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-[11px] font-bold mb-1" style="color: var(--text-main);">Desde</label>
+                                        <input type="date" x-model="filtrosEmitir.fecha_desde"
+                                            class="w-full rounded-xl border px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-red-700/30"
+                                            style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-bold mb-1" style="color: var(--text-main);">Hasta</label>
+                                        <input type="date" x-model="filtrosEmitir.fecha_hasta"
+                                            class="w-full rounded-xl border px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-red-700/30"
+                                            style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);">
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+
+                        <template x-if="fuenteActual()?.filtro_extra">
+                            <div>
+                                <label class="block text-xs font-extrabold uppercase tracking-wide mb-1.5" style="color: var(--text-main);"
+                                    x-text="fuenteActual().filtro_extra.etiqueta || 'Filtro adicional'"></label>
+                                <select x-model="filtrosEmitir.filtro_extra"
+                                    class="w-full rounded-xl border px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-red-700/30"
+                                    style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);">
+                                    <option value="">Todos</option>
+                                    <template x-for="op in opcionesFiltroExtra()" :key="op.value">
+                                        <option :value="op.value" x-text="op.label"></option>
+                                    </template>
+                                </select>
+                            </div>
+                        </template>
+
+                        <template x-if="fuenteDatos !== 'ninguna'">
+                            <div>
+                                <label class="block text-xs font-extrabold uppercase tracking-wide mb-1.5" style="color: var(--text-main);">
+                                    Búsqueda opcional <span class="text-gray-400 font-normal">(para filtrar filas)</span>
+                                </label>
+                                <input type="text" x-model="filtrosEmitir.buscar"
+                                    placeholder="Escribe texto para filtrar resultados..."
+                                    class="w-full rounded-xl border px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-700/30"
+                                    style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);">
+                            </div>
+                        </template>
+
+                        <div class="pt-3 border-t space-y-2.5" style="border-color: var(--border-color);">
+                            <span class="block text-[11px] font-extrabold uppercase tracking-wider text-gray-500">
+                                Formato de salida
+                            </span>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <a :href="urlEmitir('pdf')" target="_blank"
+                                    class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-extrabold shadow-sm active:scale-95 transition-all">
+                                    <i class="fas fa-file-pdf"></i>
+                                    <span>Ver / Imprimir PDF</span>
+                                </a>
+
+                                <a :href="urlEmitir('word')"
+                                    class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-extrabold shadow-sm active:scale-95 transition-all">
+                                    <i class="fas fa-file-word"></i>
+                                    <span>Descargar Word (.docx)</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endif
     </div>
 
     <script>
         function editorWordDocumento(cfg) {
             return {
+                esPersonalizada: Boolean(cfg.esPersonalizada),
+                nombreFormato: cfg.nombreFormato || '',
+                descripcionFormato: cfg.descripcionFormato || '',
+                fuenteDatos: cfg.fuenteDatos || 'ninguna',
+                fuentesCatalogo: Array.isArray(cfg.fuentesCatalogo) ? cfg.fuentesCatalogo : [],
+                configColumnas: cfg.configColumnas && typeof cfg.configColumnas === 'object'
+                    ? cfg.configColumnas
+                    : { mostrar_indice: true, mostrar_totales: false, columnas: [] },
+                rutaEmitir: cfg.rutaEmitir || '',
+                modalEmitirAbierto: false,
+                filtrosEmitir: {
+                    rango: 'este_mes',
+                    fecha_desde: '',
+                    fecha_hasta: '',
+                    filtro_extra: '',
+                    buscar: '',
+                },
+
                 titulo: cfg.titulo || '',
                 subtitulo: cfg.subtitulo || '',
                 alineacionTitulo: cfg.alineacionTitulo || 'center',
@@ -1042,8 +1424,166 @@
                 dragOverIndex: null,
 
                 init() {
+                    if (this.esPersonalizada && (!this.configColumnas || !Array.isArray(this.configColumnas.columnas))) {
+                        this.configColumnas = this.construirConfigColumnasDesdeFuente(this.fuenteActual());
+                    }
                     this.bloques = this.normalizarBloques(cfg.bloquesRaw);
                     this.firmas = this.normalizarFirmas(cfg.firmasRaw);
+                },
+
+                esDocumentoLibre() {
+                    return this.esPersonalizada && this.fuenteDatos === 'ninguna';
+                },
+
+                fuenteActual() {
+                    return this.fuentesCatalogo.find((f) => f.clave === this.fuenteDatos) || null;
+                },
+
+                construirConfigColumnasDesdeFuente(fuente) {
+                    const cols = Array.isArray(fuente?.columnas) ? fuente.columnas : [];
+                    return {
+                        mostrar_indice: true,
+                        mostrar_totales: cols.some((c) => Boolean(c.sumable)),
+                        columnas: cols.map((c) => ({
+                            key: String(c.key || ''),
+                            etiqueta: String(c.etiqueta || c.key || ''),
+                            visible: true,
+                            alineacion: ['left', 'center', 'right'].includes(c.alineacion) ? c.alineacion : 'left',
+                        })),
+                    };
+                },
+
+                cambiarFuenteDatos(nuevaClave) {
+                    this.fuenteDatos = nuevaClave || 'ninguna';
+                    const f = this.fuenteActual();
+                    this.camposBd = Array.isArray(f?.tokens) ? f.tokens : [];
+                    this.configColumnas = this.construirConfigColumnasDesdeFuente(f);
+
+                    if (this.esDocumentoLibre()) {
+                        this.bloques = this.bloques.filter((b) => b.tipo !== 'datos_bd');
+                        if (this.bloqueActivoId === 'datos_bd') {
+                            this.bloqueActivoId = this.bloques[0]?.id || 'encabezado_titulo';
+                        }
+                    } else if (!this.bloques.some((b) => b.tipo === 'datos_bd')) {
+                        const bloqueDatos = this.crearBloqueBase({
+                            id: 'datos_bd',
+                            tipo: 'datos_bd',
+                            etiqueta: 'Contenido principal desde Base de Datos (Protegido)',
+                            visible: true,
+                            obligatorio: true,
+                            tamano_px: 11,
+                        });
+                        const idxCierre = this.bloques.findIndex((b) => b.tipo === 'parrafo_cierre' || b.tipo === 'firmas');
+                        if (idxCierre >= 0) {
+                            this.bloques.splice(idxCierre, 0, bloqueDatos);
+                        } else {
+                            this.bloques.push(bloqueDatos);
+                        }
+                    }
+                },
+
+                moverColumna(idx, dir) {
+                    if (!this.configColumnas || !Array.isArray(this.configColumnas.columnas)) return;
+                    const destino = idx + dir;
+                    if (destino < 0 || destino >= this.configColumnas.columnas.length) return;
+                    const item = this.configColumnas.columnas.splice(idx, 1)[0];
+                    this.configColumnas.columnas.splice(destino, 0, item);
+                },
+
+                columnasVisibles() {
+                    if (!this.configColumnas || !Array.isArray(this.configColumnas.columnas)) return [];
+                    return this.configColumnas.columnas.filter((c) => Boolean(c.visible));
+                },
+
+                definicionColumnaFuente(key) {
+                    const cols = Array.isArray(this.fuenteActual()?.columnas) ? this.fuenteActual().columnas : [];
+                    return cols.find((c) => c.key === key) || null;
+                },
+
+                valorEjemploColumna(col, rowIdx) {
+                    const def = this.definicionColumnaFuente(col.key);
+                    const ej = def && def.ejemplo !== undefined && def.ejemplo !== null && String(def.ejemplo).trim() !== ''
+                        ? String(def.ejemplo)
+                        : 'Ejemplo';
+                    return ej;
+                },
+
+                valorTotalColumna(col, vIdx) {
+                    const def = this.definicionColumnaFuente(col.key);
+                    if (def && def.sumable) {
+                        const ej = def.ejemplo !== undefined && def.ejemplo !== null ? String(def.ejemplo).trim() : '';
+                        if (/^-?\d+(\.\d+)?$/.test(ej)) {
+                            const sum = Number(ej) * 2;
+                            if (ej.includes('.')) {
+                                return sum.toFixed(ej.split('.')[1].length);
+                            }
+                            return String(sum);
+                        }
+                        return 'Total';
+                    }
+                    if (!this.configColumnas?.mostrar_indice && vIdx === 0) {
+                        return 'TOTAL';
+                    }
+                    return '';
+                },
+
+                abrirModalEmitir() {
+                    this.filtrosEmitir = {
+                        rango: 'este_mes',
+                        fecha_desde: '',
+                        fecha_hasta: '',
+                        filtro_extra: '',
+                        buscar: '',
+                    };
+                    this.modalEmitirAbierto = true;
+                },
+
+                opcionesFiltroExtra() {
+                    const opciones = this.fuenteActual()?.filtro_extra?.opciones;
+                    if (!opciones) return [];
+                    if (Array.isArray(opciones)) {
+                        return opciones.map((item) => {
+                            if (item && typeof item === 'object') {
+                                const val = item.valor ?? item.value ?? item.clave ?? item.id ?? '';
+                                const lbl = item.etiqueta ?? item.label ?? item.nombre ?? String(val);
+                                return { value: String(val), label: String(lbl) };
+                            }
+                            return { value: String(item), label: String(item) };
+                        });
+                    }
+                    if (typeof opciones === 'object') {
+                        return Object.entries(opciones).map(([val, lbl]) => ({
+                            value: String(val),
+                            label: String(lbl),
+                        }));
+                    }
+                    return [];
+                },
+
+                urlEmitir(formato) {
+                    if (!this.rutaEmitir) return '#';
+                    const params = new URLSearchParams();
+                    params.set('formato', formato);
+
+                    const fuente = this.fuenteActual();
+                    if (fuente?.tiene_fechas) {
+                        params.set('rango', this.filtrosEmitir.rango || 'este_mes');
+                        if (this.filtrosEmitir.rango === 'personalizado') {
+                            if (this.filtrosEmitir.fecha_desde) params.set('fecha_desde', this.filtrosEmitir.fecha_desde);
+                            if (this.filtrosEmitir.fecha_hasta) params.set('fecha_hasta', this.filtrosEmitir.fecha_hasta);
+                        }
+                    }
+
+                    if (fuente?.filtro_extra && this.filtrosEmitir.filtro_extra) {
+                        params.set('filtro_extra', this.filtrosEmitir.filtro_extra);
+                    }
+
+                    if (this.filtrosEmitir.buscar && this.filtrosEmitir.buscar.trim() !== '') {
+                        params.set('buscar', this.filtrosEmitir.buscar.trim());
+                    }
+
+                    const sep = this.rutaEmitir.includes('?') ? '&' : '?';
+                    return this.rutaEmitir + sep + params.toString();
                 },
 
                 crearBloqueBase(overrides = {}) {
@@ -1114,6 +1654,9 @@
                         };
 
                         if (tipo === 'datos_bd') {
+                            if (this.esDocumentoLibre()) {
+                                return;
+                            }
                             resultado.push(this.crearBloqueBase(Object.assign({}, comun, {
                                 id: 'datos_bd',
                                 tipo: 'datos_bd',
@@ -1228,7 +1771,7 @@
                             contenido: this.textoIntro || '',
                         }));
                     }
-                    if (!tiposUnicos.has('datos_bd')) {
+                    if (!this.esDocumentoLibre() && !tiposUnicos.has('datos_bd')) {
                         resultado.push(this.crearBloqueBase({
                             id: 'datos_bd',
                             tipo: 'datos_bd',
@@ -2012,6 +2555,9 @@
                     this.sincronizarAntesDeEnviar();
                     this.$refs.bloquesJsonInput.value = JSON.stringify(this.bloques);
                     this.$refs.firmasJsonInput.value = JSON.stringify(this.firmas);
+                    if (this.esPersonalizada && this.$refs.columnasFuenteJsonInput) {
+                        this.$refs.columnasFuenteJsonInput.value = JSON.stringify(this.configColumnas || {});
+                    }
                     this.$refs.formPlantilla.submit();
                 },
 

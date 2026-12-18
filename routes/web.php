@@ -431,18 +431,30 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/formatos-documentos/modulo/{modulo}', [PlantillaDocumentoController::class, 'indexModulo'])
             ->whereIn('modulo', ['administracion', 'comedor', 'salud', 'deportes'])
             ->name('admin.formatos_documentos.modulo');
+        Route::post('/formatos-documentos/modulo/{modulo}/crear', [PlantillaDocumentoController::class, 'store'])
+            ->whereIn('modulo', ['administracion', 'comedor', 'salud', 'deportes'])
+            ->name('admin.formatos_documentos.store');
         Route::get('/formatos-documentos/{id}/editar', [PlantillaDocumentoController::class, 'edit'])
             ->whereNumber('id')
             ->name('admin.formatos_documentos.edit');
         Route::put('/formatos-documentos/{id}', [PlantillaDocumentoController::class, 'update'])
             ->whereNumber('id')
             ->name('admin.formatos_documentos.update');
+        Route::delete('/formatos-documentos/{id}', [PlantillaDocumentoController::class, 'destroy'])
+            ->whereNumber('id')
+            ->name('admin.formatos_documentos.destroy');
+        Route::post('/formatos-documentos/{id}/duplicar', [PlantillaDocumentoController::class, 'duplicar'])
+            ->whereNumber('id')
+            ->name('admin.formatos_documentos.duplicar');
         Route::post('/formatos-documentos/{id}/restaurar', [PlantillaDocumentoController::class, 'restaurar'])
             ->whereNumber('id')
             ->name('admin.formatos_documentos.restaurar');
         Route::get('/formatos-documentos/{id}/preview-pdf', [PlantillaDocumentoController::class, 'previewPdf'])
             ->whereNumber('id')
             ->name('admin.formatos_documentos.preview_pdf');
+        Route::get('/formatos-documentos/{id}/emitir', [PlantillaDocumentoController::class, 'emitir'])
+            ->whereNumber('id')
+            ->name('admin.formatos_documentos.emitir');
 
 
         Route::prefix('configuracion')

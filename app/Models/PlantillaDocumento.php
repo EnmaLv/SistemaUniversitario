@@ -17,9 +17,20 @@ class PlantillaDocumento extends Model
         'bloques_json_pld' => 'array',
         'firmas_json_pld' => 'array',
         'campos_bd_json_pld' => 'array',
+        'es_personalizada_pld' => 'boolean',
+        'columnas_fuente_json_pld' => 'array',
         'offset_titulo_x_mm_pld' => 'integer',
         'tamano_titulo_px_pld' => 'integer',
     ];
+
+    /**
+     * Indica si la plantilla requiere un bloque de tabla automática desde base de datos.
+     */
+    public function requiereTablaBd(): bool
+    {
+        return !$this->es_personalizada_pld
+            || ($this->fuente_datos_pld && $this->fuente_datos_pld !== 'ninguna');
+    }
 
     /**
      * Determina si un bloque identificado por su ID está visible en la plantilla.
@@ -133,7 +144,10 @@ class PlantillaDocumento extends Model
                     'offset_x_mm' => 0,
                     'contenido' => '',
                 ],
-                [
+            ];
+
+            if (!($this->es_personalizada_pld && $this->fuente_datos_pld === 'ninguna')) {
+                $bloques[] = [
                     'id' => 'datos_bd',
                     'tipo' => 'datos_bd',
                     'etiqueta' => 'Contenido principal desde Base de Datos (Protegido)',
@@ -142,17 +156,18 @@ class PlantillaDocumento extends Model
                     'alineacion' => 'left',
                     'offset_x_mm' => 0,
                     'contenido' => '',
-                ],
-                [
-                    'id' => 'firmas',
-                    'tipo' => 'firmas',
-                    'etiqueta' => 'Sección de firmas y sellos',
-                    'visible' => true,
-                    'obligatorio' => false,
-                    'alineacion' => 'center',
-                    'offset_x_mm' => 0,
-                    'contenido' => '',
-                ],
+                ];
+            }
+
+            $bloques[] = [
+                'id' => 'firmas',
+                'tipo' => 'firmas',
+                'etiqueta' => 'Sección de firmas y sellos',
+                'visible' => true,
+                'obligatorio' => false,
+                'alineacion' => 'center',
+                'offset_x_mm' => 0,
+                'contenido' => '',
             ];
         }
 
@@ -232,6 +247,24 @@ class PlantillaDocumento extends Model
             return $antes;
         }
 
+        if ($this->es_personalizada_pld && $this->fuente_datos_pld === 'ninguna') {
+            return array_values(array_filter($bloques, function ($bloque) use ($firmasAncladas) {
+                if (!(bool) ($bloque['visible'] ?? true)) {
+                    return false;
+                }
+                $tipo = $bloque['tipo'] ?? null;
+                $id = $bloque['id'] ?? null;
+                if ($tipo === 'datos_bd' || $id === 'datos_bd') {
+                    return false;
+                }
+                if ($firmasAncladas && ($tipo === 'firmas' || $id === 'firmas')) {
+                    return false;
+                }
+
+                return true;
+            }));
+        }
+
         return array_values(array_filter($bloques, function ($bloque) {
             return (bool) ($bloque['visible'] ?? true)
                 && in_array($bloque['tipo'] ?? null, ['titulo', 'parrafo_intro'], true);
@@ -272,6 +305,10 @@ class PlantillaDocumento extends Model
 
         if ($despuesDeDatosBd) {
             return $despues;
+        }
+
+        if ($this->es_personalizada_pld && $this->fuente_datos_pld === 'ninguna') {
+            return [];
         }
 
         return array_values(array_filter($bloques, function ($bloque) use ($firmasAncladas) {

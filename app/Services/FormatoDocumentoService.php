@@ -6,6 +6,8 @@ use App\Models\FormatoImpresionGlobal;
 use App\Models\PlantillaDocumento;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+use PhpOffice\PhpWord\IOFactory;
 use PhpOffice\PhpWord\PhpWord;
 use PhpOffice\PhpWord\SimpleType\Jc;
 use PhpOffice\PhpWord\SimpleType\TblWidth;
@@ -1649,12 +1651,192 @@ class FormatoDocumentoService
     }
 
     /**
+     * Crea una plantilla personalizada desde cero vinculada a una fuente de datos o en modo libre.
+     */
+    public static function crearPlantillaDesdeCero(
+        string $modulo,
+        string $nombre,
+        string $fuenteClave,
+        string $orientacion = 'portrait',
+        ?string $descripcion = null
+    ): PlantillaDocumento {
+        $fuente = FuentesDatosReporteService::obtenerFuente($modulo, $fuenteClave)
+            ?? FuentesDatosReporteService::obtenerFuente($modulo, 'ninguna');
+
+        $fuenteClaveReal = (string) ($fuente['clave'] ?? 'ninguna');
+        $orientacionValida = in_array($orientacion, ['portrait', 'landscape'], true) ? $orientacion : 'portrait';
+        $nombreLimpio = trim($nombre) !== '' ? trim($nombre) : ($fuente['titulo'] ?? 'Reporte Personalizado');
+
+        do {
+            $codigo = 'custom_' . $modulo . '_' . time() . '_' . mt_rand(100, 999);
+        } while (PlantillaDocumento::withTrashed()->where('codigo_pld', $codigo)->exists());
+
+        $textoIntro = $fuenteClaveReal !== 'ninguna'
+            ? 'Por medio del presente documento se presenta el reporte de ' . ($fuente['titulo'] ?? $nombreLimpio) . ' correspondiente al período {{periodo_consultado}}, generado en fecha {{fecha_emision}}.'
+            : 'Documento correspondiente al período {{periodo_consultado}}, emitido institucionalmente en fecha {{fecha_emision}}.';
+
+        $bloques = [
+            [
+                'id' => 'encabezado_titulo',
+                'tipo' => 'titulo',
+                'etiqueta' => 'Título y subtítulo del documento',
+                'visible' => true,
+                'obligatorio' => false,
+                'alineacion' => 'center',
+                'offset_x_mm' => 0,
+                'contenido' => '',
+            ],
+            [
+                'id' => 'intro',
+                'tipo' => 'parrafo_intro',
+                'etiqueta' => 'Párrafo introductorio',
+                'visible' => true,
+                'obligatorio' => false,
+                'alineacion' => 'justify',
+                'offset_x_mm' => 0,
+                'contenido' => $textoIntro,
+            ],
+        ];
+
+        if ($fuenteClaveReal !== 'ninguna') {
+            $bloques[] = [
+                'id' => 'datos_bd',
+                'tipo' => 'datos_bd',
+                'etiqueta' => 'Tabla dinámica desde Base de Datos (' . ($fuente['titulo'] ?? $fuenteClaveReal) . ')',
+                'visible' => true,
+                'obligatorio' => true,
+                'alineacion' => 'left',
+                'offset_x_mm' => 0,
+                'contenido' => '',
+            ];
+        } else {
+            $bloques[] = [
+                'id' => 'cuerpo_libre',
+                'tipo' => 'parrafo',
+                'etiqueta' => 'Cuerpo del documento',
+                'visible' => true,
+                'obligatorio' => false,
+                'alineacion' => 'justify',
+                'offset_x_mm' => 0,
+                'contenido' => 'Redacte aquí el contenido principal del documento. Puede editar libremente este texto, incorporar subtítulos, párrafos adicionales o tablas personalizadas desde el constructor visual.',
+            ];
+        }
+
+        $bloques[] = [
+            'id' => 'firmas',
+            'tipo' => 'firmas',
+            'etiqueta' => 'Sección de firmas y sellos',
+            'visible' => true,
+            'obligatorio' => false,
+            'alineacion' => 'center',
+            'anclar_abajo' => false,
+            'offset_x_mm' => 0,
+            'contenido' => '',
+        ];
+
+        $subtituloModulo = match ($modulo) {
+            'comedor' => 'Servicio de Alimentación Universitaria',
+            'deportes' => 'Coordinación de Deportes y Recreación',
+            'salud' => 'Departamento de Salud Integral',
+            'psicologia' => 'Unidad de Atención y Orientación Psicológica',
+            default => 'Dirección de Administración y Bienestar Estudiantil',
+        };
+
+        return PlantillaDocumento::create([
+            'codigo_pld' => $codigo,
+            'modulo_pld' => $modulo,
+            'nombre_pld' => $nombreLimpio,
+            'descripcion_pld' => filled($descripcion) ? trim($descripcion) : ($fuente['descripcion'] ?? null),
+            'formatos_pld' => 'pdf,word',
+            'orientacion_pld' => $orientacionValida,
+            'titulo_documento_pld' => mb_strtoupper($nombreLimpio, 'UTF-8'),
+            'subtitulo_documento_pld' => $subtituloModulo,
+            'alineacion_titulo_pld' => 'center',
+            'offset_titulo_x_mm_pld' => 0,
+            'tamano_titulo_px_pld' => 16,
+            'texto_intro_pld' => $textoIntro,
+            'texto_cierre_pld' => 'Documento emitido el {{fecha_emision}} por {{emitido_por}}.',
+            'bloques_json_pld' => $bloques,
+            'firmas_json_pld' => [
+                ['visible' => true, 'nombre' => 'Responsable del Área', 'cargo' => $subtituloModulo, 'subtitulo' => 'Elaborado por'],
+                ['visible' => true, 'nombre' => 'Director(a) de Bienestar Estudiantil', 'cargo' => 'UPTP "Juan de Jesús Montilla"', 'subtitulo' => 'Visto Bueno'],
+            ],
+            'campos_bd_json_pld' => $fuente['tokens'] ?? [],
+            'es_personalizada_pld' => true,
+            'fuente_datos_pld' => $fuenteClaveReal,
+            'columnas_fuente_json_pld' => FuentesDatosReporteService::configuracionColumnasInicial($fuente),
+            'status_id' => 1,
+        ]);
+    }
+
+    /**
+     * Clona una plantilla existente como una nueva plantilla personalizada editable.
+     */
+    public static function duplicarPlantilla(PlantillaDocumento $origen, ?string $nuevoNombre = null): PlantillaDocumento
+    {
+        $modulo = (string) ($origen->modulo_pld ?: 'administracion');
+
+        do {
+            $codigo = 'custom_' . $modulo . '_' . time() . '_' . mt_rand(100, 999);
+        } while (PlantillaDocumento::withTrashed()->where('codigo_pld', $codigo)->exists());
+
+        $nombre = filled($nuevoNombre)
+            ? trim($nuevoNombre)
+            : ($origen->nombre_pld . ' (Copia)');
+
+        $fuenteClave = $origen->fuente_datos_pld ?: 'ninguna';
+        $fuente = FuentesDatosReporteService::obtenerFuente($modulo, $fuenteClave)
+            ?? FuentesDatosReporteService::obtenerFuente($modulo, 'ninguna');
+
+        $columnasConfig = is_array($origen->columnas_fuente_json_pld) && !empty($origen->columnas_fuente_json_pld)
+            ? $origen->columnas_fuente_json_pld
+            : FuentesDatosReporteService::configuracionColumnasInicial($fuente);
+
+        return PlantillaDocumento::create([
+            'codigo_pld' => $codigo,
+            'modulo_pld' => $modulo,
+            'nombre_pld' => $nombre,
+            'descripcion_pld' => $origen->descripcion_pld,
+            'formatos_pld' => $origen->formatos_pld ?: 'pdf,word',
+            'orientacion_pld' => $origen->orientacion_pld ?: 'portrait',
+            'titulo_documento_pld' => $origen->titulo_documento_pld,
+            'subtitulo_documento_pld' => $origen->subtitulo_documento_pld,
+            'alineacion_titulo_pld' => $origen->alineacion_titulo_pld ?: 'center',
+            'offset_titulo_x_mm_pld' => (int) ($origen->offset_titulo_x_mm_pld ?? 0),
+            'tamano_titulo_px_pld' => (int) ($origen->tamano_titulo_px_pld ?? 16),
+            'texto_intro_pld' => $origen->texto_intro_pld,
+            'texto_cierre_pld' => $origen->texto_cierre_pld,
+            'bloques_json_pld' => $origen->bloquesNormalizados(),
+            'firmas_json_pld' => $origen->firmas_json_pld ?? [],
+            'campos_bd_json_pld' => $origen->campos_bd_json_pld ?? ($fuente['tokens'] ?? []),
+            'es_personalizada_pld' => true,
+            'fuente_datos_pld' => $fuenteClave,
+            'columnas_fuente_json_pld' => $columnasConfig,
+            'status_id' => 1,
+        ]);
+    }
+
+    /**
      * Genera un PDF de vista previa con datos de ejemplo para la plantilla seleccionada.
      */
     public static function generarPdfMuestra(PlantillaDocumento $plantilla)
     {
         ini_set('memory_limit', '512M');
         set_time_limit(120);
+
+        if ($plantilla->es_personalizada_pld) {
+            $datos = FuentesDatosReporteService::obtenerDatosParaImpresion($plantilla, [], true);
+            $data = array_merge($datos, [
+                'formatoGlobal' => self::formatoGlobal(),
+                'plantillaDoc' => $plantilla,
+                'usarEjemplos' => true,
+            ]);
+
+            $pdf = Pdf::loadView('pdf.reporte_personalizado', $data);
+            self::prepararPdf($pdf, $plantilla->codigo_pld, null, $plantilla->orientacion_pld ?: null);
+
+            return $pdf->stream('Vista_Previa_' . $plantilla->codigo_pld . '.pdf');
+        }
 
         $data = [
             'formatoGlobal' => self::formatoGlobal(),
@@ -1667,6 +1849,168 @@ class FormatoDocumentoService
         self::prepararPdf($pdf, $plantilla->codigo_pld);
 
         return $pdf->stream('Vista_Previa_' . $plantilla->codigo_pld . '.pdf');
+    }
+
+    /**
+     * Emite un reporte PDF dinámico usando la fuente de datos y diseño de una plantilla personalizada.
+     */
+    public static function emitirPdfPersonalizado(
+        PlantillaDocumento $plantilla,
+        array $filtros = [],
+        bool $descargar = false
+    ) {
+        ini_set('memory_limit', '512M');
+        set_time_limit(120);
+
+        $datos = FuentesDatosReporteService::obtenerDatosParaImpresion($plantilla, $filtros, false);
+
+        $pdf = Pdf::loadView('pdf.reporte_personalizado', array_merge($datos, [
+            'formatoGlobal' => self::formatoGlobal(),
+            'plantillaDoc' => $plantilla,
+            'usarEjemplos' => false,
+        ]));
+
+        self::prepararPdf($pdf, $plantilla->codigo_pld, null, $plantilla->orientacion_pld ?: null);
+
+        $nombreArchivo = Str::slug($plantilla->nombre_pld ?: $plantilla->codigo_pld, '_')
+            . '_' . now()->format('Ymd_His') . '.pdf';
+
+        return $descargar ? $pdf->download($nombreArchivo) : $pdf->stream($nombreArchivo);
+    }
+
+    /**
+     * Emite un documento Word (.docx) dinámico a partir de una plantilla personalizada y retorna su ruta temporal.
+     */
+    public static function emitirWordPersonalizado(PlantillaDocumento $plantilla, array $filtros = []): string
+    {
+        ini_set('memory_limit', '512M');
+        set_time_limit(120);
+
+        $datos = FuentesDatosReporteService::obtenerDatosParaImpresion($plantilla, $filtros, false);
+
+        $phpWord = new PhpWord();
+        $cfg = self::configurarPhpWord($phpWord, $plantilla->codigo_pld, $datos['tokensDoc'] ?? []);
+        $section = $cfg['section'];
+        $formato = $cfg['formato'];
+        $colorAcento = self::normalizarColorHexWord($formato->color_acento_fig ?: '#991b1b');
+
+        if (!empty($datos['tieneTabla']) && $plantilla->bloqueVisible('datos_bd')) {
+            $columnas = $datos['columnasActivas'] ?? [];
+            $filas = $datos['filas'] ?? [];
+            $totales = $datos['totales'] ?? [];
+            $mostrarIndice = (bool) ($datos['mostrarIndice'] ?? true);
+            $mostrarTotales = (bool) ($datos['mostrarTotales'] ?? true);
+
+            $totalColumnas = count($columnas) + ($mostrarIndice ? 1 : 0);
+            if ($totalColumnas > 0) {
+                $anchoIndice = $mostrarIndice ? 600 : 0;
+                $anchoRestante = 10000 - $anchoIndice;
+                $anchoCol = (int) floor($anchoRestante / max(1, count($columnas)));
+
+                $table = $section->addTable([
+                    'borderSize' => 6,
+                    'borderColor' => 'D1D5DB',
+                    'cellMargin' => 70,
+                    'width' => 5000,
+                    'unit' => TblWidth::PERCENT,
+                ]);
+
+                // Fila de encabezados
+                $table->addRow(null, ['tblHeader' => true, 'cantSplit' => true]);
+                if ($mostrarIndice) {
+                    $cell = $table->addCell($anchoIndice, ['bgColor' => $colorAcento, 'valign' => 'center']);
+                    $cell->addText('#', ['bold' => true, 'color' => 'FFFFFF', 'size' => 9], ['alignment' => Jc::CENTER, 'spaceAfter' => 0]);
+                }
+
+                foreach ($columnas as $col) {
+                    $cell = $table->addCell($anchoCol, ['bgColor' => $colorAcento, 'valign' => 'center']);
+                    $cell->addText(
+                        (string) ($col['etiqueta'] ?? $col['clave']),
+                        ['bold' => true, 'color' => 'FFFFFF', 'size' => 9],
+                        ['alignment' => self::mapearAlineacionWord($col['alineacion'] ?? 'left'), 'spaceAfter' => 0]
+                    );
+                }
+
+                if (empty($filas)) {
+                    $table->addRow();
+                    $cellVacia = $table->addCell(10000, ['gridSpan' => $totalColumnas, 'valign' => 'center']);
+                    $cellVacia->addText(
+                        'Sin registros en el período seleccionado',
+                        ['italic' => true, 'color' => '6B7280', 'size' => 9.5],
+                        ['alignment' => Jc::CENTER, 'spaceAfter' => 0]
+                    );
+                } else {
+                    foreach ($filas as $idx => $fila) {
+                        $table->addRow(null, ['cantSplit' => true]);
+                        $bgRow = ($idx % 2 === 1) ? 'F9FAFB' : 'FFFFFF';
+
+                        if ($mostrarIndice) {
+                            $cell = $table->addCell($anchoIndice, ['bgColor' => $bgRow, 'valign' => 'center']);
+                            $cell->addText((string) ($idx + 1), ['color' => '374151', 'size' => 8.5], ['alignment' => Jc::CENTER, 'spaceAfter' => 0]);
+                        }
+
+                        foreach ($columnas as $col) {
+                            $cClave = $col['clave'];
+                            $valor = (string) ($fila[$cClave] ?? '-');
+                            $cell = $table->addCell($anchoCol, ['bgColor' => $bgRow, 'valign' => 'center']);
+                            $cell->addText(
+                                $valor === '' ? ' ' : $valor,
+                                ['color' => '1F2937', 'size' => 8.5],
+                                ['alignment' => self::mapearAlineacionWord($col['alineacion'] ?? 'left'), 'spaceAfter' => 0]
+                            );
+                        }
+                    }
+
+                    $haySumables = false;
+                    foreach ($columnas as $col) {
+                        if (!empty($col['sumable'])) {
+                            $haySumables = true;
+                            break;
+                        }
+                    }
+
+                    if ($mostrarTotales && $haySumables) {
+                        $table->addRow(null, ['cantSplit' => true]);
+                        $etiquetaTotalColocada = false;
+
+                        if ($mostrarIndice) {
+                            $cell = $table->addCell($anchoIndice, ['bgColor' => 'F3F4F6', 'valign' => 'center']);
+                            $cell->addText('TOTAL', ['bold' => true, 'color' => '111827', 'size' => 8.5], ['alignment' => Jc::CENTER, 'spaceAfter' => 0]);
+                            $etiquetaTotalColocada = true;
+                        }
+
+                        foreach ($columnas as $col) {
+                            $cClave = $col['clave'];
+                            $cell = $table->addCell($anchoCol, ['bgColor' => 'F3F4F6', 'valign' => 'center']);
+
+                            if (!empty($col['sumable'])) {
+                                $cell->addText(
+                                    (string) ($totales[$cClave] ?? '0'),
+                                    ['bold' => true, 'color' => '111827', 'size' => 8.5],
+                                    ['alignment' => self::mapearAlineacionWord($col['alineacion'] ?? 'right'), 'spaceAfter' => 0]
+                                );
+                            } elseif (!$etiquetaTotalColocada) {
+                                $cell->addText('TOTAL', ['bold' => true, 'color' => '111827', 'size' => 8.5], ['alignment' => Jc::START, 'spaceAfter' => 0]);
+                                $etiquetaTotalColocada = true;
+                            } else {
+                                $cell->addText(' ', ['size' => 8.5], ['spaceAfter' => 0]);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        self::cerrarPhpWord($section, $plantilla, $datos['tokensDoc'] ?? []);
+
+        $tmpBase = tempnam(sys_get_temp_dir(), 'rep_custom_');
+        $rutaDocx = $tmpBase . '.docx';
+        @unlink($tmpBase);
+
+        $writer = IOFactory::createWriter($phpWord, 'Word2007');
+        $writer->save($rutaDocx);
+
+        return $rutaDocx;
     }
 
     /**

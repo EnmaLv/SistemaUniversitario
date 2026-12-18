@@ -195,8 +195,12 @@ Route::middleware('rol.psicologo')->group(function () {
     Route::post('/psicologia/maestros/historias/{paciente}/evolucion-word', [HistoriaController::class, 'evolucionWord'])->name('admin.psicologia.maestros.historias.evolucion.word');
 
     Route::get('/psicologia/maestros/formatos-documentos', [PlantillaDocumentoController::class, 'indexPsicologia'])->name('admin.psicologia.maestros.formatos_documentos.index');
+    Route::post('/psicologia/maestros/formatos-documentos/crear', [PlantillaDocumentoController::class, 'storePsicologia'])->name('admin.psicologia.maestros.formatos_documentos.store');
     Route::get('/psicologia/maestros/formatos-documentos/{id}/editar', [PlantillaDocumentoController::class, 'editPsicologia'])->whereNumber('id')->name('admin.psicologia.maestros.formatos_documentos.edit');
     Route::put('/psicologia/maestros/formatos-documentos/{id}', [PlantillaDocumentoController::class, 'updatePsicologia'])->whereNumber('id')->name('admin.psicologia.maestros.formatos_documentos.update');
+    Route::delete('/psicologia/maestros/formatos-documentos/{id}', [PlantillaDocumentoController::class, 'destroyPsicologia'])->whereNumber('id')->name('admin.psicologia.maestros.formatos_documentos.destroy');
+    Route::post('/psicologia/maestros/formatos-documentos/{id}/duplicar', [PlantillaDocumentoController::class, 'duplicarPsicologia'])->whereNumber('id')->name('admin.psicologia.maestros.formatos_documentos.duplicar');
     Route::post('/psicologia/maestros/formatos-documentos/{id}/restaurar', [PlantillaDocumentoController::class, 'restaurarPsicologia'])->whereNumber('id')->name('admin.psicologia.maestros.formatos_documentos.restaurar');
     Route::get('/psicologia/maestros/formatos-documentos/{id}/preview-pdf', [PlantillaDocumentoController::class, 'previewPdfPsicologia'])->whereNumber('id')->name('admin.psicologia.maestros.formatos_documentos.preview_pdf');
+    Route::get('/psicologia/maestros/formatos-documentos/{id}/emitir', [PlantillaDocumentoController::class, 'emitirPsicologia'])->whereNumber('id')->name('admin.psicologia.maestros.formatos_documentos.emitir');
 });

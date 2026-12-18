@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Admin\Configuracion;
 use App\Http\Controllers\Controller;
 use App\Models\PlantillaDocumento;
 use App\Services\FormatoDocumentoService;
+use App\Services\FuentesDatosReporteService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class PlantillaDocumentoController extends Controller
 {
@@ -23,13 +25,55 @@ class PlantillaDocumentoController extends Controller
 
         $plantillas = FormatoDocumentoService::listarPorModulo($modulo);
         $formatoGlobal = FormatoDocumentoService::formatoGlobal();
+        $fuentesModulo = FuentesDatosReporteService::catalogoPorModulo($modulo);
 
-        return view('admin.formatos_documentos.index', compact('plantillas', 'modulo', 'formatoGlobal'));
+        return view('admin.formatos_documentos.index', compact('plantillas', 'modulo', 'formatoGlobal', 'fuentesModulo'));
     }
 
     public function indexPsicologia(Request $request)
     {
         return $this->indexModulo($request, 'psicologia');
+    }
+
+    public function store(Request $request, string $modulo)
+    {
+        $this->autorizarModulo($request, $modulo);
+
+        $validated = $request->validate([
+            'nombre_pld'      => ['required', 'string', 'max:180'],
+            'fuente_datos_pld' => ['required', 'string', 'max:80'],
+            'orientacion_pld' => ['required', 'in:portrait,landscape'],
+            'descripcion_pld' => ['nullable', 'string', 'max:350'],
+        ]);
+
+        $fuente = FuentesDatosReporteService::obtenerFuente($modulo, $validated['fuente_datos_pld']);
+        if (! $fuente) {
+            return back()
+                ->withInput()
+                ->withErrors(['fuente_datos_pld' => 'La fuente de datos seleccionada no es válida para este módulo.'])
+                ->with('error', 'La fuente de datos seleccionada no es válida para este módulo.');
+        }
+
+        $descripcion = isset($validated['descripcion_pld']) && trim((string) $validated['descripcion_pld']) !== ''
+            ? trim((string) $validated['descripcion_pld'])
+            : null;
+
+        $nueva = FormatoDocumentoService::crearPlantillaDesdeCero(
+            $modulo,
+            trim($validated['nombre_pld']),
+            $validated['fuente_datos_pld'],
+            $validated['orientacion_pld'],
+            $descripcion
+        );
+
+        return redirect()
+            ->route($this->rutaEdit($nueva), $nueva->id_pld)
+            ->with('success', 'Nuevo formato creado. Ahora puedes diseñarlo a tu gusto en la hoja.');
+    }
+
+    public function storePsicologia(Request $request)
+    {
+        return $this->store($request, 'psicologia');
     }
 
     public function edit(Request $request, int $id)
@@ -38,9 +82,7 @@ class PlantillaDocumentoController extends Controller
 
         $this->autorizarModulo($request, $plantilla->modulo_pld);
 
-        $formatoGlobal = FormatoDocumentoService::formatoGlobal();
-
-        return view('admin.formatos_documentos.edit', compact('plantilla', 'formatoGlobal'));
+        return $this->renderEdit($plantilla);
     }
 
     public function editPsicologia(Request $request, int $id)
@@ -53,9 +95,36 @@ class PlantillaDocumentoController extends Controller
 
         $this->autorizarModulo($request, 'psicologia');
 
-        $formatoGlobal = FormatoDocumentoService::formatoGlobal();
+        return $this->renderEdit($plantilla);
+    }
 
-        return view('admin.formatos_documentos.edit', compact('plantilla', 'formatoGlobal'));
+    private function renderEdit(PlantillaDocumento $plantilla)
+    {
+        $formatoGlobal = FormatoDocumentoService::formatoGlobal();
+        $fuentesModulo = FuentesDatosReporteService::catalogoPorModulo($plantilla->modulo_pld);
+        $fuenteActual = null;
+        $configColumnas = null;
+
+        if ($plantilla->es_personalizada_pld) {
+            $fuenteActual = FuentesDatosReporteService::obtenerFuente(
+                $plantilla->modulo_pld,
+                $plantilla->fuente_datos_pld
+            );
+            $configColumnas = $fuenteActual
+                ? FuentesDatosReporteService::normalizarConfiguracionColumnas(
+                    $plantilla->columnas_fuente_json_pld,
+                    $fuenteActual
+                )
+                : null;
+        }
+
+        return view('admin.formatos_documentos.edit', compact(
+            'plantilla',
+            'formatoGlobal',
+            'fuentesModulo',
+            'fuenteActual',
+            'configColumnas'
+        ));
     }
 
     public function update(Request $request, int $id)
@@ -132,9 +201,138 @@ class PlantillaDocumentoController extends Controller
         return FormatoDocumentoService::generarPdfMuestra($plantilla);
     }
 
+    public function duplicar(Request $request, int $id)
+    {
+        $plantilla = PlantillaDocumento::findOrFail($id);
+
+        $this->autorizarModulo($request, $plantilla->modulo_pld);
+
+        return $this->ejecutarDuplicado($plantilla);
+    }
+
+    public function duplicarPsicologia(Request $request, int $id)
+    {
+        $plantilla = PlantillaDocumento::findOrFail($id);
+
+        if ($plantilla->modulo_pld !== 'psicologia') {
+            abort(404);
+        }
+
+        $this->autorizarModulo($request, 'psicologia');
+
+        return $this->ejecutarDuplicado($plantilla);
+    }
+
+    private function ejecutarDuplicado(PlantillaDocumento $plantilla)
+    {
+        $copia = FormatoDocumentoService::duplicarPlantilla($plantilla);
+
+        return redirect()
+            ->route($this->rutaEdit($copia), $copia->id_pld)
+            ->with('success', 'Formato duplicado correctamente. Ya puedes editar tu copia.');
+    }
+
+    public function destroy(Request $request, int $id)
+    {
+        $plantilla = PlantillaDocumento::findOrFail($id);
+
+        $this->autorizarModulo($request, $plantilla->modulo_pld);
+
+        return $this->ejecutarEliminacion($plantilla);
+    }
+
+    public function destroyPsicologia(Request $request, int $id)
+    {
+        $plantilla = PlantillaDocumento::findOrFail($id);
+
+        if ($plantilla->modulo_pld !== 'psicologia') {
+            abort(404);
+        }
+
+        $this->autorizarModulo($request, 'psicologia');
+
+        return $this->ejecutarEliminacion($plantilla);
+    }
+
+    private function ejecutarEliminacion(PlantillaDocumento $plantilla)
+    {
+        if (! $plantilla->es_personalizada_pld) {
+            return back()->with('error', 'Los formatos base del sistema no pueden eliminarse (puedes restaurarlos a su diseño original).');
+        }
+
+        $modulo = $plantilla->modulo_pld;
+        $plantilla->delete();
+
+        return redirect()
+            ->route(...$this->rutaIndexParams($modulo))
+            ->with('success', 'Formato personalizado eliminado correctamente.');
+    }
+
+    public function emitir(Request $request, int $id)
+    {
+        $plantilla = PlantillaDocumento::findOrFail($id);
+
+        $this->autorizarModulo($request, $plantilla->modulo_pld);
+
+        return $this->ejecutarEmision($request, $plantilla);
+    }
+
+    public function emitirPsicologia(Request $request, int $id)
+    {
+        $plantilla = PlantillaDocumento::findOrFail($id);
+
+        if ($plantilla->modulo_pld !== 'psicologia') {
+            abort(404);
+        }
+
+        $this->autorizarModulo($request, 'psicologia');
+
+        return $this->ejecutarEmision($request, $plantilla);
+    }
+
+    private function ejecutarEmision(Request $request, PlantillaDocumento $plantilla)
+    {
+        if (! $plantilla->es_personalizada_pld) {
+            $rutaPreview = $plantilla->modulo_pld === 'psicologia'
+                ? 'admin.psicologia.maestros.formatos_documentos.preview_pdf'
+                : 'admin.formatos_documentos.preview_pdf';
+
+            return redirect()->route($rutaPreview, $plantilla->id_pld);
+        }
+
+        $rangosPermitidos = ['este_mes', 'hoy', 'esta_semana', 'este_anio', 'todo', 'personalizado'];
+        $rango = (string) $request->query('rango', 'este_mes');
+        if (! in_array($rango, $rangosPermitidos, true)) {
+            $rango = 'este_mes';
+        }
+
+        $filtros = [
+            'rango'        => $rango,
+            'fecha_desde'  => $request->query('fecha_desde'),
+            'fecha_hasta'  => $request->query('fecha_hasta'),
+            'filtro_extra' => $request->query('filtro_extra'),
+            'buscar'       => $request->query('buscar'),
+        ];
+
+        $formato = strtolower((string) $request->query('formato', 'pdf'));
+
+        if ($formato === 'word') {
+            $path = FormatoDocumentoService::emitirWordPersonalizado($plantilla, $filtros);
+            $nombreArchivo = (Str::slug((string) $plantilla->nombre_pld) ?: 'reporte') . '_' . date('Y-m-d') . '.docx';
+
+            return response()->download($path, $nombreArchivo)->deleteFileAfterSend(true);
+        }
+
+        return FormatoDocumentoService::emitirPdfPersonalizado(
+            $plantilla,
+            $filtros,
+            (bool) $request->boolean('descargar')
+        );
+    }
+
     private function guardarActualizacion(Request $request, PlantillaDocumento $plantilla)
     {
-        $validated = $request->validate([
+        $rules = [
             'titulo_documento_pld'    => ['required', 'string', 'max:255'],
             'subtitulo_documento_pld' => ['nullable', 'string', 'max:255'],
             'alineacion_titulo_pld'   => ['required', 'in:left,center,right'],
@@ -145,7 +343,26 @@ class PlantillaDocumentoController extends Controller
             'texto_cierre_pld'        => ['nullable', 'string', 'max:25000'],
             'bloques_json'            => ['nullable', 'string'],
             'firmas_json'             => ['nullable', 'string'],
-        ]);
+        ];
+
+        if ($plantilla->es_personalizada_pld) {
+            $rules['nombre_pld'] = ['nullable', 'string', 'max:180'];
+            $rules['descripcion_pld'] = ['nullable', 'string', 'max:350'];
+            $rules['fuente_datos_pld'] = ['nullable', 'string', 'max:80'];
+            $rules['columnas_fuente_json'] = ['nullable', 'string'];
+        }
+
+        $validated = $request->validate($rules);
+
+        $fuenteClave = $plantilla->fuente_datos_pld;
+        if ($plantilla->es_personalizada_pld && isset($validated['fuente_datos_pld']) && trim((string) $validated['fuente_datos_pld']) !== '') {
+            $candidata = trim((string) $validated['fuente_datos_pld']);
+            if (FuentesDatosReporteService::obtenerFuente($plantilla->modulo_pld, $candidata)) {
+                $fuenteClave = $candidata;
+            }
+        }
+
+        $requiereDatosBd = ! ($plantilla->es_personalizada_pld && $fuenteClave === 'ninguna');
 
         $textoIntro  = $this->sanitizarContenidoHtml((string) ($validated['texto_intro_pld'] ?? ''));
         $textoCierre = $this->sanitizarContenidoHtml((string) ($validated['texto_cierre_pld'] ?? ''));
@@ -156,7 +373,8 @@ class PlantillaDocumentoController extends Controller
             (int) $validated['offset_titulo_x_mm_pld'],
             (int) $validated['tamano_titulo_px_pld'],
             $textoIntro,
-            $textoCierre
+            $textoCierre,
+            $requiereDatosBd
         );
 
         foreach ($bloques as $bloque) {
@@ -169,7 +387,7 @@ class PlantillaDocumentoController extends Controller
 
         $firmas = $this->sanitizarFirmas($validated['firmas_json'] ?? null);
 
-        $plantilla->fill([
+        $datosActualizar = [
             'titulo_documento_pld'    => trim($validated['titulo_documento_pld']),
             'subtitulo_documento_pld' => isset($validated['subtitulo_documento_pld']) ? trim((string) $validated['subtitulo_documento_pld']) : null,
             'alineacion_titulo_pld'   => $validated['alineacion_titulo_pld'],
@@ -180,7 +398,40 @@ class PlantillaDocumentoController extends Controller
             'texto_cierre_pld'        => $textoCierre,
             'bloques_json_pld'        => $bloques,
             'firmas_json_pld'         => $firmas,
-        ]);
+        ];
+
+        if ($plantilla->es_personalizada_pld) {
+            if (isset($validated['nombre_pld']) && trim((string) $validated['nombre_pld']) !== '') {
+                $datosActualizar['nombre_pld'] = trim((string) $validated['nombre_pld']);
+            }
+            if (array_key_exists('descripcion_pld', $validated)) {
+                $desc = trim((string) ($validated['descripcion_pld'] ?? ''));
+                $datosActualizar['descripcion_pld'] = $desc !== '' ? $desc : null;
+            }
+
+            $fuenteObj = FuentesDatosReporteService::obtenerFuente($plantilla->modulo_pld, $fuenteClave);
+            if ($fuenteObj) {
+                $datosActualizar['fuente_datos_pld'] = $fuenteClave;
+
+                $rawCols = null;
+                if (isset($validated['columnas_fuente_json']) && is_string($validated['columnas_fuente_json']) && trim($validated['columnas_fuente_json']) !== '') {
+                    $decodificada = json_decode($validated['columnas_fuente_json'], true);
+                    if (is_array($decodificada)) {
+                        $rawCols = $decodificada;
+                    }
+                } elseif ($fuenteClave === $plantilla->fuente_datos_pld && is_array($plantilla->columnas_fuente_json_pld)) {
+                    $rawCols = $plantilla->columnas_fuente_json_pld;
+                }
+
+                $datosActualizar['columnas_fuente_json_pld'] = FuentesDatosReporteService::normalizarConfiguracionColumnas($rawCols, $fuenteObj);
+
+                if ($fuenteClave !== $plantilla->fuente_datos_pld && isset($fuenteObj['tokens']) && is_array($fuenteObj['tokens'])) {
+                    $datosActualizar['campos_bd_json_pld'] = $fuenteObj['tokens'];
+                }
+            }
+        }
+
+        $plantilla->fill($datosActualizar);
 
         $plantilla->save();
 
@@ -195,7 +446,8 @@ class PlantillaDocumentoController extends Controller
         int $offsetTitulo,
         int $tamanoTitulo = 18,
         string $textoIntroFallback = '',
-        string $textoCierreFallback = ''
+        string $textoCierreFallback = '',
+        bool $requiereDatosBd = true
     ): array {
         $decodificado = is_string($rawJson) && trim($rawJson) !== ''
             ? json_decode($rawJson, true)
@@ -303,6 +555,9 @@ class PlantillaDocumentoController extends Controller
             ];
 
             if ($tipo === 'datos_bd') {
+                if (! $requiereDatosBd) {
+                    continue;
+                }
                 $tieneDatosBd = true;
                 $base['id']          = 'datos_bd';
                 $base['etiqueta']    = 'Contenido principal desde Base de Datos (Protegido)';
@@ -374,7 +629,7 @@ class PlantillaDocumentoController extends Controller
             $sanitizados[] = $base;
         }
 
-        if (! $tieneDatosBd) {
+        if ($requiereDatosBd && ! $tieneDatosBd) {
             $sanitizados[] = [
                 'id'               => 'datos_bd',
                 'tipo'             => 'datos_bd',
@@ -561,5 +816,12 @@ class PlantillaDocumentoController extends Controller
         return $plantilla->modulo_pld === 'psicologia'
             ? 'admin.psicologia.maestros.formatos_documentos.edit'
             : 'admin.formatos_documentos.edit';
+    }
+
+    private function rutaIndexParams(string $modulo): array
+    {
+        return $modulo === 'psicologia'
+            ? ['admin.psicologia.maestros.formatos_documentos.index']
+            : ['admin.formatos_documentos.modulo', $modulo];
     }
 }
