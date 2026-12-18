@@ -41,7 +41,12 @@ class HorarioDeporteController extends Controller
             ->when($espacioId, fn ($lista) => $lista->filter(fn ($evento) => (int) ($evento->bloque->detalleDeporte?->epd_id ?? $evento->bloque->epd_id) === $espacioId))
             ->values();
 
-        $espacios = DeporteEspacio::query()->where('status_id', 1)->orderBy('nombre_epd')->get(['id_epd', 'nombre_epd', 'ubicacion_epd']);
+        $espacios = DeporteEspacio::query()
+            ->with('sede:id_sed,nombre_sed')
+            ->where('status_id', 1)
+            ->orderBy('sed_id')
+            ->orderBy('nombre_epd')
+            ->get(['id_epd', 'nombre_epd', 'ubicacion_epd', 'sed_id']);
 
         $espaciosConEventos = $eventos->map(fn ($evento) => $evento->bloque->detalleDeporte?->espacioDeportivo ?? $evento->bloque->espacio)
             ->filter()
@@ -49,7 +54,10 @@ class HorarioDeporteController extends Controller
 
         $filas = $espacios->concat($espaciosConEventos->reject(fn ($espacio) => $espacios->contains('id_epd', $espacio->id_epd)))
             ->when($espacioId, fn ($lista) => $lista->filter(fn ($espacio) => (int) $espacio->id_epd === $espacioId))
-            ->sortBy('nombre_epd')
+            ->sortBy([
+                fn ($espacio) => $espacio->sede?->nombre_sed ?? '',
+                fn ($espacio) => $espacio->nombre_epd,
+            ])
             ->values();
 
         $dias = [];
@@ -65,16 +73,28 @@ class HorarioDeporteController extends Controller
         }
 
         $celdas = $eventos->groupBy(fn ($evento) => ($evento->bloque->detalleDeporte?->epd_id ?? $evento->bloque->epd_id) . '|' . $evento->fecha->toDateString());
+        $eventosPorDia = $eventos->groupBy(fn ($evento) => $evento->fecha->toDateString())
+            ->map(fn ($lista) => $lista->sortBy('inicio')->values());
+        $espaciosConActividadIds = $eventos
+            ->map(fn ($evento) => (int) ($evento->bloque->detalleDeporte?->epd_id ?? $evento->bloque->epd_id))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+        $variasSedes = $espacios->pluck('sed_id')->filter()->unique()->count() > 1;
 
         return [
-            'lunes'     => $lunes,
-            'domingo'   => $domingo,
-            'dias'      => $dias,
-            'filas'     => $filas,
-            'celdas'    => $celdas,
-            'eventos'   => $eventos,
-            'espacios'  => $espacios,
-            'espacioId' => $espacioId,
+            'lunes'                   => $lunes,
+            'domingo'                 => $domingo,
+            'dias'                    => $dias,
+            'filas'                   => $filas,
+            'celdas'                  => $celdas,
+            'eventos'                 => $eventos,
+            'eventosPorDia'           => $eventosPorDia,
+            'espaciosConActividadIds' => $espaciosConActividadIds,
+            'variasSedes'             => $variasSedes,
+            'espacios'                => $espacios,
+            'espacioId'               => $espacioId,
         ];
     }
 }
