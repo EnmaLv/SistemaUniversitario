@@ -4,10 +4,15 @@ namespace App\Livewire;
 
 use Livewire\Component;
 use Illuminate\Support\Facades\DB;
+use App\Models\CondicionAtencionPersona;
+use App\Models\FamiliarComunidad;
 use App\Models\Perfil;
 use App\Models\Persona;
 use App\Models\PersonaPnf;
+use App\Models\RepresentantePersona;
+use App\Support\Cuentas\Cedula;
 use App\Support\Cuentas\CuentasComunidad;
+use Carbon\Carbon;
 use Livewire\Attributes\Validate;
 use Exception;
 use Illuminate\Validation\Rule;
@@ -52,13 +57,59 @@ class RegistroPersona extends Component
     public $enabledMunicipio = false;
     public $enabledParroquia = false;
 
+    public bool $tieneCondicion = false;
+    public $tipoCondicion = '';
+    public $detalleCondicion = '';
+    public bool $requiereAcompanante = false;
+
+    public $representanteParentesco = 'madre';
+    public $representanteCedula = '';
+    public $representanteNombres = '';
+    public $representanteApellidos = '';
+    public $representanteTelefono = '';
+    public $representanteCorreo = '';
+    public $representanteDireccion = '';
+
+    public bool $mostrarSegundoRepresentante = false;
+    public $representante2Parentesco = 'padre';
+    public $representante2Cedula = '';
+    public $representante2Nombres = '';
+    public $representante2Apellidos = '';
+    public $representante2Telefono = '';
+    public $representante2Correo = '';
+    public $representante2Direccion = '';
+
+    public $cedulaTitular = '';
+    public $titularPerId = null;
+    public ?array $titularEncontrado = null;
+    public $titularError = '';
+    public $parentescoFamiliar = '';
+    public $estadoAutorizacionFamiliar = null;
+
     protected function rules()
     {
+        $permitirDocEscolar = $this->esComunidad && (empty($this->fecha_nacimiento) || $this->esMenorSinCedulaPropia);
+        $minCedula = $permitirDocEscolar ? 'min:100000' : 'min:1000000';
+
+        $reglasFecha = $this->esComunidad
+            ? ['required', 'date', 'before_or_equal:today', 'after:1915-01-01']
+            : ['required', 'date', 'before_or_equal:' . now()->subYears(15)->format('Y-m-d')];
+
+        $requiereSegundoRep = $this->requiereDatosPadres
+            && $this->mostrarSegundoRepresentante
+            && (
+                filled($this->representante2Nombres)
+                || filled($this->representante2Apellidos)
+                || filled($this->representante2Telefono)
+                || filled($this->representante2Cedula)
+            );
+
         $rules = [
             'cedula' => [
                 'required',
                 'numeric',
-                'min:1000000',
+                $minCedula,
+                'max:9999999999',
                 Rule::unique('persona', 'cedula_per')
                     ->where(fn($q) => $q->where('status_id', 1)),
             ],
@@ -66,11 +117,7 @@ class RegistroPersona extends Component
             'segundo_nombre' => 'nullable',
             'apellido' => 'required|min:3|max:50',
             'segundo_apellido' => 'nullable',
-            'fecha_nacimiento' => [
-                'required',
-                'date',
-                'before_or_equal:' . now()->subYears(15)->format('Y-m-d'),
-            ],
+            'fecha_nacimiento' => $reglasFecha,
             'genero' => 'required',
             'telefono' => 'required',
             'email' => 'required|email',
@@ -88,10 +135,59 @@ class RegistroPersona extends Component
             ])),
             'pnfId' => $this->esEstudiante ? 'required|numeric' : 'nullable',
             'semestreId' => $this->esEstudiante ? 'required' : 'nullable',
+            'tieneCondicion' => 'boolean',
+            'tipoCondicion' => $this->tieneCondicion ? 'required|string|max:150' : 'nullable|string|max:150',
+            'detalleCondicion' => 'nullable|string|max:1000',
+            'requiereAcompanante' => 'boolean',
+            'representanteParentesco' => $this->requiereDatosPadres
+                ? ['required', Rule::in(array_keys(RepresentantePersona::PARENTESCOS))]
+                : 'nullable',
+            'representanteCedula' => 'nullable|string|max:20',
+            'representanteNombres' => $this->requiereDatosPadres ? 'required|string|min:2|max:150' : 'nullable|string|max:150',
+            'representanteApellidos' => $this->requiereDatosPadres ? 'required|string|min:2|max:150' : 'nullable|string|max:150',
+            'representanteTelefono' => $this->requiereDatosPadres ? 'required|string|min:7|max:40' : 'nullable|string|max:40',
+            'representanteCorreo' => 'nullable|email|max:190',
+            'representanteDireccion' => 'nullable|string|max:255',
+            'mostrarSegundoRepresentante' => 'boolean',
+            'representante2Parentesco' => $requiereSegundoRep
+                ? ['required', Rule::in(array_keys(RepresentantePersona::PARENTESCOS))]
+                : 'nullable',
+            'representante2Cedula' => 'nullable|string|max:20',
+            'representante2Nombres' => $requiereSegundoRep ? 'required|string|min:2|max:150' : 'nullable|string|max:150',
+            'representante2Apellidos' => $requiereSegundoRep ? 'required|string|min:2|max:150' : 'nullable|string|max:150',
+            'representante2Telefono' => $requiereSegundoRep ? 'required|string|min:7|max:40' : 'nullable|string|max:40',
+            'representante2Correo' => 'nullable|email|max:190',
+            'representante2Direccion' => 'nullable|string|max:255',
+            'titularPerId' => $this->esComunidad
+                ? [
+                    'required',
+                    'integer',
+                    'exists:persona,id_per',
+                    function ($attribute, $value, $fail) {
+                        if ($this->isEdit && (int) $value === (int) $this->personaId) {
+                            $fail('El titular no puede ser la misma persona registrada.');
+                            return;
+                        }
+                        $valido = DB::table('persona')
+                            ->where('id_per', (int) $value)
+                            ->where('status_id', 1)
+                            ->whereIn('id_perfil', Persona::idsPerfilesTitularesPermitidos())
+                            ->exists();
+                        if (! $valido) {
+                            $fail('El titular debe ser un estudiante o trabajador activo de la universidad.');
+                        }
+                    },
+                ]
+                : 'nullable',
+            'parentescoFamiliar' => $this->esComunidad
+                ? ['required', Rule::in(array_keys(FamiliarComunidad::PARENTESCOS))]
+                : 'nullable',
         ];
 
         if ($this->isEdit) {
-            $rules['cedula'] = 'required|min:100000|numeric';
+            $rules['cedula'] = $this->esComunidad
+                ? 'required|numeric|min:100000|max:9999999999'
+                : 'required|min:100000|numeric';
         }
 
         return $rules;
@@ -100,9 +196,11 @@ class RegistroPersona extends Component
 
     protected $messages = [
         'estadosVeId.required' => 'Debe seleccionar un estado',
-        'cedula.min' => 'La cédula debe tener al menos 7 dígitos',
+        'cedula.min' => 'La cédula o documento debe tener el mínimo de dígitos requerido',
         'nombre.required' => 'El nombre es obligatorio',
         'apellido.required' => 'El apellido es obligatorio',
+        'fecha_nacimiento.before_or_equal' => 'La fecha de nacimiento no cumple con la edad permitida para el perfil',
+        'fecha_nacimiento.after' => 'La fecha de nacimiento debe ser posterior a 1915',
         'genero.required' => 'El genero es obligatorio',
         'telefono.required' => 'El telefono es obligatorio',
         'email.required' => 'El email es obligatorio',
@@ -116,6 +214,16 @@ class RegistroPersona extends Component
         'perfilId.required' => 'Debe seleccionar un perfil',
         'perfilId.in' => 'El perfil seleccionado no es válido',
         'perfilId.not_in' => 'No está permitido registrar personas con perfil Estudiante, Docente o Administrativo en este módulo.',
+        'tipoCondicion.required' => 'Debe indicar el tipo de condición o discapacidad',
+        'representanteParentesco.required' => 'Debe indicar el parentesco del representante',
+        'representanteNombres.required' => 'Los nombres del padre/madre o representante son obligatorios',
+        'representanteApellidos.required' => 'Los apellidos del padre/madre o representante son obligatorios',
+        'representanteTelefono.required' => 'El teléfono del padre/madre o representante es obligatorio',
+        'representante2Nombres.required' => 'Los nombres del segundo representante son obligatorios',
+        'representante2Apellidos.required' => 'Los apellidos del segundo representante son obligatorios',
+        'representante2Telefono.required' => 'El teléfono del segundo representante es obligatorio',
+        'titularPerId.required' => 'Debe buscar y vincular un estudiante o trabajador activo de la universidad',
+        'parentescoFamiliar.required' => 'Debe seleccionar el parentesco con el titular universitario',
     ];
 
     public function getEsEstudianteProperty(): bool
@@ -123,10 +231,209 @@ class RegistroPersona extends Component
         return Perfil::esEstudiante($this->perfilId);
     }
 
+    public function getEsComunidadProperty(): bool
+    {
+        $idComunidad = Perfil::idPorNombre(Perfil::COMUNIDAD);
+
+        return $idComunidad !== null && (int) $this->perfilId === (int) $idComunidad;
+    }
+
+    public function getEsMenorDeEdadProperty(): bool
+    {
+        if (empty($this->fecha_nacimiento)) {
+            return false;
+        }
+
+        try {
+            return Carbon::parse($this->fecha_nacimiento)->age < 18;
+        } catch (Exception $e) {
+            return false;
+        }
+    }
+
+    public function getEsMenorSinCedulaPropiaProperty(): bool
+    {
+        if (! $this->esComunidad || empty($this->fecha_nacimiento)) {
+            return false;
+        }
+
+        try {
+            return Carbon::parse($this->fecha_nacimiento)->age < 10;
+        } catch (Exception $e) {
+            return false;
+        }
+    }
+
+    public function getRequiereDatosPadresProperty(): bool
+    {
+        return $this->esMenorDeEdad || $this->tieneCondicion;
+    }
+
     public function updatedPerfilId(): void
     {
         if (! $this->esEstudiante) {
             $this->resetValidation(['pnfId', 'semestreId']);
+        }
+
+        if (! $this->esComunidad) {
+            $this->resetValidation(['titularPerId', 'parentescoFamiliar', 'cedulaTitular']);
+        }
+
+        $this->resetValidation(['fecha_nacimiento', 'cedula']);
+    }
+
+    public function updatedFechaNacimiento(): void
+    {
+        $this->resetValidation('fecha_nacimiento');
+
+        if (! $this->requiereDatosPadres) {
+            $this->resetValidation([
+                'representanteParentesco',
+                'representanteNombres',
+                'representanteApellidos',
+                'representanteTelefono',
+            ]);
+        }
+    }
+
+    public function updatedTieneCondicion($value): void
+    {
+        if (! $value) {
+            $this->tipoCondicion = '';
+            $this->detalleCondicion = '';
+            $this->requiereAcompanante = false;
+            $this->resetValidation(['tipoCondicion', 'detalleCondicion']);
+
+            if (! $this->requiereDatosPadres) {
+                $this->resetValidation([
+                    'representanteParentesco',
+                    'representanteNombres',
+                    'representanteApellidos',
+                    'representanteTelefono',
+                ]);
+            }
+        }
+    }
+
+    public function updatedCedulaTitular(): void
+    {
+        $this->titularPerId = null;
+        $this->titularEncontrado = null;
+        $this->titularError = '';
+
+        $digitos = preg_replace('/\D/', '', (string) $this->cedulaTitular);
+        if (strlen($digitos) >= 6) {
+            $this->buscarTitular();
+        }
+    }
+
+    public function buscarTitular(): void
+    {
+        $this->titularPerId = null;
+        $this->titularEncontrado = null;
+        $this->titularError = '';
+
+        $normalizada = Cedula::normalizar($this->cedulaTitular);
+        $raw = trim((string) $this->cedulaTitular);
+
+        if (! $normalizada && $raw === '') {
+            $this->titularError = 'Ingrese la cédula del estudiante o trabajador titular.';
+            return;
+        }
+
+        $candidatos = array_values(array_unique(array_filter([$normalizada, $raw])));
+
+        $titular = Persona::with(['perfil', 'sede'])
+            ->whereIn('cedula_per', $candidatos)
+            ->first();
+
+        if (! $titular) {
+            $this->titularError = 'No se encontró ninguna persona registrada con esa cédula.';
+            return;
+        }
+
+        if ((int) $titular->status_id !== 1) {
+            $this->titularError = 'La persona encontrada no se encuentra activa en el sistema.';
+            return;
+        }
+
+        if (! in_array((int) $titular->id_perfil, Persona::idsPerfilesTitularesPermitidos(), true)) {
+            $this->titularError = 'El titular debe tener perfil de Estudiante, Docente, Administrativo u Obrero.';
+            return;
+        }
+
+        if (
+            ($this->isEdit && (int) $titular->id_per === (int) $this->personaId)
+            || ($this->cedula && $titular->cedula_per === trim((string) $this->cedula))
+        ) {
+            $this->titularError = 'El titular no puede ser la misma persona que se está registrando.';
+            return;
+        }
+
+        $this->titularPerId = (int) $titular->id_per;
+        $this->titularEncontrado = [
+            'id_per'          => (int) $titular->id_per,
+            'cedula'          => $titular->cedula_per,
+            'nombre_completo' => trim($titular->nombres_per . ' ' . $titular->apellidos_per),
+            'perfil'          => $titular->perfil?->nombre_perfil ?? 'Sin perfil',
+            'sede'            => $titular->sede?->nombre_sed ?? 'Sin sede',
+        ];
+        $this->resetValidation(['titularPerId', 'cedulaTitular']);
+    }
+
+    private function cargarDatosAdmision(int $personaId): void
+    {
+        $condicion = CondicionAtencionPersona::where('per_id', $personaId)->first();
+        if ($condicion) {
+            $this->tieneCondicion = (bool) $condicion->tiene_condicion_coa;
+            $this->tipoCondicion = $condicion->tipo_condicion_coa ?? '';
+            $this->detalleCondicion = $condicion->detalle_condicion_coa ?? '';
+            $this->requiereAcompanante = (bool) $condicion->requiere_acompanante_coa;
+        }
+
+        $representantes = RepresentantePersona::where('per_id', $personaId)
+            ->orderBy('id_rpe')
+            ->get();
+
+        if ($rep1 = $representantes->get(0)) {
+            $this->representanteParentesco = $rep1->parentesco_rpe ?: 'madre';
+            $this->representanteCedula = $rep1->cedula_rpe ?? '';
+            $this->representanteNombres = $rep1->nombres_rpe ?? '';
+            $this->representanteApellidos = $rep1->apellidos_rpe ?? '';
+            $this->representanteTelefono = $rep1->telefono_rpe ?? '';
+            $this->representanteCorreo = $rep1->correo_rpe ?? '';
+            $this->representanteDireccion = $rep1->direccion_rpe ?? '';
+        }
+
+        if ($rep2 = $representantes->get(1)) {
+            $this->mostrarSegundoRepresentante = true;
+            $this->representante2Parentesco = $rep2->parentesco_rpe ?: 'padre';
+            $this->representante2Cedula = $rep2->cedula_rpe ?? '';
+            $this->representante2Nombres = $rep2->nombres_rpe ?? '';
+            $this->representante2Apellidos = $rep2->apellidos_rpe ?? '';
+            $this->representante2Telefono = $rep2->telefono_rpe ?? '';
+            $this->representante2Correo = $rep2->correo_rpe ?? '';
+            $this->representante2Direccion = $rep2->direccion_rpe ?? '';
+        }
+
+        $vinculo = FamiliarComunidad::with(['titular.perfil', 'titular.sede'])
+            ->where('familiar_per_id', $personaId)
+            ->first();
+
+        if ($vinculo) {
+            $this->parentescoFamiliar = $vinculo->parentesco_fco ?? '';
+            $this->estadoAutorizacionFamiliar = $vinculo->estado_autorizacion_fco;
+            if ($vinculo->titular) {
+                $this->titularPerId = (int) $vinculo->titular->id_per;
+                $this->cedulaTitular = $vinculo->titular->cedula_per;
+                $this->titularEncontrado = [
+                    'id_per'          => (int) $vinculo->titular->id_per,
+                    'cedula'          => $vinculo->titular->cedula_per,
+                    'nombre_completo' => trim($vinculo->titular->nombres_per . ' ' . $vinculo->titular->apellidos_per),
+                    'perfil'          => $vinculo->titular->perfil?->nombre_perfil ?? 'Sin perfil',
+                    'sede'            => $vinculo->titular->sede?->nombre_sed ?? 'Sin sede',
+                ];
+            }
         }
     }
 
@@ -307,6 +614,8 @@ class RegistroPersona extends Component
                     $this->showPnf = true;
                 }
 
+                $this->cargarDatosAdmision((int) $persona->id_per);
+
                 // Habilitamos el formulario
                 $this->formHabilitado = false;
 
@@ -373,6 +682,7 @@ class RegistroPersona extends Component
                     'updated_at' => now(),
                 ]);
 
+                Persona::sincronizarDatosAdmision((int) $persona->id_per, $data, (int) $data['perfilId']);
                 CuentasComunidad::asegurarCuenta($persona);
 
                 $this->dispatch(
@@ -517,6 +827,8 @@ class RegistroPersona extends Component
             $this->showPnf = Perfil::esEstudiante($persona->id_perfil);
             $this->pnfId = $personaPnf?->prg_id;
             $this->sedeId = $persona->sed_id;
+
+            $this->cargarDatosAdmision((int) $persona->id_per);
 
             if (!$direccion) {
                 $this->enabledMunicipio = false;

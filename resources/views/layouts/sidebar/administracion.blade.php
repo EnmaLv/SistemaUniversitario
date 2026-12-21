@@ -3,7 +3,6 @@
         'compras',
         'sedes',
         'proveedores',
-        'implementos_materiales',
         'ubicaciones',
         'ubicaciones_estados',
         'ubicaciones_municipios',
@@ -63,7 +62,7 @@
 {{-- ==========================================
         SECCIÓN 1: CONFIGURACIÓN INSTITUCIONAL
     ========================================== --}}
-@canMenu(['sedes', 'proveedores', 'implementos_materiales', 'ubicaciones_estados', 'ubicaciones_municipios', 'ubicaciones_localidades', 'pnf',
+@canMenu(['sedes', 'proveedores', 'ubicaciones_estados', 'ubicaciones_municipios', 'ubicaciones_localidades', 'pnf',
 'persona'])
 <div class="pt-3 pb-1" :class="sidebarOpen ? 'block' : 'hidden'">
     <span class="px-3 text-[11px] font-bold uppercase tracking-wider text-white/50">
@@ -99,6 +98,18 @@
             <i class="fas fa-store w-4 text-center flex-shrink-0"></i>
             <span class="truncate">Sedes y Anexos</span>
         </a>
+        <a href="{{ route('admin.maestros.lapsos.index') }}"
+            class="flex items-center gap-2 py-1.5 px-2 text-xs rounded-lg text-white/80 hover:text-white hover:bg-[#623739] truncate"
+            title="Lapsos académicos">
+            <i class="fas fa-calendar-alt w-4 text-center flex-shrink-0"></i>
+            <span class="truncate">Lapsos académicos</span>
+        </a>
+        <a href="{{ route('admin.maestros.tipos_actividad.index') }}"
+            class="flex items-center gap-2 py-1.5 px-2 text-xs rounded-lg text-white/80 hover:text-white hover:bg-[#623739] truncate"
+            title="Tipos de actividad">
+            <i class="fas fa-layer-group w-4 text-center flex-shrink-0"></i>
+            <span class="truncate">Tipos de actividad</span>
+        </a>
         @endcanMenu
 
         {{-- Proveedores --}}
@@ -108,15 +119,6 @@
             title="Proveedores">
             <i class="fas fa-truck w-4 text-center flex-shrink-0"></i>
             <span class="truncate">Proveedores</span>
-        </a>
-        @endcanMenu
-
-        @canMenu('implementos_materiales')
-        <a href="{{ route('admin.deportes.implementos.index', ['tipo' => 'oficina']) }}"
-            class="flex items-center gap-2 py-1.5 px-2 text-xs rounded-lg text-white/80 hover:text-white hover:bg-[#623739] truncate"
-            title="Material de oficina">
-            <i class="fas fa-paperclip w-4 text-center flex-shrink-0"></i>
-            <span class="truncate">Material de oficina</span>
         </a>
         @endcanMenu
 
@@ -228,6 +230,15 @@
         </a>
         @endcanMenu
 
+        @if(auth()->user()->tieneRol(['Administrador', 'administrador']))
+        <a href="{{ route('admin.configuracion.transferencia_poder.index') }}"
+            class="flex items-center gap-2 py-1.5 px-2 text-xs rounded-lg text-white/80 hover:text-white hover:bg-[#623739] truncate"
+            title="Transferir poder">
+            <i class="fas fa-exchange-alt w-4 text-center flex-shrink-0"></i>
+            <span class="truncate">Transferir poder</span>
+        </a>
+        @endif
+
         @canMenu('config_roles')
         <a href="{{ url('admin/configuracion/roles') }}"
             class="flex items-center gap-2 py-1.5 px-2 text-xs rounded-lg text-white/80 hover:text-white hover:bg-[#623739] truncate"
@@ -274,6 +285,26 @@
         @endcanMenu
     </div>
 </div>
+
+@if (auth()->user()->tieneRol(['Administrador', 'administrador']) || auth()->user()->esSuperAdmin())
+    <a href="{{ route('admin.configuracion.formato_impresion.index') }}"
+        class="w-full flex items-center h-10 rounded-lg px-3 gap-2.5 text-white/90 hover:bg-[#623739] hover:text-white transition-all min-w-0 {{ request()->routeIs('admin.configuracion.formato_impresion.*') ? 'bg-[#623739] text-white font-semibold' : '' }}"
+        :class="sidebarOpen ? 'px-3' : 'justify-center px-0'" title="Cintillo y Márgenes PDF">
+        <i class="fas fa-print text-base w-5 text-center flex-shrink-0 text-white"></i>
+        <span class="text-sm font-medium truncate" :class="sidebarOpen ? 'block' : 'hidden'">
+            Cintillo y Márgenes PDF
+        </span>
+    </a>
+
+    <a href="{{ route('admin.formatos_documentos.modulo', 'administracion') }}"
+        class="w-full flex items-center h-10 rounded-lg px-3 gap-2.5 text-white/90 hover:bg-[#623739] hover:text-white transition-all min-w-0 {{ request()->routeIs('admin.formatos_documentos.*') && request()->route('modulo') === 'administracion' ? 'bg-[#623739] text-white font-semibold' : '' }}"
+        :class="sidebarOpen ? 'px-3' : 'justify-center px-0'" title="Formatos de Reportes">
+        <i class="fas fa-file-lines text-base w-5 text-center flex-shrink-0 text-white"></i>
+        <span class="text-sm font-medium truncate" :class="sidebarOpen ? 'block' : 'hidden'">
+            Formatos de Reportes
+        </span>
+    </a>
+@endif
 @endcanMenu
 
 @endcanMenu

@@ -1,4 +1,4 @@
-<div id="modalEditarMunicipio" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4">
+<div wire:ignore.self id="modalEditarMunicipio" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4">
     <div class="w-full max-w-xl rounded-2xl border shadow-2xl" style="background-color: var(--bg-card); border-color: var(--border-color);">
         <div class="flex items-center justify-between border-b px-5 py-4" style="border-color: var(--border-color);">
             <h3 class="text-lg font-semibold" style="color: var(--text-main);">Editar Municipio</h3>

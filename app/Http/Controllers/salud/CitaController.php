@@ -28,7 +28,8 @@ class CitaController extends Controller
 
         if ($user->esPsicologo()) {
             $citas = Cita::obtenerCitasGlobales(null, 10, $user->id_use);
-            return view('admin.psicologia.maestros.citas.index', compact('citas'));
+            $lapsoActivo = Cita::lapsoActivo();
+            return view('admin.psicologia.maestros.citas.index', compact('citas', 'lapsoActivo'));
         }
 
         if ($user->tieneRol('paciente')) {
@@ -45,8 +46,10 @@ class CitaController extends Controller
 
             $citas = Cita::obtenerPorPaciente($user->id_use);
             $prioridades = Prioridad::obtenerParaPsicologo();
+            $lapsoActivo = Cita::lapsoActivo();
+            $ventanaAgenda = Cita::rangoVentanaAgenda();
 
-            return view('admin.psicologia.maestros.citas.index', compact('citas', 'prioridades'));
+            return view('admin.psicologia.maestros.citas.index', compact('citas', 'prioridades', 'lapsoActivo', 'ventanaAgenda'));
         }
 
         abort(403);
@@ -60,8 +63,10 @@ class CitaController extends Controller
 
         $tieneCitaPendiente = Cita::tieneCitaActiva($user->id_use);
         $psicologos = $tieneCitaPendiente ? collect() : $user->obtenerPsicologosDisponibles();
+        $lapsoActivo = Cita::lapsoActivo();
+        $ventanaAgenda = Cita::rangoVentanaAgenda();
 
-        return view('admin.psicologia.maestros.citas.create', compact('psicologos', 'tieneCitaPendiente'));
+        return view('admin.psicologia.maestros.citas.create', compact('psicologos', 'tieneCitaPendiente', 'lapsoActivo', 'ventanaAgenda'));
     }
 
     public function getAvailableSlots(Request $request)
@@ -70,9 +75,32 @@ class CitaController extends Controller
             'psicologo_id' => 'required|exists:user,id_use',
         ]);
 
+        $ventana = Cita::rangoVentanaAgenda();
+        $lapsoInfo = $ventana['lapso'] ? [
+            'id_laa' => $ventana['lapso']->id_laa,
+            'codigo_laa' => $ventana['lapso']->codigo_laa,
+            'fecha_inicio_laa' => Carbon::parse($ventana['lapso']->fecha_inicio_laa)->format('Y-m-d'),
+            'fecha_fin_laa' => Carbon::parse($ventana['lapso']->fecha_fin_laa)->format('Y-m-d'),
+        ] : null;
+
+        if (!empty($ventana['fuera_de_lapso'])) {
+            return response()->json([
+                'disponibilidad' => [],
+                'lapso' => $lapsoInfo,
+                'min_date' => $ventana['min_date'],
+                'max_date' => $ventana['max_date'],
+                'fuera_de_lapso' => true,
+            ]);
+        }
+
         $grupoActivo = GrupoHorario::obtenerActivoPorPsicologo($request->psicologo_id);
         if (!$grupoActivo) {
-            return response()->json(['disponibilidad' => []]);
+            return response()->json([
+                'disponibilidad' => [],
+                'lapso' => $lapsoInfo,
+                'min_date' => $ventana['min_date'],
+                'max_date' => $ventana['max_date'],
+            ]);
         }
 
         $horarios = \Illuminate\Support\Facades\DB::table('horario_profesional')
@@ -91,8 +119,13 @@ class CitaController extends Controller
             usort($hrs, fn($a, $b) => strcmp($a->hora_inicio_hpr, $b->hora_inicio_hpr));
         }
 
-        $startDate = now();
-        $endDate = now()->addDays(30);
+        $startDate = Carbon::parse($ventana['min_date'])->startOfDay();
+        $endDate = Carbon::parse($ventana['max_date'])->endOfDay();
+
+        $maxCap = $startDate->copy()->addDays(180)->endOfDay();
+        if ($endDate->gt($maxCap)) {
+            $endDate = $maxCap;
+        }
 
         $citasConfirmadas = Cita::where('psicologo_use_id', $request->psicologo_id)
             ->where('estado_cita_cps', 'confirmada')
@@ -101,17 +134,19 @@ class CitaController extends Controller
 
         $citasPorFecha = [];
         foreach ($citasConfirmadas as $cita) {
-            $fechaKey = $cita->fecha_cps instanceof \Carbon\Carbon 
-                ? $cita->fecha_cps->format('Y-m-d') 
+            $fechaKey = $cita->fecha_cps instanceof \Carbon\Carbon
+                ? $cita->fecha_cps->format('Y-m-d')
                 : Carbon::parse($cita->fecha_cps)->format('Y-m-d');
-            $citasPorFecha[$fechaKey][] = Carbon::parse($cita->hora_cps);
+            if ($cita->hora_cps) {
+                $citasPorFecha[$fechaKey][] = Carbon::parse($cita->hora_cps);
+            }
         }
 
         $disponibilidad = [];
         $diasLargo = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+        $ahora = now();
 
-        for ($i = 0; $i < 30; $i++) {
-            $fechaObj = $startDate->copy()->addDays($i);
+        for ($fechaObj = $startDate->copy(); $fechaObj->lte($endDate); $fechaObj->addDay()) {
             $fechaStr = $fechaObj->format('Y-m-d');
             $diaSemana = $diasLargo[$fechaObj->dayOfWeek];
 
@@ -119,13 +154,13 @@ class CitaController extends Controller
 
             $citasDelDia = $citasPorFecha[$fechaStr] ?? [];
             $slotsLibres = [];
-            $ahora = now();
+            $esHoy = $fechaObj->isToday();
 
             foreach ($horariosPorDia[$diaSemana] as $h) {
                 $inicio = Carbon::parse($h->hora_inicio_hpr);
                 $fin = Carbon::parse($h->hora_fin_hpr);
 
-                if ($i === 0 && $inicio->format('H:i:s') <= $ahora->format('H:i:s')) {
+                if ($esHoy && $inicio->format('H:i:s') <= $ahora->format('H:i:s')) {
                     continue;
                 }
 
@@ -147,7 +182,12 @@ class CitaController extends Controller
             }
         }
 
-        return response()->json(['disponibilidad' => $disponibilidad]);
+        return response()->json([
+            'disponibilidad' => $disponibilidad,
+            'lapso' => $lapsoInfo,
+            'min_date' => $startDate->format('Y-m-d'),
+            'max_date' => $endDate->format('Y-m-d'),
+        ]);
     }
 
     public function store(Request $request)
@@ -160,8 +200,14 @@ class CitaController extends Controller
             'psicologo_id' => 'required|exists:user,id_use',
             'fecha_solicitada' => 'required|date_format:Y-m-d|after_or_equal:today',
             'motivo' => 'required|string|max:100',
-            'bloques_sugeridos_cps' => 'required|string|max:1000',
+            'bloque' => 'nullable|string|max:255',
+            'hora_solicitada' => 'nullable|string|max:30',
+            'bloques_sugeridos_cps' => 'nullable|string|max:1000',
         ]);
+
+        if (empty($validated['bloque']) && empty($validated['bloques_sugeridos_cps'])) {
+            return back()->withErrors(['bloque' => 'Debes seleccionar una fecha exacta y un bloque horario disponible.'])->withInput();
+        }
 
         $psicologo = Usuario::find($validated['psicologo_id']);
         if (!$psicologo || !$psicologo->esPsicologo() || (int) $psicologo->id_use === (int) $user->id_use) {
@@ -171,7 +217,7 @@ class CitaController extends Controller
         [$isPass, $message, $cita] = Cita::crear($user, $validated);
 
         if (!$isPass) {
-            return back()->withErrors(['bloques_sugeridos_cps' => $message])->withInput();
+            return back()->withErrors(['bloque' => $message])->withInput();
         }
 
         return redirect()->route('admin.psicologia.maestros.citas.index')->with('success', $message);
@@ -277,133 +323,84 @@ class CitaController extends Controller
 
         $this->authorizeAccess($cita);
 
-        $pdf = $this->generatePdfContent($cita);
+        $pacientePersona = $cita->paciente?->persona;
+        $psicologoPersona = $cita->psicologo?->persona;
 
-        return response($pdf, 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="nota-sesion-' . $cita->id_cps . '.pdf"',
-        ]);
-    }
+        $pacienteNombre = trim(($pacientePersona->nombres_per ?? '') . ' ' . ($pacientePersona->apellidos_per ?? ''))
+            ?: ($cita->paciente?->username_use ?? 'Desconocido');
+        $pacienteCedula = $pacientePersona->cedula_per ?? 'No registrada';
+        $psicologoNombre = trim(($psicologoPersona->nombres_per ?? '') . ' ' . ($psicologoPersona->apellidos_per ?? ''))
+            ?: ($cita->psicologo?->username_use ?? 'Sin asignar');
 
-    private function generatePdfContent($cita): string
-    {
-        $paciente = Usuario::with('persona')->find($cita->paciente_use_id);
-        $psicologo = Usuario::with('persona')->find($cita->psicologo_use_id);
+        $fechaCita = $cita->fecha_cps ? Carbon::parse($cita->fecha_cps)->format('d/m/Y') : 'Sin fecha';
+        $horaCita = !empty($cita->bloque_propuesto_cps)
+            ? (string) $cita->bloque_propuesto_cps
+            : ($cita->hora_cps ? Carbon::parse($cita->hora_cps)->format('g:i A') : 'Sin hora');
+        $modalidad = ucfirst(str_replace('_', ' ', (string) ($cita->tipo_cita_cps ?: 'Presencial')));
+        $estadoCita = $cita->estado_cita_cps === 'no_asistio'
+            ? 'Ausente'
+            : ucfirst(str_replace('_', ' ', (string) ($cita->estado_cita_cps ?: 'Pendiente')));
 
-        $pacienteName = $paciente ? $paciente->persona->nombres_per : 'Desconocido';
-        $psicologoName = $psicologo ? $psicologo->persona->nombres_per : 'Desconocido';
+        $camposDinamicos = CitaNotaEvolucion::obtenerPorCita($cita->id_cps)
+            ->map(fn ($campo) => [
+                'titulo'    => $campo->titulo_cne,
+                'contenido' => $campo->contenido_cno,
+            ])
+            ->values()
+            ->all();
 
-        $headerLines = [
-            'Psico-Guía UPTP',
-            'Nota de sesión',
-            'Paciente: ' . $pacienteName,
-            'Psicólogo: ' . $psicologoName,
-            'Fecha de sesión: ' . ($cita->fecha_cps ? Carbon::parse($cita->fecha_cps)->format('d/m/Y') : 'Sin fecha'),
-            'Motivo de Solicitud: ' . ($cita->motivo_cps ?: 'No definido'),
-            '',
-        ];
-
-        $noteLines = [];
         $rawNotas = $cita->notas_cps;
+        $notasEstructuradas = null;
+        $notasTextoPlano = null;
+        $avanceNombre = null;
 
-        try {
-            $data = json_decode($rawNotas, true);
-            if (json_last_error() === JSON_ERROR_NONE && is_array($data)) {
-                $noteLines[] = '--- DETALLES CLINICOS ---';
-                $noteLines[] = '1. MOTIVO DE CONSULTA:';
-                $noteLines[] = $data['motivo_consulta'] ?? 'No registrado';
-                $noteLines[] = '';
-                $noteLines[] = '2. OBSERVACIONES CLINICAS:';
-                $obs = explode("\n", wordwrap($data['observaciones'] ?? 'No registrado', 80));
-                $noteLines = array_merge($noteLines, $obs);
-                $noteLines[] = '';
-                $noteLines[] = '3. INTERVENCIONES / RESUMEN:';
-                $int = explode("\n", wordwrap($data['intervenciones'] ?? 'No registrado', 80));
-                $noteLines = array_merge($noteLines, $int);
-                $noteLines[] = '';
-
-                if (!empty($data['diagnosticos'])) {
-                    $noteLines[] = 'DIAGNOSTICOS (CIE-10):';
-                    foreach ($data['diagnosticos'] as $diag) {
-                        $noteLines[] = "- " . ($diag['codigo'] ?? '') . " " . ($diag['nombre'] ?? '');
+        if (is_string($rawNotas) && trim($rawNotas) !== '') {
+            $decoded = json_decode($rawNotas, true);
+            if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+                $notasEstructuradas = $decoded;
+                if (!empty($decoded['avance_estado'])) {
+                    if (is_numeric($decoded['avance_estado'])) {
+                        $avanceRecord = DB::table('avance_sesion')->where('id_avs', $decoded['avance_estado'])->first();
+                        $avanceNombre = $avanceRecord ? $avanceRecord->nombre_avs : ('ID: ' . $decoded['avance_estado']);
+                    } else {
+                        $avanceNombre = ucfirst(str_replace('_', ' ', (string) $decoded['avance_estado']));
                     }
-                    $noteLines[] = '';
-                }
-
-                if (!empty($data['avance_estado']) || !empty($data['avance_detalle'])) {
-                    $noteLines[] = 'AVANCES DE SESIÓN:';
-                    $avanceNombreDisplay = 'N/A';
-                    if (!empty($data['avance_estado'])) {
-                        $avanceRecord = DB::table('avance_sesion')->where('id_avs', $data['avance_estado'])->first();
-                        $avanceNombreDisplay = $avanceRecord ? $avanceRecord->nombre_avs : 'ID: ' . $data['avance_estado'];
-                    }
-                    $noteLines[] = 'Estado: ' . $avanceNombreDisplay;
-                    if (!empty($data['avance_detalle'])) {
-                        $det = explode("\n", wordwrap($data['avance_detalle'], 80));
-                        $noteLines = array_merge($noteLines, $det);
-                    }
-                    $noteLines[] = '';
-                }
-
-                $noteLines[] = 'PLAN DE TRATAMIENTO:';
-                $noteLines[] = $data['plan_tratamiento'] ?? 'No registrado';
-
-                if (!empty($data['proxima_cita_fecha'])) {
-                    $noteLines[] = '';
-                    $noteLines[] = 'PROXIMA CITA RECOMENDADA:';
-                    $noteLines[] = 'Fecha: ' . $data['proxima_cita_fecha'];
-                    $noteLines[] = 'Razón: ' . ($data['proxima_cita_razon'] ?? 'N/A');
                 }
             } else {
-                $noteLines = $rawNotas ? explode("\n", trim($rawNotas)) : ['No se registraron notas para esta sesión.'];
+                $notasTextoPlano = trim($rawNotas);
             }
-        } catch (\Exception $e) {
-            $noteLines = $rawNotas ? explode("\n", trim($rawNotas)) : ['No se registraron notas para esta sesión.'];
         }
 
-        $lines = array_merge($headerLines, $noteLines);
-
-        $content = '';
-        $y = 760;
-        foreach ($lines as $line) {
-            if ($y < 40) break;
-
-            $encodedLine = @iconv('UTF-8', 'CP1252//TRANSLIT', $line);
-            if ($encodedLine === false) $encodedLine = $line;
-
-            $encodedLine = str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $encodedLine);
-            $content .= "BT /F1 12 Tf 45 $y Td (" . $encodedLine . ") Tj ET\n";
-            $y -= 18;
-        }
-
-        $streamLength = strlen($content);
-        $pdfParts = [
-            "%PDF-1.4\n",
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n",
-            "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n",
-            "5 0 obj\n<< /Length $streamLength >>\nstream\n" . $content . "endstream\nendobj\n",
+        $tokensDoc = [
+            'numero_cita'      => 'CIT-' . str_pad((string) $cita->id_cps, 5, '0', STR_PAD_LEFT),
+            'paciente_nombre'  => $pacienteNombre,
+            'paciente_cedula'  => $pacienteCedula,
+            'psicologo_nombre' => $psicologoNombre,
+            'fecha_cita'       => $fechaCita,
+            'hora_cita'        => $horaCita,
+            'modalidad'        => $modalidad,
+            'estado_cita'      => $estadoCita,
+            'fecha_emision'    => now()->format('d/m/Y'),
         ];
 
-        $pdf = '';
-        $positions = [];
-        foreach ($pdfParts as $part) {
-            $positions[] = strlen($pdf);
-            $pdf .= $part;
-        }
+        $motivoSolicitud = $cita->motivo_cps ?: '';
 
-        $xrefStart = strlen($pdf);
-        $pdf .= "xref\n0 " . (count($pdfParts) + 1) . "\n";
-        $pdf .= sprintf("%010d %05d f \n", 0, 65535);
-        foreach ($positions as $position) {
-            $pdf .= sprintf("%010d %05d n \n", $position, 0);
-        }
+        $datos = array_merge(
+            [
+                'cita'               => $cita,
+                'camposDinamicos'    => $camposDinamicos,
+                'notasEstructuradas' => $notasEstructuradas,
+                'notasTextoPlano'    => $notasTextoPlano,
+                'avanceNombre'       => $avanceNombre,
+                'motivoSolicitud'    => $motivoSolicitud,
+            ],
+            \App\Services\FormatoDocumentoService::datosVistaPdf('psicologia_nota_sesion', $tokensDoc)
+        );
 
-        $pdf .= "trailer\n<< /Size " . (count($pdfParts) + 1) . " /Root 1 0 R >>\n";
-        $pdf .= "startxref\n$xrefStart\n%%EOF";
+        $pdf = Pdf::loadView('admin.psicologia.maestros.citas.nota_sesion_pdf', $datos);
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'psicologia_nota_sesion');
 
-        return $pdf;
+        return $pdf->download("nota_sesion_cita_{$cita->id_cps}.pdf");
     }
 
     public function showJson($citaId)
@@ -457,6 +454,13 @@ class CitaController extends Controller
             'propuesta_estado_cps' => $cita->propuesta_estado_cps ?? null,
             'propuesta_bloque_seleccionado_cps' => $cita->propuesta_bloque_seleccionado_cps ?? null,
             'motivo_rechazo_propuesta_cps' => $cita->motivo_rechazo_propuesta_cps ?? null,
+            'tipo_cita_cps' => $cita->tipo_cita_cps ?? 'regular',
+            'ocp_id' => $cita->ocp_id ?? null,
+            'laa_id' => $cita->laa_id ?? null,
+            'fecha_propuesta_paciente_cps' => $cita->fecha_propuesta_paciente_cps ? Carbon::parse($cita->fecha_propuesta_paciente_cps)->format('Y-m-d') : null,
+            'hora_propuesta_paciente_cps' => $cita->hora_propuesta_paciente_cps ? Carbon::parse($cita->hora_propuesta_paciente_cps)->format('g:i A') : null,
+            'motivo_posponer_cps' => $cita->motivo_posponer_cps ?? null,
+            'exige_exposicion_motivos_cps' => (bool) ($cita->exige_exposicion_motivos_cps ?? false),
             'paciente_horario' => null,
             'email' => $persona->correo_per ?? $paciente->email_use ?? null,
             'telefono' => $persona->telefono_per ?? null,
@@ -701,16 +705,93 @@ class CitaController extends Controller
 
         $this->authorizeAccess($cita);
 
+        $esPsicologoDueno = (int) $cita->psicologo_use_id === (int) $user->id_use;
+        if (!$esPsicologoDueno && ($cita->tipo_cita_cps === 'cambio_pnf' || !empty($cita->ocp_id))) {
+            $msg = 'Las citas de Cambio de PNF / Orientación Vocacional no pueden ser canceladas por el estudiante. Puedes solicitar posponerla para aprobación del psicólogo.';
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json(['status' => 'error', 'message' => $msg], 403);
+            }
+            abort(403, $msg);
+        }
+
         [$isPass, $message] = Cita::cancelar($cita->id_cps, $user->id_use, $request->input('motivo_cancelacion'));
 
         if (request()->ajax() || request()->wantsJson()) {
             return response()->json([
                 'status' => $isPass ? 'success' : 'error',
                 'message' => $message
-            ]);
+            ], $isPass ? 200 : 422);
         }
 
         return redirect()->route('admin.psicologia.maestros.citas.index')->with($isPass ? 'success' : 'error', $message);
+    }
+
+    public function solicitarPosponer(Request $request, $citaId)
+    {
+        $cita = Cita::obtenerDetalle($citaId);
+        abort_if(!$cita, 404);
+
+        /** @var Usuario $user */
+        $user = Auth::user();
+        abort_if(!$user || (int) $cita->paciente_use_id !== (int) $user->id_use, 403, 'Esta cita no te pertenece.');
+
+        $validated = $request->validate([
+            'fecha_propuesta' => 'required|date_format:Y-m-d|after_or_equal:today',
+            'bloque' => 'required|string|max:255',
+            'motivo_posponer' => 'required|string|max:500',
+        ]);
+
+        [$isPass, $message] = Cita::solicitarPosponer(
+            $cita->id_cps,
+            $user->id_use,
+            $validated['fecha_propuesta'],
+            $validated['bloque'],
+            $validated['motivo_posponer']
+        );
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'status' => $isPass ? 'success' : 'error',
+                'message' => $message,
+            ], $isPass ? 200 : 422);
+        }
+
+        return redirect()->route('admin.psicologia.maestros.citas.index')->with($isPass ? 'success' : 'error', $message);
+    }
+
+    public function resolverPosponer(Request $request, $citaId)
+    {
+        $cita = Cita::obtenerDetalle($citaId);
+        abort_if(!$cita, 404);
+
+        /** @var Usuario $user */
+        $user = Auth::user();
+        $this->verificarPsicologoDueno($cita);
+
+        $validated = $request->validate([
+            'accion' => 'required|in:aceptar,rechazar,reasignar',
+            'fecha' => 'nullable|required_if:accion,reasignar|date_format:Y-m-d',
+            'bloque' => 'nullable|required_if:accion,reasignar|string|max:255',
+            'motivo' => 'nullable|string|max:500',
+        ]);
+
+        [$isPass, $message] = Cita::resolverPosponer(
+            $cita->id_cps,
+            $user->id_use,
+            $validated['accion'],
+            $validated['fecha'] ?? null,
+            $validated['bloque'] ?? null,
+            $validated['motivo'] ?? null
+        );
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'status' => $isPass ? 'success' : 'error',
+                'message' => $message,
+            ], $isPass ? 200 : 422);
+        }
+
+        return back()->with($isPass ? 'success' : 'error', $message);
     }
 
     public function cancelConfirmedByPsicologo(Request $request, $citaId)
@@ -1014,6 +1095,7 @@ class CitaController extends Controller
 
         $pdf = Pdf::loadView('admin.psicologia.maestros.historias.constanciaPDF', compact('cita', 'paciente', 'psicologo'))
             ->setPaper('a4', 'portrait');
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'psicologia_constancia');
 
         $slugPaciente = $paciente ? Str::slug($paciente->name) : 'paciente';
 

@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\RateLimiter;
 class ProteccionLogin
 {
     private const HASH_FICTICIO = '$2y$12$A5H25pT96fYo8xDJB2rDs.DSVs7Cta5rQa/Aq9P956p4J0Fp4tF9q';
+    private const MENSAJE_BLOQUEO_API = 'Demasiados intentos fallidos. Intenta nuevamente más tarde.';
 
     public static function intentar(string $username, string $password, string $ip, string $canal = 'web'): array
     {
@@ -32,7 +33,9 @@ class ProteccionLogin
                 nombreUsuario: $username,
             );
 
-            return ['usuario' => null, 'mensaje' => Bloqueos::mensaje($estado)];
+            $mensaje = $canal === 'api' ? self::MENSAJE_BLOQUEO_API : Bloqueos::mensaje($estado);
+
+            return ['usuario' => null, 'mensaje' => $mensaje];
         }
 
         if (! static::passwordValida($usuario, $password)) {
@@ -47,9 +50,12 @@ class ProteccionLogin
                 nombreUsuario: $username,
             );
 
-            $estado = Bloqueos::registrarFalloPassword($usuario);
+            $estado = Bloqueos::registrarFalloPassword($usuario, $canal !== 'api');
+            $mensaje = $estado
+                ? ($canal === 'api' ? self::MENSAJE_BLOQUEO_API : Bloqueos::mensaje($estado))
+                : Bloqueos::MENSAJE_GENERICO;
 
-            return ['usuario' => null, 'mensaje' => $estado ? Bloqueos::mensaje($estado) : Bloqueos::MENSAJE_GENERICO];
+            return ['usuario' => null, 'mensaje' => $mensaje];
         }
 
         Bloqueos::registrarCredencialesValidas($usuario);
@@ -78,7 +84,9 @@ class ProteccionLogin
                 nombreUsuario: $username,
             );
 
-            return ['usuario' => null, 'mensaje' => Bloqueos::mensaje($estado)];
+            $mensaje = $canal === 'api' ? self::MENSAJE_BLOQUEO_API : Bloqueos::mensaje($estado);
+
+            return ['usuario' => null, 'mensaje' => $mensaje];
         }
 
         RateLimiter::hit($clave, (int) config('seguridad.minutos_bloqueo_temporal', 5) * 60);
@@ -95,16 +103,20 @@ class ProteccionLogin
             return ['usuario' => null, 'mensaje' => Bloqueos::MENSAJE_GENERICO];
         }
 
-        $horas = (int) config('seguridad.horas_ventana_bloqueos', 24);
-        $contador = 'login-bloqueos:' . $clave;
-        Cache::add($contador, 0, now()->addHours($horas));
-        $bloqueos = (int) Cache::increment($contador);
-
-        if ($bloqueos >= (int) config('seguridad.bloqueos_temporales_para_permanente', 3)) {
-            Cache::put('login-permanente:' . $clave, true, now()->addDays(30));
-            $estado = ['tipo' => 'permanente'];
-        } else {
+        if ($canal === 'api') {
             $estado = ['tipo' => 'temporal', 'segundos' => RateLimiter::availableIn($clave)];
+        } else {
+            $horas = (int) config('seguridad.horas_ventana_bloqueos', 24);
+            $contador = 'login-bloqueos:' . $clave;
+            Cache::add($contador, 0, now()->addHours($horas));
+            $bloqueos = (int) Cache::increment($contador);
+
+            if ($bloqueos >= (int) config('seguridad.bloqueos_temporales_para_permanente', 3)) {
+                Cache::put('login-permanente:' . $clave, true, now()->addDays(30));
+                $estado = ['tipo' => 'permanente'];
+            } else {
+                $estado = ['tipo' => 'temporal', 'segundos' => RateLimiter::availableIn($clave)];
+            }
         }
 
         Bitacora::registrar(
@@ -115,7 +127,9 @@ class ProteccionLogin
             nombreUsuario: $username,
         );
 
-        return ['usuario' => null, 'mensaje' => Bloqueos::mensaje($estado)];
+        $mensaje = $canal === 'api' ? self::MENSAJE_BLOQUEO_API : Bloqueos::mensaje($estado);
+
+        return ['usuario' => null, 'mensaje' => $mensaje];
     }
 
     protected static function estadoInexistente(string $clave, int $max): ?array

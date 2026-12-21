@@ -2,9 +2,9 @@
     {{-- ================================Vista de Detalle del Bloque de Horario================================== --}}
     <div class="py-10">
         <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white shadow-xl rounded-3xl border-t-8 border-blue-600 overflow-hidden">
+            <div class="bg-white shadow-xl rounded-3xl border-t-8 border-red-600 overflow-hidden">
                 <div class="p-6">
-                    <h3 class="text-2xl font-bold text-blue-900 mb-6">Detalle del bloque</h3>
+                    <h3 class="text-2xl font-bold text-red-900 mb-6">Detalle del bloque</h3>
                     {{-- ================================Encabezado con Día y Horas================================== --}}
                     <div class="flex items-center justify-between mb-6">
 

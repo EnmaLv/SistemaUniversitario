@@ -80,6 +80,15 @@ class AgendaController extends Controller
 
         if ($prioridad === 'critica') $prioridad = 'crítica';
 
+        $lapsoActivo = Cita::lapsoActivo();
+        [$dentroLapso, $msgLapso] = Cita::fechaDentroDeLapsoActivo($fecha, $lapsoActivo);
+        if (!$dentroLapso) {
+            return response()->json([
+                'success' => false,
+                'message' => $msgLapso,
+            ]);
+        }
+
         // Validación: paciente sin cita pendiente/confirmada
         $existe = Cita::where('paciente_use_id', $pacienteId)
             ->whereIn('estado_cita_cps', ['pendiente', 'confirmada'])
@@ -141,6 +150,7 @@ class AgendaController extends Controller
         $cita = Cita::create([
             'paciente_use_id'      => $pacienteId,
             'psicologo_use_id'     => $user->id_use,
+            'laa_id'               => $lapsoActivo->id_laa ?? null,
             'fecha_cps'            => $fecha,
             'hora_cps'             => $hora,
             'estado_cita_cps'      => 'confirmada',
@@ -194,10 +204,10 @@ class AgendaController extends Controller
     public function dailyCitas(Request $request)
     {
         $user = $this->verificarAcceso();
-        $psicologoId = $user->id_use;
+        $psicologoId = (int) ($request->input('psicologo_id') ?: $user->id_use);
         $fecha = $request->input('fecha');
 
-        return response()->json(Cita::obtenerCitasDiariasJson($psicologoId, $fecha));
+        return response()->json(Cita::obtenerCitasDiariasJson($psicologoId, $fecha)->values());
     }
 
     public function estadisticas(Request $request)
@@ -282,6 +292,7 @@ class AgendaController extends Controller
             'periodo' => $request->input('periodo', 'mensual'),
             'reportType' => $reportType
         ]);
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'psicologia_estadisticas');
 
         return $pdf->stream('estadisticas_citas.pdf');
     }
@@ -347,6 +358,7 @@ class AgendaController extends Controller
             'admin.psicologia.maestros.agenda.pdf',
             compact('semanasInfo', 'dias', 'psicologo', 'horarios', 'horariosPorDia')
         )->setPaper('a4', 'landscape');
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'psicologia_agenda');
 
         return $pdf->stream('Agenda_Semanal_' . Str::slug($psicologo->username_use ?? 'Psicologo') . '.pdf');
     }

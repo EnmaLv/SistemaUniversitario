@@ -2,70 +2,44 @@
 
 namespace App\Models\Deporte;
 
-use App\Models\Persona;
-use App\Models\Usuario;
-use App\Traits\PerteneceASedePorRelacion;
-use App\Traits\RegistraAutoria;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\Bienestar\InscripcionActividadBienestar;
 
-class InscripcionDeportiva extends Model
+class InscripcionDeportiva extends InscripcionActividadBienestar
 {
-    use PerteneceASedePorRelacion;
-    use RegistraAutoria;
-    use SoftDeletes;
-
-    public const ESTADO_INSCRITO = 'inscrito';
-
-    public const ESTADO_ASISTIO = 'asistio';
-
-    public const ESTADO_NO_ASISTIO = 'no_asistio';
-
-    public const ESTADO_RETIRADO = 'retirado';
-
     protected $relacionSede = 'horario';
-
-    protected $table = 'inscripcion_deportiva';
-
-    protected $primaryKey = 'id_ide';
-
-    protected $fillable = [
-        'fecha_registro_ide',
-        'estado_ide',
-        'observaciones_ide',
-        'hde_id',
-        'per_id',
-        'use_id',
-        'status_id',
-    ];
-
-    protected $casts = [
-        'fecha_registro_ide' => 'date',
-        'status_id'          => 'integer',
-    ];
 
     public function horario()
     {
-        return $this->belongsTo(DeporteHorario::class, 'hde_id', 'id_hde');
-    }
-
-    public function persona()
-    {
-        return $this->belongsTo(Persona::class, 'per_id', 'id_per');
-    }
-
-    public function registradoPor()
-    {
-        return $this->belongsTo(Usuario::class, 'use_id', 'id_use');
+        return $this->belongsTo(DeporteHorario::class, 'bab_id', 'id_bab');
     }
 
     public function asistencias()
     {
-        return $this->hasMany(AsistenciaDeportiva::class, 'ide_id', 'id_ide');
+        return $this->hasMany(AsistenciaDeportiva::class, 'iab_id', 'id_iab');
     }
 
-    public function estaVigente(): bool
+    public function getIdIdeAttribute(): int
     {
-        return $this->estado_ide !== self::ESTADO_RETIRADO;
+        return (int) $this->id_iab;
+    }
+
+    public function getHdeIdAttribute(): int
+    {
+        return (int) $this->bab_id;
+    }
+
+    public function getFechaRegistroIdeAttribute()
+    {
+        return $this->fecha_registro_iab;
+    }
+
+    public function getEstadoIdeAttribute(): ?string
+    {
+        return $this->estado_iab;
+    }
+
+    public function getObservacionesIdeAttribute(): ?string
+    {
+        return $this->observaciones_iab;
     }
 }

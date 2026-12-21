@@ -20,34 +20,15 @@ class SaludEstadisticasWordExport
         $filtros = []
     ) {
         $phpWord = new PhpWord();
-        $phpWord->setDefaultFontName('Arial');
-        $phpWord->setDefaultFontSize(11);
-
-        $section = $phpWord->addSection([
-            'marginTop'    => 1440,
-            'marginBottom' => 1440,
-            'marginLeft'   => 1440,
-            'marginRight'  => 1440,
-        ]);
-
-        // =====================================================
-        // HEADER / FOOTER INSTITUCIONAL
-        // =====================================================
-        $header = $section->addHeader();
-        $header->addImage(public_path('img/encabezado.png'), ['width' => 450, 'alignment' => Jc::CENTER]);
-
-        $footer = $section->addFooter();
-        $footer->addImage(public_path('img/pie.png'), ['width' => 450, 'alignment' => Jc::CENTER]);
-
-        // =====================================================
-        // TÍTULO
-        // =====================================================
-        $titleStyle = ['bold' => true, 'size' => 18, 'color' => '0F172A'];
-        $subtitleStyle = ['bold' => true, 'size' => 12, 'color' => '64748B'];
-
-        $section->addText('REPORTE ESTADÍSTICO DE SALUD', $titleStyle, ['alignment' => Jc::CENTER]);
-        $section->addText('Módulo Salud — Coordinación de Bienestar Estudiantil', $subtitleStyle, ['alignment' => Jc::CENTER]);
-        $section->addTextBreak(1);
+        $tokensDoc = [
+            'periodo' => ucfirst($periodo ?? 'Mensual') . ' (' . Carbon::parse($fechaInicio)->format('d/m/Y') . ' al ' . Carbon::parse($fechaFin)->format('d/m/Y') . ')',
+            'total_consultas' => (string) ($resumen['total_consultas'] ?? (is_countable($consultas) ? count($consultas) : 0)),
+            'total_especialidades' => (string) ($resumen['total_consultorios'] ?? $resumen['total_especialidades'] ?? (isset($resumen['por_consultorio']) && is_countable($resumen['por_consultorio']) ? count($resumen['por_consultorio']) : (isset($resumen['consultorios']) && is_countable($resumen['consultorios']) ? count($resumen['consultorios']) : 1))),
+            'fecha_emision' => now()->format('d/m/Y'),
+        ];
+        $cfg = \App\Services\FormatoDocumentoService::configurarPhpWord($phpWord, 'salud_estadisticas', $tokensDoc);
+        $section = $cfg['section'];
+        $plantilla = $cfg['plantilla'];
 
         // =====================================================
         // FILTROS
@@ -376,6 +357,8 @@ class SaludEstadisticasWordExport
         // =====================================================
         // GUARDAR
         // =====================================================
+        \App\Services\FormatoDocumentoService::cerrarPhpWord($section, $plantilla, $tokensDoc);
+
         $objWriter = IOFactory::createWriter($phpWord, 'Word2007');
 
         $fileName = 'Estadisticas_Salud_' . date('Y_m_d_His') . '.docx';

@@ -55,6 +55,7 @@ return [
 
             // Configuración
             'empleados'         => 'Usuarios / Empleados',
+            'transferencia_poder' => 'Transferencia de poder administrativo',
             'roles'             => 'Roles',
             'permisos'          => 'Permisos por usuario',
             'archivos'          => 'Archivos',
@@ -135,6 +136,11 @@ return [
             // Paciente
             'mural'                 => 'Mural de avisos',
             'estado_animo_diario'   => 'Estado de ánimo diario',
+            'cambio_pnf'            => 'Orientación vocacional (Cambio de PNF)',
+            'informes_psicologia'   => 'Informes psicológicos',
+            'talleres_psicologia'   => 'Talleres y actividades de psicología',
+            'familiares_comunidad'  => 'Autorización de familiares (Comunidad)',
+            'psicologo_sede'        => 'Excepción multisede de psicólogos',
             'admin_users'           => 'Administración de usuarios clínicos',
             'persona_psicologia'    => 'Personas',
         ],
@@ -181,7 +187,7 @@ return [
     'deportes' => [
         'label'       => 'Deportes',
         'icon'        => 'fas fa-futbol',
-        'description' => 'Actividades, torneos, asistencia, préstamos de implementos y material de oficina, y solvencia.',
+        'description' => 'Actividades, torneos, asistencia, préstamos de implementos deportivos y solvencia.',
         'items' => [
             'deportes_espacios'      => 'Espacios deportivos',
             'deportes_actividades'   => 'Disciplinas',
@@ -190,10 +196,10 @@ return [
             'deportes_torneos'       => 'Torneos',
             'deportes_inscripciones' => 'Inscripciones deportivas',
             'deportes_asistencia'    => 'Asistencia deportiva',
-            'deportes_prestamos'     => 'Préstamos (implementos y material de oficina)',
+            'deportes_prestamos'     => 'Préstamos de implementos',
             'deportes_sanciones'     => 'Sanciones por préstamos',
             'deportes_solvencia'     => 'Solvencia',
-            'implementos_materiales' => 'Implementos y materiales',
+            'implementos_materiales' => 'Implementos deportivos',
         ],
     ],
 ];

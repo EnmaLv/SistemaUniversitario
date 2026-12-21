@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Dispensacion extends Model
-{
+{ 
     use PerteneceASede;
     use RegistraAutoria;
     use SoftDeletes;

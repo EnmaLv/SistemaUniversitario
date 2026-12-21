@@ -9,9 +9,13 @@ use App\Http\Controllers\SedeController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\Admin\Configuracion\BitacoraController;
 use App\Http\Controllers\Admin\Configuracion\EmpleosController;
+use App\Http\Controllers\Admin\Configuracion\FormatoImpresionGlobalController;
 use App\Http\Controllers\Admin\Configuracion\PermisosController;
+use App\Http\Controllers\Admin\Configuracion\PlantillaDocumentoController;
 use App\Http\Controllers\Admin\Configuracion\RolesController;
 use App\Http\Controllers\Admin\Configuracion\SeguridadBloqueosController;
+use App\Http\Controllers\Admin\Configuracion\TransferenciaPoderController;
+use App\Http\Controllers\ActividadPublicaController;
 use App\Http\Controllers\RegistroDiarioController;
 use App\Http\Controllers\DetalleRegistroDiarioController;
 use App\Http\Controllers\PnfController;
@@ -51,16 +55,43 @@ Route::get('/', function () {
     return view('landing_uptp', compact('hasEmployees'));
 });
 
+Route::get('/actividades/{actividad}', [ActividadPublicaController::class, 'show'])
+    ->whereNumber('actividad')
+    ->name('actividades.publicas.show');
+Route::post('/actividades/{actividad}/preinscribir-externo', [ActividadPublicaController::class, 'preinscribirExterno'])
+    ->whereNumber('actividad')
+    ->middleware('throttle:15,1')
+    ->name('actividades.publicas.preinscribir');
+Route::get('/anuncios/{id}/media', [ActividadPublicaController::class, 'imagenPublicacion'])
+    ->whereNumber('id')
+    ->name('actividades.publicas.anuncio_media');
+Route::get('/actividades/{actividad}/acceso-uptp', [ActividadPublicaController::class, 'accesoUptp'])
+    ->whereNumber('actividad')
+    ->middleware('auth')
+    ->name('actividades.publicas.acceso_uptp');
+Route::post('/actividades/{actividad}/autoinscribir', [ActividadPublicaController::class, 'inscribirEstudianteAutenticado'])
+    ->whereNumber('actividad')
+    ->middleware('auth')
+    ->name('actividades.publicas.autoinscribir');
+
 Route::get('/admin/psicologia/estadisticas-generales', [HomeController::class, 'psicologiaEstadisticasGenerales'])
     ->middleware(['auth'])
     ->name('admin.psicologia.estadisticas.generales');
 
 Route::middleware('auth')->prefix('mensajes')->group(function () {
     Route::get('/contactos/lista', [ChatController::class, 'fetchContacts'])->name('chat.contactos');
+    Route::get('/no-leidos/resumen', [ChatController::class, 'resumenNoLeidos'])->name('chat.resumen_no_leidos');
     Route::get('/buscar-usuarios',  [ChatController::class, 'buscarUsuarios'])->name('chat.buscarUsuarios');
     Route::post('/ping',            [ChatController::class, 'ping'])->name('chat.ping');
-    Route::get('/{targetUserId}',   [ChatController::class, 'fetchMessages'])->name('chat.mensajes');
-    Route::post('/{targetUserId}',  [ChatController::class, 'sendMessage'])->name('chat.enviar');
+    Route::patch('/mensaje/{messageId}', [ChatController::class, 'editarMensaje'])->whereNumber('messageId')->name('chat.mensaje.editar');
+    Route::delete('/mensaje/{messageId}', [ChatController::class, 'eliminarMensaje'])->whereNumber('messageId')->name('chat.mensaje.eliminar');
+    Route::post('/grupos', [ChatController::class, 'crearGrupo'])->name('chat.grupos.crear');
+    Route::get('/grupos/{conversationId}', [ChatController::class, 'fetchGroupMessages'])->whereNumber('conversationId')->name('chat.grupos.mensajes');
+    Route::post('/grupos/{conversationId}', [ChatController::class, 'sendGroupMessage'])->whereNumber('conversationId')->name('chat.grupos.enviar');
+    Route::post('/grupos/{conversationId}/miembros', [ChatController::class, 'agregarMiembrosGrupo'])->whereNumber('conversationId')->name('chat.grupos.miembros.agregar');
+    Route::delete('/grupos/{conversationId}/miembros/{memberUserId}', [ChatController::class, 'salirOEliminarMiembroGrupo'])->whereNumber(['conversationId', 'memberUserId'])->name('chat.grupos.miembros.eliminar');
+    Route::get('/{targetUserId}',   [ChatController::class, 'fetchMessages'])->whereNumber('targetUserId')->name('chat.mensajes');
+    Route::post('/{targetUserId}',  [ChatController::class, 'sendMessage'])->whereNumber('targetUserId')->name('chat.enviar');
 });
 
 Route::middleware(['auth'])->group(function () {
@@ -110,6 +141,19 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/maestros/sedes/{sede}', [SedeController::class, 'update'])->name('admin.maestros.sedes.update');
         Route::delete('/maestros/sedes/{id}', [SedeController::class, 'destroy'])->name('admin.maestros.sedes.destroy');
         Route::put('/maestros/sedes/{sede}/activar', [SedeController::class, 'activar'])->name('admin.maestros.sedes.activar');
+
+        /* Lapsos académicos */
+        Route::get('/maestros/lapsos', [\App\Http\Controllers\beca\LapsoController::class, 'index'])->name('admin.maestros.lapsos.index');
+        Route::post('/maestros/lapsos', [\App\Http\Controllers\beca\LapsoController::class, 'store'])->name('admin.maestros.lapsos.store');
+        Route::put('/maestros/lapsos/{lapso}', [\App\Http\Controllers\beca\LapsoController::class, 'update'])->name('admin.maestros.lapsos.update');
+        Route::put('/maestros/lapsos/{lapso}/activar', [\App\Http\Controllers\beca\LapsoController::class, 'activar'])->name('admin.maestros.lapsos.activar');
+
+        /* Tipos de actividad de Bienestar */
+        Route::get('/maestros/tipos-actividad', [\App\Http\Controllers\TipoActividadBienestarController::class, 'index'])->name('admin.maestros.tipos_actividad.index');
+        Route::post('/maestros/tipos-actividad', [\App\Http\Controllers\TipoActividadBienestarController::class, 'store'])->name('admin.maestros.tipos_actividad.store');
+        Route::put('/maestros/tipos-actividad/{tipoActividad}', [\App\Http\Controllers\TipoActividadBienestarController::class, 'update'])->name('admin.maestros.tipos_actividad.update');
+        Route::delete('/maestros/tipos-actividad/{tipoActividad}', [\App\Http\Controllers\TipoActividadBienestarController::class, 'destroy'])->name('admin.maestros.tipos_actividad.destroy');
+        Route::put('/maestros/tipos-actividad/{tipoActividad}/activar', [\App\Http\Controllers\TipoActividadBienestarController::class, 'activar'])->name('admin.maestros.tipos_actividad.activar');
 
         /* Productos */
 
@@ -383,6 +427,35 @@ Route::middleware(['auth'])->group(function () {
         // BECA
         require __DIR__ . '/beca.php';
 
+        // FORMATOS DE DOCUMENTOS POR MÓDULO
+        Route::get('/formatos-documentos/modulo/{modulo}', [PlantillaDocumentoController::class, 'indexModulo'])
+            ->whereIn('modulo', ['administracion', 'comedor', 'salud', 'deportes', 'becas', 'transporte'])
+            ->name('admin.formatos_documentos.modulo');
+        Route::post('/formatos-documentos/modulo/{modulo}/crear', [PlantillaDocumentoController::class, 'store'])
+            ->whereIn('modulo', ['administracion', 'comedor', 'salud', 'deportes', 'becas', 'transporte'])
+            ->name('admin.formatos_documentos.store');
+        Route::get('/formatos-documentos/{id}/editar', [PlantillaDocumentoController::class, 'edit'])
+            ->whereNumber('id')
+            ->name('admin.formatos_documentos.edit');
+        Route::put('/formatos-documentos/{id}', [PlantillaDocumentoController::class, 'update'])
+            ->whereNumber('id')
+            ->name('admin.formatos_documentos.update');
+        Route::delete('/formatos-documentos/{id}', [PlantillaDocumentoController::class, 'destroy'])
+            ->whereNumber('id')
+            ->name('admin.formatos_documentos.destroy');
+        Route::post('/formatos-documentos/{id}/duplicar', [PlantillaDocumentoController::class, 'duplicar'])
+            ->whereNumber('id')
+            ->name('admin.formatos_documentos.duplicar');
+        Route::post('/formatos-documentos/{id}/restaurar', [PlantillaDocumentoController::class, 'restaurar'])
+            ->whereNumber('id')
+            ->name('admin.formatos_documentos.restaurar');
+        Route::get('/formatos-documentos/{id}/preview-pdf', [PlantillaDocumentoController::class, 'previewPdf'])
+            ->whereNumber('id')
+            ->name('admin.formatos_documentos.preview_pdf');
+        Route::get('/formatos-documentos/{id}/emitir', [PlantillaDocumentoController::class, 'emitir'])
+            ->whereNumber('id')
+            ->name('admin.formatos_documentos.emitir');
+
 
         Route::prefix('configuracion')
             ->middleware(\App\Http\Middleware\CheckMenuPermission::class)
@@ -414,6 +487,14 @@ Route::middleware(['auth'])->group(function () {
 
                 Route::get('/master-key', [EmpleosController::class, 'masterKeyForm'])->name('admin.configuracion.master_key.form');
                 Route::post('/master-key/verify', [EmpleosController::class, 'verifyMasterKey'])->name('admin.configuracion.master_key.verify');
+
+                Route::get('/transferencia-poder', [TransferenciaPoderController::class, 'index'])->name('admin.configuracion.transferencia_poder.index');
+                Route::post('/transferencia-poder', [TransferenciaPoderController::class, 'transferir'])->name('admin.configuracion.transferencia_poder.transferir');
+
+                Route::get('/formato-impresion', [FormatoImpresionGlobalController::class, 'index'])->name('admin.configuracion.formato_impresion.index');
+                Route::put('/formato-impresion', [FormatoImpresionGlobalController::class, 'update'])->name('admin.configuracion.formato_impresion.update');
+                Route::post('/formato-impresion/restaurar', [FormatoImpresionGlobalController::class, 'restaurar'])->name('admin.configuracion.formato_impresion.restaurar');
+                Route::get('/formato-impresion/preview-pdf', [FormatoImpresionGlobalController::class, 'previewPdf'])->name('admin.configuracion.formato_impresion.preview_pdf');
             });
     });
 });

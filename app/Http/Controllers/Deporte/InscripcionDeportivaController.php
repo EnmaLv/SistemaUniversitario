@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Deporte;
 
 use App\Http\Controllers\Controller;
+use App\Models\Bienestar\ActividadBienestar;
+use App\Models\Bienestar\PreinscripcionExternaActividad;
 use App\Models\Deporte\DeporteCalendario;
 use App\Models\Deporte\DeporteHorario;
 use App\Models\Deporte\InscripcionDeportiva;
@@ -20,37 +22,56 @@ class InscripcionDeportivaController extends Controller
             ->with([
                 'programa',
                 'horarios' => fn ($q) => $q->vigentes()
-                    ->with(['actividad', 'espacio'])
+                    ->with(['actividad', 'espacio', 'detalleDeporte'])
                     ->withCount(['inscripcionesVigentes as inscritos_count'])
-                    ->orderBy('hora_inicio_hde'),
+                    ->orderBy('hora_inicio_bab'),
             ])
             ->where('status_id', 1)
-            ->where('con_inscripcion_cld', true)
-            ->where('fecha_fin_cld', '>=', Carbon::today()->subDays(30)->toDateString())
-            ->orderBy('fecha_inicio_cld')
+            ->where('con_inscripcion_acb', true)
+            ->where('fecha_fin_acb', '>=', Carbon::today()->subDays(30)->toDateString())
+            ->orderBy('fecha_inicio_acb')
             ->get()
             ->filter(fn ($actividad) => $actividad->horarios->isNotEmpty())
             ->values();
 
         $bloque = null;
         $inscripciones = collect();
+        $bloqueId = $request->integer('bab_id') ?: $request->integer('hde_id');
 
-        if ($request->filled('hde_id')) {
+        if ($bloqueId) {
             $bloque = DeporteHorario::query()
-                ->with(['calendario.programa', 'actividad', 'espacio', 'torneos'])
-                ->find($request->integer('hde_id'));
+                ->with(['calendario.programa', 'actividad', 'espacio', 'detalleDeporte', 'torneos'])
+                ->find($bloqueId);
         }
 
         if ($bloque && ! $bloque->esDeTorneo()) {
             $inscripciones = $bloque->inscripciones()
                 ->with(['persona.perfil', 'registradoPor.persona'])
-                ->orderByRaw("CASE WHEN estado_ide = 'retirado' THEN 1 ELSE 0 END")
-                ->orderBy('fecha_registro_ide')
-                ->orderBy('id_ide')
+                ->orderByRaw("CASE WHEN estado_iab = 'retirado' THEN 1 ELSE 0 END")
+                ->orderBy('fecha_registro_iab')
+                ->orderBy('id_iab')
                 ->get();
         }
 
-        return view('admin.deportes.inscripciones.index', compact('actividades', 'bloque', 'inscripciones'));
+        $modDeporteId = ActividadBienestar::moduloIdPorClave('deporte');
+
+        $preinscripciones = PreinscripcionExternaActividad::query()
+            ->with([
+                'actividadBienestar' => fn ($q) => $q->todasLasSedes(),
+                'bloque.detalleDeporte.actividadDeportiva',
+                'personaGenerada',
+            ])
+            ->whereHas('actividadBienestar', fn ($q) => $q
+                ->where('status_id', 1)
+                ->when($modDeporteId !== null, fn ($m) => $m->where('mod_id', $modDeporteId)))
+            ->when($bloque, fn ($q) => $q
+                ->where('acb_id', $bloque->acb_id)
+                ->where(fn ($sub) => $sub->where('bab_id', $bloque->id_bab)->orWhereNull('bab_id')))
+            ->orderByRaw("CASE WHEN estado_pea = 'pendiente' THEN 0 WHEN estado_pea = 'confirmada' THEN 1 ELSE 2 END")
+            ->orderByDesc('created_at')
+            ->get();
+
+        return view('admin.deportes.inscripciones.index', compact('actividades', 'bloque', 'inscripciones', 'preinscripciones'));
     }
 
     public function buscarPersona(Request $request)
@@ -85,18 +106,21 @@ class InscripcionDeportivaController extends Controller
     {
         $validado = $request->validate([
             'cedula'            => ['required', 'string', 'max:20'],
-            'hde_id'            => ['required', 'integer'],
+            'hde_id'            => ['nullable', 'integer', 'required_without:bab_id'],
+            'bab_id'            => ['nullable', 'integer', 'required_without:hde_id'],
             'observaciones_ide' => ['nullable', 'string', 'max:1000'],
         ], [
-            'cedula.required' => 'Escribe la cédula de la persona que quieres inscribir.',
-            'hde_id.required' => 'Primero elige la actividad y el bloque donde se inscribe.',
+            'cedula.required'         => 'Escribe la cédula de la persona que quieres inscribir.',
+            'hde_id.required_without' => 'Primero elige la actividad y el bloque donde se inscribe.',
+            'bab_id.required_without' => 'Primero elige la actividad y el bloque donde se inscribe.',
         ]);
 
-        $bloque = DeporteHorario::query()->findOrFail($validado['hde_id']);
+        $bloqueId = (int) ($validado['bab_id'] ?? $validado['hde_id']);
+        $bloque = DeporteHorario::query()->findOrFail($bloqueId);
         $inscripcion = ServicioInscripcion::inscribir($bloque, $validado['cedula'], $validado['observaciones_ide'] ?? null);
         $inscripcion->load('persona');
 
-        return redirect()->route('admin.deportes.inscripciones.index', ['hde_id' => $bloque->id_hde])
+        return redirect()->route('admin.deportes.inscripciones.index', ['hde_id' => $bloque->id_bab])
             ->with('success', ServicioInscripcion::nombre($inscripcion->persona) . ' quedó inscrito(a).');
     }
 
@@ -108,7 +132,25 @@ class InscripcionDeportivaController extends Controller
 
         ServicioInscripcion::retirar($inscripcion);
 
-        return redirect()->route('admin.deportes.inscripciones.index', ['hde_id' => $inscripcion->hde_id])
+        return redirect()->route('admin.deportes.inscripciones.index', ['hde_id' => $inscripcion->bab_id])
             ->with('success', 'Inscripción retirada. El cupo quedó libre.');
+    }
+
+    public function confirmarPreinscripcion(PreinscripcionExternaActividad $preinscripcion)
+    {
+        $inscripcion = ServicioInscripcion::confirmarPreinscripcion($preinscripcion);
+
+        return redirect()->route('admin.deportes.inscripciones.index', ['hde_id' => $inscripcion->bab_id])
+            ->with('success', $preinscripcion->nombreCompleto() . ' fue confirmado(a) e inscrito(a) en la actividad.');
+    }
+
+    public function descartarPreinscripcion(PreinscripcionExternaActividad $preinscripcion)
+    {
+        ServicioInscripcion::descartarPreinscripcion($preinscripcion);
+
+        $params = $preinscripcion->bab_id ? ['hde_id' => $preinscripcion->bab_id] : [];
+
+        return redirect()->route('admin.deportes.inscripciones.index', $params)
+            ->with('success', 'Preinscripción externa de ' . $preinscripcion->nombreCompleto() . ' descartada.');
     }
 }

@@ -25,6 +25,7 @@ class ListarConsultasRequest extends FormRequest
             'medico_id'      => ['nullable', 'integer', 'min:1'],
             'rango_fechas'   => ['nullable', 'string', 'max:30'],
             'estado'         => ['nullable', 'in:' . Consulta::FILTRO_PENDIENTE . ',' . Consulta::FILTRO_COMPLETADO],
+            'tipo_atencion'  => ['nullable', 'in:' . implode(',', Consulta::TIPOS_ATENCION)],
         ];
     }
 

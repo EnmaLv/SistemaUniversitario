@@ -33,7 +33,7 @@
                         @endphp
 
                         <button type="button"
-                            class="open-patient-modal shrink-0 w-12 h-12 bg-indigo-600 rounded-2xl flex items-center justify-center text-white shadow-md shadow-indigo-500/20 hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                            class="open-patient-modal shrink-0 w-12 h-12 bg-red-800 rounded-2xl flex items-center justify-center text-white shadow-md shadow-red-500/20 hover:scale-105 active:scale-95 transition-all cursor-pointer"
                             data-patient-type="user" data-patient-name="{{ $nombreCompleto }}"
                             data-patient-email="{{ $paciente->persona->correo_per ?? 'No disponible' }}"
                             data-patient-phone="{{ $paciente->persona->telefono_per ?? 'No disponible' }}"
@@ -103,14 +103,14 @@
                             <div style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
                                 class="rounded-2xl border shadow-sm p-6 sm:p-8">
                                 <div class="flex items-center gap-2 mb-4">
-                                    <i class="fas fa-pen-to-square text-sky-500"></i>
+                                    <i class="fas fa-pen-to-square text-red-500"></i>
                                     <label for="titulo_manual_input"
                                         class="text-[10px] font-black uppercase tracking-wider text-gray-400">Título de
                                         la Nota (Opcional)</label>
                                 </div>
                                 <input type="text" id="titulo_manual_input" name="titulo_manual"
                                     style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                    class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-medium transition-all"
+                                    class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 text-sm font-medium transition-all"
                                     x-model="data.titulo_manual" placeholder="Ej: Seguimiento Mensual...">
                             </div>
                         @endif
@@ -120,7 +120,7 @@
                                 class="en-card rounded-2xl border shadow-sm p-6 sm:p-8 relative overflow-hidden group">
                                 <div class="flex items-start justify-between gap-2 mb-3 sm:mb-4">
                                     <div class="flex items-start gap-2 flex-1 min-w-0 mt-1 sm:mt-0 sm:items-center">
-                                        <i class="fas fa-align-left text-indigo-500 shrink-0 text-sm"></i>
+                                        <i class="fas fa-align-left text-red-500 shrink-0 text-sm"></i>
                                         <h4
                                             class="text-[10px] font-black uppercase tracking-wider text-gray-400 leading-tight break-words">
                                             <span x-text="index + 1"></span>. <span x-text="campo.titulo"></span> <span
@@ -130,13 +130,13 @@
                                     <div
                                         class="shrink-0 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all">
                                         <button type="button" @click="moveCampoUp(index)" x-show="index > 0"
-                                            class="p-1.5 text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors"
+                                            class="p-1.5 text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors"
                                             title="Subir campo">
                                             <i class="fas fa-chevron-up text-xs"></i>
                                         </button>
                                         <button type="button" @click="moveCampoDown(index)"
                                             x-show="index < data.campos_dinamicos.length - 1"
-                                            class="p-1.5 text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors"
+                                            class="p-1.5 text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors"
                                             title="Bajar campo">
                                             <i class="fas fa-chevron-down text-xs"></i>
                                         </button>
@@ -152,7 +152,7 @@
 
                                 <textarea :name="'campos_dinamicos[' + campo.campo_id + ']'" rows="4"
                                     style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                    class="w-full border rounded-xl p-4 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all resize-none font-medium leading-relaxed"
+                                    class="w-full border rounded-xl p-4 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 transition-all resize-none font-medium leading-relaxed"
                                     x-model="campo.contenido" :required="!isManual && campo.campo_id <= 3" placeholder="Escribe los detalles aquí..."></textarea>
                             </div>
                         </template>
@@ -163,7 +163,7 @@
                             class="en-card rounded-2xl border shadow-sm p-6">
                             <div class="flex items-center justify-between mb-4">
                                 <div class="flex items-center gap-2">
-                                    <i class="fas fa-file-medical text-indigo-500"></i>
+                                    <i class="fas fa-file-medical text-red-500"></i>
                                     <h4 class="text-[10px] font-black uppercase tracking-wider text-gray-400">
                                         Diagnósticos Oficiales</h4>
                                 </div>
@@ -172,7 +172,7 @@
                             <div class="flex flex-wrap gap-2 mb-4">
                                 <template x-for="(diag, index) in data.diagnosticos" :key="index">
                                     <span
-                                        class="inline-flex items-center gap-1.5 px-3 py-1 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold uppercase tracking-wider rounded-xl border border-indigo-100 dark:border-indigo-800/60">
+                                        class="inline-flex items-center gap-1.5 px-3 py-1 bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 text-[10px] font-bold uppercase tracking-wider rounded-xl border border-red-100 dark:border-red-800/60">
                                         <span x-text="diag.nombre"></span>
                                         <button type="button" @click="removeDiagnostico(index)"
                                             class="hover:text-red-500 transition-colors ml-1">
@@ -189,7 +189,7 @@
 
                             <div class="relative" x-data="{ search: '', results: [], loading: false, open: false }">
                                 <div
-                                    class="flex items-center px-4 border border-gray-200 dark:border-gray-700 rounded-xl focus-within:ring-2 focus-within:ring-indigo-500 transition-all shadow-sm">
+                                    class="flex items-center px-4 border border-gray-200 dark:border-gray-700 rounded-xl focus-within:ring-2 focus-within:ring-red-500 transition-all shadow-sm">
                                     <i class="fas fa-magnifying-glass text-gray-400 text-xs mr-2"></i>
                                     <input type="text" x-model="search"
                                         @input.debounce.300ms="
@@ -213,13 +213,13 @@
                                         <template x-for="res in results" :key="res.id_efm">
                                             <button type="button"
                                                 @click="addDiagnostico(res); open = false; search = ''"
-                                                class="w-full text-left px-4 py-2.5 hover:bg-indigo-50 dark:hover:bg-gray-700 rounded-xl border-b border-gray-50 dark:border-gray-700/50 last:border-none transition-colors group">
+                                                class="w-full text-left px-4 py-2.5 hover:bg-red-50 dark:hover:bg-gray-700 rounded-xl border-b border-gray-50 dark:border-gray-700/50 last:border-none transition-colors group">
                                                 <div class="flex items-center gap-2">
                                                     <div
-                                                        class="w-2 h-2 rounded-full bg-indigo-500 group-hover:scale-110 transition-transform">
+                                                        class="w-2 h-2 rounded-full bg-red-700 group-hover:scale-110 transition-transform">
                                                     </div>
                                                     <span
-                                                        class="text-[10px] font-bold text-gray-700 dark:text-gray-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400"
+                                                        class="text-[10px] font-bold text-gray-700 dark:text-gray-200 group-hover:text-red-600 dark:group-hover:text-red-400"
                                                         x-text="res.nombre_efm"></span>
                                                     <span
                                                         class="text-[9px] font-mono text-gray-400 dark:text-gray-500 ml-auto"
@@ -236,7 +236,7 @@
                                     @canRoute('admin.enfermedades.store')
                                     <div class="mt-2 pt-2 border-t border-gray-100 dark:border-gray-700">
                                         <a onclick="abrirModalCrearEnfermedad('modal-create-edit')"
-                                            class="block text-center text-[9px] font-black text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 uppercase tracking-widest">
+                                            class="block text-center text-[9px] font-black text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 uppercase tracking-widest">
                                             ¿No aparece? Crear nueva
                                         </a>
                                     </div>
@@ -265,7 +265,7 @@
                                     <select name="esa_id" x-model="data.esa_id"
                                         @if (!$isManual) required @endif
                                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                        class="w-full border rounded-xl h-11 px-3 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all cursor-pointer">
+                                        class="w-full border rounded-xl h-11 px-3 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-red-500 transition-all cursor-pointer">
                                         <option value="">Seleccionar estado de ánimo...</option>
                                         @foreach ($estadosAnimo as $animo)
                                             <option value="{{ $animo->id_esa }}">{{ $animo->nombre_esa }}</option>
@@ -273,7 +273,7 @@
                                     </select>
                                     <textarea name="estado_animo_detalle" rows="2" @if (!$isManual) required @endif
                                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                        class="w-full mt-2 border rounded-xl p-3 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all resize-none font-medium"
+                                        class="w-full mt-2 border rounded-xl p-3 text-xs focus:outline-none focus:ring-2 focus:ring-red-500 transition-all resize-none font-medium"
                                         x-model="data.estado_animo_detalle" placeholder="Describe observaciones sobre su estado de ánimo..."></textarea>
                                 </div>
 
@@ -287,7 +287,7 @@
                                     <select name="avance_estado" x-model="data.avance_estado"
                                         @if (!$isManual) required @endif
                                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                        class="w-full border rounded-xl h-11 px-3 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all cursor-pointer">
+                                        class="w-full border rounded-xl h-11 px-3 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-red-500 transition-all cursor-pointer">
                                         <option value="">Seleccionar estado de avance...</option>
                                         @foreach ($avances as $avance)
                                             <option value="{{ $avance->id_avs }}">{{ $avance->nombre_avs }}</option>
@@ -295,7 +295,7 @@
                                     </select>
                                     <textarea name="avance_detalle" rows="2" @if (!$isManual) required @endif
                                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                        class="w-full mt-2 border rounded-xl p-3 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all resize-none font-medium"
+                                        class="w-full mt-2 border rounded-xl p-3 text-xs focus:outline-none focus:ring-2 focus:ring-red-500 transition-all resize-none font-medium"
                                         x-model="data.avance_detalle" placeholder="Describe los avances o retrocesos observados..."></textarea>
                                 </div>
                             </div>
@@ -304,30 +304,30 @@
                         <div style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
                             class="en-card rounded-2xl border shadow-sm p-6">
                             <div class="flex items-center gap-2 mb-4">
-                                <i class="fas fa-list-check text-indigo-500"></i>
+                                <i class="fas fa-list-check text-red-500"></i>
                                 <h4 class="text-[10px] font-black uppercase tracking-wider text-gray-400">Plan de
                                     Tratamiento</h4>
                             </div>
                             <textarea name="plan_tratamiento" rows="4"
                                 style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                class="w-full border rounded-xl p-3 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all resize-none font-medium"
+                                class="w-full border rounded-xl p-3 text-xs focus:outline-none focus:ring-2 focus:ring-red-500 transition-all resize-none font-medium"
                                 x-model="data.plan_tratamiento" placeholder="Asignar tareas para la casa..."></textarea>
                         </div>
 
                         <div style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
                             class="en-card rounded-2xl border shadow-sm p-6">
                             <div class="flex items-center gap-2 mb-4">
-                                <i class="fas fa-calendar-plus text-indigo-500"></i>
+                                <i class="fas fa-calendar-plus text-red-500"></i>
                                 <h4 class="text-[10px] font-black uppercase tracking-wider text-gray-400">Próxima Cita
                                     Recomendada</h4>
                             </div>
                             <input type="date" name="proxima_cita_fecha"
                                 style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                class="w-full h-11 border rounded-xl p-3 text-xs font-bold mb-3 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                class="w-full h-11 border rounded-xl p-3 text-xs font-bold mb-3 focus:outline-none focus:ring-2 focus:ring-red-500"
                                 x-model="data.proxima_cita_fecha">
                             <textarea name="proxima_cita_razon" rows="2"
                                 style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                class="w-full border rounded-xl p-3 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all resize-none font-medium"
+                                class="w-full border rounded-xl p-3 text-xs focus:outline-none focus:ring-2 focus:ring-red-500 transition-all resize-none font-medium"
                                 x-model="data.proxima_cita_razon" placeholder="Razón de la próxima cita..."></textarea>
                         </div>
                     </div>
@@ -342,7 +342,7 @@
 
                     @canRoute('admin.psicologia.maestros.citas.campos.store.ajax')
                     <button type="button" @click="showModalCampos = true" title="Añadir Campo"
-                        class="w-12 h-12 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-600 hover:text-white text-indigo-600 dark:text-indigo-400 rounded-full flex items-center justify-center transition-all active:scale-95 border border-indigo-100 dark:border-indigo-800/50">
+                        class="w-12 h-12 bg-red-50 dark:bg-red-950/50 hover:bg-red-800 hover:text-white text-red-600 dark:text-red-400 rounded-full flex items-center justify-center transition-all active:scale-95 border border-red-100 dark:border-red-800/50">
                         <i class="fas fa-plus text-lg"></i>
                     </button>
                     @endcanRoute
@@ -472,7 +472,7 @@
                                     </label>
                                     <input type="text" name="titulo" required
                                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                        class="w-full h-11 border rounded-xl px-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                                        class="w-full h-11 border rounded-xl px-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500 transition-all"
                                         placeholder="Ej: Antecedentes Familiares">
                                 </div>
 
@@ -485,7 +485,7 @@
                                     </label>
                                     <div class="relative" x-data="{ openDropdownCampos: false }"
                                         @click.away="openDropdownCampos = false">
-                                        <div class="flex items-center px-4 border rounded-xl focus-within:ring-2 focus-within:ring-indigo-500 transition-all"
+                                        <div class="flex items-center px-4 border rounded-xl focus-within:ring-2 focus-within:ring-red-500 transition-all"
                                             style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);">
                                             <i class="fas fa-magnifying-glass text-gray-400 text-xs mr-2 shrink-0"></i>
                                             <input type="text" x-model="searchCampo"
@@ -501,7 +501,7 @@
                                             x-cloak>
 
                                             <div
-                                                class="px-3 py-2 text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-wider border-b border-gray-100 dark:border-gray-800 mb-1">
+                                                class="px-3 py-2 text-[10px] font-black text-red-600 dark:text-red-400 uppercase tracking-wider border-b border-gray-100 dark:border-gray-800 mb-1">
                                                 <span x-show="searchCampo === ''">Campos disponibles:</span>
                                                 <span x-show="searchCampo !== ''">Resultados encontrados:</span>
                                             </div>
@@ -527,7 +527,7 @@
                                                             x-text="campo.psicologo_id ? 'Personalizado' : 'Sistema'"></span>
                                                     </div>
                                                     <i
-                                                        class="fas fa-plus text-xs text-gray-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 shrink-0"></i>
+                                                        class="fas fa-plus text-xs text-gray-400 group-hover:text-red-600 dark:group-hover:text-red-400 shrink-0"></i>
                                                 </button>
                                             </template>
                                         </div>
@@ -542,7 +542,7 @@
                                     Cancelar
                                 </button>
                                 <button type="submit"
-                                    class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md active:scale-95 transition-all">
+                                    class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-bold shadow-md active:scale-95 transition-all">
                                     <i class="fas fa-plus text-xs"></i>
                                     <span>Añadir Campo</span>
                                 </button>

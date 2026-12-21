@@ -28,7 +28,7 @@ class DeportesAsistenciaTest extends SeguridadTestCase
     {
         $this->post(route('admin.deportes.asistencia.store'), ['hde_id' => $bloque, 'fecha' => $fecha])->assertSessionHasNoErrors();
 
-        return SesionAsistencia::query()->where('hde_id', $bloque)->where('fecha_sad', $fecha)->firstOrFail();
+        return SesionAsistencia::query()->where('bab_id', $bloque)->where('fecha_sab', $fecha)->firstOrFail();
     }
 
     public function test_se_registra_la_asistencia_de_un_evento_de_ayer(): void
@@ -42,7 +42,7 @@ class DeportesAsistenciaTest extends SeguridadTestCase
         $this->get(route('admin.deportes.asistencia.index'))->assertOk()->assertSee($actividad->nombre_cld)->assertSee('Ayer');
 
         $respuesta = $this->post(route('admin.deportes.asistencia.store'), ['hde_id' => $bloque->id_hde, 'fecha' => $ayer]);
-        $sesion = SesionAsistencia::query()->where('hde_id', $bloque->id_hde)->where('fecha_sad', $ayer)->firstOrFail();
+        $sesion = SesionAsistencia::query()->where('bab_id', $bloque->id_hde)->where('fecha_sab', $ayer)->firstOrFail();
         $respuesta->assertRedirect(route('admin.deportes.asistencia.show', $sesion->id_sad));
 
         $this->get(route('admin.deportes.asistencia.show', $sesion->id_sad))->assertOk()->assertSee('Cédula de la persona presente');
@@ -51,7 +51,7 @@ class DeportesAsistenciaTest extends SeguridadTestCase
             ->assertRedirect(route('admin.deportes.asistencia.show', $sesion->id_sad))
             ->assertSessionHas('resultados_asistencia', fn ($resultados) => $resultados[0]['resultado'] === ServicioAsistencia::RESULTADO_MARCADA);
 
-        $this->assertSame(AsistenciaDeportiva::ESTADO_PRESENTE, DB::table('asistencia_deportiva')->where('sad_id', $sesion->id_sad)->where('per_id', $inscrito->id_per)->value('estado_asd'));
+        $this->assertSame(AsistenciaDeportiva::ESTADO_PRESENTE, DB::table('asistencia_actividad_bienestar')->where('sab_id', $sesion->id_sad)->where('per_id', $inscrito->id_per)->value('estado_aab'));
 
         $this->post(route('admin.deportes.asistencia.store'), ['hde_id' => $bloque->id_hde, 'fecha' => Carbon::tomorrow()->toDateString()])
             ->assertSessionHasErrors('fecha');
@@ -83,12 +83,12 @@ class DeportesAsistenciaTest extends SeguridadTestCase
         $this->assertSame(4, $respuesta->json('estado.total_presentes'));
         $this->assertSame(3, $respuesta->json('estado.presentes_inscritos'));
         $this->assertSame(3, $respuesta->json('estado.total_inscritos'));
-        $this->assertSame(4, DB::table('asistencia_deportiva')->where('sad_id', $sesion->id_sad)->where('estado_asd', 'presente')->count());
-        $this->assertNull(DB::table('asistencia_deportiva')->where('sad_id', $sesion->id_sad)->where('per_id', $personas[3]->id_per)->value('ide_id'));
+        $this->assertSame(4, DB::table('asistencia_actividad_bienestar')->where('sab_id', $sesion->id_sad)->where('estado_aab', 'presente')->count());
+        $this->assertNull(DB::table('asistencia_actividad_bienestar')->where('sab_id', $sesion->id_sad)->where('per_id', $personas[3]->id_per)->value('iab_id'));
 
         $otra = $this->postJson(route('admin.deportes.asistencia.store_presentes', $sesion->id_sad), ['cedulas' => $personas[0]->cedula_per]);
         $this->assertSame(ServicioAsistencia::RESULTADO_YA_MARCADA, $otra->json('resultados.0.resultado'));
-        $this->assertSame(4, DB::table('asistencia_deportiva')->where('sad_id', $sesion->id_sad)->count());
+        $this->assertSame(4, DB::table('asistencia_actividad_bienestar')->where('sab_id', $sesion->id_sad)->count());
     }
 
     public function test_al_cerrar_los_inscritos_no_marcados_quedan_inasistentes(): void
@@ -105,21 +105,21 @@ class DeportesAsistenciaTest extends SeguridadTestCase
         $this->post(route('admin.deportes.asistencia.store_cierre', $sesion->id_sad))
             ->assertRedirect(route('admin.deportes.asistencia.reporte', $sesion->id_sad));
 
-        $estados = DB::table('asistencia_deportiva')->where('sad_id', $sesion->id_sad)->pluck('estado_asd', 'per_id');
+        $estados = DB::table('asistencia_actividad_bienestar')->where('sab_id', $sesion->id_sad)->pluck('estado_aab', 'per_id');
         $this->assertCount(3, $estados);
         $this->assertSame(AsistenciaDeportiva::ESTADO_PRESENTE, $estados[$presente->per_id]);
 
         foreach ($inscripciones->slice(1) as $inscripcion) {
             $this->assertSame(AsistenciaDeportiva::ESTADO_INASISTENTE, $estados[$inscripcion->per_id]);
-            $this->assertSame('no_asistio', DB::table('inscripcion_deportiva')->where('id_ide', $inscripcion->id_ide)->value('estado_ide'));
+            $this->assertSame('no_asistio', DB::table('inscripcion_actividad_bienestar')->where('id_iab', $inscripcion->id_ide)->value('estado_iab'));
         }
 
-        $this->assertSame('asistio', DB::table('inscripcion_deportiva')->where('id_ide', $presente->id_ide)->value('estado_ide'));
-        $this->assertTrue((bool) DB::table('sesion_asistencia_deportiva')->where('id_sad', $sesion->id_sad)->value('cerrada_sad'));
+        $this->assertSame('asistio', DB::table('inscripcion_actividad_bienestar')->where('id_iab', $presente->id_ide)->value('estado_iab'));
+        $this->assertTrue((bool) DB::table('sesion_actividad_bienestar')->where('id_sab', $sesion->id_sad)->value('cerrada_sab'));
         $this->assertTrue(DB::table('bitacora_sistema')->where('tipo_evento_bis', 'cierre_asistencia_deportiva')->where('registro_id_bis', $sesion->id_sad)->exists());
 
         $this->postJson(route('admin.deportes.asistencia.store_presentes', $sesion->id_sad), ['cedulas' => $this->persona()->cedula_per])->assertStatus(422);
-        $this->assertSame(1, DB::table('asistencia_deportiva')->where('sad_id', $sesion->id_sad)->where('estado_asd', 'presente')->count());
+        $this->assertSame(1, DB::table('asistencia_actividad_bienestar')->where('sab_id', $sesion->id_sad)->where('estado_aab', 'presente')->count());
 
         $this->get(route('admin.deportes.asistencia.reporte', $sesion->id_sad))->assertOk()->assertSee('Inasistentes');
         $respuesta = $this->get(route('admin.deportes.asistencia.reporte_pdf', $sesion->id_sad));
@@ -136,15 +136,15 @@ class DeportesAsistenciaTest extends SeguridadTestCase
 
         $sesion = $this->abrir($bloque->id_hde, Carbon::yesterday()->toDateString());
         $this->post(route('admin.deportes.asistencia.store_cierre', $sesion->id_sad))->assertSessionHasNoErrors();
-        $this->assertSame(1, DB::table('asistencia_deportiva')->where('sad_id', $sesion->id_sad)->where('estado_asd', 'inasistente')->count());
+        $this->assertSame(1, DB::table('asistencia_actividad_bienestar')->where('sab_id', $sesion->id_sad)->where('estado_aab', 'inasistente')->count());
 
         $this->post(route('admin.deportes.asistencia.reabrir', $sesion->id_sad), ['motivo' => 'Faltó marcar a una persona'])
             ->assertRedirect(route('admin.deportes.asistencia.show', $sesion->id_sad))
             ->assertSessionHasNoErrors();
 
-        $this->assertFalse((bool) DB::table('sesion_asistencia_deportiva')->where('id_sad', $sesion->id_sad)->value('cerrada_sad'));
-        $this->assertSame(0, DB::table('asistencia_deportiva')->where('sad_id', $sesion->id_sad)->count());
-        $this->assertSame('inscrito', DB::table('inscripcion_deportiva')->where('hde_id', $bloque->id_hde)->where('per_id', $ausente->id_per)->value('estado_ide'));
+        $this->assertFalse((bool) DB::table('sesion_actividad_bienestar')->where('id_sab', $sesion->id_sad)->value('cerrada_sab'));
+        $this->assertSame(0, DB::table('asistencia_actividad_bienestar')->where('sab_id', $sesion->id_sad)->count());
+        $this->assertSame('inscrito', DB::table('inscripcion_actividad_bienestar')->where('bab_id', $bloque->id_hde)->where('per_id', $ausente->id_per)->value('estado_iab'));
 
         $registro = DB::table('bitacora_sistema')->where('tipo_evento_bis', 'reapertura_asistencia_deportiva')->where('registro_id_bis', $sesion->id_sad)->first();
         $this->assertNotNull($registro);
@@ -153,7 +153,7 @@ class DeportesAsistenciaTest extends SeguridadTestCase
 
         $this->postJson(route('admin.deportes.asistencia.store_presentes', $sesion->id_sad), ['cedulas' => $ausente->cedula_per])->assertOk();
         $this->post(route('admin.deportes.asistencia.store_cierre', $sesion->id_sad))->assertSessionHasNoErrors();
-        $this->assertSame('presente', DB::table('asistencia_deportiva')->where('sad_id', $sesion->id_sad)->where('per_id', $ausente->id_per)->value('estado_asd'));
+        $this->assertSame('presente', DB::table('asistencia_actividad_bienestar')->where('sab_id', $sesion->id_sad)->where('per_id', $ausente->id_per)->value('estado_aab'));
 
         $this->post(route('admin.deportes.asistencia.reabrir', $sesion->id_sad))->assertSessionHasNoErrors();
         $this->post(route('admin.deportes.asistencia.reabrir', $sesion->id_sad))->assertSessionHasErrors('sesion');
@@ -179,7 +179,7 @@ class DeportesAsistenciaTest extends SeguridadTestCase
             $this->post(route('admin.deportes.asistencia.store_cierre', $sesion->id_sad))->assertSessionHasNoErrors();
         }
 
-        $this->assertSame(3, SesionAsistencia::query()->where('hde_id', $bloque->id_hde)->where('cerrada_sad', true)->count());
+        $this->assertSame(3, SesionAsistencia::query()->where('bab_id', $bloque->id_hde)->where('cerrada_sab', true)->count());
 
         $historial = ServicioAsistencia::historial($actividad);
         $filas = $historial['filas']->keyBy('id_per');
@@ -216,12 +216,12 @@ class DeportesAsistenciaTest extends SeguridadTestCase
         $this->assertSame(ServicioAsistencia::RESULTADO_MARCADA, $respuesta->json('resultados.0.resultado'));
         $this->assertFalse($respuesta->json('estado.usa_inscritos'));
 
-        $marca = DB::table('asistencia_deportiva')->where('sad_id', $sesion->id_sad)->where('per_id', $persona->id_per)->value('id_asd');
+        $marca = DB::table('asistencia_actividad_bienestar')->where('sab_id', $sesion->id_sad)->where('per_id', $persona->id_per)->value('id_aab');
         $this->postJson(route('admin.deportes.asistencia.store_quitar', $sesion->id_sad), ['asistencia_id' => $marca])
             ->assertOk()
             ->assertJsonPath('estado.total_presentes', 0);
 
         $this->post(route('admin.deportes.asistencia.store_cierre', $sesion->id_sad))->assertSessionHasNoErrors();
-        $this->assertSame(0, DB::table('asistencia_deportiva')->where('sad_id', $sesion->id_sad)->count());
+        $this->assertSame(0, DB::table('asistencia_actividad_bienestar')->where('sab_id', $sesion->id_sad)->count());
     }
 }

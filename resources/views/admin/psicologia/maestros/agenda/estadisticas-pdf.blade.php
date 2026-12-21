@@ -3,20 +3,8 @@
 <head>
     <meta charset="utf-8">
     <title>Estadísticas de Citas</title>
+    @include('pdf.partials.estilo-institucional', ['codigoPlantilla' => 'psicologia_estadisticas'])
     <style>
-        body {
-            font-family: 'Nunito', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            color: #334155;
-            margin: 30px;
-            padding: 0;
-        }
-        @page { margin: 80px 20px 80px 20px; }
-        header { position: fixed; top: -60px; left: 0px; right: 0px; height: 50px; text-align: center; }
-        footer { position: fixed; bottom: -60px; left: 0px; right: 0px; height: 50px; text-align: center; }
-        
-        .page-number:after { content: counter(page); }
-        .footer-text { font-size: 10px; color: #94a3b8; }
-        
         .content { margin-top: 10px; }
         
         .title {
@@ -82,7 +70,7 @@
         
         .badge-confirmada { background-color: #dcfce7; color: #166534; }
         .badge-pendiente { background-color: #fef9c3; color: #854d0e; }
-        .badge-realizada { background-color: #dbeafe; color: #1e40af; }
+        .badge-realizada { background-color: #fee2e2; color: #7f1d1d; }
         .badge-cancelada { background-color: #ffe4e6; color: #be123c; }
         .badge-rechazada { background-color: #fce7f3; color: #9d174d; }
         .badge-no_asistio { background-color: #ffedd5; color: #c2410c; }
@@ -159,31 +147,27 @@
         }
 
         .clear { clear: both; }
-
-        .watermark {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            opacity: 0.05;
-            width: 60%;
-            z-index: -1;
-        }
     </style>
 </head>
 <body>
-    
-    <header>
-        <img src="{{ public_path('img/encabezado.png') }}" style="width: 94%; max-height: 50px; object-fit: contain;" alt="Encabezado" onerror="this.style.display='none'">
-    </header>
-
-    <footer>
-        <img src="{{ public_path('img/pie.png') }}" style="width: 94%; max-height: 50px; object-fit: contain;" alt="Pie de Página" onerror="this.style.display='none'">
-    </footer>
+    @php
+        $psicologoNombre = $psicologo->nombre_completo
+            ?? (trim(($psicologo->persona->nombres_per ?? '') . ' ' . ($psicologo->persona->apellidos_per ?? ''))
+            ?: ($psicologo->name ?? ''));
+        $tokensDoc = [
+            'psicologo_nombre' => $psicologoNombre,
+            'periodo'          => ucfirst($periodo ?? 'Mensual') . ' (' . \Carbon\Carbon::parse($fechaInicio)->format('d/m/Y') . ' al ' . \Carbon\Carbon::parse($fechaFin)->format('d/m/Y') . ')',
+            'total_atenciones' => $resumen['total'] ?? $resumen['total_citas'] ?? (is_countable($citas ?? null) ? count($citas) : 0),
+            'pacientes_unicos' => $resumen['pacientes_unicos'] ?? $resumen['total_pacientes'] ?? collect($citas ?? [])->map(fn ($c) => $c->pac_id ?? $c->paciente_use_id ?? null)->filter()->unique()->count(),
+            'fecha_emision'    => now()->format('d/m/Y'),
+        ];
+    @endphp
+    @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'psicologia_estadisticas'])
+    @include('pdf.partials.encabezado-plantilla', ['codigoPlantilla' => 'psicologia_estadisticas', 'tokensDoc' => $tokensDoc ?? []])
 
     <main class="content">
         <div style="text-align: center; margin-bottom: 20px;">
-            <div class="title">
+            <div class="title" style="font-size: 15px;">
                 @if(isset($reportType) && $reportType === 'citas_estados')
                     Reporte de Citas y Estados
                 @elseif(isset($reportType) && $reportType === 'demografico')
@@ -196,7 +180,7 @@
                     Reporte Completo de Estadísticas
                 @endif
             </div>
-            <div class="subtitle">Psicólogo: {{ $psicologo->nombre_completo ?? '' }}</div>
+            <div class="subtitle">Psicólogo: {{ $psicologoNombre }}</div>
         </div>
         <div class="filters-container">
             <div class="filter-item">
@@ -324,7 +308,7 @@
                             <div class="chart-axis-container">
                                 @php
                                     $maxCountEstado = empty($totales) ? 1 : max(1, max($totales));
-                                    $estadoColors = ['#0ea5e9','#10b981','#f43f5e','#f59e0b','#8b5cf6','#64748b'];
+                                    $estadoColors = ['#dc2626','#10b981','#f43f5e','#f59e0b','#8b5cf6','#64748b'];
                                     $idxEstado = 0;
                                 @endphp
                                 <table style="width: 100%; border: none; margin: 0; padding: 0;">
@@ -434,7 +418,7 @@
                             <div class="chart-axis-container">
                                 @php
                                     $maxCount = max(1, max($resumen['edades']['rangos']));
-                                    $edadColors = ['#6366f1','#0ea5e9','#10b981','#f59e0b','#f43f5e'];
+                                    $edadColors = ['#dc2626','#dc2626','#10b981','#f59e0b','#f43f5e'];
                                     $idx = 0;
                                 @endphp
                                 <table style="width: 100%; border: none; margin: 0; padding: 0;">
@@ -544,7 +528,7 @@
                                         @endphp
                                         <td style="vertical-align: bottom; text-align: center; border: none; padding: 0 6px;">
                                             <div style="font-size: 11px; color: #334155; font-weight: 900; margin-bottom: 4px;">{{ $cantidad }}</div>
-                                            <div style="background-color: #0ea5e9; width: 32px; height: {{ $height }}px; margin: 0 auto; border-radius: 6px 6px 0 0; opacity: 0.8;"></div>
+                                            <div style="background-color: #dc2626; width: 32px; height: {{ $height }}px; margin: 0 auto; border-radius: 6px 6px 0 0; opacity: 0.8;"></div>
                                             <div style="font-size: 9px; margin-top: 6px; color: #475569; font-weight: 700;">Sem {{ $weekNum }}</div>
                                         </td>
                                     @endforeach
@@ -585,7 +569,7 @@
                             <div class="chart-axis-container">
                                 @php
                                     $maxCountPrio = max(1, max($resumen['prioridades']));
-                                    $prioColors = ['#f43f5e','#f59e0b','#10b981','#0ea5e9','#6366f1'];
+                                    $prioColors = ['#f43f5e','#f59e0b','#10b981','#dc2626','#dc2626'];
                                     $idx = 0;
                                 @endphp
                                 <table style="width: 100%; border: none; margin: 0; padding: 0;">
@@ -625,7 +609,7 @@
                             <div class="chart-axis-container">
                                 @php
                                     $maxCountAnimo = max(1, max($resumen['estados_animo']));
-                                    $animoColors = ['#8b5cf6','#ec4899','#14b8a6','#f97316','#84cc16', '#3b82f6'];
+                                    $animoColors = ['#8b5cf6','#ec4899','#14b8a6','#f97316','#84cc16', '#dc2626'];
                                     $idx = 0;
                                 @endphp
                                 <table style="width: 100%; border: none; margin: 0; padding: 0;">
@@ -673,6 +657,8 @@
         
         <div class="clear"></div>
     </main>
+
+    @include('pdf.partials.cierre-firmas-plantilla', ['codigoPlantilla' => 'psicologia_estadisticas', 'tokensDoc' => $tokensDoc ?? []])
 
     <script type="text/php">
         if (isset($pdf)) {

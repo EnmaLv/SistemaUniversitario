@@ -3,10 +3,10 @@
         $moduloActivo = strtolower(session('modulo_activo', 'general'));
         $esPsicologia = in_array($moduloActivo, ['psicologia', 'psicología', 'mental']);
         $themeColor = $esPsicologia ? 'indigo' : 'blue';
-        $btnClass = $esPsicologia ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-blue-600 hover:bg-blue-700';
+        $btnClass = $esPsicologia ? 'bg-red-800 hover:bg-red-900' : 'bg-red-800 hover:bg-red-900';
         $focusRingClass = $esPsicologia
-            ? 'focus:ring-indigo-500/20 focus:border-indigo-500'
-            : 'focus:ring-blue-500/20 focus:border-blue-500';
+            ? 'focus:ring-red-500/20 focus:border-red-500'
+            : 'focus:ring-red-500/20 focus:border-red-500';
     @endphp
 
     <div class="pt-8 pb-12 min-h-[calc(100vh-4rem)]">

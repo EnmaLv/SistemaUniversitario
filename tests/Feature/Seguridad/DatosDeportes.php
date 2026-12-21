@@ -91,7 +91,7 @@ trait DatosDeportes
 
     protected function bloquesDe(DeporteCalendario $actividad)
     {
-        return DeporteHorario::query()->with('calendario')->where('cld_id', $actividad->id_cld)->orderBy('id_hde')->get();
+        return DeporteHorario::query()->with('calendario')->where('acb_id', $actividad->id_acb)->orderBy('id_bab')->get();
     }
 
     protected function primerBloque(DeporteCalendario $actividad): DeporteHorario

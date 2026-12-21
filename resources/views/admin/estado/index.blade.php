@@ -10,12 +10,14 @@
                         {{ \Carbon\Carbon::now()->format('d/m/Y') }}
                     </p>
                 </div>
-                @canAction('ubicaciones_estados', 'crear')
-                    <button type="button" onclick="window.abrirCrearEstado()"
-                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-extrabold text-sm shadow-lg active:scale-95 transition-all">
-                        <i class="fas fa-plus text-xs"></i><span>Nuevo estado</span>
-                    </button>
-                @endcanAction
+                <div class="flex items-center gap-3">
+                    @canAction('ubicaciones_estados', 'crear')
+                        <button type="button" onclick="window.abrirCrearEstado()"
+                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                            <i class="fas fa-plus text-xs"></i><span>Nuevo estado</span>
+                        </button>
+                    @endcanAction
+                </div>
             </div>
             @livewire('admin.estado-index')
         </div>
@@ -24,14 +26,9 @@
         <script src="{{ asset('js/validations/estado.js') }}"></script>
         <script>
             window.abrirCrearEstado = function () {
-                const modal = document.getElementById('modalCrearEstado');
-                if (!modal) {
-                    return;
+                if (window.Livewire) {
+                    Livewire.dispatch('preparar-crear-estado');
                 }
-
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-                document.getElementById('nombre_estado_crear')?.focus();
             };
         </script>
     @endpush

@@ -96,7 +96,7 @@ class PrestamoDeporteController extends Controller
             'fecha_devolucion_esperada' => ['required', 'date', 'after:now'],
             'observaciones'             => ['nullable', 'string', 'max:1000'],
         ], [
-            'tipo.required'                   => 'Elija si presta implementos deportivos o material de oficina.',
+            'tipo.required'                   => 'Elija el tipo de préstamo (implementos deportivos).',
             'items.required'                  => 'Agregue al menos un producto.',
             'items.*.pdt_id.required'         => 'Elija el producto de cada línea.',
             'items.*.cantidad.integer'        => 'Las cantidades se cuentan por unidad: use números enteros.',
@@ -164,7 +164,7 @@ class PrestamoDeporteController extends Controller
 
     public function redirigirEntregas()
     {
-        return redirect()->route('admin.deportes.prestamos.index', ['tipo' => PrestamoDeportivo::TIPO_OFICINA]);
+        return redirect()->route('admin.deportes.prestamos.index');
     }
 
     private function espacios(int $sedeId)

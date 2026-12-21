@@ -43,20 +43,34 @@ class ConsultaController extends Controller
             $request->filtro('consultorio_id'),
             $request->filtro('medico_id'),
             $request->filtro('rango_fechas'),
-            $request->filtro('estado')
+            $request->filtro('estado'),
+            $request->filtro('tipo_atencion')
         );
 
         return view(self::VISTA . '.index', [
-            'consultas'    => $consultas,
-            'consultorios' => $this->consultoriosActivos(),
-            'medicos'      => HorarioConsultorio::usuariosElegibles(),
+            'consultas'     => $consultas,
+            'consultorios'  => $this->consultoriosActivos(),
+            'medicos'       => HorarioConsultorio::usuariosElegibles(),
+            'tiposAtencion' => Consulta::ETIQUETAS_TIPO_ATENCION,
         ]);
     }
 
     public function create(?Consulta $consulta = null)
     {
-        if ($consulta?->exists && !$consulta->esEditable()) {
-            return $this->bloqueadaPorEntregas($consulta);
+        $usuario = auth()->user();
+
+        if ($consulta?->exists) {
+            if (!$this->puedeEditarConsulta($usuario, $consulta)) {
+                return $consulta->esConsultaMedica() && $usuario->puedeDispensar()
+                    ? redirect()->route(self::RUTA . '.dispensacion', $consulta)->with('error', 'Solo el médico puede editar consultas médicas.')
+                    : redirect()->route(self::RUTA . '.show', $consulta)->with('error', 'No tiene permisos para editar esta atención.');
+            }
+
+            if (!$consulta->esEditable()) {
+                return $this->bloqueadaPorEntregas($consulta);
+            }
+        } elseif (!$usuario->puedeGestionarConsultaYReceta() && !$usuario->esEnfermeraSalud()) {
+            return redirect()->route(self::RUTA . '.index')->with('error', 'No tiene permisos para registrar consultas o atenciones.');
         }
 
         $consulta = $consulta?->exists
@@ -64,32 +78,56 @@ class ConsultaController extends Controller
             : new Consulta();
 
         return view(self::VISTA . '.create', [
-            'consulta'     => $consulta,
-            'consultorios' => $this->consultoriosActivos(),
-            'medicos'      => HorarioConsultorio::usuariosElegibles(),
-            'personas'     => Persona::where('status_id', 1)->orderBy('nombres_per')->get(),
+            'consulta'               => $consulta,
+            'consultorios'           => $this->consultoriosActivos(),
+            'medicos'                => HorarioConsultorio::usuariosElegibles(),
+            'personas'               => Persona::where('status_id', 1)->orderBy('nombres_per')->get(),
+            'esEnfermera'            => $usuario->esEnfermeraSalud() && !$usuario->esAdminSalud(),
+            'esDoctor'               => $usuario->esDoctorSalud() && !$usuario->esAdminSalud(),
+            'tiposAtencionEnfermera' => collect(Consulta::TIPOS_ENFERMERA)
+                ->mapWithKeys(fn($tipo) => [$tipo => Consulta::ETIQUETAS_TIPO_ATENCION[$tipo]])
+                ->all(),
+            'tiposAtencion'          => Consulta::ETIQUETAS_TIPO_ATENCION,
         ]);
     }
 
     public function store(ConsultaRequest $request): RedirectResponse
     {
+        $datos = $request->datosConsulta();
+        if (!in_array($datos['tipo_atencion_cme'] ?? null, Consulta::TIPOS_ATENCION, true)) {
+            return back()
+                ->withInput()
+                ->with('error', 'La modalidad de atención seleccionada no está permitida.');
+        }
+
         $consulta = Consulta::registrar(
-            $request->datosConsulta(),
+            $datos,
             $request->enfermedadesIds(),
             auth()->id()
         );
 
         $this->registrarAtencionTardia($consulta);
 
-        return redirect()
-            ->route(self::RUTA . '.recetacion', $consulta)
-            ->with('success', 'Consulta registrada exitosamente. Continúe con la recetación.');
+        return $this->redirigirSegunTipo($consulta, true);
     }
 
     public function update(ConsultaRequest $request, Consulta $consulta): RedirectResponse
     {
+        if (!$this->puedeEditarConsulta(auth()->user(), $consulta)) {
+            return redirect()
+                ->route(self::RUTA . '.show', $consulta)
+                ->with('error', 'No tiene permisos para editar esta atención.');
+        }
+
         if (!$consulta->esEditable()) {
             return $this->bloqueadaPorEntregas($consulta);
+        }
+
+        $datos = $request->datosConsulta();
+        if (!in_array($datos['tipo_atencion_cme'] ?? null, Consulta::TIPOS_ATENCION, true)) {
+            return back()
+                ->withInput()
+                ->with('error', 'La modalidad de atención seleccionada no está permitida.');
         }
 
         $anteriores = [
@@ -98,9 +136,21 @@ class ConsultaController extends Controller
         ];
 
         $consulta->actualizarConEnfermedades(
-            $request->datosConsulta(),
+            $datos,
             $request->enfermedadesIds()
         );
+
+        $consulta->refresh();
+
+        if (
+            $consulta->esAtencionEnfermeria()
+            && $consulta->receta
+            && !$consulta->tieneDispensaciones()
+        ) {
+            $consulta->receta->detalles()->delete();
+            $consulta->receta->delete();
+            $consulta->unsetRelation('receta');
+        }
 
         if (
             $anteriores['fecha_cme'] !== optional($consulta->fecha_cme)->toDateString()
@@ -109,13 +159,23 @@ class ConsultaController extends Controller
             $this->registrarAtencionTardia($consulta, $anteriores);
         }
 
-        return redirect()
-            ->route(self::RUTA . '.recetacion', $consulta)
-            ->with('success', 'Consulta actualizada correctamente. Continúe con la recetación.');
+        return $this->redirigirSegunTipo($consulta, false);
     }
 
     public function recetacion(Consulta $consulta)
     {
+        if (!auth()->user()->puedeGestionarConsultaYReceta()) {
+            return $consulta->esConsultaMedica() && $consulta->receta && auth()->user()->puedeDispensar()
+                ? redirect()->route(self::RUTA . '.dispensacion', $consulta)->with('error', 'Su rol solo tiene acceso al paso de dispensación.')
+                : redirect()->route(self::RUTA . '.show', $consulta)->with('error', 'Las atenciones de enfermería no requieren recetación.');
+        }
+
+        if (!$consulta->requiereRecetacion()) {
+            return redirect()
+                ->route(self::RUTA . '.show', $consulta)
+                ->with('error', 'Este tipo de atención no pasa por recetación médica.');
+        }
+
         $consulta->load(Consulta::CARGA_RECETACION);
         $unidadesDosis = $this->recetas->unidadesDosis();
         $permitidas = $this->recetas->unidadesDosisPermitidas($consulta);
@@ -132,6 +192,12 @@ class ConsultaController extends Controller
 
     public function storeReceta(RecetaRequest $request, Consulta $consulta): RedirectResponse
     {
+        if (!$consulta->requiereRecetacion()) {
+            return redirect()
+                ->route(self::RUTA . '.show', $consulta)
+                ->with('error', 'Este tipo de atención no admite recetación médica.');
+        }
+
         try {
             $this->recetas->guardar($consulta, $request->validated(), auth()->id());
         } catch (Throwable $e) {
@@ -142,6 +208,13 @@ class ConsultaController extends Controller
                 ->with('error', 'Ocurrió un error al guardar la receta. Intente nuevamente.');
         }
 
+        // El doctor finaliza aquí (Paso 2): permanece en recetación o va al detalle para imprimir récipe y constancia
+        if (!auth()->user()->puedeDispensar()) {
+            return redirect()
+                ->route(self::RUTA . '.index', $consulta)
+                ->with('success', 'Receta guardada correctamente. Consulta finalizada; ya puede imprimir el récipe y la constancia.');
+        }
+
         return redirect()
             ->route(self::RUTA . '.dispensacion', $consulta)
             ->with('success', 'Receta guardada correctamente. Proceda con la dispensación.');
@@ -149,27 +222,49 @@ class ConsultaController extends Controller
 
     public function dispensacion(Consulta $consulta)
     {
-        if (!$consulta->receta) {
+        if (!auth()->user()->puedeDispensar()) {
             return redirect()
-                ->route(self::RUTA . '.recetacion', $consulta)
-                ->with('error', 'Debe registrar la receta médica antes de acceder a la dispensación.');
+                ->route(self::RUTA . ($consulta->requiereRecetacion() ? '.recetacion' : '.show'), $consulta)
+                ->with('error', 'Su rol no tiene permisos para dispensar medicamentos.');
+        }
+
+        if ($consulta->esAtencionEnfermeria()) {
+            return redirect()
+                ->route(self::RUTA . '.show', $consulta)
+                ->with('error', 'Las atenciones de enfermería no requieren dispensación.');
+        }
+
+        if (!$consulta->esConsultaMedica() || !$consulta->receta || $consulta->receta->esOrdenEmergencia()) {
+            return redirect()
+                ->route(self::RUTA . '.index')
+                ->with('error', 'Toda dispensación requiere una consulta médica con receta activa registrada por el doctor.');
         }
 
         $consulta->load(Consulta::CARGA_DISPENSACION);
         $sedeId = $this->sedeActual();
 
         return view(self::VISTA . '.dispensacion', [
-            'consulta'        => $consulta,
-            'sedeId'          => $sedeId,
-            'lotesPorDetalle' => $this->dispensaciones->lotesPorDetalle($consulta, $sedeId),
-            'factores'        => $this->dispensaciones->factoresPorDetalle($consulta),
+            'consulta'            => $consulta,
+            'sedeId'              => $sedeId,
+            'esEmergencia'        => false,
+            'productosEmergencia' => [],
+            'lotesPorDetalle'     => $this->dispensaciones->lotesPorDetalle($consulta, $sedeId),
+            'factores'            => $this->dispensaciones->factoresPorDetalle($consulta),
         ]);
     }
 
     public function storeDispensacion(DispensacionRequest $request, Consulta $consulta): RedirectResponse
     {
-        if (!$consulta->receta) {
-            return back()->withInput()->with('error', 'Esta consulta no tiene una receta activa.');
+        if ($consulta->esAtencionEnfermeria()) {
+            return redirect()
+                ->route(self::RUTA . '.show', $consulta)
+                ->with('error', 'Las atenciones de enfermería no requieren dispensación.');
+        }
+
+        if (!$consulta->esConsultaMedica() || !$consulta->receta || $consulta->receta->esOrdenEmergencia()) {
+            return redirect()
+                ->route(self::RUTA . '.index')
+                ->with('error', 'Toda dispensación requiere una consulta médica con receta activa.');
         }
 
         try {
@@ -201,10 +296,10 @@ class ConsultaController extends Controller
 
     public function generarRecipePdf(Consulta $consulta)
     {
-        if (!$consulta->receta) {
+        if (!$consulta->tieneRecipeImprimible()) {
             return redirect()
                 ->back()
-                ->with('error', 'Esta consulta no tiene un récipe médico registrado.');
+                ->with('error', 'Esta atención no cuenta con un récipe médico imprimible.');
         }
 
         ini_set('memory_limit', '256M');
@@ -216,9 +311,10 @@ class ConsultaController extends Controller
             optional($consulta->fecha_cme)->format('Y-m-d') ?? 'sin-fecha'
         );
 
-        return Pdf::loadView(self::VISTA . '.recipe', compact('consulta'))
-            ->setPaper('a5', 'portrait')
-            ->stream($nombreArchivo);
+        $pdf = Pdf::loadView(self::VISTA . '.recipe', compact('consulta'));
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'salud_recipe', paperOverride: 'letter');
+
+        return $pdf->stream($nombreArchivo);
     }
 
     public function constancia(Consulta $consulta)
@@ -231,14 +327,15 @@ class ConsultaController extends Controller
 
         $nombreArchivo = sprintf('constancia-%s.pdf', $numero);
 
-        return Pdf::loadView(self::VISTA . '.constancia', [
+        $pdf = Pdf::loadView(self::VISTA . '.constancia', [
             'consulta' => $consulta,
             'numero'   => $numero,
             'programa' => $programa,
             'emision'  => $emision,
-        ])
-            ->setPaper('letter', 'portrait')
-            ->stream($nombreArchivo);
+        ]);
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'salud_constancia');
+
+        return $pdf->stream($nombreArchivo);
     }
 
     public function buscarEnfermedades(BusquedaRequest $request)
@@ -343,6 +440,40 @@ class ConsultaController extends Controller
     private function sedeActual(): int
     {
         return DispensacionService::sedeDelUsuario(auth()->user());
+    }
+
+    private function puedeEditarConsulta($usuario, Consulta $consulta): bool
+    {
+        if (!$usuario || $consulta->esEmergencia()) {
+            return false;
+        }
+
+        return $consulta->esConsultaMedica()
+            ? $usuario->puedeGestionarConsultaYReceta()
+            : ($usuario->esAdminSalud() || $usuario->esEnfermeraSalud());
+    }
+
+    private function redirigirSegunTipo(Consulta $consulta, bool $esCreacion): RedirectResponse
+    {
+        if ($consulta->esAtencionEnfermeria()) {
+            return redirect()
+                ->route(self::RUTA . '.show', $consulta)
+                ->with(
+                    'success',
+                    $esCreacion
+                        ? 'Atención de enfermería registrada y marcada como completa.'
+                        : 'Atención de enfermería actualizada y marcada como completa.'
+                );
+        }
+
+        return redirect()
+            ->route(self::RUTA . '.recetacion', $consulta)
+            ->with(
+                'success',
+                $esCreacion
+                    ? 'Consulta registrada exitosamente. Continúe con la recetación.'
+                    : 'Consulta actualizada correctamente. Continúe con la recetación.'
+            );
     }
 
     private function bloqueadaPorEntregas(Consulta $consulta): RedirectResponse

@@ -3,9 +3,9 @@
     $esPsicologia = in_array($moduloActivo, ['psicologia', 'psicología', 'mental']);
 
     $themeColor = $esPsicologia ? 'indigo' : 'red';
-    $btnClass = $esPsicologia ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-red-600 hover:bg-red-700';
+    $btnClass = $esPsicologia ? 'bg-red-800 hover:bg-red-900' : 'bg-red-600 hover:bg-red-700';
     $focusRingClass = $esPsicologia
-        ? 'focus:ring-indigo-500/20 focus:border-indigo-500'
+        ? 'focus:ring-red-500/20 focus:border-red-500'
         : 'focus:ring-red-500/20 focus:border-red-500';
 @endphp
 <x-app-layout>
@@ -95,7 +95,7 @@
                     <button @click="openExport = false; window.dashboardApp.exportar('word', 'completo');"
                         class="flex items-center gap-3 p-2.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors text-left w-full">
                         <div
-                            class="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-sky-600 flex items-center justify-center shrink-0">
+                            class="w-7 h-7 rounded-lg bg-red-50 dark:bg-red-950/50 text-red-600 flex items-center justify-center shrink-0">
                             <i class="fas fa-file-word text-xs"></i></div>
                         <div class="flex flex-col"><span class="text-xs font-bold"
                                 style="color: var(--text-main);">Descargar Word</span><span
@@ -114,12 +114,12 @@
                     <button @click="openExport = false; window.dashboardApp.exportar('pdf', 'citas_estados');"
                         class="flex items-center gap-2 p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl text-xs font-medium"
                         style="color: var(--text-main);">
-                        <i class="fas fa-calendar-check text-sky-500 w-4 text-center"></i> Citas y Estados
+                        <i class="fas fa-calendar-check text-red-500 w-4 text-center"></i> Citas y Estados
                     </button>
                     <button @click="openExport = false; window.dashboardApp.exportar('pdf', 'demografico');"
                         class="flex items-center gap-2 p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl text-xs font-medium"
                         style="color: var(--text-main);">
-                        <i class="fas fa-users text-indigo-500 w-4 text-center"></i> Demográfico
+                        <i class="fas fa-users text-red-500 w-4 text-center"></i> Demográfico
                     </button>
                     <button @click="openExport = false; window.dashboardApp.exportar('pdf', 'operativo');"
                         class="flex items-center gap-2 p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl text-xs font-medium"
@@ -270,7 +270,7 @@
         <div style="background-color: var(--bg-card); border-color: var(--border-color);"
             class="p-4 rounded-2xl border shadow-sm text-center">
             <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Citas/Semana</p>
-            <p class="text-2xl font-black text-sky-600 dark:text-sky-400" id="kpiSemanal">—</p>
+            <p class="text-2xl font-black text-red-600 dark:text-red-400" id="kpiSemanal">—</p>
         </div>
         <div style="background-color: var(--bg-card); border-color: var(--border-color);"
             class="p-4 rounded-2xl border shadow-sm text-center">
@@ -418,16 +418,16 @@
             let charts = {};
 
             const COLORS = {
-                sky:     { bg: 'rgba(14,165,233,0.15)', border: '#0ea5e9' },
+                sky:     { bg: 'rgba(153, 27, 27,0.15)', border: '#dc2626' },
                 emerald: { bg: 'rgba(16,185,129,0.15)', border: '#10b981' },
                 amber:   { bg: 'rgba(245,158,11,0.15)', border: '#f59e0b' },
                 rose:    { bg: 'rgba(244,63,94,0.15)',   border: '#f43f5e' },
                 violet:  { bg: 'rgba(139,92,246,0.15)',  border: '#8b5cf6' },
-                indigo:  { bg: 'rgba(99,102,241,0.15)',  border: '#6366f1' },
-                cyan:    { bg: 'rgba(6,182,212,0.15)',   border: '#06b6d4' },
+                indigo:  { bg: 'rgba(153, 27, 27,0.15)',  border: '#dc2626' },
+                cyan:    { bg: 'rgba(6,182,212,0.15)',   border: '#e11d48' },
             };
 
-            const PALETTE = ['#0ea5e9','#10b981','#f59e0b','#f43f5e','#8b5cf6','#6366f1','#06b6d4','#ec4899'];
+            const PALETTE = ['#dc2626','#10b981','#f59e0b','#f43f5e','#8b5cf6','#dc2626','#e11d48','#ec4899'];
 
             function getFilterParams() {
                 const estado = document.getElementById('filterEstado')?.value || '';

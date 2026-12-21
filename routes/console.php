@@ -14,3 +14,14 @@ Schedule::call(function () {
 })->daily();
 
 Schedule::command('deportes:marcar-vencidos')->hourly()->withoutOverlapping();
+
+Artisan::command('tasa:actualizar', function () {
+    $tasa = \App\Support\Inventario\ServicioTasaDolar::forzarActualizacion();
+    if ($tasa) {
+        $this->info('Tasa oficial actualizada: ' . $tasa->promedio_tca . ' Bs (' . $tasa->fecha_vigencia_tca . ')');
+    } else {
+        $this->warn('No se pudo obtener la tasa del dólar en este momento.');
+    }
+})->purpose('Actualiza la tasa oficial del dólar y recalcula los precios en bolívares');
+
+Schedule::command('tasa:actualizar')->dailyAt('07:00')->withoutOverlapping();

@@ -14,6 +14,7 @@ return new class extends Migration
             $table->date('fecha_vigencia_rme')->nullable();
             $table->text('descripcion_rme')->nullable();
             $table->unsignedTinyInteger('estado_rme')->default(1);
+            $table->boolean('es_orden_emergencia_rme')->default(false);
             $table->foreignId('cme_id')->constrained('consulta_medica', 'id_cme')->cascadeOnDelete();
             $table->foreignId('paciente_per_id')->constrained('persona', 'id_per')->cascadeOnDelete();
             $table->foreignId('medico_per_id')->constrained('persona', 'id_per')->cascadeOnDelete();

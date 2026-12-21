@@ -243,8 +243,14 @@ class ListadoSaludService
 
     private function estadoConsulta(object $consulta): string
     {
+        if (method_exists($consulta, 'esAtencionEnfermeria') && $consulta->esAtencionEnfermeria()) {
+            return self::ESTADO_COMPLETADA;
+        }
+
         if (!$consulta->receta) {
-            return self::ESTADO_SIN_RECETA;
+            return method_exists($consulta, 'esEmergencia') && $consulta->esEmergencia()
+                ? self::ESTADO_EN_PROCESO
+                : self::ESTADO_SIN_RECETA;
         }
 
         return (int) $consulta->receta->estado_rme === self::RECETA_CERRADA

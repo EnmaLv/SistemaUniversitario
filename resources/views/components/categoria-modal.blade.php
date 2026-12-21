@@ -7,10 +7,9 @@
 @php
     $isSalud = (int) $tipoProductoId === 1;
 
-    // Colores según el módulo
-    $btnBgClass    = $isSalud ? 'bg-red-800 hover:bg-red-900' : 'bg-sky-600 hover:bg-sky-700';
-    $focusRingClass = $isSalud ? 'focus-within:ring-red-500' : 'focus-within:ring-sky-500';
-    $iconColorClass = $isSalud ? 'text-red-800' : 'text-sky-600';
+    $btnBgClass    = 'bg-red-800 hover:bg-red-900';
+    $focusRingClass = 'focus-within:ring-red-500';
+    $iconColorClass = 'text-red-800';
 @endphp
 
 <div id="{{ $modalId }}"
@@ -52,7 +51,7 @@
                             style="border-color: var(--border-color);">
                             <i class="fas fa-tag text-sm"></i>
                         </span>
-                        <input type="text" id="{{ $modalId }}Nombre" name="nombre" maxlength="100" autofocus placeholder="Ej: Analgésicos"
+                        <input type="text" id="{{ $modalId }}Nombre" name="nombre" maxlength="100" autofocus placeholder="Ej: Granos y cereales"
                             value="{{ old('nombre') }}"
                             style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
                             class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all" required>
@@ -74,7 +73,7 @@
                             <i class="fas fa-align-left text-sm"></i>
                         </span>
                         <input type="text" id="{{ $modalId }}Descripcion" name="descripcion" maxlength="255"
-                            placeholder="Ej: Medicamentos para el dolor" value="{{ old('descripcion') }}"
+                            placeholder="Ej: Arroz, pasta, harinas y granos" value="{{ old('descripcion') }}"
                             style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
                             class="w-full px-3 py-2.5 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
                     </div>

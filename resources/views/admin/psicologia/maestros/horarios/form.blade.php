@@ -259,17 +259,17 @@
     {{-- Botón Flotante --}}
     <div class="fixed bottom-6 right-6 sm:bottom-6 sm:right-8 z-50">
         <div
-            class="flex items-center gap-1.5 p-2 px-4 rounded-full bg-white/90 dark:bg-[#111322]/95 border border-gray-200 dark:border-[#222744] shadow-2xl backdrop-blur-md transition-all">
+            class="flex items-center gap-1.5 p-2 px-4 rounded-full bg-white/90 dark:bg-[#111322]/95 border border-gray-200 dark:border-[#352728] shadow-2xl backdrop-blur-md transition-all">
 
             <a href="{{ route('admin.psicologia.maestros.horarios.index', isset($grupoRetorno) && $grupoRetorno ? ['grupo' => $grupoRetorno] : []) }}"
                 title="Cancelar y Volver"
-                class="rd-submit-btn flex items-center gap-2 px-6 py-3 rounded-full bg-gray-100 hover:bg-gray-200/80 text-gray-700 dark:bg-[#1b1e3d] dark:hover:bg-[#252a54] dark:text-[#a5b4fc] font-bold text-xs transition-all active:scale-95 border border-gray-300/70 dark:border-[#2d335c]">
+                class="rd-submit-btn flex items-center gap-2 px-6 py-3 rounded-full bg-gray-100 hover:bg-gray-200/80 text-gray-700 dark:bg-[#1b1e3d] dark:hover:bg-[#252a54] dark:text-[#fca5a5] font-bold text-xs transition-all active:scale-95 border border-gray-300/70 dark:border-[#2d335c]">
                 <i class="fas fa-arrow-left text-[12px]"></i>
                 <span>Cancelar</span>
             </a>
 
             @canRoute('admin.psicologia.maestros.horarios.store')
-            <div class="h-5 w-[1px] bg-gray-200 dark:bg-[#222744] mx-1"></div>
+            <div class="h-5 w-[1px] bg-gray-200 dark:bg-[#352728] mx-1"></div>
 
             <button type="submit" title="Confirmar y Guardar"
                 @disabled(!empty($tieneCitasPendientes))

@@ -2,6 +2,7 @@
 
 namespace App\Models\Deporte;
 
+use App\Models\Bienestar\BloqueActividadDeporte;
 use App\Models\Sede;
 use App\Traits\PerteneceASede;
 use App\Traits\RegistraAutoria;
@@ -38,6 +39,13 @@ class DeporteEspacio extends Model
 
     public function horarios()
     {
-        return $this->hasMany(DeporteHorario::class, 'epd_id', 'id_epd');
+        return $this->hasManyThrough(
+            DeporteHorario::class,
+            BloqueActividadDeporte::class,
+            'epd_id',
+            'id_bab',
+            'id_epd',
+            'bab_id'
+        );
     }
 }

@@ -5,8 +5,15 @@
             @include('components.alert')
 
             @php
+                $esConsultaMedica = $consulta->esConsultaMedica();
+                $esEnfermeria = $consulta->esAtencionEnfermeria();
+                $esEmergencia = $consulta->esEmergencia();
+                $requiereRecetacion = $consulta->requiereRecetacion();
+                $requiereDispensacion = $consulta->requiereDispensacion();
                 $tieneReceta = (bool) $consulta->receta;
+                $tieneRecipeImprimible = $consulta->tieneRecipeImprimible();
                 $recetaCompleta = $tieneReceta && !$consulta->receta->tieneItemsPendientes();
+                $pasoActual = $consulta->paso_actual;
                 $pacienteNombre =
                     trim(
                         optional($consulta->paciente)->cedula_per .
@@ -29,16 +36,46 @@
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
                 <div class="flex items-center gap-4">
                     <div
-                        class="w-14 h-14 rounded-2xl bg-sky-600 flex items-center justify-center text-white shadow-lg shadow-sky-600/20 shrink-0">
+                        class="w-14 h-14 rounded-2xl bg-red-800 flex items-center justify-center text-white shadow-lg shadow-red-600/20 shrink-0">
                         <i class="fas fa-file-medical text-xl"></i>
                     </div>
                     <div>
-                        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
-                            Detalle de Atención
-                        </h1>
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
+                                Detalle de Atención
+                            </h1>
+                            @if ($esEmergencia)
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900">
+                                    <i class="fas fa-kit-medical text-[10px]"></i> {{ $consulta->tipo_atencion_label }}
+                                </span>
+                            @elseif ($esEnfermeria)
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-lg bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-900">
+                                    <i class="fas fa-user-nurse text-[10px]"></i> {{ $consulta->tipo_atencion_label }}
+                                </span>
+                            @else
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-lg bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900">
+                                    <i class="fas fa-stethoscope text-[10px]"></i> {{ $consulta->tipo_atencion_label }}
+                                </span>
+                            @endif
+
+                            @if ($pasoActual === 'completa')
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900">
+                                    <i class="fas fa-check-circle text-[10px]"></i>
+                                    {{ $esEnfermeria ? 'Completa inmediata' : 'Completa' }}
+                                </span>
+                            @elseif ($pasoActual === 'dispensacion')
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-900">
+                                    <i class="fas fa-clock text-[10px]"></i> Falta dispensar
+                                </span>
+                            @else
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-900">
+                                    <i class="fas fa-prescription text-[10px]"></i> Falta recetar
+                                </span>
+                            @endif
+                        </div>
                         <p
-                            class="mt-0.5 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 flex items-center gap-2 flex-wrap">
-                            <span class="font-bold" style="color: var(--text-main);">Consulta #{{ $consulta->id_cme }}</span>
+                            class="mt-1 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 flex items-center gap-2 flex-wrap">
+                            <span class="font-bold" style="color: var(--text-main);">Atención #{{ $consulta->id_cme }}</span>
                             <span class="text-gray-300 dark:text-gray-700">·</span>
                             <span>{{ $pacienteNombre }}</span>
                             <span class="text-gray-300 dark:text-gray-700">·</span>
@@ -46,11 +83,39 @@
                         </p>
                     </div>
                 </div>
-                <a href="{{ route('admin.salud.movimientos.consultas.index') }}"
-                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border text-xs font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all self-start md:self-auto shadow-sm"
-                    style="border-color: var(--border-color); color: var(--text-main);">
-                    <i class="fas fa-arrow-left text-[10px]"></i> Volver al listado
-                </a>
+                <div class="flex flex-wrap items-center gap-2 self-start md:self-auto">
+                    @if ($pasoActual === 'dispensacion' && $consulta->esConsultaMedica() && auth()->user()->puedeDispensar())
+                        <a href="{{ route('admin.salud.movimientos.consultas.dispensacion', $consulta) }}"
+                            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-bold shadow-sm transition-all">
+                            <i class="fas fa-hand-holding-medical text-[11px]"></i> Ir a dispensación
+                        </a>
+                    @elseif ($pasoActual === 'receta' && auth()->user()->puedeGestionarConsultaYReceta())
+                        <a href="{{ route('admin.salud.movimientos.consultas.recetacion', $consulta) }}"
+                            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-bold shadow-sm transition-all">
+                            <i class="fas fa-prescription text-[11px]"></i> Ir a recetación
+                        </a>
+                    @endif
+
+                    @if ($tieneRecipeImprimible)
+                        <a href="{{ route('admin.salud.movimientos.consultas.recipe_pdf', $consulta) }}" target="_blank"
+                            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all shadow-sm"
+                            style="border-color: var(--border-color);">
+                            <i class="fas fa-file-pdf text-[11px]"></i> Imprimir Récipe
+                        </a>
+                    @endif
+
+                    <a href="{{ route('admin.salud.movimientos.consultas.constancia', $consulta) }}" target="_blank"
+                        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-bold text-teal-600 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/30 transition-all shadow-sm"
+                        style="border-color: var(--border-color);">
+                        <i class="fas fa-file-pdf text-[11px]"></i> Imprimir Constancia
+                    </a>
+
+                    <a href="{{ route('admin.salud.movimientos.consultas.index') }}"
+                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border text-xs font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all shadow-sm"
+                        style="border-color: var(--border-color); color: var(--text-main);">
+                        <i class="fas fa-arrow-left text-[10px]"></i> Volver al listado
+                    </a>
+                </div>
             </div>
 
             <div x-data="{
@@ -66,51 +131,55 @@
 
                         {{-- Paso 1 --}}
                         <button type="button" @click="tab = 'step1'"
-                            :class="tab === 'step1' ? 'bg-sky-600 text-white shadow-md shadow-sky-600/25' :
+                            :class="tab === 'step1' ? 'bg-red-800 text-white shadow-md shadow-red-600/25' :
                                 'hover:bg-gray-50 dark:hover:bg-white/5'"
                             class="flex-1 px-4 py-3 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2.5"
                             :style="tab !== 'step1' ? 'color: var(--text-main);' : ''">
                             <i class="fas fa-check-circle text-xs"
-                                :class="tab === 'step1' ? 'text-sky-200' : 'text-emerald-500'"></i>
-                            1. Consulta Médica
+                                :class="tab === 'step1' ? 'text-red-200' : 'text-emerald-500'"></i>
+                            {{ $esEmergencia ? '1. Atención de Emergencia' : ($esEnfermeria ? '1. Atención de Enfermería' : '1. Consulta Médica') }}
                         </button>
 
-                        {{-- Paso 2 --}}
-                        <button type="button" @click="tieneReceta && (tab = 'step2')" :disabled="!tieneReceta"
-                            :class="{
-                                'bg-sky-600 text-white shadow-md shadow-sky-600/25': tab === 'step2',
-                                'hover:bg-gray-50 dark:hover:bg-white/5': tab !== 'step2' && tieneReceta,
-                                'opacity-40 cursor-not-allowed': !tieneReceta,
-                            }"
-                            class="flex-1 px-4 py-3 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2.5"
-                            :style="tab !== 'step2' ? 'color: var(--text-main);' : ''">
-                            <i class="fas text-xs"
+                        @if ($requiereRecetacion)
+                            {{-- Paso 2 --}}
+                            <button type="button" @click="tieneReceta && (tab = 'step2')" :disabled="!tieneReceta"
                                 :class="{
-                                    'fa-check-circle text-sky-200': tieneReceta && tab === 'step2',
-                                    'fa-check-circle text-emerald-500': tieneReceta && tab !== 'step2',
-                                    'fa-lock text-gray-400': !tieneReceta,
-                                }"></i>
-                            2. Recetación
-                        </button>
+                                    'bg-red-800 text-white shadow-md shadow-red-600/25': tab === 'step2',
+                                    'hover:bg-gray-50 dark:hover:bg-white/5': tab !== 'step2' && tieneReceta,
+                                    'opacity-40 cursor-not-allowed': !tieneReceta,
+                                }"
+                                class="flex-1 px-4 py-3 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2.5"
+                                :style="tab !== 'step2' ? 'color: var(--text-main);' : ''">
+                                <i class="fas text-xs"
+                                    :class="{
+                                        'fa-check-circle text-red-200': tieneReceta && tab === 'step2',
+                                        'fa-check-circle text-emerald-500': tieneReceta && tab !== 'step2',
+                                        'fa-lock text-gray-400': !tieneReceta,
+                                    }"></i>
+                                2. Recetación
+                            </button>
+                        @endif
 
-                        {{-- Paso 3 --}}
-                        <button type="button" @click="tieneReceta && (tab = 'step3')" :disabled="!tieneReceta"
-                            :class="{
-                                'bg-sky-600 text-white shadow-md shadow-sky-600/25': tab === 'step3',
-                                'hover:bg-gray-50 dark:hover:bg-white/5': tab !== 'step3' && tieneReceta,
-                                'opacity-40 cursor-not-allowed': !tieneReceta,
-                            }"
-                            class="flex-1 px-4 py-3 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2.5"
-                            :style="tab !== 'step3' ? 'color: var(--text-main);' : ''">
-                            <i class="fas text-xs"
+                        @if ($requiereDispensacion || ($esEmergencia && $tieneReceta))
+                            {{-- Paso 3 --}}
+                            <button type="button" @click="tieneReceta && (tab = 'step3')" :disabled="!tieneReceta"
                                 :class="{
-                                    'fa-check-circle text-sky-200': recetaCompleta && tab === 'step3',
-                                    'fa-check-circle text-emerald-500': recetaCompleta && tab !== 'step3',
-                                    'fa-hand-holding-medical text-amber-500': tieneReceta && !recetaCompleta,
-                                    'fa-lock text-gray-400': !tieneReceta,
-                                }"></i>
-                            3. Dispensación
-                        </button>
+                                    'bg-red-800 text-white shadow-md shadow-red-600/25': tab === 'step3',
+                                    'hover:bg-gray-50 dark:hover:bg-white/5': tab !== 'step3' && tieneReceta,
+                                    'opacity-40 cursor-not-allowed': !tieneReceta,
+                                }"
+                                class="flex-1 px-4 py-3 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2.5"
+                                :style="tab !== 'step3' ? 'color: var(--text-main);' : ''">
+                                <i class="fas text-xs"
+                                    :class="{
+                                        'fa-check-circle text-red-200': recetaCompleta && tab === 'step3',
+                                        'fa-check-circle text-emerald-500': recetaCompleta && tab !== 'step3',
+                                        'fa-hand-holding-medical text-amber-500': tieneReceta && !recetaCompleta,
+                                        'fa-lock text-gray-400': !tieneReceta,
+                                    }"></i>
+                                {{ $esEmergencia ? '2. Dispensación de Emergencia' : '3. Dispensación' }}
+                            </button>
+                        @endif
                     </div>
                 </div>
 
@@ -127,8 +196,8 @@
                             {{-- Paciente --}}
                             <div class="flex items-start gap-4">
                                 <div
-                                    class="w-10 h-10 rounded-2xl bg-sky-50 dark:bg-sky-950/40 flex items-center justify-center shrink-0">
-                                    <i class="fas fa-user text-sky-600 dark:text-sky-400 text-sm"></i>
+                                    class="w-10 h-10 rounded-2xl bg-red-50 dark:bg-red-950/40 flex items-center justify-center shrink-0">
+                                    <i class="fas fa-user text-red-600 dark:text-red-400 text-sm"></i>
                                 </div>
                                 <div class="min-w-0 pt-0.5">
                                     <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-0.5">Paciente</p>
@@ -138,15 +207,16 @@
                                 </div>
                             </div>
 
-                            {{-- Médico --}}
+                            {{-- Médico / Responsable --}}
                             <div class="flex items-start gap-4">
                                 <div
-                                    class="w-10 h-10 rounded-2xl bg-sky-50 dark:bg-sky-950/40 flex items-center justify-center shrink-0">
-                                    <i class="fas fa-user-doctor text-sky-600 dark:text-sky-400 text-sm"></i>
+                                    class="w-10 h-10 rounded-2xl bg-red-50 dark:bg-red-950/40 flex items-center justify-center shrink-0">
+                                    <i class="fas {{ $esConsultaMedica ? 'fa-user-doctor' : 'fa-user-nurse' }} text-red-600 dark:text-red-400 text-sm"></i>
                                 </div>
                                 <div class="min-w-0 pt-0.5">
-                                    <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-0.5">Médico
-                                        Atendiendo</p>
+                                    <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-0.5">
+                                        {{ $esConsultaMedica ? 'Médico Atendiendo' : 'Enfermero(a) Responsable' }}
+                                    </p>
                                     <p class="text-sm font-bold truncate" style="color: var(--text-main);">
                                         {{ $medicoNombre }}
                                     </p>
@@ -156,8 +226,8 @@
                             {{-- Consultorio --}}
                             <div class="flex items-start gap-4">
                                 <div
-                                    class="w-10 h-10 rounded-2xl bg-sky-50 dark:bg-sky-950/40 flex items-center justify-center shrink-0">
-                                    <i class="fas fa-door-open text-sky-600 dark:text-sky-400 text-sm"></i>
+                                    class="w-10 h-10 rounded-2xl bg-red-50 dark:bg-red-950/40 flex items-center justify-center shrink-0">
+                                    <i class="fas fa-door-open text-red-600 dark:text-red-400 text-sm"></i>
                                 </div>
                                 <div class="min-w-0 pt-0.5">
                                     <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-0.5">Consultorio
@@ -172,8 +242,8 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
                             <div class="flex items-start gap-4">
                                 <div
-                                    class="w-10 h-10 rounded-2xl bg-sky-50 dark:bg-sky-950/40 flex items-center justify-center shrink-0">
-                                    <i class="fas fa-calendar-check text-sky-600 dark:text-sky-400 text-sm"></i>
+                                    class="w-10 h-10 rounded-2xl bg-red-50 dark:bg-red-950/40 flex items-center justify-center shrink-0">
+                                    <i class="fas fa-calendar-check text-red-600 dark:text-red-400 text-sm"></i>
                                 </div>
                                 <div class="min-w-0 pt-0.5">
                                     <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-0.5">Fecha de
@@ -186,8 +256,8 @@
 
                             <div class="flex items-start gap-4">
                                 <div
-                                    class="w-10 h-10 rounded-2xl bg-sky-50 dark:bg-sky-950/40 flex items-center justify-center shrink-0">
-                                    <i class="fas fa-keyboard text-sky-600 dark:text-sky-400 text-sm"></i>
+                                    class="w-10 h-10 rounded-2xl bg-red-50 dark:bg-red-950/40 flex items-center justify-center shrink-0">
+                                    <i class="fas fa-keyboard text-red-600 dark:text-red-400 text-sm"></i>
                                 </div>
                                 <div class="min-w-0 pt-0.5">
                                     <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-0.5">Fecha de registro</p>
@@ -216,8 +286,8 @@
                         <div>
                             <div class="flex items-start gap-4">
                                 <div
-                                    class="w-10 h-10 rounded-2xl bg-sky-50 dark:bg-sky-950/40 flex items-center justify-center shrink-0">
-                                    <i class="fas fa-virus text-sky-500 dark:text-sky-400 text-sm"></i>
+                                    class="w-10 h-10 rounded-2xl bg-red-50 dark:bg-red-950/40 flex items-center justify-center shrink-0">
+                                    <i class="fas fa-virus text-red-500 dark:text-red-400 text-sm"></i>
                                 </div>
                                 <div class="min-w-0 pt-0.5">
                                     <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">Enfermedades
@@ -246,7 +316,7 @@
                             {{-- Motivo --}}
                             <div class="space-y-3">
                                 <h4 class="flex items-center gap-2 text-sm font-bold" style="color: var(--text-main);">
-                                    <i class="fas fa-file-medical-alt text-sky-500"></i> Motivo de la Consulta
+                                    <i class="fas fa-file-medical-alt text-red-500"></i> Motivo de la Consulta
                                 </h4>
                                 <div class="p-5 rounded-2xl border shadow-inner"
                                     style="background-color: rgba(0,0,0,0.015); border-color: var(--border-color);">
@@ -259,7 +329,7 @@
                             {{-- Observaciones --}}
                             <div class="space-y-3">
                                 <h4 class="flex items-center gap-2 text-sm font-bold" style="color: var(--text-main);">
-                                    <i class="fas fa-clipboard-list text-sky-400"></i> Observaciones
+                                    <i class="fas fa-clipboard-list text-red-400"></i> Observaciones
                                 </h4>
                                 <div class="p-5 rounded-2xl border shadow-inner"
                                     style="background-color: rgba(0,0,0,0.015); border-color: var(--border-color);">
@@ -274,23 +344,45 @@
                         {{-- Separador --}}
                         <div class="h-px w-full" style="background-color: var(--border-color);"></div>
 
+                        {{-- 2. Motivo de Emergencia (si aplica) --}}
+                        @if ($esEmergencia && filled($consulta->motivo_emergencia_cme))
+                            <div class="space-y-3">
+                                <h4 class="flex items-center gap-2 text-sm font-bold text-rose-700 dark:text-rose-300">
+                                    <i class="fas fa-kit-medical"></i> Motivo / Fundamentación de Emergencia
+                                </h4>
+                                <div class="p-5 rounded-2xl border border-rose-200 dark:border-rose-900 bg-rose-50/50 dark:bg-rose-950/20 shadow-inner">
+                                    <p class="text-sm leading-relaxed" style="color: var(--text-main);">
+                                        {{ $consulta->motivo_emergencia_cme }}
+                                    </p>
+                                </div>
+                            </div>
+                        @endif
+
                         {{-- 3. Diagnóstico Final (Destacado) --}}
                         <div class="space-y-3">
                             <h4 class="flex items-center gap-2 text-sm font-bold" style="color: var(--text-main);">
-                                <i class="fas fa-stethoscope text-sky-500 text-base"></i> Diagnóstico Médico Final
+                                <i class="fas fa-stethoscope text-red-500 text-base"></i>
+                                {{ $esConsultaMedica ? 'Diagnóstico Médico Final' : 'Evaluación / Diagnóstico' }}
                             </h4>
                             <div class="p-5 md:p-6 rounded-2xl border-2 border-dashed shadow-sm"
                                 style="background-color: rgba(16, 185, 129, 0.03); border-color: var(--border-color);">
-                                <p class="text-sm md:text-base font-medium leading-relaxed"
-                                    style="color: var(--text-main);">
-                                    {{ $consulta->diagnostico_cme }}
-                                </p>
+                                @if (filled($consulta->diagnostico_cme))
+                                    <p class="text-sm md:text-base font-medium leading-relaxed"
+                                        style="color: var(--text-main);">
+                                        {{ $consulta->diagnostico_cme }}
+                                    </p>
+                                @else
+                                    <p class="text-sm italic text-gray-400">
+                                        No registrado (opcional en esta modalidad).
+                                    </p>
+                                @endif
                             </div>
                         </div>
 
                     </div>
                 </div>
 
+                @if ($requiereRecetacion)
                 {{-- ===================== PASO 2: RECETACIÓN ===================== --}}
                 <div x-show="tab === 'step2'" x-cloak x-transition:enter="transition ease-out duration-300"
                     x-transition:enter-start="opacity-0 translate-y-3"
@@ -307,8 +399,8 @@
                                 {{-- Vigencia --}}
                                 <div class="flex items-start gap-4">
                                     <div
-                                        class="w-10 h-10 rounded-full bg-sky-50 dark:bg-sky-950/40 flex items-center justify-center shrink-0">
-                                        <i class="fas fa-calendar-alt text-sky-600 dark:text-sky-400 text-sm"></i>
+                                        class="w-10 h-10 rounded-full bg-red-50 dark:bg-red-950/40 flex items-center justify-center shrink-0">
+                                        <i class="fas fa-calendar-alt text-red-600 dark:text-red-400 text-sm"></i>
                                     </div>
                                     <div class="min-w-0 pt-0.5">
                                         <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-0.5">Vigencia
@@ -322,8 +414,8 @@
                                 {{-- Indicaciones --}}
                                 <div class="md:col-span-2 flex items-start gap-4">
                                     <div
-                                        class="w-10 h-10 rounded-full bg-sky-50 dark:bg-sky-950/40 flex items-center justify-center shrink-0">
-                                        <i class="fas fa-info-circle text-sky-600 dark:text-sky-400 text-sm"></i>
+                                        class="w-10 h-10 rounded-full bg-red-50 dark:bg-red-950/40 flex items-center justify-center shrink-0">
+                                        <i class="fas fa-info-circle text-red-600 dark:text-red-400 text-sm"></i>
                                     </div>
                                     <div class="min-w-0 pt-0.5 w-full">
                                         <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-0.5">
@@ -401,7 +493,9 @@
                         @endif
                     </div>
                 </div>
+                @endif
 
+                @if ($requiereDispensacion || ($esEmergencia && $tieneReceta))
                 {{-- ===================== PASO 3: DISPENSACIÓN ===================== --}}
                 <div x-show="tab === 'step3'" x-cloak x-transition:enter="transition ease-out duration-300"
                     x-transition:enter-start="opacity-0 translate-y-3"
@@ -485,19 +579,36 @@
                                 </div>
                             @else
                                 {{-- Estado Vacío (Sin entregas) --}}
+                                @php
+                                    $emergenciaCerradaSinEntregas =
+                                        $esEmergencia &&
+                                        (int) $consulta->receta->estado_rme === \App\Models\salud\Consulta::RECETA_CERRADA;
+                                @endphp
                                 <div class="flex items-center gap-4 p-5 sm:p-6 rounded-2xl border shadow-inner"
-                                    style="background-color: rgba(245,158,11,0.03); border-color: var(--border-color);">
+                                    style="background-color: {{ $emergenciaCerradaSinEntregas ? 'rgba(16,185,129,0.03)' : 'rgba(245,158,11,0.03)' }}; border-color: var(--border-color);">
                                     <div
-                                        class="w-12 h-12 rounded-full bg-amber-100/50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                                        <i class="fas fa-clock text-lg"></i>
+                                        class="w-12 h-12 rounded-full {{ $emergenciaCerradaSinEntregas ? 'bg-emerald-100/50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400' : 'bg-amber-100/50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400' }} flex items-center justify-center shrink-0">
+                                        <i class="fas {{ $emergenciaCerradaSinEntregas ? 'fa-check-circle' : 'fa-clock' }} text-lg"></i>
                                     </div>
                                     <div>
-                                        <h4 class="text-sm font-bold text-amber-800 dark:text-amber-300 mb-0.5">
-                                            Receta pendiente de dispensación
+                                        <h4 class="text-sm font-bold {{ $emergenciaCerradaSinEntregas ? 'text-emerald-800 dark:text-emerald-300' : 'text-amber-800 dark:text-amber-300' }} mb-0.5">
+                                            @if ($emergenciaCerradaSinEntregas)
+                                                Emergencia cerrada sin entregas
+                                            @elseif ($esEmergencia)
+                                                Emergencia pendiente de dispensación
+                                            @else
+                                                Receta pendiente de dispensación
+                                            @endif
                                         </h4>
-                                        <p class="text-sm font-medium text-amber-700/80 dark:text-amber-400/80">
-                                            Aún no se han registrado entregas físicas de medicamentos para esta receta
-                                            en el sistema de farmacia.
+                                        <p class="text-sm font-medium {{ $emergenciaCerradaSinEntregas ? 'text-emerald-700/80 dark:text-emerald-400/80' : 'text-amber-700/80 dark:text-amber-400/80' }}">
+                                            @if ($emergenciaCerradaSinEntregas)
+                                                Esta emergencia fue cerrada sin registrar entregas físicas de medicamentos o insumos.
+                                            @elseif ($esEmergencia)
+                                                Aún no se han registrado entregas de medicamentos o insumos para esta emergencia.
+                                            @else
+                                                Aún no se han registrado entregas físicas de medicamentos para esta receta
+                                                en el sistema de farmacia.
+                                            @endif
                                         </p>
                                     </div>
                                 </div>
@@ -505,6 +616,7 @@
                         @endif
                     </div>
                 </div>
+                @endif
             </div>
         </div>
     </div>

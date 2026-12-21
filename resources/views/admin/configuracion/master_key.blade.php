@@ -64,8 +64,6 @@
             </div>
         </div>
     </div>
-</x-app-layout>
-
 @push('js')
     <script>
         document.getElementById('togglePassword')?.addEventListener('click', function () {
@@ -81,3 +79,4 @@
         });
     </script>
 @endpush
+</x-app-layout>

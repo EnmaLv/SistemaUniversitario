@@ -57,7 +57,7 @@
                             </label>
                             @canRoute('admin.maestros.categorias.store')
                                 <a href="{{ route('admin.maestros.categorias.index') }}"
-                                    class="text-[10px] font-bold transition-colors {{ $esMedicamento ? 'text-sky-600 hover:text-sky-700' : 'text-rose-700 hover:text-rose-800' }}">
+                                    class="text-[10px] font-bold transition-colors text-rose-700 hover:text-rose-800">
                                     + Nueva
                                 </a>
                             @endcanRoute
@@ -336,8 +336,7 @@
             </a>
 
             <button type="submit"
-                class="rd-submit-btn inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-white font-bold text-sm shadow-md active:scale-95 transition-all 
-                {{ $esMedicamento ? 'bg-sky-500 hover:bg-sky-700' : 'bg-red-800 hover:bg-red-900' }}">
+                class="rd-submit-btn inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-white font-bold text-sm shadow-md active:scale-95 transition-all bg-red-800 hover:bg-red-900">
                 <i class="fas fa-save text-xs"></i> {{ $modelo ? 'Actualizar' : 'Guardar' }}
             </button>
         </div>

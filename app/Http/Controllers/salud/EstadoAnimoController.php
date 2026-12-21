@@ -13,7 +13,8 @@ class EstadoAnimoController extends Controller
     {
         $buscar = $request->input('buscar');
         $estados = EstadoAnimo::buscarYPaginar($buscar);
-        return view('admin.psicologia.maestros.estado_animos.index', compact('estados', 'buscar'));
+        $valoresDisponibles = EstadoAnimo::valoresDisponibles();
+        return view('admin.psicologia.maestros.estado_animos.index', compact('estados', 'buscar', 'valoresDisponibles'));
     }
 
     public function create()

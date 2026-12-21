@@ -2,84 +2,86 @@
     <div class="pt-6 pb-12 min-h-[calc(100vh-4rem)]">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     @include('components.alert')
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-        <div>
-            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
-                Despacho y Control de Viajes
-            </h1>
-            <p class="mt-1 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
-                Bienvenido <span class="font-bold">{{ auth()->user()->persona->nombres_per ?? auth()->user()->name }}</span> ·
-                {{ \Carbon\Carbon::now()->format('d/m/Y') }}
-            </p>
-        </div>
-
-        <div class="flex items-center gap-3">
-            @canRoute('admin.transporte.maestros.bus_viajes.create')
-            <a href="{{ route('admin.transporte.maestros.bus_viajes.create') }}"
-                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-extrabold text-sm shadow-lg active:scale-95 transition-all">
-                <i class="fas fa-bus text-xs"></i>
-                <span>Programar nuevo viaje</span>
-            </a>
-            @endcanRoute
-        </div>
-    </div>
-
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-        class="p-2.5 rounded-2xl border shadow-sm mb-3 flex flex-col lg:flex-row lg:items-center gap-4">
-
-        <form action="{{ route('admin.transporte.maestros.bus_viajes.index') }}" method="GET" id="filterForm"
-            class="flex flex-col sm:flex-row items-center gap-3 w-full">
-
-            <div class="relative w-full lg:w-48 shrink-0">
-                <select name="estado" onchange="this.form.submit()"
-                    style="background-color: var(--input-bg); border-color: var(--border-color); color: var(--text-main);"
-                    class="w-full py-2.5 px-3 rounded-xl border text-xs font-bold focus:outline-none focus:ring-2 focus:ring-red-500 transition-all">
-                    <option value="todos" {{ request('estado') == 'todos' || !request('estado') ? 'selected' : '' }}>
-                        Todos los estados</option>
-                    <option value="programado" {{ request('estado') == 'programado' ? 'selected' : '' }}>Programados
-                    </option>
-                    <option value="en_curso" {{ request('estado') == 'en_curso' ? 'selected' : '' }}>En Curso</option>
-                    <option value="finalizado" {{ request('estado') == 'finalizado' ? 'selected' : '' }}>Finalizados
-                    </option>
-                    <option value="cancelado" {{ request('estado') == 'cancelado' ? 'selected' : '' }}>Cancelados
-                    </option>
-                </select>
-            </div>
-
-            <div class="relative w-full">
-                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-                    <i class="fas fa-search text-sm"></i>
+            {{-- Encabezado de la página --}}
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
+                        Despacho y Control de Viajes
+                    </h1>
+                    <p class="mt-1 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
+                        Bienvenido <span class="font-bold">{{ auth()->user()->persona->nombres_per ?? auth()->user()->name }}</span> ·
+                        {{ \Carbon\Carbon::now()->format('d/m/Y') }}
+                    </p>
                 </div>
-                <input type="text" name="buscar" value="{{ request('buscar') }}"
-                    placeholder="Buscar bus, ruta, chofer..."
-                    style="background-color: var(--input-bg); border-color: var(--border-color); color: var(--text-main);"
-                    class="w-full pl-10 pr-10 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500 transition-all">
-                <button type="submit"
-                    class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-red-600 transition-colors">
-                    <i class="fas fa-arrow-right text-xs"></i>
-                </button>
+
+                <div class="flex items-center gap-3">
+                    @canRoute('admin.transporte.maestros.bus_viajes.create')
+                    <a href="{{ route('admin.transporte.maestros.bus_viajes.create') }}"
+                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                        <i class="fas fa-plus text-xs"></i>
+                        <span>Programar nuevo viaje</span>
+                    </a>
+                    @endcanRoute
+                </div>
             </div>
-        </form>
-    </div>
 
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-        class="rounded-2xl border shadow-sm overflow-hidden">
+            {{-- Card de Buscador + Filtro --}}
+            <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                class="p-2.5 rounded-2xl border shadow-sm mb-3 flex flex-col lg:flex-row lg:items-center gap-4">
 
-        <div class="overflow-x-auto" id="printArea">
-            <table class="w-full text-left border-collapse">
-                <thead>
-                    <tr
-                        class="bg-gray-50/50 dark:bg-black/20 border-b border-gray-100 dark:border-gray-800 text-[13px] font-black uppercase tracking-wider">
-                        <th class="px-6 py-4 text-center" style="width: 60px;">#</th>
-                        <th class="px-6 py-4 text-center">Vehículo</th>
-                        <th class="px-6 py-4 text-center">Ruta Asignada</th>
-                        <th class="px-6 py-4 text-center">Conductor</th>
-                        <th class="px-6 py-4 text-center">Turno</th>
-                        <th class="px-6 py-4 text-center">Inicio / Registro</th>
-                        <th class="px-6 py-4 text-center" style="width: 130px;">Estado</th>
-                        <th class="px-6 py-4 text-center" style="width: 120px;">Acciones</th>
-                    </tr>
-                </thead>
+                <form action="{{ route('admin.transporte.maestros.bus_viajes.index') }}" method="GET" id="filterForm"
+                    class="flex flex-col sm:flex-row items-center gap-3 w-full">
+
+                    <div class="relative w-full lg:w-48 shrink-0">
+                        <select name="estado" onchange="this.form.submit()"
+                            style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
+                            class="w-full py-2.5 px-3 rounded-xl border text-xs font-bold focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all">
+                            <option value="todos" {{ request('estado') == 'todos' || !request('estado') ? 'selected' : '' }}>
+                                Todos los estados</option>
+                            <option value="programado" {{ request('estado') == 'programado' ? 'selected' : '' }}>Programados
+                            </option>
+                            <option value="en_curso" {{ request('estado') == 'en_curso' ? 'selected' : '' }}>En Curso</option>
+                            <option value="finalizado" {{ request('estado') == 'finalizado' ? 'selected' : '' }}>Finalizados
+                            </option>
+                            <option value="cancelado" {{ request('estado') == 'cancelado' ? 'selected' : '' }}>Cancelados
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="relative w-full">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+                            <i class="fas fa-search text-sm"></i>
+                        </div>
+                        <input type="text" name="buscar" value="{{ request('buscar') }}"
+                            placeholder="Buscar bus, ruta, chofer..."
+                            style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
+                            class="w-full pl-10 pr-10 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all">
+                        <button type="submit"
+                            class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-red-600 transition-colors">
+                            <i class="fas fa-arrow-right text-xs"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                class="rounded-2xl border shadow-sm overflow-hidden">
+
+                <div class="overflow-x-auto" id="printArea">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr
+                                class="bg-gray-50/50 dark:bg-black/20 border-b border-gray-100 dark:border-gray-800 text-[13px] font-black uppercase tracking-wider">
+                                <th class="px-6 py-4 text-center">#</th>
+                                <th class="px-6 py-4 text-center">Vehículo</th>
+                                <th class="px-6 py-4 text-center">Ruta Asignada</th>
+                                <th class="px-6 py-4 text-center">Conductor</th>
+                                <th class="px-6 py-4 text-center">Turno</th>
+                                <th class="px-6 py-4 text-center">Inicio / Registro</th>
+                                <th class="px-6 py-4 text-center">Estado</th>
+                                <th class="px-6 py-4 text-center">Acciones</th>
+                            </tr>
+                        </thead>
 
                 <tbody class="divide-y divide-gray-100 dark:divide-gray-800/60 text-xs font-medium">
                     @forelse($viajes as $viaje)
@@ -174,7 +176,7 @@
 
                                 @if (in_array($viaje->estado_viaje_vjt, ['programado', 'en_curso']))
                                     @canRoute('admin.transporte.maestros.bus_viajes.cancelar')
-                                    <button type="button" onclick="abrirModalCancelar({{ $viaje->id_vjt }})"
+                                    <button type="button" onclick="event.stopPropagation(); abrirModalCancelar({{ $viaje->id_vjt }})"
                                         class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-amber-500 hover:bg-amber-100 dark:hover:bg-amber-950/50 transition-colors"
                                         title="Cancelar Viaje">
                                         <i class="fas fa-ban text-xs"></i>
@@ -184,7 +186,7 @@
 
                                 @if (in_array($viaje->estado_viaje_vjt, ['programado', 'en_curso']))
                                     @canRoute('admin.transporte.maestros.bus_viajes.destroy')
-                                    <button type="button" onclick="confirmarEliminar({{ $viaje->id_vjt }})"
+                                    <button type="button" onclick="event.stopPropagation(); confirmarEliminar({{ $viaje->id_vjt }})"
                                         class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-950/50 transition-colors"
                                         title="Eliminar Viaje">
                                         <i class="fas fa-trash-alt text-xs"></i>
@@ -196,7 +198,7 @@
                                     onclick="event.stopPropagation()"
                                     class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-sky-500 hover:bg-sky-100 dark:hover:bg-sky-950/50 transition-colors"
                                     title="Ver en Mapa">
-                                    <i class="fas fa-map-marked-alt text-xs"></i>
+                                    <i class="fas fa-eye text-xs"></i>
                                 </a>
 
                                 @canRoute('admin.transporte.maestros.bus_viajes.destroy')

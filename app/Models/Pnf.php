@@ -20,6 +20,7 @@ class Pnf extends Model
     protected $fillable = [
         'codigo_prg',
         'nombre_prg',
+        'correo_coordinacion_prg',
         'status_id'
     ];
 
@@ -38,7 +39,11 @@ class Pnf extends Model
 
         $query = self::query();
         if ($request->filled('buscar')) {
-            $query->where('nombre_prg', 'LIKE', "%{$request->buscar}%");
+            $buscar = '%' . mb_strtolower(trim((string) $request->buscar)) . '%';
+            $query->where(function ($q) use ($buscar) {
+                $q->whereRaw('LOWER(nombre_prg) LIKE ?', [$buscar])
+                    ->orWhereRaw("LOWER(COALESCE(correo_coordinacion_prg, '')) LIKE ?", [$buscar]);
+            });
         }
 
         $estatus = $request->input('status_id', 1);
@@ -49,29 +54,41 @@ class Pnf extends Model
 
     public static function createPnf(Request $request, array $data = [])
     {
-        $pnf = Pnf::where('nombre_prg', $request->nombre)->first();
+        $nombreNormalizado = mb_strtolower(trim((string) $request->nombre));
+        $pnf = Pnf::whereRaw('LOWER(nombre_prg) = ?', [$nombreNormalizado])->first();
         if ($pnf) {
             return redirect()->route('admin.maestros.pnf.index')->with('error', 'El PNF ya existe. Intente con otro nombre.');
         }
 
+        $correo = $request->filled('correo_coordinacion_prg')
+            ? mb_strtolower(trim((string) $request->input('correo_coordinacion_prg')))
+            : null;
+
         return Pnf::create([
-            'codigo_prg' => self::generarCodigo($request->nombre),
-            'nombre_prg' => $request->nombre,
-            'status_id' => self::STATUS_ACTIVO,
+            'codigo_prg'              => self::generarCodigo($request->nombre),
+            'nombre_prg'              => $request->nombre,
+            'correo_coordinacion_prg' => $correo,
+            'status_id'               => self::STATUS_ACTIVO,
         ]);
     }
 
     public static function updatePnf(Request $request, array $data = [])
     {
-        $pnf = Pnf::where('nombre_prg', $request->nombre)->first();
+        $nombreNormalizado = mb_strtolower(trim((string) $request->nombre));
+        $pnf = Pnf::whereRaw('LOWER(nombre_prg) = ?', [$nombreNormalizado])->first();
 
-        if ($pnf && $pnf->id_prg != $request->id && $pnf->nombre_prg == $request->nombre) {
+        if ($pnf && (int) $pnf->id_prg !== (int) $request->id) {
             return redirect()->route('admin.maestros.pnf.edit', $pnf->id_prg)->with('error', 'El PNF ya existe. Intente con otro nombre.');
         }
 
+        $correo = $request->filled('correo_coordinacion_prg')
+            ? mb_strtolower(trim((string) $request->input('correo_coordinacion_prg')))
+            : null;
+
         return Pnf::where('id_prg', $request->id)->update([
-            'nombre_prg' => strtoupper($request->nombre),
-            'status_id' => $request->status_id,
+            'nombre_prg'              => mb_strtoupper(trim((string) $request->nombre)),
+            'correo_coordinacion_prg' => $correo,
+            'status_id'               => $request->status_id,
         ]);
     }
 

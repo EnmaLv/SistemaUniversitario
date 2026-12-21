@@ -12,7 +12,7 @@ trait ConvierteAMayusculas
         static::saving(function ($model) {
             if (property_exists($model, 'mayusculas') && is_array($model->mayusculas)) {
                 foreach ($model->mayusculas as $campo) {
-                    if (isset($model->{$campo}) && $model->{$campo} !== null) {
+                    if ($model->isDirty($campo) && isset($model->{$campo}) && $model->{$campo} !== null) {
                         $model->{$campo} = mb_strtoupper($model->{$campo});
                     }
                 }

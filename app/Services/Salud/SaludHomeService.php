@@ -135,8 +135,12 @@ class SaludHomeService
 
             // Receta y dispensaciones
             if ($c->receta) {
-                $resumen['total_recetas']++;
-                $totalConReceta++;
+                $esRecetaMedica = $c->receta->esRecetaMedica();
+
+                if ($esRecetaMedica) {
+                    $resumen['total_recetas']++;
+                    $totalConReceta++;
+                }
 
                 $estaCompleta = true;
                 foreach ($c->receta->detalles as $det) {
@@ -150,7 +154,9 @@ class SaludHomeService
                     if ((float) $det->cantidad_drm < (float) $det->cantidad_prescrita_drm) $estaCompleta = false;
                 }
 
-                if ((int) $c->receta->status_id === RecetasMedica::STATUS_INACTIVO) {
+                if (!$esRecetaMedica) {
+                    $resumen['estado_recetas']['Sin receta']++;
+                } elseif ((int) $c->receta->status_id === RecetasMedica::STATUS_INACTIVO) {
                     $resumen['estado_recetas']['Anulada']++;
                 } elseif ($estaCompleta && count($c->receta->detalles) > 0) {
                     $resumen['estado_recetas']['Completa']++;

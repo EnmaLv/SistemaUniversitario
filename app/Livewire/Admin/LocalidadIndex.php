@@ -78,6 +78,14 @@ class LocalidadIndex extends Component
         $this->mun_id = null;
     }
 
+    #[On('preparar-crear-localidad')]
+    public function prepararCrear()
+    {
+        $this->resetInputFields();
+        $this->resetValidation();
+        $this->dispatch('abrir-modal-crear-localidad');
+    }
+
     public function resetInputFields()
     {
         $this->nombre_par = '';
@@ -126,6 +134,7 @@ class LocalidadIndex extends Component
 
     public function edit($id)
     {
+        $this->resetValidation();
         $localidad = Localidad::with('municipio.estado')->findOrFail($id);
 
         $this->localidad_id = $localidad->id_par;
@@ -138,9 +147,12 @@ class LocalidadIndex extends Component
                 ->where('status_id', 1)
                 ->orderBy('nombre_mun', 'asc')
                 ->get();
+        } else {
+            $this->municipios = [];
         }
 
         $this->updateMode = true;
+        $this->dispatch('abrir-modal-editar-localidad');
     }
 
     public function update()
@@ -153,11 +165,13 @@ class LocalidadIndex extends Component
             'mun_id' => $this->mun_id,
         ]);
 
+        $this->resetInputFields();
+
         $this->dispatch(
             'swal',
             icon: 'success',
             title: 'Actualizado',
-            text: 'Estado actualizado Exitosamente.'
+            text: 'Localidad actualizada Exitosamente.'
         );
     }
 

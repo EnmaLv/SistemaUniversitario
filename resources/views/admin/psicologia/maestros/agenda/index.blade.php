@@ -13,12 +13,74 @@
     <div class="py-2">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
             <div
-                class="w-full rounded-xl font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-indigo-500' }} transition-all">
+                class="w-full rounded-xl font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-red-500' }} transition-all">
                 <div class="p-6 sm:p-8 text-gray-900 dark:text-gray-100">
 
                     <x-psicologo-selector :psicologos="$psicologos" :psicologoId="$psicologoId" />
 
                     @include('components.alert')
+
+                    @if (!empty($posposicionesPendientes) && $posposicionesPendientes->isNotEmpty())
+                        <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                            class="mb-6 rounded-2xl border border-amber-300 dark:border-amber-800 p-5 shadow-sm">
+                            <div class="flex items-center gap-2 mb-3">
+                                <i class="fas fa-clock text-amber-600"></i>
+                                <h4 class="text-sm font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                                    Solicitudes de Posponer Citas ({{ $posposicionesPendientes->count() }})
+                                </h4>
+                            </div>
+                            <div class="space-y-3">
+                                @foreach ($posposicionesPendientes as $posp)
+                                    <div class="rounded-xl border p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-amber-50/40 dark:bg-amber-950/20"
+                                        style="border-color: var(--border-color);">
+                                        <div class="space-y-1 text-xs">
+                                            <p class="font-extrabold text-sm" style="color: var(--text-main);">
+                                                {{ $posp->paciente_nombre }}
+                                                @if (($posp->tipo_cita_cps ?? 'regular') === 'cambio_pnf')
+                                                    <span class="ml-2 px-2 py-0.5 rounded-md text-[10px] font-bold bg-red-100 text-red-800">Cambio de PNF</span>
+                                                @endif
+                                            </p>
+                                            <p class="text-gray-600 dark:text-gray-300">
+                                                <strong>Actual:</strong> {{ $posp->fecha_cps ? \Carbon\Carbon::parse($posp->fecha_cps)->format('d/m/Y') : '-' }} ({{ $posp->hora_cps ? \Carbon\Carbon::parse($posp->hora_cps)->format('g:i A') : '' }})
+                                                ·
+                                                <strong class="text-amber-700 dark:text-amber-300">Propuesta paciente:</strong>
+                                                {{ $posp->fecha_propuesta_paciente_cps ? \Carbon\Carbon::parse($posp->fecha_propuesta_paciente_cps)->format('d/m/Y') : '-' }}
+                                                ({{ $posp->propuesta_bloque_seleccionado_cps ?: ($posp->hora_propuesta_paciente_cps ? \Carbon\Carbon::parse($posp->hora_propuesta_paciente_cps)->format('g:i A') : '') }})
+                                            </p>
+                                            @if (!empty($posp->motivo_posponer_cps))
+                                                <p class="italic text-gray-500 dark:text-gray-400">Motivo: "{{ $posp->motivo_posponer_cps }}"</p>
+                                            @endif
+                                        </div>
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <form method="POST" action="{{ route('admin.psicologia.maestros.citas.resolver_posponer', $posp->id_cps) }}" class="inline">
+                                                @csrf
+                                                @method('PATCH')
+                                                <input type="hidden" name="accion" value="aceptar">
+                                                <button type="submit"
+                                                    class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all">
+                                                    <i class="fas fa-check mr-1"></i> Aceptar cambio
+                                                </button>
+                                            </form>
+                                            <form method="POST" action="{{ route('admin.psicologia.maestros.citas.resolver_posponer', $posp->id_cps) }}" class="inline">
+                                                @csrf
+                                                @method('PATCH')
+                                                <input type="hidden" name="accion" value="rechazar">
+                                                <button type="submit"
+                                                    class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all">
+                                                    <i class="fas fa-times mr-1"></i> Rechazar
+                                                </button>
+                                            </form>
+                                            <button type="button"
+                                                onclick="openReasignarPosponerModal({{ $posp->id_cps }}, '{{ route('admin.psicologia.maestros.citas.resolver_posponer', $posp->id_cps) }}')"
+                                                class="px-3.5 py-2 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-bold transition-all">
+                                                <i class="fas fa-calendar-edit mr-1"></i> Reasignar fecha
+                                            </button>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
                     @if (session('error'))
                         <div
                             class="p-4 mb-6 text-sm text-rose-800 dark:text-rose-300 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 flex items-center gap-3">
@@ -31,122 +93,95 @@
                         </div>
                     @endif
 
-                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 mt-4 w-full">
-                        <div class="flex-shrink-0">
-                            <h3
-                                class="text-3xl font-black text-gray-900 dark:text-white tracking-tight whitespace-nowrap">
-                                Mi Agenda
-                            </h3>
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 mt-2 w-full">
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
+                                    Mi Agenda
+                                </h1>
+                                @if (!empty($lapsoActivo))
+                                    <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                                        Lapso {{ $lapsoActivo->codigo_laa }}
+                                    </span>
+                                @endif
+                            </div>
                             <p class="mt-1 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
-                                Gestiona las citas y programación de atención.
+                                {{ ucfirst(\Carbon\Carbon::now()->locale('es')->isoFormat('dddd DD [de] MMMM, YYYY')) }} · Arrastra un paciente a una hora libre o haz clic en un bloque.
                             </p>
                         </div>
 
-                        <div
-                            class="flex flex-col md:flex-row md:flex-nowrap items-stretch md:items-center justify-start md:justify-end gap-2 sm:gap-3 w-full md:w-auto overflow-x-auto invisible-scrollbar pb-1">
-                            <div
-                                class="flex items-center justify-center gap-2.5 bg-sky-600 hover:bg-sky-600/90 text-white px-4 h-12 rounded-2xl shadow-sm flex-shrink-0 w-full md:w-auto transition-all">
-                                <svg class="w-4 h-4 opacity-90" fill="none" stroke="currentColor"
-                                    viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
-                                        d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                </svg>
-                                <div class="flex flex-col leading-none text-left">
-                                    <span class="text-[8px] font-extrabold uppercase tracking-wider opacity-80">Fecha de
-                                        hoy</span>
-                                    <span
-                                        class="text-[11px] sm:text-[12px] font-extrabold uppercase tracking-wide whitespace-nowrap">
-                                        {{ \Carbon\Carbon::now()->locale('es')->isoFormat('ddd DD MMM, YYYY') }}
-                                    </span>
-                                </div>
-                            </div>
-
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
                             @if ($view === 'list')
                                 <button type="button"
                                     onclick="document.getElementById('filterModal').classList.remove('hidden'); document.getElementById('filterModal').classList.add('flex');"
-                                    class="flex items-center justify-center gap-2 bg-sky-600 hover:bg-sky-700 text-white px-4 h-12 rounded-2xl shadow-sm transition-all flex-shrink-0 w-full md:w-auto"
-                                    title="Filtrar Fechas">
-                                    <svg class="w-4 h-4 opacity-90" fill="none" stroke="currentColor"
-                                        viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
-                                            d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-                                    </svg>
-                                    <div class="flex flex-col leading-none">
-                                        <span
-                                            class="text-[12px] font-extrabold uppercase tracking-wider whitespace-nowrap">Filtrar</span>
-                                    </div>
+                                    class="inline-flex items-center gap-2 rounded-xl bg-red-800 hover:bg-red-900 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-all">
+                                    <i class="fas fa-filter text-[11px]"></i> Filtrar
                                 </button>
                             @endif
 
                             @if ($view !== 'list')
-                                <div style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
-                                    class="flex items-center justify-between md:justify-center gap-1 border border-gray-200 dark:border-gray-700/60 p-1 h-12 rounded-2xl shadow-sm flex-shrink-0 w-full md:w-auto">
+                                <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                                    class="inline-flex items-center gap-1 rounded-xl border p-1 shadow-xs">
                                     <a href="{{ route('admin.psicologia.maestros.agenda.index', ['view' => $view, 'date' => ($view === 'month' ? $currentDate->copy()->subMonth() : $currentDate->copy()->subWeek())->toDateString(), 'psicologo_id' => $psicologoId]) }}"
-                                        class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-white dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-all flex-shrink-0">
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M15 19l-7-7 7-7" />
-                                        </svg>
+                                        class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 text-gray-500 dark:text-gray-400 transition-colors"
+                                        title="Anterior">
+                                        <i class="fas fa-chevron-left text-xs"></i>
                                     </a>
-                                    <span
-                                        class="px-2 sm:px-4 text-[10px] sm:text-[11px] font-black text-gray-800 dark:text-gray-200 min-w-[110px] sm:min-w-[130px] text-center uppercase tracking-wider leading-none whitespace-nowrap">
+                                    <span class="px-2.5 text-xs font-extrabold uppercase tracking-wide whitespace-nowrap" style="color: var(--text-main);">
                                         @if ($view === 'month')
                                             {{ $currentDate->translatedFormat('F Y') }}
                                         @else
-                                            Semana {{ ceil($currentDate->day / 7) }}
+                                            Semana {{ ceil($currentDate->day / 7) }} · {{ $currentDate->translatedFormat('M Y') }}
                                         @endif
                                     </span>
                                     <a href="{{ route('admin.psicologia.maestros.agenda.index', ['view' => $view, 'date' => ($view === 'month' ? $currentDate->copy()->addMonth() : $currentDate->copy()->addWeek())->toDateString(), 'psicologo_id' => $psicologoId]) }}"
-                                        class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-white dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-all flex-shrink-0">
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M9 5l7 7-7 7" />
-                                        </svg>
+                                        class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 text-gray-500 dark:text-gray-400 transition-colors"
+                                        title="Siguiente">
+                                        <i class="fas fa-chevron-right text-xs"></i>
+                                    </a>
+                                    <a href="{{ route('admin.psicologia.maestros.agenda.index', ['view' => $view, 'date' => now()->toDateString(), 'psicologo_id' => $psicologoId]) }}"
+                                        class="ml-0.5 px-2.5 py-1 rounded-lg text-[11px] font-bold hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
+                                        style="color: var(--color-primary);">
+                                        Hoy
                                     </a>
                                 </div>
                             @endif
 
-                            <div style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
-                                class="border border-gray-200/60 dark:border-gray-700/60 p-1 h-12 rounded-2xl flex items-center justify-center md:justify-start gap-1 flex-shrink-0 w-full md:w-auto">
-                                <a href="{{ route('admin.psicologia.maestros.agenda.index', ['view' => 'month', 'date' => $currentDate->toDateString(), 'psicologo_id' => $psicologoId]) }}"
-                                    class="flex-1 md:flex-none px-3 sm:px-4 h-9 flex items-center justify-center rounded-xl text-[9px] sm:text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap {{ $view === 'month' ? 'bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 hover:bg-sky-100 dark:hover:bg-sky-900/50 border border-sky-100 dark:border-sky-800/40' : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200' }}"
-                                    title="Vista Mensual">Mes</a>
-
+                            <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                                class="inline-flex items-center rounded-xl border p-1 shadow-xs">
                                 <a href="{{ route('admin.psicologia.maestros.agenda.index', ['view' => 'week', 'date' => $currentDate->toDateString(), 'psicologo_id' => $psicologoId]) }}"
-                                    class="flex-1 md:flex-none px-3 sm:px-4 h-9 flex items-center justify-center rounded-xl text-[9px] sm:text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap {{ $view === 'week' ? 'bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 hover:bg-sky-100 dark:hover:bg-sky-900/50 border border-sky-100 dark:border-sky-800/40' : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200' }}"
-                                    title="Vista Semanal">Semana</a>
-
+                                    class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all {{ $view === 'week' ? 'bg-red-800 text-white shadow-xs' : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200' }}">
+                                    Semana
+                                </a>
+                                <a href="{{ route('admin.psicologia.maestros.agenda.index', ['view' => 'month', 'date' => $currentDate->toDateString(), 'psicologo_id' => $psicologoId]) }}"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all {{ $view === 'month' ? 'bg-red-800 text-white shadow-xs' : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200' }}">
+                                    Mes
+                                </a>
                                 <a href="{{ route('admin.psicologia.maestros.agenda.index', ['view' => 'list', 'date' => $currentDate->toDateString(), 'psicologo_id' => $psicologoId]) }}"
-                                    class="px-3 h-9 flex items-center justify-center rounded-xl transition-all flex-shrink-0 {{ $view === 'list' ? 'bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 hover:bg-sky-100 dark:hover:bg-sky-900/50 border border-sky-100 dark:border-sky-800/40' : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200' }}"
-                                    title="Historial de Sesiones">
-                                    <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor"
-                                        viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                    </svg>
+                                    class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all {{ $view === 'list' ? 'bg-red-800 text-white shadow-xs' : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200' }}">
+                                    Historial
                                 </a>
-
-                                <a href="{{ route('admin.psicologia.maestros.agenda.estadisticas', ['format' => 'html', 'psicologo_id' => $psicologoId]) }}"
-                                    class="px-3 h-9 flex items-center justify-center rounded-xl text-gray-400 hover:bg-sky-100 dark:hover:bg-sky-900/50 transition-all font-black text-[10px] uppercase tracking-wider gap-1.5 flex-shrink-0"
-                                    title="Panel Estadístico">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                                    </svg>
-                                </a>
-
-                                @canRoute('admin.psicologia.maestros.agenda.exportarPdf')
-                                <a href="{{ route('admin.psicologia.maestros.agenda.exportarPdf', ['view' => $view, 'date' => $currentDate->toDateString(), 'psicologo_id' => $psicologoId]) }}"
-                                    target="_blank"
-                                    class="px-3 h-9 flex items-center justify-center rounded-xl text-gray-500 dark:text-gray-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all font-black tracking-wider gap-1.5 flex-shrink-0"
-                                    title="Imprimir Agenda en PDF">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                                    </svg>
-                                </a>
-                                @endcanRoute
                             </div>
+
+                            <a href="{{ route('admin.psicologia.maestros.agenda.estadisticas', ['format' => 'html', 'psicologo_id' => $psicologoId]) }}"
+                                class="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold hover:opacity-80 transition-all"
+                                style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
+                                title="Panel Estadístico">
+                                <i class="fas fa-chart-bar text-[11px]"></i>
+                                <span class="hidden sm:inline">Estadísticas</span>
+                            </a>
+
+                            @canRoute('admin.psicologia.maestros.agenda.exportarPdf')
+                            <a href="{{ route('admin.psicologia.maestros.agenda.exportarPdf', ['view' => $view, 'date' => $currentDate->toDateString(), 'psicologo_id' => $psicologoId]) }}"
+                                target="_blank"
+                                class="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold hover:opacity-80 transition-all"
+                                style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
+                                title="Imprimir Agenda en PDF">
+                                <i class="fas fa-file-pdf text-[11px] text-rose-600 dark:text-rose-400"></i>
+                                <span class="hidden sm:inline">PDF</span>
+                            </a>
+                            @endcanRoute
                         </div>
                     </div>
 
@@ -168,10 +203,10 @@
                                             class="block mb-1.5 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-wider"
                                             for="pendingFilter">Paciente</label>
                                         <input id="pendingFilter" type="text"
-                                            class="w-full rounded-2xl border border-gray-200 dark:border-gray-700/60 bg-gray-50 dark:bg-gray-900/50 px-4 py-2.5 text-sm focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 transition-all placeholder-gray-400 dark:placeholder-gray-500 font-medium text-gray-900 dark:text-white pr-10"
+                                            class="w-full rounded-2xl border border-gray-200 dark:border-gray-700/60 bg-gray-50 dark:bg-gray-900/50 px-4 py-2.5 text-sm focus:border-red-600 focus:ring-2 focus:ring-red-600/20 transition-all placeholder-gray-400 dark:placeholder-gray-500 font-medium text-gray-900 dark:text-white pr-10"
                                             placeholder="Buscar..." />
                                         <div id="searchSpinner" class="absolute right-3 top-[34px] hidden">
-                                            <svg class="animate-spin h-4 w-4 text-sky-600"
+                                            <svg class="animate-spin h-4 w-4 text-red-600"
                                                 xmlns="http://www.w3.org/2000/svg" fill="none"
                                                 viewBox="0 0 24 24">
                                                 <circle class="opacity-25" cx="12" cy="12" r="10"
@@ -187,7 +222,7 @@
                                             class="block mb-1.5 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-wider"
                                             for="priorityFilter">Prioridad</label>
                                         <select id="priorityFilter"
-                                            class="w-full rounded-2xl border border-gray-200 dark:border-gray-700/60 bg-gray-50 dark:bg-gray-900/50 px-4 py-2.5 text-sm focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 transition-all font-medium text-gray-900 dark:text-white">
+                                            class="w-full rounded-2xl border border-gray-200 dark:border-gray-700/60 bg-gray-50 dark:bg-gray-900/50 px-4 py-2.5 text-sm focus:border-red-600 focus:ring-2 focus:ring-red-600/20 transition-all font-medium text-gray-900 dark:text-white">
                                             <option value="">Todas</option>
                                             @foreach ($prioridadesDisponibles as $prioridad)
                                                 <option value="{{ $prioridad->nombre_pat }}">
@@ -205,43 +240,43 @@
                             class="{{ $view === 'week' ? 'xl:col-span-3' : 'w-full' }} relative order-1 xl:order-2">
                             <div id="agendaMainView" class="transition-all duration-300 w-full rounded-3xl">
                                 @if ($view === 'month')
-                                    <div
-                                        class="bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700/60 shadow-sm overflow-x-auto overflow-y-auto max-h-[calc(100vh-250px)] invisible-scrollbar relative">
+                                    <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                                        class="bg-white dark:bg-gray-800 rounded-2xl border shadow-sm overflow-x-auto overflow-y-auto max-h-[calc(100vh-250px)] invisible-scrollbar relative">
                                         <div class="min-w-[700px]">
-                                            <div style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
-                                                class="grid grid-cols-7 border-b border-gray-200 dark:border-gray-700/60 bg-gray-50/90 dark:bg-gray-800/90 backdrop-blur-md sticky top-0 z-10">
-                                                @foreach (['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁ'] as $diaLabel)
+                                            <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                                                class="grid grid-cols-7 border-b sticky top-0 z-10">
+                                                @foreach (['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'] as $diaLabel)
                                                     <div
-                                                        class="py-4 text-center text-[10px] bg-gray-200/50 dark:bg-black/20 font-black text-gray-600 dark:text-gray-400 uppercase tracking-wider">
+                                                        class="py-3 text-center text-[11px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                                                         {{ $diaLabel }}</div>
                                                 @endforeach
                                             </div>
-                                            <div style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
+                                            <div style="background-color: var(--bg-card); border-color: var(--border-color);"
                                                 class="grid grid-cols-7">
                                                 @foreach ($calendarioData as $data)
                                                     <div onclick="openDailyAgenda(this, '{{ $data['date'] }}')"
-                                                        class="min-h-[120px] p-2 border-b border-r border-gray-100 dark:border-gray-700/40 relative group cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700/30 transition-all {{ !$data['isCurrentMonth'] ? 'bg-gray-200/30 dark:bg-gray-900/80' : '' }} {{ $data['isToday'] ? 'bg-sky-200/70 dark:bg-sky-600/10 hover:bg-sky-200 dark:hover:bg-sky-700/30' : '' }}"
+                                                        class="min-h-[115px] p-2.5 border-b border-r border-dashed border-gray-200 dark:border-gray-800 relative group cursor-pointer hover:bg-red-50/30 dark:hover:bg-white/[0.03] transition-colors {{ !$data['isCurrentMonth'] ? 'opacity-45' : '' }} {{ $data['isToday'] ? 'bg-red-50/40 dark:bg-red-950/15' : '' }}"
                                                         data-date="{{ $data['date'] }}">
                                                         <div class="flex justify-between items-start mb-2">
                                                             <span
-                                                                class="text-xs font-black {{ $data['isToday'] ? 'w-7 h-7 bg-sky-600 text-white rounded-xl flex items-center justify-center shadow-sm' : ($data['isCurrentMonth'] ? 'text-gray-900 dark:text-gray-200' : 'text-gray-300 dark:text-gray-600') }}">
+                                                                class="text-xs font-extrabold {{ $data['isToday'] ? 'w-7 h-7 bg-red-800 text-white rounded-lg flex items-center justify-center shadow-xs' : ($data['isCurrentMonth'] ? 'text-gray-800 dark:text-gray-200' : 'text-gray-400 dark:text-gray-600') }}">
                                                                 {{ $data['day'] }}
                                                             </span>
                                                         </div>
                                                         <div
-                                                            class="space-y-1 overflow-y-auto max-h-[80px] custom-scrollbar pointer-events-none">
+                                                            class="space-y-1 overflow-y-auto max-h-[78px] custom-scrollbar pointer-events-none">
                                                             @foreach ($data['citas']->where('estado_cita_cps', '!=', 'cancelada') as $cita)
                                                                 <div
-                                                                    class="px-2 py-1 rounded-lg text-[9px] font-extrabold truncate
+                                                                    class="px-2 py-1 rounded-lg text-[10px] font-bold truncate border
                                                                     {{ $cita->estado_cita_cps === 'confirmada'
-                                                                        ? 'bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-800/60'
+                                                                        ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60'
                                                                         : ($cita->estado_cita_cps === 'realizada'
-                                                                            ? 'bg-sky-100 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-800/60'
+                                                                            ? 'bg-red-50 dark:bg-red-950/30 text-red-800 dark:text-red-300 border-red-200 dark:border-red-800/60'
                                                                             : ($cita->estado_cita_cps === 'no_asistio'
-                                                                                ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60'
-                                                                                : 'bg-gray-100 dark:bg-gray-700/60 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-600')) }}">
+                                                                                ? 'bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60'
+                                                                                : 'bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-gray-700')) }}">
                                                                     {{ $cita->hora_cps ? \Carbon\Carbon::parse($cita->hora_cps)->format('g:i A') : 'S/H' }}
-                                                                    - {{ $cita->paciente->persona->nombres_per }}
+                                                                    · {{ $cita->paciente->persona->nombres_per }}
                                                                 </div>
                                                             @endforeach
                                                         </div>
@@ -293,7 +328,7 @@
                                                             class="group hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
                                                             <td class="py-4">
                                                                 <div class="flex items-center gap-3">
-                                                                    <div class="w-9 h-9 text-{{ $themeColor ?? 'indigo' }}-600 dark:text-{{ $themeColor ?? 'indigo' }}-400 border border-{{ $themeColor ?? 'indigo' }}-200 dark:border-{{ $themeColor ?? 'indigo me' }}-800/40 rounded-xl flex items-center justify-center text-xs font-black uppercase"
+                                                                    <div class="w-9 h-9 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800/40 rounded-xl flex items-center justify-center text-xs font-black uppercase"
                                                                         style="background-color: rgba(0,0,0,0.02);">
                                                                         {{ substr($cita->paciente->persona->nombres_per, 0, 1) }}
                                                                     </div>
@@ -337,13 +372,13 @@
                                                                 <span
                                                                     class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-[10px] font-bold border uppercase tracking-wider
                                                                     {{ $cita->estado_cita_cps === 'realizada'
-                                                                        ? 'border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400'
+                                                                        ? 'border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400'
                                                                         : ($cita->estado_cita_cps === 'cancelada'
                                                                             ? 'border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400'
                                                                             : ($cita->estado_cita_cps === 'rechazada'
                                                                                 ? 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400'
                                                                                 : ($cita->estado_cita_cps === 'confirmada'
-                                                                                    ? 'border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400'
+                                                                                    ? 'border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400'
                                                                                     : ($cita->estado_cita_cps === 'no_asistio'
                                                                                         ? 'border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400'
                                                                                         : 'border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-400')))) }}">
@@ -370,8 +405,9 @@
                                                                         'hora_programada_iso' => $cita->hora_cps ? \Carbon\Carbon::parse($cita->hora_cps)->format('H:i') : null,
                                                                         'cancelado_por' => $cita->cancelado_por_cps ?? null,
                                                                         'motivo_rechazo' => $cita->motivo_rechazo_propuesta_cps ?? null,
+                                                                        'solo_lectura' => true,
                                                                     ]) }})"
-                                                                    class="w-9 h-9 rounded-xl border border-gray-200 dark:border-gray-700/60 text-gray-400 hover:text-{{ $themeColor ?? 'indigo' }}-600 hover:border-{{ $themeColor ?? 'indigo' }}-300 inline-flex items-center justify-center transition-all active:scale-95">
+                                                                    class="w-9 h-9 rounded-xl border border-gray-200 dark:border-gray-700/60 text-gray-400 hover:text-red-700 hover:border-red-300 inline-flex items-center justify-center transition-all active:scale-95">
                                                                     <i class="fas fa-eye text-xs"></i>
                                                                 </button>
                                                             </td>
@@ -449,14 +485,16 @@
                                         @endphp
 
                                         <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-                                            class="overflow-x-auto overflow-y-auto max-h-[calc(100vh-250px)] rounded-3xl border border-gray-200 dark:border-gray-700/60 bg-white dark:bg-gray-800 shadow-sm invisible-scrollbar relative">
+                                            class="overflow-x-auto overflow-y-auto max-h-[calc(100vh-250px)] rounded-2xl border bg-white dark:bg-gray-800 shadow-sm invisible-scrollbar relative">
                                             <table
-                                                class="min-w-[800px] w-full divide-y divide-gray-300 dark:divide-gray-700/60 text-sm bg-gray-100/40 dark:bg-black/10">
+                                                class="min-w-[800px] w-full divide-y divide-gray-100 dark:divide-gray-800 text-sm"
+                                                style="background-color: var(--bg-card);">
                                                 <thead
-                                                    class="px-4 py-2 text-[10px] bg-gray-200/40 dark:bg-black/20 font-black uppercase tracking-wider text-center">
+                                                    class="text-[10px] font-black uppercase tracking-wider text-center border-b border-gray-200 dark:border-gray-800"
+                                                    style="background-color: var(--bg-card);">
                                                     <tr>
                                                         <th
-                                                            class="px-4 py-4 text-center text-[10px] font-black text-gray-900 dark:text-gray-300 uppercase tracking-wider border-r border-gray-300 dark:border-gray-700/60">
+                                                            class="px-4 py-3.5 text-center text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-wider border-r border-dashed border-gray-200 dark:border-gray-800">
                                                             Hora</th>
                                                         @foreach ($dias as $diaHeaderIndex => $dia)
                                                             @php
@@ -466,12 +504,12 @@
                                                                 $esHoy = $fechaColumna->isToday();
                                                             @endphp
                                                             <th
-                                                                class="px-4 py-3 text-center uppercase tracking-wider {{ $esHoy ? 'bg-sky-100/90 dark:bg-sky-950/30' : '' }}">
+                                                                class="px-3 py-3 text-center uppercase tracking-wider {{ $esHoy ? 'bg-red-50/50 dark:bg-red-950/20' : '' }}">
                                                                 <div class="flex flex-col items-center gap-1">
                                                                     <span
-                                                                        class="text-[10px] font-black {{ $esHoy ? 'text-sky-600 dark:text-sky-400' : 'text-gray-900 dark:text-gray-300' }} tracking-wider">{{ $dia }}</span>
+                                                                        class="text-[10px] font-black {{ $esHoy ? 'text-red-700 dark:text-red-400' : 'text-gray-500 dark:text-gray-400' }} tracking-wider">{{ $dia }}</span>
                                                                     <span
-                                                                        class="{{ $esHoy ? 'w-7 h-7 bg-sky-600 dark:bg-sky-700/30 text-white rounded-xl flex items-center justify-center text-[11px] font-black shadow-sm' : 'text-[13px] font-black text-gray-800 dark:text-gray-200' }}">
+                                                                        class="{{ $esHoy ? 'w-7 h-7 bg-red-800 text-white rounded-lg flex items-center justify-center text-[11px] font-black shadow-xs' : 'text-[13px] font-extrabold text-gray-800 dark:text-gray-200' }}">
                                                                         {{ $fechaColumna->day }}
                                                                     </span>
                                                                 </div>
@@ -479,7 +517,7 @@
                                                         @endforeach
                                                     </tr>
                                                 </thead>
-                                                <tbody class="divide-y divide-gray-300 dark:divide-gray-700/60">
+                                                <tbody class="divide-y divide-dashed divide-gray-200 dark:divide-gray-800">
                                                     @php $sectionActual = null; @endphp
                                                     @foreach ($intervalos as $intervalo)
                                                         @php
@@ -487,9 +525,9 @@
                                                         @endphp
 
                                                         @if ($sectionActual !== $seccion)
-                                                            <tr class="bg-gray-100/50 dark:bg-gray-900/40">
+                                                            <tr>
                                                                 <td colspan="6"
-                                                                    class="px-4 py-2 text-[11px] bg-gray-200/40 dark:bg-black/20 border-b border-gray-300 dark:border-gray-700/60 font-black uppercase tracking-wider text-center">
+                                                                    class="px-4 py-2 text-[10px] border-b border-gray-200 dark:border-gray-800 font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 text-left">
                                                                     {{ $seccion }}</td>
                                                             </tr>
                                                             @php $sectionActual = $seccion; @endphp
@@ -497,7 +535,7 @@
 
                                                         <tr class="disease-row">
                                                             <td
-                                                                class="px-4 py-4 text-center text-[10px] font-black text-gray-600 dark:text-gray-400 border-r border-gray-300 dark:border-gray-700/60">
+                                                                class="px-3 py-3 text-center text-[11px] font-bold text-gray-500 dark:text-gray-400 border-r border-dashed border-gray-200 dark:border-gray-800 whitespace-nowrap">
                                                                 {{ \Carbon\Carbon::parse($intervalo['inicio'])->format('g:i') }}
                                                                 -
                                                                 {{ \Carbon\Carbon::parse($intervalo['fin'])->format('g:i') }}
@@ -549,7 +587,6 @@
                                                                             'confirmada',
                                                                             'realizada',
                                                                             'no_asistio',
-                                                                            'pendiente',
                                                                         ]) &&
                                                                             $cita->fecha_cps &&
                                                                             $cita->fecha_cps->isSameDay($fechaDelDia) &&
@@ -713,13 +750,15 @@
                                                                         <button type="button"
                                                                             class="block-slot-button w-full p-3 text-center transition-all drop-zone group bg-gray-100/10 dark:bg-gray-900/10
                                                                                         {{ $assignedCita
-                                                                                            ? 'bg-sky-50 dark:bg-sky-950/40 border-sky-200 dark:border-sky-800/60 text-sky-600 dark:text-sky-400 shadow-sm'
+                                                                                            ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800/60 text-red-600 dark:text-red-400 shadow-sm'
                                                                                             : ((int) $horarioBloque->status_id === \App\Models\salud\Horario::STATUS_ACTIVE
-                                                                                                ? 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700/60 text-gray-900 dark:text-gray-300 hover:border-sky-300 dark:hover:border-sky-700 hover:shadow-sm'
+                                                                                                ? 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700/60 text-gray-900 dark:text-gray-300 hover:border-red-300 dark:hover:border-red-700 hover:shadow-sm'
                                                                                                 : 'bg-amber-50/50 dark:bg-amber-950/30 border-amber-200/80 dark:border-amber-800/50 text-amber-700 dark:text-amber-400 hover:border-amber-300 dark:hover:border-amber-700') }}"
                                                                             data-block-label="{{ $bloqueLabel }}"
                                                                             data-block-date="{{ $fechaDelDia }}"
                                                                             data-block-time="{{ $horarioBloque->hora_inicio_hpr }}"
+                                                                            data-block-start="{{ \Carbon\Carbon::parse($horarioBloque->hora_inicio_hpr)->format('H:i') }}"
+                                                                            data-block-end="{{ \Carbon\Carbon::parse($horarioBloque->hora_fin_hpr)->format('H:i') }}"
                                                                             data-block-active="{{ (int) $horarioBloque->status_id === \App\Models\salud\Horario::STATUS_ACTIVE ? 'true' : 'false' }}"
                                                                             data-pending-requests="{{ json_encode($citasEnSlot->map(fn($c) => ['id' => $c->id_cps, 'paciente' => $c->paciente->persona->nombres_per ?? ($c->paciente->persona->nombres_per ?? 'Paciente'), 'motivo' => $c->motivo_cps ?? 'Solicitud pendiente', 'estado' => $c->estado_cita_cps ?? 'pendiente'])->values()) }}"
                                                                             @if ($assignedCita) data-assigned-cita-id="{{ $assignedCita->id_cps }}"
@@ -744,16 +783,16 @@
                                                                                         class="flex items-center gap-1">
                                                                                         @if ($assignedCita->estado_cita_cps === 'realizada')
                                                                                             <span
-                                                                                                class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+                                                                                                class="w-1.5 h-1.5 rounded-full bg-red-700"></span>
                                                                                             @elseif ($assignedCita->estado_cita_cps === 'no_asistio')
                                                                                             <span
                                                                                                 class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
                                                                                         @else
                                                                                             <span
-                                                                                                class="w-1.5 h-1.5 rounded-full bg-sky-600"></span>
+                                                                                                class="w-1.5 h-1.5 rounded-full bg-red-800"></span>
                                                                                         @endif
                                                                                         <p
-                                                                                            class="text-[10px] font-black leading-tight truncate text-sky-600 dark:text-sky-400">
+                                                                                            class="text-[10px] font-black leading-tight truncate text-red-600 dark:text-red-400">
                                                                                             {{ $assignedCita->paciente->persona->nombres_per }}
                                                                                             {{ $assignedCita->paciente->persona->apellidos_per }}
                                                                                         </p>
@@ -841,7 +880,7 @@
                                         class="flex items-center justify-between border-b border-gray-200 dark:border-gray-700/60 pb-4 mb-6">
                                         <div>
                                             <button type="button" onclick="closeBlockManager()"
-                                                class="flex items-center gap-2 text-sky-600 hover:text-sky-700 dark:text-sky-400 font-extrabold text-sm uppercase tracking-wider mb-2">
+                                                class="flex items-center gap-2 text-red-600 hover:text-red-700 dark:text-red-400 font-extrabold text-sm uppercase tracking-wider mb-2">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor"
                                                     viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round"
@@ -899,7 +938,7 @@
                                                     class="text-[10px] font-black text-gray-400 dark:text-gray-400 uppercase tracking-wider">
                                                     Estado de Cita</h4>
                                                 <span id="blockConfirmationBadge"
-                                                    class="text-[9px] font-black px-2 py-0.5 rounded-full bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-800/60 uppercase tracking-wider hidden">Confirmado</span>
+                                                    class="text-[9px] font-black px-2 py-0.5 rounded-full bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/60 uppercase tracking-wider hidden">Confirmado</span>
                                             </div>
                                             <div id="blockConfirmedContainer"
                                                 class="w-full h-[320px] rounded-2xl border-2 border-dashed border-gray-200 dark:border-gray-700/60 bg-gray-50/50 dark:bg-gray-900/40 flex flex-col items-center justify-center p-8 text-center transition-all">
@@ -948,6 +987,7 @@
                     pendingList: '{{ route('admin.psicologia.maestros.agenda.pending.list') }}',
                     dailyCitas: '{{ route('admin.psicologia.maestros.agenda.daily_citas') }}'
                 },
+                lapsoMaxDate: '{{ $ventanaAgenda['max_date'] ?? now()->addDays(30)->toDateString() }}',
                 csrfToken: document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
             };
 
@@ -1021,12 +1061,12 @@
                         if (text) p.innerText = text;
 
                         const btnColor = options.btnColor ||
-                            'bg-sky-600 hover:bg-sky-700 shadow-sm';
+                            'bg-red-800 hover:bg-red-900 shadow-sm';
                         y.className =
                             `flex-1 py-3.5 px-6 ${btnColor} text-white rounded-2xl font-black text-xs uppercase tracking-wider transition-all`;
 
                         const iconColor = options.iconColor ||
-                            'bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border border-sky-100 dark:border-sky-900/30';
+                            'bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-100 dark:border-red-900/30';
                         iconBox.className =
                             `w-16 h-16 ${iconColor} rounded-2xl flex items-center justify-center mb-6 mx-auto`;
                         if (iconSvg && options.icon) iconSvg.innerHTML = options.icon;
@@ -1101,12 +1141,12 @@
 
                 const pMap = {
                     baja: 'bg-emerald-500',
-                    media: 'bg-sky-600',
+                    media: 'bg-red-800',
                     alta: 'bg-amber-500',
                     crítica: 'bg-rose-500'
                 };
                 const dot = document.getElementById('citaPrioridadDot');
-                if (dot) dot.className = `h-2 w-2 rounded-full ${pMap[cita.prioridad] || 'bg-sky-600'}`;
+                if (dot) dot.className = `h-2 w-2 rounded-full ${pMap[cita.prioridad] || 'bg-red-800'}`;
                 set('citaPrioridadTexto', (cita.prioridad || 'Media').charAt(0).toUpperCase() + (cita.prioridad ||
                     'media').slice(1));
 
@@ -1148,7 +1188,7 @@
                         list.forEach(txt => {
                             const chip = document.createElement('span');
                             chip.className =
-                                'px-3 py-1 bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border border-sky-100 dark:border-sky-900/30 rounded-2xl text-xs font-extrabold uppercase tracking-wider';
+                                'px-3 py-1 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-100 dark:border-red-900/30 rounded-2xl text-xs font-extrabold uppercase tracking-wider';
                             chip.textContent = txt;
                             cont.appendChild(chip);
                         });
@@ -1167,43 +1207,22 @@
                     const propList = (cita.bloques_propuestos_cps || '').split(/[;,]/).map(s => s.trim()).filter(
                         Boolean);
 
-                    if (cita.propuesta_estado_cps === 'pendiente') {
+                    if (cita.propuesta_estado_cps === 'pospuesta_por_paciente') {
                         propInfo.classList.remove('hidden');
                         propInfo.classList.add('bg-amber-50', 'dark:bg-amber-950/40', 'border-amber-200',
                             'dark:border-amber-800/60', 'text-amber-700', 'dark:text-amber-400');
                         propInfo.innerHTML =
-                            `Propuesta enviada al paciente. Esperando su respuesta.<br><strong>Bloques propuestos:</strong> ${propList.map(Utils.formatAmPm).join(', ')}`;
-                    } else if (cita.propuesta_estado_cps === 'cualquier_dia') {
+                            `El paciente solicitó posponer la cita para el <strong>${cita.fecha_propuesta_paciente_cps || ''}</strong> (${cita.hora_propuesta_paciente_cps || ''}).<br><strong>Motivo:</strong> ${Utils.escapeHtml(cita.motivo_posponer_cps || '')}`;
+                    } else if (cita.propuesta_estado_cps === 'posposicion_aceptada' || cita.propuesta_estado_cps === 'reasignada_por_psicologo') {
                         propInfo.classList.remove('hidden');
                         propInfo.classList.add('bg-emerald-50', 'dark:bg-emerald-950/40', 'border-emerald-200',
                             'dark:border-emerald-800/60', 'text-emerald-700', 'dark:text-emerald-400');
-                        propInfo.innerHTML =
-                            `El paciente respondió: <strong>"Cualquier día está bien"</strong>. Puedes agendar esta cita en cualquier bloque.`;
-                    } else if (cita.propuesta_estado_cps === 'sugerencia_aceptada') {
-                        propInfo.classList.remove('hidden');
-                        propInfo.classList.add('bg-sky-50', 'dark:bg-sky-950/40', 'border-sky-200',
-                            'dark:border-sky-800/60', 'text-sky-700', 'dark:text-sky-400');
-                        propInfo.innerHTML =
-                            `El paciente aceptó la propuesta para: <strong>${Utils.formatAmPm(cita.propuesta_bloque_seleccionado_cps || 'Sugerencia')}</strong>.`;
-                    } else if (cita.propuesta_estado_cps === 'rechazada') {
+                        propInfo.innerHTML = `Horario actualizado y confirmado directamente para el paciente.`;
+                    } else if (cita.propuesta_estado_cps === 'posposicion_rechazada') {
                         propInfo.classList.remove('hidden');
                         propInfo.classList.add('bg-rose-50', 'dark:bg-rose-950/40', 'border-rose-200',
                             'dark:border-rose-800/60', 'text-rose-700', 'dark:text-rose-400');
-                        let rejectedReason = cita.motivo_rechazo_propuesta_cps ?
-                            `<strong>Motivo:</strong> ${Utils.escapeHtml(cita.motivo_rechazo_propuesta_cps)}<br>` : '';
-                        let rejectedBlocks = propList.length > 0 ?
-                            `<strong>Bloques descartados:</strong> ${propList.map(Utils.formatAmPm).join(', ')}<br>` :
-                            '';
-                        propInfo.innerHTML =
-                            `El paciente rechazó la propuesta.<br>${rejectedReason}${rejectedBlocks}La cita permanece en cola.`;
-                    } else if (propList.length > 0) {
-                        propInfo.classList.remove('hidden');
-                        propInfo.classList.add('bg-gray-50', 'dark:bg-gray-900/40', 'border-gray-200',
-                            'dark:border-gray-700/60', 'text-gray-700', 'dark:text-gray-300');
-                        propInfo.innerHTML =
-                            `Tienes bloques propuestos: <strong>${propList.map(Utils.formatAmPm).join(', ')}</strong>. Puedes enviar la propuesta al paciente.`;
-                        propAcciones.classList.remove('hidden');
-                        if (enviarBtn) enviarBtn.onclick = () => window.enviarPropuesta(cita.id);
+                        propInfo.innerHTML = `Se rechazó la posposición y se mantiene el horario original.`;
                     }
                 }
 
@@ -1323,13 +1342,13 @@
                         badge.textContent = assignedEstado === 'realizada' ? 'Realizada' : (assignedEstado ===
                             'no_asistio' ? 'Ausente' : 'Confirmado');
                         badge.className =
-                            `px-3 py-1 rounded-full ${assignedEstado === 'realizada' ? 'bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-800/60' : (assignedEstado === 'no_asistio' ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60' : 'bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-800/60')} text-[9px] font-black uppercase tracking-wider shadow-sm`;
+                            `px-3 py-1 rounded-full ${assignedEstado === 'realizada' ? 'bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/60' : (assignedEstado === 'no_asistio' ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60' : 'bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/60')} text-[9px] font-black uppercase tracking-wider shadow-sm`;
                     }
 
                     let actionButtons = '';
                     if (assignedEstado === 'confirmada') {
                         const botonesAsignado = [
-                            PERMISOS_AGENDA.realizar ? `<button type="button" id="btn-realizar-${assignedId}" class="px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-2xl font-black text-xs shadow-sm transition-all uppercase tracking-wider active:scale-95">Realizada</button>` : '',
+                            PERMISOS_AGENDA.realizar ? `<button type="button" id="btn-realizar-${assignedId}" class="px-5 py-2.5 bg-red-800 hover:bg-red-900 text-white rounded-2xl font-black text-xs shadow-sm transition-all uppercase tracking-wider active:scale-95">Realizada</button>` : '',
                             PERMISOS_AGENDA.no_asistio ? `<button type="button" id="btn-no-asistio-${assignedId}" class="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-2xl font-black text-xs shadow-sm transition-all uppercase tracking-wider active:scale-95">Ausente</button>` : '',
                             PERMISOS_AGENDA.posponer ? `<button type="button" id="btn-posponer-${assignedId}" class="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-2xl font-black text-xs shadow-sm transition-all uppercase tracking-wider active:scale-95">Reagendar</button>` : '',
                             PERMISOS_AGENDA.cancelar ? `<button type="button" id="btn-cancelar-${assignedId}" class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-600 dark:text-gray-300 rounded-2xl font-black text-xs transition-all uppercase tracking-wider active:scale-95">Cancelar</button>` : '',
@@ -1343,10 +1362,10 @@
                     }
 
                     assignedList.innerHTML = `
-                        <div class="w-16 h-16 rounded-2xl bg-sky-600 text-white flex items-center justify-center shadow-md mb-4 ring-4 ring-gray-100 dark:ring-gray-700/60">
+                        <div class="w-16 h-16 rounded-2xl bg-red-800 text-white flex items-center justify-center shadow-md mb-4 ring-4 ring-gray-100 dark:ring-gray-700/60">
                             <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
                         </div>
-                        <span class="text-[10px] font-black text-sky-600 dark:text-sky-400 uppercase tracking-wider mb-1">Paciente Asignado</span>
+                        <span class="text-[10px] font-black text-red-600 dark:text-red-400 uppercase tracking-wider mb-1">Paciente Asignado</span>
                         <h3 class="text-xl font-black text-gray-900 dark:text-white tracking-tight">${Utils.escapeHtml(assignedPac)}</h3>
                         ${actionButtons}`;
 
@@ -1398,7 +1417,7 @@
                                             ${can.status === 'proposed'
                                                 ? (can.propuestaEstado === 'pendiente'
                                                     ? '<span class="text-[9px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-wider">Contrapropuesta enviada, en espera</span>'
-                                                    : '<span class="text-[9px] font-black text-sky-600 dark:text-sky-400 uppercase tracking-wider">Agregado al bloque</span>')
+                                                    : '<span class="text-[9px] font-black text-red-600 dark:text-red-400 uppercase tracking-wider">Agregado al bloque</span>')
                                                 : '<span class="text-[9px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Solicitado por el paciente</span>'}
                                             <span class="text-sm font-black text-gray-900 dark:text-white">${Utils.escapeHtml(can.paciente)}</span>
                                         </div>
@@ -1451,9 +1470,8 @@
                     const bd = new Date(blockDate + 'T00:00:00');
                     const today = new Date();
                     today.setHours(0, 0, 0, 0);
-                    const nextM = new Date(today);
-                    nextM.setMonth(today.getMonth() + 1);
-                    if (bd < today || bd > nextM) return false;
+                    const maxD = new Date(CONFIG.lapsoMaxDate + 'T23:59:59');
+                    if (bd < today || bd > maxD) return false;
                 }
 
                 return horariosStr.split(';').map(s => s.trim()).filter(Boolean).some(b => {
@@ -1582,8 +1600,13 @@
                         const citaElAccept = document.querySelector(`li[data-cita-id="${id}"]`);
                         const isManualAccept = citaElAccept && citaElAccept.dataset.isManual === '1';
 
-                        if (selectedDT < new Date() && !isManualAccept) {
-                            AppModal.alert('Error', 'No puedes agendar citas en fechas u horas pasadas.');
+                        const finHoraAccept = state.currentBlockLabel?.match(/-\s*(\d{1,2}:\d{2})/)?.[1]
+                            || state.currentBlockLabel?.match(/(\d{1,2}:\d{2})/)?.[1]
+                            || '23:59';
+                        const selectedEndDT = state.currentBlockDate ? new Date(state.currentBlockDate + 'T' + finHoraAccept + ':00') : selectedDT;
+
+                        if (selectedEndDT < new Date() && !isManualAccept) {
+                            AppModal.alert('Error', 'No puedes agendar citas en fechas u horas que ya finalizaron.');
                             enableBtn();
                             return;
                         }
@@ -1630,9 +1653,12 @@
                                         if (blockView && !blockView.classList.contains(
                                                 'hidden')) renderBlockRequests(cell);
                                     });
-                                    AppModal.alert('Éxito', res.message ||
-                                        'Cita confirmada exitosamente');
+                                    updateCalendarStatuses();
+                                    if (typeof showToast === 'function') {
+                                        showToast(res.message || 'Cita confirmada exitosamente.', 'success');
+                                    }
                                     refreshAll();
+                                    setTimeout(() => window.location.reload(), 450);
                                 }).catch(err => {
                                     console.error(err);
                                     enableBtn();
@@ -1642,46 +1668,33 @@
                                         'Error.');
                                 });
                             } else {
-                                if (cita.propuesta_estado_cps === 'pendiente') {
-                                    AppModal.alert('Propuesta pendiente',
-                                        'Ya se envió una contrapropuesta. Espera la respuesta del paciente.'
-                                    );
-                                    enableBtn();
-                                    return;
-                                }
-                                Utils.confirm('Contrapropuesta de horario',
-                                    'El paciente no solicitó este bloque. ¿Deseas enviarle una contrapropuesta?', {
-                                        iconColor: 'bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-800/60',
+                                Utils.confirm('Confirmar en nueva fecha exacta',
+                                    'El paciente eligió otro horario inicialmente. Al asignar este bloque, la cita quedará confirmada directamente para esa fecha y hora exacta.', {
+                                        iconColor: 'bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/60',
                                         icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>',
-                                        btnColor: 'bg-sky-600 hover:bg-sky-700 shadow-sm'
+                                        btnColor: 'bg-red-800 hover:bg-red-900 shadow-sm'
                                     }).then(confirmed => {
                                     if (!confirmed) {
                                         enableBtn();
                                         return;
                                     }
-                                    Utils.api(CONFIG.endpoints.enviarPropuesta(id), 'PATCH', {
+                                    Utils.api(CONFIG.endpoints.proponer(id), 'PATCH', {
                                             fecha: state.currentBlockDate,
                                             bloque: state.currentBlockLabel
                                         })
                                         .then(res => {
-                                            if (res.status === 'error') throw new Error(res
-                                                .message);
-                                            if (typeof showToast === 'function') showToast(res
-                                                .message ||
-                                                'Contrapropuesta enviada al paciente.',
-                                                'success');
+                                            if (res.status === 'error') throw new Error(res.message);
+                                            if (typeof showToast === 'function') {
+                                                showToast(res.message || 'Cita confirmada en el bloque asignado.', 'success');
+                                            }
                                             refreshAll();
+                                            setTimeout(() => window.location.reload(), 450);
                                         })
                                         .catch(err => {
                                             console.error(err);
                                             enableBtn();
-                                            err instanceof Error ? AppModal.alert('Error', err
-                                                    .message) : err instanceof Response ? err
-                                                .json().then(d => AppModal.alert('Error', d
-                                                    .message || 'Error.')).catch(() => AppModal
-                                                    .alert('Error', 'Error.')) : AppModal.alert(
-                                                    'Error',
-                                                    'Error al enviar la contrapropuesta.');
+                                            err instanceof Error ? AppModal.alert('Error', err.message) : err instanceof Response ? err
+                                                .json().then(d => AppModal.alert('Error', d.message || 'Error.')).catch(() => AppModal.alert('Error', 'Error.')) : AppModal.alert('Error', 'Error al confirmar la cita.');
                                         });
                                 });
                             }
@@ -1733,17 +1746,18 @@
                                 bloque: state.currentBlockLabel
                             })
                             .then(res => {
-                                if (res.status === 'warning') AppModal.alert('Advertencia', res.message);
-                                else if (res.message && typeof showToast === 'function') showToast(res.message,
-                                    'success');
+                                if (res.status === 'error') {
+                                    enableBtn();
+                                    AppModal.alert('Error', res.message || 'Error al confirmar la cita.');
+                                    return;
+                                }
+                                if (res.message && typeof showToast === 'function') showToast(res.message, 'success');
                                 refreshAll();
                             })
                             .catch(err => {
                                 console.error(err);
                                 enableBtn();
-                                err instanceof Response ? err.json().then(d => AppModal.alert('Error', d
-                                        .message || 'Error.')).catch(() => AppModal.alert('Error', 'Error.')) :
-                                    AppModal.alert('Error', 'Error al procesar la acción.');
+                                err instanceof Response ? err.json().then(d => AppModal.alert('Error', d.message || 'Error.')).catch(() => AppModal.alert('Error', 'Error.')) : AppModal.alert('Error', 'Error al procesar la acción.');
                             });
                         return;
 
@@ -1767,9 +1781,9 @@
                     case 'realizar':
                         Utils.confirm('¿Registrar evolución de la cita?',
                             'Serás redirigido a la nota de evolución clínica.', {
-                                iconColor: 'bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-800/60',
+                                iconColor: 'bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/60',
                                 icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>',
-                                btnColor: 'bg-sky-600 hover:bg-sky-700 shadow-sm'
+                                btnColor: 'bg-red-800 hover:bg-red-900 shadow-sm'
                             }).then(confirmed => {
                             if (!confirmed) {
                                 enableBtn();
@@ -1841,12 +1855,10 @@
                         return;
 
                     case 'posponer':
-                        const posponerDT = state.currentBlockDate ? new Date(state.currentBlockDate + 'T' + (Utils
-                            .normalize(state.currentBlockLabel || '').match(/(\d{1,2}:\d{2})/)?.[1] ||
-                            '00:00') + ':00') : new Date();
-                        if (posponerDT < new Date()) {
+                        const hoyLocalStr = new Date().toLocaleDateString('en-CA');
+                        if (state.currentBlockDate && state.currentBlockDate < hoyLocalStr) {
                             AppModal.show('Acción no permitida',
-                                'No puedes posponer una cita pasada. Registra su estado actual.', {
+                                'No puedes reagendar una cita de una fecha anterior a hoy. Registra su estado actual.', {
                                     type: 'alert',
                                     intent: 'warning'
                                 });
@@ -1854,7 +1866,7 @@
                             return;
                         }
                         Utils.confirm('¿Desea reagendar esta cita?',
-                                'La cita pasará a pendiente para que puedas proponer otra fecha.', {
+                                'La cita pasará a pendientes y esta hora quedará libre para atender a otra persona.', {
                                     btnColor: 'bg-amber-500 hover:bg-amber-600 shadow-sm'
                                 })
                             .then(result => {
@@ -1867,8 +1879,9 @@
                                     .then(res => {
                                         if (res.status === 'error') throw new Error(res.message);
                                         clearCellAssignment(id);
+                                        updateCalendarStatuses();
                                         if (typeof showToast === 'function') showToast(res.message ||
-                                            'Cita devuelta a pendientes.', 'success');
+                                            'Cita devuelta a pendientes. El horario quedó libre.', 'success');
                                         refreshAll();
                                         setTimeout(() => window.location.reload(), 500);
                                     })
@@ -1921,18 +1934,14 @@
             }
 
             function clearCellAssignment(citaId) {
-                document.querySelectorAll(
-                        `.block-slot-button[data-block-label="${state.currentBlockLabel}"][data-block-date="${state.currentBlockDate}"]`
-                    )
+                document.querySelectorAll(`.block-slot-button[data-assigned-cita-id="${citaId}"]`)
                     .forEach(cell => {
-                        if (cell.dataset.assignedCitaId == citaId) {
-                            delete cell.dataset.assignedBlock;
-                            delete cell.dataset.assignedPaciente;
-                            delete cell.dataset.assignedCitaId;
-                            delete cell.dataset.assignedEstado;
-                            const blockView = document.getElementById('agendaBlockManagerView');
-                            if (blockView && !blockView.classList.contains('hidden')) renderBlockRequests(cell);
-                        }
+                        delete cell.dataset.assignedBlock;
+                        delete cell.dataset.assignedPaciente;
+                        delete cell.dataset.assignedCitaId;
+                        delete cell.dataset.assignedEstado;
+                        const blockView = document.getElementById('agendaBlockManagerView');
+                        if (blockView && !blockView.classList.contains('hidden')) renderBlockRequests(cell);
                     });
             }
 
@@ -1999,23 +2008,30 @@
 
                     if (btn.dataset.assignedBlock === 'true') {
                         const assignedEstado = btn.dataset.assignedEstado || 'confirmada';
-                        const dotColor = assignedEstado === 'realizada' ?
-                            'bg-sky-600 shadow-[0_0_2px_rgba(2,132,199,0.8)]' : (assignedEstado ===
-                                'no_asistio' ? 'bg-rose-500 shadow-[0_0_2px_rgba(244,63,94,0.8)]' :
-                                'bg-emerald-500 shadow-[0_0_2px_rgba(16,185,129,0.8)]');
-                        btn.className =
-                            `block-slot-button w-full p-3 text-center transition-all drop-zone group text-sky-900 dark:text-sky-400 shadow-sm`;
+                        const cardStyle = assignedEstado === 'realizada'
+                            ? 'border-l-4 border-l-red-800 border-red-200 dark:border-red-800/60 bg-red-50/50 dark:bg-red-950/30 text-red-900 dark:text-red-300'
+                            : (assignedEstado === 'no_asistio'
+                                ? 'border-l-4 border-l-rose-500 border-rose-200 dark:border-rose-800/60 bg-rose-50/50 dark:bg-rose-950/30 text-rose-800 dark:text-rose-300'
+                                : 'border-l-4 border-l-emerald-500 border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/50 dark:bg-emerald-950/25 text-emerald-900 dark:text-emerald-300');
+                        const dotColor = assignedEstado === 'realizada'
+                            ? 'bg-red-800'
+                            : (assignedEstado === 'no_asistio' ? 'bg-rose-500' : 'bg-emerald-500');
+                        btn.className = `block-slot-button w-full rounded-xl border p-2.5 text-center transition-all drop-zone group shadow-xs hover:shadow ${cardStyle}`;
                         status.innerHTML =
-                            `<div class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full ${dotColor}"></span><p class="text-[10px] font-black leading-tight truncate opacity-70 group-hover:opacity-100 transition-opacity text-sky-900 dark:text-sky-400 tracking-wider">${Utils.escapeHtml(btn.dataset.assignedPaciente)}</p></div>`;
+                            `<div class="flex items-center justify-center gap-1.5 max-w-full"><span class="w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}"></span><p class="text-[11px] font-bold leading-tight truncate">${Utils.escapeHtml(btn.dataset.assignedPaciente)}</p></div>`;
                     } else {
                         const isActive = btn.dataset.blockActive === 'true';
-                        btn.className =
-                            `block-slot-button w-full p-3 text-center transition-all drop-zone group ${isActive ? ' border-gray-200 dark:border-gray-700/60 text-gray-900 dark:text-gray-300 hover:border-sky-600 dark:hover:border-sky-600 hover:shadow-sm' : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60 text-amber-700 dark:text-amber-400 hover:border-amber-500 dark:hover:border-amber-500'}`;
                         const cands = getCandidatesForBlock(btn.dataset.blockLabel, btn.dataset.blockDate);
+                        const baseStyle = !isActive
+                            ? 'border-amber-200 dark:border-amber-800/60 bg-amber-50/50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400'
+                            : (cands.length
+                                ? 'border-l-4 border-l-amber-500 border-amber-200 dark:border-amber-800/60 bg-amber-50/40 dark:bg-amber-950/20 text-amber-800 dark:text-amber-300 hover:shadow-xs'
+                                : 'border-dashed border-gray-200 dark:border-gray-700/70 bg-white dark:bg-gray-800/60 text-gray-700 dark:text-gray-300 hover:border-red-400 dark:hover:border-red-600 hover:bg-red-50/30 dark:hover:bg-red-950/20');
+                        btn.className = `block-slot-button w-full rounded-xl border p-2.5 text-center transition-all drop-zone group ${baseStyle}`;
                         const canceledHtml = status.querySelector('.mt-0\\.5')?.outerHTML || '';
-                        const statusHtml = cands.length ?
-                            `<div class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><p class="text-[10px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-wider">${cands.length} Solic.</p></div>` :
-                            '<p class="text-[10px] font-black opacity-50 group-hover:opacity-100 transition-opacity text-gray-900 dark:text-gray-400 group-hover:text-gray-500 dark:group-hover:text-gray-400 uppercase tracking-wider">Libre</p>';
+                        const statusHtml = cands.length
+                            ? `<div class="flex items-center justify-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><p class="text-[10px] font-bold text-amber-700 dark:text-amber-400">${cands.length} solic.</p></div>`
+                            : '<p class="text-[10px] font-bold text-gray-400 dark:text-gray-500 group-hover:text-red-700 dark:group-hover:text-red-400 transition-colors">Libre</p>';
                         status.innerHTML = statusHtml + canceledHtml;
                     }
                 });
@@ -2098,38 +2114,82 @@
                 });
 
             let draggedId = null;
+            let draggedManualPatient = null;
+
             document.addEventListener('dragstart', (e) => {
+                const manualEl = e.target.closest?.('.draggable-manual-patient');
+                if (manualEl) {
+                    draggedManualPatient = {
+                        id: (manualEl.dataset.pacienteId || '').trim(),
+                        name: (manualEl.dataset.pacienteName || manualEl.dataset.patientName || 'Paciente').trim(),
+                    };
+                    draggedId = null;
+                    manualEl.classList.add('opacity-50');
+                    return;
+                }
                 const el = e.target.closest?.('.draggable-patient');
                 if (el) {
                     draggedId = el.dataset.citaId;
+                    draggedManualPatient = null;
                     el.classList.add('opacity-50');
                 }
             });
             document.addEventListener('dragend', (e) => {
-                const el = e.target.closest?.('.draggable-patient');
+                const el = e.target.closest?.('.draggable-patient, .draggable-manual-patient');
                 if (el) el.classList.remove('opacity-50');
                 draggedId = null;
+                draggedManualPatient = null;
             });
             document.addEventListener('dragover', (e) => {
                 const zone = e.target.closest('.drop-zone, #blockRequestsList, #blockConfirmedContainer');
                 if (zone) {
                     e.preventDefault();
-                    if (zone.classList.contains('drop-zone')) zone.classList.add('ring-2', 'ring-sky-600',
+                    if (zone.classList.contains('drop-zone')) zone.classList.add('ring-2', 'ring-red-600',
                         'ring-offset-2', 'dark:ring-offset-gray-800');
                 }
             });
             document.addEventListener('dragleave', (e) => {
-                e.target.closest('.drop-zone')?.classList.remove('ring-2', 'ring-sky-400', 'ring-sky-600',
+                e.target.closest('.drop-zone')?.classList.remove('ring-2', 'ring-red-400', 'ring-red-600',
                     'ring-offset-2', 'dark:ring-offset-gray-800');
             });
             document.addEventListener('drop', (e) => {
                 e.preventDefault();
                 document.querySelectorAll('.drop-zone').forEach(z => z.classList.remove('ring-2',
-                    'ring-sky-400', 'ring-sky-600', 'ring-offset-2', 'dark:ring-offset-gray-800'));
-                if (!draggedId) return;
+                    'ring-red-400', 'ring-red-600', 'ring-offset-2', 'dark:ring-offset-gray-800'));
 
                 const zone = e.target.closest('.drop-zone') || e.target.closest('#blockRequestsList') || e
                     .target.closest('#blockConfirmedContainer');
+
+                // Caso 1: Arrastre directo de persona sin cita previa -> abre modal prellenada con fecha y hora
+                if (draggedManualPatient) {
+                    const paciente = draggedManualPatient;
+                    draggedManualPatient = null;
+
+                    if (!zone || !zone.classList.contains('drop-zone')) return;
+
+                    if (zone.dataset.assignedBlock === 'true') {
+                        AppModal.alert('Horario ocupado', 'Este bloque ya tiene una cita asignada. Suelta al paciente en una hora libre.');
+                        return;
+                    }
+
+                    const fechaDrop = zone.dataset.blockDate || new Date().toLocaleDateString('en-CA');
+                    const horaInicioDrop = zone.dataset.blockStart || '';
+                    const horaFinDrop = zone.dataset.blockEnd || '';
+
+                    if (fechaDrop && horaFinDrop) {
+                        const finDropDT = new Date(fechaDrop + 'T' + horaFinDrop + ':00');
+                        if (finDropDT < new Date()) {
+                            AppModal.alert('Horario pasado', 'No puedes agendar citas en bloques horarios que ya finalizaron.');
+                            return;
+                        }
+                    }
+
+                    openManualCitaModalForDrop(paciente, fechaDrop, horaInicioDrop, horaFinDrop);
+                    return;
+                }
+
+                if (!draggedId) return;
+
                 if (!zone) {
                     draggedId = null;
                     return;
@@ -2140,17 +2200,18 @@
                     if (zone.dataset.blockDate) state.currentBlockDate = zone.dataset.blockDate;
                 }
 
-                const timeMatch = state.currentBlockLabel?.match(/(\d{1,2}:\d{2})/);
-                const timeStr = timeMatch ? timeMatch[1] : '00:00';
-                const dropDT = state.currentBlockDate ? new Date(state.currentBlockDate + 'T' + timeStr +
-                    ':00') : new Date();
+                const finHoraStr = zone.dataset?.blockEnd
+                    || state.currentBlockLabel?.match(/-\s*(\d{1,2}:\d{2})/)?.[1]
+                    || state.currentBlockLabel?.match(/(\d{1,2}:\d{2})/)?.[1]
+                    || '23:59';
+                const dropEndDT = state.currentBlockDate ? new Date(state.currentBlockDate + 'T' + finHoraStr + ':00') : new Date();
                 const draggedEl = document.querySelector(`li[data-cita-id="${draggedId}"]`);
                 const isManual = draggedEl?.dataset.isManual === '1';
                 const currentDraggedId = draggedId;
                 draggedId = null;
 
-                if (dropDT < new Date() && !isManual) {
-                    AppModal.alert('Error', 'No puedes agendar citas en fechas u horas pasadas.');
+                if (dropEndDT < new Date() && !isManual) {
+                    AppModal.alert('Error', 'No puedes agendar citas en fechas u horas que ya finalizaron.');
                     return;
                 }
 
@@ -2163,7 +2224,13 @@
                 if (isManual) {
                     window.showConfirmManualCita(() => handleAction('accept', currentDraggedId));
                 } else if (draggedEl && !draggedEl.dataset.bloquesSugeridos) {
-                    handleAction('accept', currentDraggedId);
+                    const nombrePaciente = draggedEl.dataset.patientName || 'el paciente';
+                    Utils.confirm('¿Confirmar cita?',
+                        `Se asignará a ${nombrePaciente} en el bloque ${state.currentBlockLabel} (${state.currentBlockDate}).`, {
+                            btnColor: 'bg-red-800 hover:bg-red-900 shadow-sm'
+                        }).then(confirmed => {
+                        if (confirmed) handleAction('accept', currentDraggedId);
+                    });
                 } else {
                     handleAction('propose', currentDraggedId);
                 }
@@ -2259,19 +2326,45 @@
                     return;
                 }
 
-                document.getElementById('manualPacienteId').value    = pacienteId;
-                document.getElementById('manualPacienteName').value  = pacienteName;
+                const hoy = new Date().toLocaleDateString('en-CA');
+                openManualCitaModalForDrop({ id: pacienteId, name: pacienteName }, hoy, '', '');
+            }
 
-                const hoy = new Date().toISOString().split('T')[0];
+            function openManualCitaModalForDrop(paciente, fecha, bloqueInicio, bloqueFin) {
+                if (!paciente?.id) {
+                    AppModal.alert('Error', 'No se pudo identificar al paciente.');
+                    return;
+                }
+
+                document.getElementById('manualPacienteId').value   = paciente.id;
+                document.getElementById('manualPacienteName').value = paciente.name || 'Paciente';
+
+                const hoy = new Date().toLocaleDateString('en-CA');
                 const fechaInput = document.getElementById('manualFecha');
-                fechaInput.value = hoy;
                 fechaInput.min   = hoy;
+                fechaInput.value = fecha && fecha >= hoy ? fecha : hoy;
 
                 populateManualBlocks();
+
+                if (bloqueInicio && bloqueFin) {
+                    const select = document.getElementById('manualBloque');
+                    const targetVal = `${bloqueInicio}|${bloqueFin}`;
+                    if (Array.from(select.options).some(o => o.value === targetVal)) {
+                        select.value = targetVal;
+                    } else {
+                        const opt = document.createElement('option');
+                        opt.value = targetVal;
+                        opt.textContent = `${bloqueInicio} - ${bloqueFin}`;
+                        select.appendChild(opt);
+                        select.disabled = false;
+                        select.value = targetVal;
+                    }
+                }
 
                 const modal = document.getElementById('manualCitaModal');
                 modal.classList.remove('hidden');
                 modal.classList.add('flex');
+                setTimeout(() => document.getElementById('manualPrioridad')?.focus(), 50);
             }
 
             window.closeManualCitaModal = function () {
@@ -2398,7 +2491,7 @@
             if (subtitle) subtitle.textContent = dateFormatted;
 
             content.innerHTML = `<div class="flex flex-col items-center justify-center py-12 text-center">
-                <div class="w-12 h-12 border-4 border-gray-200 dark:border-gray-700 border-t-sky-600 dark:border-t-sky-500 rounded-full animate-spin mb-4"></div>
+                <div class="w-12 h-12 border-4 border-gray-200 dark:border-gray-700 border-t-red-600 dark:border-t-red-500 rounded-full animate-spin mb-4"></div>
                 <p class="text-xs font-black text-gray-400 dark:text-gray-500 uppercase tracking-wider">Cargando agenda...</p>
             </div>`;
 
@@ -2418,39 +2511,41 @@
                     }
                 })
                 .then(res => res.ok ? res.json() : Promise.reject(res))
-                .then(citas => {
+                .then(raw => {
+                    const citas = Array.isArray(raw) ? raw : Object.values(raw || {});
+                    const esc = (str) => String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
                     content.innerHTML = '';
                     if (!citas.length) {
                         content.innerHTML = `<div class="flex flex-col items-center justify-center py-12 text-center">
-                            <div class="w-16 h-16 rounded-2xl flex items-center justify-center mb-4 border border-gray-200 dark:border-gray-700/60 shadow-sm">
+                            <div class="w-16 h-16 rounded-2xl flex items-center justify-center mb-4 border border-dashed border-gray-200 dark:border-gray-700">
                                 <svg class="w-8 h-8 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                             </div>
-                            <p class="text-xs font-black text-gray-400 dark:text-gray-500 uppercase tracking-wider">Sin citas para este día</p>
+                            <p class="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Sin citas para este día</p>
                         </div>`;
                     } else {
                         citas.forEach(cita => {
                             const div = document.createElement('div');
                             div.className =
-                                'flex items-center justify-between p-4 rounded-2xl border border-gray-200 dark:border-gray-700/60 transition-all group shadow-sm';
+                                'flex items-center justify-between p-4 rounded-2xl border border-gray-200 dark:border-gray-700/60 transition-all shadow-xs';
                             const badgeMap = {
-                                confirmada: 'bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border-sky-200 dark:border-sky-800/60',
-                                realizada: 'bg-sky-600 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border-sky-200 dark:border-sky-800/60',
+                                confirmada: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60',
+                                realizada: 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800/60',
                                 no_asistio: 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800/60'
                             };
                             const badgeClass = badgeMap[cita.estado] ||
                                 'bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-gray-700/60';
+                            const horaTexto = cita.hora || 'S/H';
                             div.innerHTML = `
-                                <div class="flex items-center gap-4">
-                                    <div class="w-12 h-12 rounded-2xl border border-sky-200 dark:border-sky-800/60 flex items-center justify-center text-sky-600 dark:text-sky-400 font-black shadow-sm transition-transform">
-                                        ${cita.hora !== 'S/H' ? cita.hora.split(':')[0] : '--'}
+                                <div class="flex items-center gap-3.5 min-w-0">
+                                    <div class="px-3 py-2 rounded-xl border border-red-200 dark:border-red-800/60 bg-red-50/50 dark:bg-red-950/30 text-red-800 dark:text-red-300 text-xs font-extrabold whitespace-nowrap">
+                                        ${esc(horaTexto)}
                                     </div>
-                                    <div>
-                                        <p class="text-sm font-black text-gray-900 dark:text-white leading-none mb-1.5">${Utils.escapeHtml(cita.paciente)}</p>
-                                        <p class="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-wider">${cita.hora}</p>
+                                    <div class="min-w-0">
+                                        <p class="text-sm font-bold text-gray-900 dark:text-white truncate">${esc(cita.paciente)}</p>
                                     </div>
                                 </div>
-                                <span class="px-3 py-1.5 rounded-xl border text-[9px] font-black uppercase tracking-wider ${badgeClass}">
-                                    ${cita.estado === 'no_asistio' ? 'Ausente' : cita.estado}
+                                <span class="shrink-0 ml-2 px-3 py-1 rounded-xl border text-[10px] font-extrabold uppercase tracking-wider ${badgeClass}">
+                                    ${esc(cita.estado === 'no_asistio' ? 'Ausente' : cita.estado)}
                                 </span>`;
                             content.appendChild(div);
                         });
@@ -2503,7 +2598,7 @@
             const actionsContainer = document.getElementById('detalleCitaActions');
             if (actionsContainer) {
                 actionsContainer.querySelectorAll('.dynamic-action-btn').forEach(b => b.remove());
-                if (data.estado === 'confirmada' || data.estado === 'confirmada_reprogramada') {
+                if (!data.solo_lectura && (data.estado === 'confirmada' || data.estado === 'confirmada_reprogramada')) {
                     const id = currentCitaId;
                     const setBlock = () => {
                         if (data.fecha_programada_iso) window.state ? window.state.currentBlockDate = data
@@ -2514,7 +2609,7 @@
 
                     const actions = [{
                             label: 'Realizada',
-                            cls: 'bg-sky-600 hover:bg-sky-700 text-white shadow-sm',
+                            cls: 'bg-red-800 hover:bg-red-900 text-white shadow-sm',
                             action: 'realizar'
                         },
                         {
@@ -2622,6 +2717,73 @@
                 });
         };
     </script>
+    <div id="reasignarPosponerModal"
+        class="hidden fixed inset-0 z-[150] items-center justify-center bg-gray-900/50 backdrop-blur-sm p-4">
+        <div style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
+            class="w-full max-w-md rounded-2xl border shadow-2xl p-6 space-y-4">
+            <div class="flex justify-between items-center border-b pb-3" style="border-color: var(--border-color);">
+                <h4 class="text-base font-extrabold uppercase">Reasignar Cita Directamente</h4>
+                <button type="button" onclick="closeReasignarPosponerModal()" class="text-gray-400 hover:text-rose-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="reasignarPosponerForm" method="POST" action="" class="space-y-4">
+                @csrf
+                @method('PATCH')
+                <input type="hidden" name="accion" value="reasignar">
+                <div>
+                    <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Nueva Fecha Exacta</label>
+                    <input type="date" name="fecha" required
+                        min="{{ $ventanaAgenda['min_date'] ?? now()->toDateString() }}"
+                        max="{{ $ventanaAgenda['max_date'] ?? now()->addDays(30)->toDateString() }}"
+                        style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);"
+                        class="w-full rounded-xl border px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Nuevo Bloque Disponible</label>
+                    <select name="bloque" required
+                        style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);"
+                        class="w-full rounded-xl border px-3 py-2 text-sm">
+                        @foreach ($horarios->map(fn ($h) => \Carbon\Carbon::parse($h->hora_inicio_hpr)->format('g:i A') . ' - ' . \Carbon\Carbon::parse($h->hora_fin_hpr)->format('g:i A'))->unique() as $blk)
+                            <option value="{{ $blk }}">{{ $blk }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Observación (opcional)</label>
+                    <input type="text" name="motivo" maxlength="300"
+                        style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);"
+                        class="w-full rounded-xl border px-3 py-2 text-sm" placeholder="Motivo o nota para el paciente...">
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t" style="border-color: var(--border-color);">
+                    <button type="button" onclick="closeReasignarPosponerModal()"
+                        class="px-4 py-2 text-xs font-bold rounded-xl border" style="border-color: var(--border-color);">Cancelar</button>
+                    <button type="submit"
+                        class="px-5 py-2 text-xs font-extrabold rounded-xl bg-red-800 hover:bg-red-900 text-white">Confirmar Cita</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openReasignarPosponerModal(citaId, actionUrl) {
+            const modal = document.getElementById('reasignarPosponerModal');
+            const form = document.getElementById('reasignarPosponerForm');
+            if (form) form.action = actionUrl;
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+        function closeReasignarPosponerModal() {
+            const modal = document.getElementById('reasignarPosponerModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+    </script>
+
     <div id="dailyAgendaModal"
         class="fixed inset-0 z-[140] hidden items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4 transition-all">
         <div style="background-color: var(--bg-card); border-color: var(--border-color);"
@@ -2882,7 +3044,7 @@
                         Fecha <span class="text-rose-500">*</span>
                     </label>
                     <input type="date" id="manualFecha" required
-                        class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 text-sm font-medium transition-all"
+                        class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 text-sm font-medium transition-all"
                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);">
                 </div>
 
@@ -2891,7 +3053,7 @@
                         Bloque horario <span class="text-rose-500">*</span>
                     </label>
                     <select id="manualBloque" required
-                        class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 text-sm font-medium transition-all"
+                        class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 text-sm font-medium transition-all"
                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);">
                         <option value="">Selecciona un bloque</option>
                     </select>
@@ -2905,7 +3067,7 @@
                         Prioridad
                     </label>
                     <select id="manualPrioridad"
-                        class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 text-sm font-medium transition-all"
+                        class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 text-sm font-medium transition-all"
                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);">
                         <option value="baja">Baja</option>
                         <option value="media" selected>Media</option>
@@ -2920,7 +3082,7 @@
                         Cancelar
                     </button>
                     <button type="submit"
-                        class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-md active:scale-95 transition-all">
+                        class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-bold shadow-md active:scale-95 transition-all">
                         <i class="fas fa-calendar-check text-xs"></i>
                         <span>Agendar</span>
                     </button>

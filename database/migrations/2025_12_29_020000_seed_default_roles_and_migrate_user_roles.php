@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
-    public function up(): void
+    public function up(): void 
     {
         if (! Schema::hasTable('rol')) {
             return;

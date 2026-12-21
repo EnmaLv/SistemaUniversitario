@@ -20,7 +20,7 @@
         {{-- Header --}}
         <div class="flex items-center justify-between px-5 py-4 border-b" style="border-color: var(--border-color);">
             <h3 class="flex items-center gap-2 text-base font-extrabold tracking-tight" style="color: var(--text-main);">
-                <i id="{{ $modalId }}Icon" class="fas fa-plus-circle text-sky-600"></i>
+                <i id="{{ $modalId }}Icon" class="fas fa-plus-circle text-red-600"></i>
                 <span id="{{ $modalId }}Title">Nuevo Consultorio</span>
             </h3>
             <button type="button" onclick="closeModalConsultorio('{{ $modalId }}')"
@@ -43,7 +43,7 @@
                     <label class="block text-xs font-black uppercase tracking-wider text-gray-400 mb-1.5">
                         Sede <span class="text-rose-500">*</span>
                     </label>
-                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
                         style="border-color: var(--border-color);">
                         <span
                             class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
@@ -74,7 +74,7 @@
                     <label class="block text-xs font-black uppercase tracking-wider text-gray-400 mb-1.5">
                         Nombre del Consultorio <span class="text-rose-500">*</span>
                     </label>
-                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
                         style="border-color: var(--border-color);">
                         <span
                             class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
@@ -99,7 +99,7 @@
                     <label class="block text-xs font-black uppercase tracking-wider text-gray-400 mb-1.5">
                         Descripción / Ubicación detallada
                     </label>
-                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
                         style="border-color: var(--border-color);">
                         <textarea id="{{ $modalId }}Descripcion" name="descripcion" rows="3" maxlength="255"
                             placeholder="Ej: Ubicado en el primer piso del ala norte..."
@@ -124,7 +124,7 @@
                     Cancelar
                 </button>
                 <button type="submit"
-                    class="rd-submit-btn inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                    class="rd-submit-btn inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                     <i class="fas fa-check text-xs"></i> <span id="{{ $modalId }}BtnText">Guardar</span>
                 </button>
             </div>
@@ -151,7 +151,7 @@
         if (btnTextSpan) btnTextSpan.innerText = 'Guardar';
 
         const icon = document.getElementById(id + 'Icon');
-        if (icon) icon.className = "fas fa-plus-circle text-sky-600";
+        if (icon) icon.className = "fas fa-plus-circle text-red-600";
 
         const sedeSelect = document.getElementById(id + 'SedeId');
         if (sedeSelect) sedeSelect.value = '1';
@@ -182,7 +182,7 @@
         if (btnTextSpan) btnTextSpan.innerText = 'Actualizar';
 
         const icon = document.getElementById(id + 'Icon');
-        if (icon) icon.className = "fas fa-edit text-sky-600";
+        if (icon) icon.className = "fas fa-edit text-red-600";
 
         const sedeSelect = document.getElementById(id + 'SedeId');
         if (sedeSelect) sedeSelect.value = data.sed_id || '1';

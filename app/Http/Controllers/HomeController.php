@@ -120,6 +120,32 @@ class HomeController extends Controller
             'lapso_id'       => $request->query('lapso_id'),
         ]);
 
+        $formato     = $request->query('format', 'json');
+        $fechaInicio = $data['fechaInicio'] ?? $request->query('start_date', Carbon::now()->subDays(30)->toDateString());
+        $fechaFin    = $data['fechaFin'] ?? $request->query('end_date', Carbon::now()->toDateString());
+        $periodo     = $request->query('periodo', 'mensual');
+
+        if ($formato === 'pdf') {
+            return app(\App\Services\EstadisticasModuloExportService::class)->pdf(
+                'Becas',
+                'Análisis de solicitudes, beneficios y asignaciones estudiantiles',
+                $data['resumen'],
+                $fechaInicio,
+                $fechaFin,
+                $periodo
+            );
+        }
+
+        if ($formato === 'word') {
+            return app(\App\Services\EstadisticasModuloExportService::class)->word(
+                'Becas',
+                $data['resumen'],
+                $fechaInicio,
+                $fechaFin,
+                $periodo
+            );
+        }
+
         return response()->json(['resumen' => $data['resumen']]);
     }
 
@@ -130,6 +156,32 @@ class HomeController extends Controller
             'end_date'   => $request->query('end_date'),
             'pnf_id'     => $request->query('pnf_id'),
         ]);
+
+        $formato     = $request->query('format', 'json');
+        $fechaInicio = $data['fechaInicio'] ?? $request->query('start_date', Carbon::now()->subDays(30)->toDateString());
+        $fechaFin    = $data['fechaFin'] ?? $request->query('end_date', Carbon::now()->toDateString());
+        $periodo     = $request->query('periodo', 'mensual');
+
+        if ($formato === 'pdf') {
+            return app(\App\Services\EstadisticasModuloExportService::class)->pdf(
+                'Comedor',
+                'Análisis de servicios, porciones, recetas e inventario del comedor',
+                $data['resumen'],
+                $fechaInicio,
+                $fechaFin,
+                $periodo
+            );
+        }
+
+        if ($formato === 'word') {
+            return app(\App\Services\EstadisticasModuloExportService::class)->word(
+                'Comedor',
+                $data['resumen'],
+                $fechaInicio,
+                $fechaFin,
+                $periodo
+            );
+        }
 
         return response()->json(['resumen' => $data['resumen']]);
     }
@@ -145,6 +197,32 @@ class HomeController extends Controller
             'turno'        => $request->query('turno'),
             'estado'       => $request->query('estado'),
         ]);
+
+        $formato     = $request->query('format', 'json');
+        $fechaInicio = $data['fechaInicio'] ?? $request->query('start_date', Carbon::now()->subDays(30)->toDateString());
+        $fechaFin    = $data['fechaFin'] ?? $request->query('end_date', Carbon::now()->toDateString());
+        $periodo     = $request->query('periodo', 'mensual');
+
+        if ($formato === 'pdf') {
+            return app(\App\Services\EstadisticasModuloExportService::class)->pdf(
+                'Transporte',
+                'Análisis de viajes, rutas, vehículos y traslados estudiantiles',
+                $data['resumen'],
+                $fechaInicio,
+                $fechaFin,
+                $periodo
+            );
+        }
+
+        if ($formato === 'word') {
+            return app(\App\Services\EstadisticasModuloExportService::class)->word(
+                'Transporte',
+                $data['resumen'],
+                $fechaInicio,
+                $fechaFin,
+                $periodo
+            );
+        }
 
         return response()->json(['resumen' => $data['resumen']]);
     }
@@ -200,6 +278,30 @@ class HomeController extends Controller
 
         $porPsicologo = Cita::obtenerEstadisticasPorPsicologo($fechaInicio, $fechaFin);
         $resumen['total_psicologos_activos'] = count($porPsicologo);
+
+        $formato = $request->query('format', 'json');
+        $periodo = $request->query('periodo', 'mensual');
+
+        if ($formato === 'pdf') {
+            return app(\App\Services\EstadisticasModuloExportService::class)->pdf(
+                'Psicología',
+                'Análisis general de citas, atenciones y seguimiento psicológico',
+                $resumen,
+                $fechaInicio,
+                $fechaFin,
+                $periodo
+            );
+        }
+
+        if ($formato === 'word') {
+            return app(\App\Services\EstadisticasModuloExportService::class)->word(
+                'Psicología',
+                $resumen,
+                $fechaInicio,
+                $fechaFin,
+                $periodo
+            );
+        }
 
         return response()->json([
             'resumen'       => $resumen,

@@ -2,6 +2,7 @@
 
 namespace App\Models\Deporte;
 
+use App\Models\Bienestar\BloqueActividadDeporte;
 use App\Traits\RegistraAutoria;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -34,7 +35,14 @@ class DeporteActividad extends Model
 
     public function horarios()
     {
-        return $this->hasMany(DeporteHorario::class, 'acd_id', 'id_acd');
+        return $this->hasManyThrough(
+            DeporteHorario::class,
+            BloqueActividadDeporte::class,
+            'acd_id',
+            'id_bab',
+            'id_acd',
+            'bab_id'
+        );
     }
 
     public function tipoLegible(): string

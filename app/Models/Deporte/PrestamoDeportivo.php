@@ -45,7 +45,6 @@ class PrestamoDeportivo extends Model
 
     public const TIPOS_PRODUCTO = [
         self::TIPO_DEPORTIVO => TipoProducto::IMPLEMENTO_DEPORTIVO,
-        self::TIPO_OFICINA   => TipoProducto::MATERIAL_OFICINA,
     ];
 
     protected $table = 'prestamo_deportivo';

@@ -14,18 +14,35 @@ class WordExport
     public static function generateExpedienteGeneral($paciente, $seccionesPersonalizadas, $enfermedadesVinculadas)
     {
         $phpWord = new PhpWord();
-        $phpWord->setDefaultFontName('Arial');
-        $phpWord->setDefaultFontSize(11);
-        $section = $phpWord->addSection([
-            'marginTop' => 1440, 'marginBottom' => 1440, 'marginLeft' => 1440, 'marginRight' => 1440,
-        ]);
-
-        $header = $section->addHeader();
-        $header->addImage(public_path('img/encabezado.png'), ['width' => 450, 'alignment' => Jc::CENTER]);
-        $footer = $section->addFooter();
-        $footer->addImage(public_path('img/pie.png'), ['width' => 450, 'alignment' => Jc::CENTER]);
+        $historia = null;
+        try {
+            $pacUserId = $paciente->id_use ?? $paciente->id ?? null;
+            if ($pacUserId) {
+                $historia = \App\Models\salud\HistoriaClinica::where('paciente_use_id', $pacUserId)->first();
+            }
+        } catch (\Throwable $e) {
+            $historia = null;
+        }
+        $pacienteCedula = optional($paciente->persona)->cedula_per ?? ($paciente->cedula_per ?? $paciente->cedula ?? '—');
+        $pacienteNombre = trim((optional($paciente->persona)->nombres_per ?? '') . ' ' . (optional($paciente->persona)->apellidos_per ?? '')) ?: ($paciente->name ?? '');
+        $tokensDoc = [
+            'numero_historia' => 'HC-' . ($historia->id_hcl ?? $paciente->id_use ?? '01'),
+            'paciente_nombre' => $pacienteNombre,
+            'paciente_cedula' => $pacienteCedula,
+            'fecha_apertura'  => isset($historia->created_at) ? Carbon::parse($historia->created_at)->format('d/m/Y') : now()->format('d/m/Y'),
+            'fecha_emision'   => now()->format('d/m/Y'),
+        ];
+        $cfg = \App\Services\FormatoDocumentoService::configurarPhpWord(
+            $phpWord,
+            'psicologia_historia_reporte',
+            $tokensDoc
+        );
+        $section = $cfg['section'];
+        $plantilla = $cfg['plantilla'];
 
         self::fillExpedienteGeneralWordSection($section, $paciente, $seccionesPersonalizadas, $enfermedadesVinculadas);
+
+        \App\Services\FormatoDocumentoService::cerrarPhpWord($section, $plantilla, $tokensDoc);
 
         $objWriter = IOFactory::createWriter($phpWord, 'Word2007');
         $fileName = 'Expediente_General_' . Str::slug($paciente->name) . '.docx';
@@ -38,16 +55,23 @@ class WordExport
     public static function generateExpedienteCompleto($paciente, $historia, $seccionesPersonalizadas, $enfermedadesVinculadas, $citasSeleccionadas, $stats, $psicologoName)
     {
         $phpWord = new PhpWord();
-        $phpWord->setDefaultFontName('Arial');
-        $phpWord->setDefaultFontSize(11);
-        $section = $phpWord->addSection([
-            'marginTop' => 1440, 'marginBottom' => 1440, 'marginLeft' => 1440, 'marginRight' => 1440,
-        ]);
-
-        $header = $section->addHeader();
-        $header->addImage(public_path('img/encabezado.png'), ['width' => 450, 'alignment' => Jc::CENTER]);
-        $footer = $section->addFooter();
-        $footer->addImage(public_path('img/pie.png'), ['width' => 450, 'alignment' => Jc::CENTER]);
+        $pacienteCedula = optional($paciente->persona)->cedula_per ?? ($paciente->cedula_per ?? $paciente->cedula ?? '—');
+        $pacienteNombre = trim((optional($paciente->persona)->nombres_per ?? '') . ' ' . (optional($paciente->persona)->apellidos_per ?? '')) ?: ($paciente->name ?? '');
+        $tokensDoc = [
+            'numero_historia'  => 'HC-' . ($historia->id_hcl ?? $paciente->id_use ?? '01'),
+            'paciente_nombre'  => $pacienteNombre,
+            'paciente_cedula'  => $pacienteCedula,
+            'psicologo_nombre' => $psicologoName ?? '',
+            'fecha_apertura'   => isset($historia->created_at) ? Carbon::parse($historia->created_at)->format('d/m/Y') : now()->format('d/m/Y'),
+            'fecha_emision'    => now()->format('d/m/Y'),
+        ];
+        $cfg = \App\Services\FormatoDocumentoService::configurarPhpWord(
+            $phpWord,
+            'psicologia_historia_expediente',
+            $tokensDoc
+        );
+        $section = $cfg['section'];
+        $plantilla = $cfg['plantilla'];
 
         self::fillExpedienteGeneralWordSection($section, $paciente, $seccionesPersonalizadas, $enfermedadesVinculadas);
         $section->addPageBreak();
@@ -55,14 +79,12 @@ class WordExport
         $headerStyle = ['bold' => true, 'size' => 18, 'color' => '111827']; 
         $subHeaderStyle = ['bold' => true, 'size' => 10, 'color' => '4B5563']; 
         $section->addText('NOTAS DE EVOLUCIÓN', $headerStyle, ['alignment' => 'center']);
-        $section->addText('Psico-Guía UPTP | Dr. ' . mb_strtoupper($psicologoName) . ' | Psicólogo', $subHeaderStyle, ['alignment' => 'center']);
+        $section->addText('Dr. ' . mb_strtoupper($psicologoName) . ' | Psicólogo', $subHeaderStyle, ['alignment' => 'center']);
         $section->addText('', [], []);
         
         self::fillCronologiaSection($section, $citasSeleccionadas);
 
-        $section->addText('_______________________________', [], ['alignment' => 'center']);
-        $section->addText('FIRMA Y SELLO DEL PSICÓLOGO', ['bold' => true, 'size' => 10], ['alignment' => 'center']);
-        $section->addText('Fecha de Emisión: ' . date('d/m/Y'), ['size' => 9, 'color' => '6B7280'], ['alignment' => 'center']);
+        \App\Services\FormatoDocumentoService::cerrarPhpWord($section, $plantilla, $tokensDoc);
 
         $objWriter = IOFactory::createWriter($phpWord, 'Word2007');
         $fileName = 'Expediente_Completo_' . Str::slug($paciente->name) . '.docx';
@@ -75,24 +97,36 @@ class WordExport
     public static function generateEvolucion($citasSeleccionadas, $paciente, $historia, $stats, $psicologoName, $tempPath)
     {
         $phpWord = new PhpWord();
-        $phpWord->setDefaultFontName('Arial');
-        $phpWord->setDefaultFontSize(11);
+        $citasCol = collect($citasSeleccionadas);
+        $primeraCita = $citasCol->first();
+        $ultimaCita = $citasCol->last();
+        $fechaSesion = $citasCol->count() === 1 && !empty($primeraCita?->fecha_cps)
+            ? Carbon::parse($primeraCita->fecha_cps)->format('d/m/Y')
+            : (!empty($primeraCita?->fecha_cps) && !empty($ultimaCita?->fecha_cps)
+                ? Carbon::parse($primeraCita->fecha_cps)->format('d/m/Y') . ' al ' . Carbon::parse($ultimaCita->fecha_cps)->format('d/m/Y')
+                : now()->format('d/m/Y'));
+        $pacienteCedula = optional($paciente->persona)->cedula_per ?? ($paciente->cedula_per ?? $paciente->cedula ?? '—');
+        $pacienteNombre = trim((optional($paciente->persona)->nombres_per ?? '') . ' ' . (optional($paciente->persona)->apellidos_per ?? '')) ?: ($paciente->name ?? '');
+        $tokensDoc = [
+            'numero_sesion'    => (string) $citasCol->count(),
+            'fecha_sesion'     => $fechaSesion,
+            'numero_historia'  => 'HC-' . ($historia->id_hcl ?? $paciente->id_use ?? '01'),
+            'paciente_nombre'  => $pacienteNombre,
+            'paciente_cedula'  => $pacienteCedula,
+            'psicologo_nombre' => $psicologoName ?? '',
+            'fecha_apertura'   => isset($historia->created_at) ? Carbon::parse($historia->created_at)->format('d/m/Y') : now()->format('d/m/Y'),
+            'fecha_emision'    => now()->format('d/m/Y'),
+        ];
+        $cfg = \App\Services\FormatoDocumentoService::configurarPhpWord(
+            $phpWord,
+            'psicologia_historia_evolucion',
+            $tokensDoc
+        );
+        $section = $cfg['section'];
+        $plantilla = $cfg['plantilla'];
 
-        $section = $phpWord->addSection([
-            'marginTop' => 1440,
-            'marginBottom' => 1440,
-            'marginLeft' => 1440,
-            'marginRight' => 1440,
-        ]);
-
-        $header = $section->addHeader();
-        $header->addImage(public_path('img/encabezado.png'), ['width' => 450, 'alignment' => Jc::CENTER]);
-        $footer = $section->addFooter();
-        $footer->addImage(public_path('img/pie.png'), ['width' => 450, 'alignment' => Jc::CENTER]);
-        $headerStyle = ['bold' => true, 'size' => 18, 'color' => '111827']; 
         $subHeaderStyle = ['bold' => true, 'size' => 10, 'color' => '4B5563'];
-        $section->addText('INFORME CLÍNICO DE EVOLUCIÓN', $headerStyle, ['alignment' => 'center']);
-        $section->addText('Psico-Guía UPTP | Dr. ' . mb_strtoupper($psicologoName) . ' | Psicólogo', $subHeaderStyle, ['alignment' => 'center']);
+        $section->addText('Dr. ' . mb_strtoupper($psicologoName) . ' | Psicólogo', $subHeaderStyle, ['alignment' => 'center']);
         $section->addText('', [], []);
         $titleStyle = ['bold' => true, 'size' => 13, 'color' => '111827'];
         $section->addText(mb_strtoupper($paciente->name), $titleStyle);
@@ -104,12 +138,7 @@ class WordExport
 
         self::fillCronologiaSection($section, $citasSeleccionadas);
 
-        $section->addText('', [], []);
-        $section->addText('', [], []);
-
-        $section->addText('_______________________________', [], ['alignment' => 'center']);
-        $section->addText('FIRMA Y SELLO DEL PSICÓLOGO', ['bold' => true, 'size' => 10], ['alignment' => 'center']);
-        $section->addText('Fecha de Emisión: ' . date('d/m/Y'), ['size' => 9, 'color' => '6B7280'], ['alignment' => 'center']);
+        \App\Services\FormatoDocumentoService::cerrarPhpWord($section, $plantilla, $tokensDoc);
 
         $objWriter = IOFactory::createWriter($phpWord, 'Word2007');
         $objWriter->save($tempPath);
@@ -119,7 +148,6 @@ class WordExport
 
     private static function fillExpedienteGeneralWordSection($section, $paciente, $seccionesPersonalizadas, $enfermedadesVinculadas)
     {
-        $section->addText('EXPEDIENTE CLÍNICO GENERAL', ['bold' => true, 'size' => 16, 'color' => '111827'], ['alignment' => 'center']);
         $section->addText('Paciente: ' . $paciente->name, ['bold' => true, 'size' => 12, 'color' => '374151'], ['alignment' => 'center']);
         $section->addTextBreak(1);
 

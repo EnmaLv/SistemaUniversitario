@@ -1,4 +1,4 @@
-﻿<x-app-layout>
+<x-app-layout>
     <div class="pt-6 pb-12 min-h-[calc(100vh-4rem)]">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             @include('components.alert')
@@ -14,13 +14,15 @@
                     </p>
                 </div>
 
-                @canRoute('admin.maestros.receta_ingredientes.create')
-                    <a href="{{ route('admin.maestros.receta_ingredientes.create') }}"
-                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-extrabold text-sm shadow-lg active:scale-95 transition-all">
-                        <i class="fas fa-plus text-xs"></i>
-                        <span>Asignar Insumos</span>
-                    </a>
-                @endcanRoute
+                <div class="flex items-center gap-3">
+                    @canRoute('admin.maestros.receta_ingredientes.create')
+                        <a href="{{ route('admin.maestros.receta_ingredientes.create') }}"
+                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                            <i class="fas fa-plus text-xs"></i>
+                            <span>Asignar Insumos</span>
+                        </a>
+                    @endcanRoute
+                </div>
             </div>
 
             <div style="background-color: var(--bg-card); border-color: var(--border-color);"
@@ -33,7 +35,7 @@
                     <input type="text" name="buscar" value="{{ request('buscar') }}"
                         placeholder="Buscar receta..."
                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500 transition-all">
+                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all">
                 </form>
 
                 <div class="flex items-center gap-3 shrink-0">
@@ -96,10 +98,10 @@
                                             </ul>
                                             @if ($showMore)
                                                 <div class="mt-2">
-                                                    <button type="button" class="text-[11px] font-bold text-red-700 hover:text-red-800 ver-mas-btn" data-recipiente-id="{{ $receta->id_rct }}">
+                                                    <button type="button" onclick="event.stopPropagation()" class="text-[11px] font-bold text-red-700 hover:text-red-800 ver-mas-btn" data-recipiente-id="{{ $receta->id_rct }}">
                                                         Ver más...
                                                     </button>
-                                                    <button type="button" class="hidden text-[11px] font-bold text-red-700 hover:text-red-800 ver-menos-btn" data-recipiente-id="{{ $receta->id_rct }}">
+                                                    <button type="button" onclick="event.stopPropagation()" class="hidden text-[11px] font-bold text-red-700 hover:text-red-800 ver-menos-btn" data-recipiente-id="{{ $receta->id_rct }}">
                                                         Ver menos
                                                     </button>
                                                 </div>

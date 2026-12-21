@@ -11,14 +11,20 @@
                             Consultas
                         </h1>
                         <p class="mt-1 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
-                            Consulta → Recetación → Dispensación
+                            @if (auth()->user()->esDoctorSalud() && !auth()->user()->puedeDispensar())
+                                Consulta → Recetación
+                            @elseif (auth()->user()->esEnfermeraSalud() && !auth()->user()->puedeGestionarConsultaYReceta())
+                                Atención de enfermería · Dispensación
+                            @else
+                                Consulta → Recetación → Dispensación
+                            @endif
                         </p>
                     </div>
 
                     <div class="flex items-center gap-3">
                         @canRoute('admin.salud.movimientos.consultas.create')
                         <a href="{{ route('admin.salud.movimientos.consultas.create') }}"
-                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-sky-600 hover:bg-sky-700' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                             <i class="fas fa-plus text-xs"></i>
                             <span>Nueva Consulta</span>
                         </a>
@@ -37,6 +43,7 @@
                         <input type="hidden" name="medico_id" value="{{ request('medico_id') }}">
                         <input type="hidden" name="consultorio_id" value="{{ request('consultorio_id') }}">
                         <input type="hidden" name="estado" value="{{ request('estado') }}">
+                        <input type="hidden" name="tipo_atencion" value="{{ request('tipo_atencion') }}">
 
                         <div
                             class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
@@ -45,13 +52,13 @@
                         <input type="text" name="buscar" value="{{ request('buscar') }}"
                             placeholder="Buscar por nombre del paciente..."
                             style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                            class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-sky-500' }} transition-all">
+                            class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-red-500' }} transition-all">
                     </form>
 
                     <div class="flex items-center gap-3 shrink-0">
                         {{-- Botón filtros --}}
                         <button type="button" id="filtersToggle"
-                            class="w-10 h-10 flex items-center justify-center rounded-xl border border-gray-200 dark:border-gray-800/50 text-gray-600 dark:text-gray-300 hover:bg-sky-50 dark:hover:bg-sky-950/50 hover:text-sky-600 hover:border-sky-300 dark:hover:border-sky-800 shadow-sm active:scale-95 transition-all"
+                            class="w-10 h-10 flex items-center justify-center rounded-xl border border-gray-200 dark:border-gray-800/50 text-gray-600 dark:text-gray-300 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-600 hover:border-red-300 dark:hover:border-red-800 shadow-sm active:scale-95 transition-all"
                             title="Filtros">
                             <i class="fas fa-filter text-sm"></i>
                         </button>
@@ -72,12 +79,12 @@
 
                 {{-- Filtros colapsables --}}
                 <div id="filters" style="background-color: var(--bg-card); border-color: var(--border-color);"
-                    class="{{ request('rango_fechas') || request('medico_id') || request('consultorio_id') || request('estado') ? '' : 'hidden' }} p-4 rounded-2xl border shadow-sm mb-3">
+                    class="{{ request('rango_fechas') || request('medico_id') || request('consultorio_id') || request('estado') || request('tipo_atencion') ? '' : 'hidden' }} p-3 rounded-2xl border shadow-sm mb-3">
                     <form action="{{ route('admin.salud.movimientos.consultas.index') }}" method="GET"
                         class="flex flex-col gap-4">
                         <input type="hidden" name="buscar" value="{{ request('buscar') }}">
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
 
                             {{-- Rango de Fechas --}}
                             <div>
@@ -85,7 +92,7 @@
                                     class="block text-[13px] font-black uppercase tracking-wider mb-2 ml-1 text-gray-500 dark:text-gray-400">
                                     Fecha de Consulta
                                 </label>
-                                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
                                     style="border-color: var(--border-color);">
                                     <select id="atajos_fecha"
                                         class="px-2 py-2 text-xs font-medium border-r bg-gray-50 dark:bg-black/20 text-gray-600 dark:text-gray-400 focus:outline-none cursor-pointer"
@@ -110,7 +117,7 @@
                                     class="block text-[13px] font-black uppercase tracking-wider mb-2 ml-1 text-gray-500 dark:text-gray-400">
                                     Médico
                                 </label>
-                                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
                                     style="border-color: var(--border-color);">
                                     <span
                                         class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
@@ -137,7 +144,7 @@
                                     class="block text-[13px] font-black uppercase tracking-wider mb-2 ml-1 text-gray-500 dark:text-gray-400">
                                     Consultorio
                                 </label>
-                                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
                                     style="border-color: var(--border-color);">
                                     <span
                                         class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
@@ -164,7 +171,7 @@
                                     class="block text-[13px] font-black uppercase tracking-wider mb-2 ml-1 text-gray-500 dark:text-gray-400">
                                     Estado
                                 </label>
-                                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
                                     style="border-color: var(--border-color);">
                                     <span
                                         class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
@@ -183,12 +190,39 @@
                                 </div>
                             </div>
 
+                            {{-- Tipo de Atención --}}
+                            <div>
+                                <label
+                                    class="block text-[13px] font-black uppercase tracking-wider mb-2 ml-1 text-gray-500 dark:text-gray-400">
+                                    Tipo de Atención
+                                </label>
+                                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all"
+                                    style="border-color: var(--border-color);">
+                                    <span
+                                        class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
+                                        style="border-color: var(--border-color);">
+                                        <i class="fas fa-stethoscope text-xs"></i>
+                                    </span>
+                                    <select name="tipo_atencion"
+                                        style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
+                                        class="w-full px-3 py-2 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
+                                        <option value="">Todos los tipos</option>
+                                        @foreach ($tiposAtencion ?? \App\Models\salud\Consulta::ETIQUETAS_TIPO_ATENCION as $valor => $etiqueta)
+                                            <option value="{{ $valor }}"
+                                                @if (request('tipo_atencion') == $valor) selected @endif>
+                                                {{ $etiqueta }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+
                         </div>
 
                         {{-- Botones de acción --}}
                         <div class="flex items-center justify-end gap-2 pt-2">
                             <button type="submit"
-                                class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs shadow-md shadow-sky-600/20 active:scale-95 transition-all">
+                                class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-red-800 hover:bg-red-900 text-white font-extrabold text-xs shadow-md shadow-red-600/20 active:scale-95 transition-all">
                                 <i class="fas fa-check text-[10px]"></i> Aplicar
                             </button>
                             <a href="{{ route('admin.salud.movimientos.consultas.index') }}"
@@ -203,14 +237,15 @@
                 <div style="background-color: var(--bg-card); border-color: var(--border-color);"
                     class="rounded-2xl border shadow-sm overflow-hidden">
 
-                    <div class="overflow-x-auto">
+                    <div class="overflow-x-auto" id="printArea">
                         <table class="w-full text-left border-collapse">
                             <thead>
                                 <tr
-                                    class="bg-gray-50/50 dark:bg-black/20 border-b border-gray-100 dark:border-gray-800 text-[11px] font-black uppercase tracking-wider text-gray-400">
+                                    class="bg-gray-50/50 dark:bg-black/20 border-b border-gray-100 dark:border-gray-800 text-[13px] font-black uppercase tracking-wider">
                                     <th class="px-6 py-4 text-center">Fecha</th>
                                     <th class="px-6 py-4 text-center">Paciente</th>
-                                    <th class="px-6 py-4 text-center">Médico</th>
+                                    <th class="px-6 py-4 text-center">Tipo</th>
+                                    <th class="px-6 py-4 text-center">Médico / Responsable</th>
                                     <th class="px-6 py-4 text-center">Consultorio</th>
                                     <th class="px-6 py-4 text-center">Estado</th>
                                     <th class="px-6 py-4 text-center">Acciones</th>
@@ -226,6 +261,24 @@
                                         <td class="px-6 py-4 text-center whitespace-nowrap font-bold"
                                             style="color: var(--text-main);">
                                             {{ trim(optional($data->paciente)->nombres_per . ' ' . optional($data->paciente)->apellidos_per) ?: '—' }}
+                                        </td>
+                                        <td class="px-6 py-4 text-center whitespace-nowrap">
+                                            @if ($data->esEmergencia())
+                                                <span
+                                                    class="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-black rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900">
+                                                    <i class="fas fa-kit-medical"></i> Emergencia
+                                                </span>
+                                            @elseif ($data->esAtencionEnfermeria())
+                                                <span
+                                                    class="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-black rounded-lg bg-teal-50 dark:bg-teal-950/40 text-teal-600 dark:text-teal-400 border border-teal-200 dark:border-teal-900">
+                                                    <i class="fas fa-user-nurse"></i> Enfermería
+                                                </span>
+                                            @else
+                                                <span
+                                                    class="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-black rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900">
+                                                    <i class="fas fa-stethoscope"></i> Consulta
+                                                </span>
+                                            @endif
                                         </td>
                                         <td
                                             class="px-6 py-4 text-center whitespace-nowrap text-gray-500 dark:text-gray-400">
@@ -244,26 +297,56 @@
                                                 </span>
                                             @elseif ($paso === 'dispensacion')
                                                 <span
-                                                    class="inline-flex items-center gap-1 px-3 py-1 text-[10px] font-black rounded-lg bg-amber-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-900">
+                                                    class="inline-flex items-center gap-1 px-3 py-1 text-[10px] font-black rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900">
                                                     <i class="fas fa-prescription"></i> Falta dispensar
                                                 </span>
                                             @else
                                                 <span
                                                     class="inline-flex items-center gap-1 px-3 py-1 text-[10px] font-black rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900">
-                                                    <i class="fas fa-check-circle"></i> Completa
+                                                    <i class="fas fa-check-circle"></i>
+                                                    {{ $data->esAtencionEnfermeria() ? 'Completa inmediata' : 'Completa' }}
                                                 </span>
                                             @endif
                                         </td>
 
-                                        <x-table-actions :id="$data->id_cme" :base-url="route('admin.salud.movimientos.consultas.index')" :show="!in_array($paso, ['receta', 'dispensacion'])"
-                                            :edit="false" :toggle="false" :pending-url="in_array($paso, ['receta', 'dispensacion'])
-                                                ? route('admin.salud.movimientos.consultas.dispensacion', $data)
-                                                : null" :pdf-url="!in_array($paso, ['receta', 'dispensacion'])
-                                                ? route('admin.salud.movimientos.consultas.recipe_pdf', $data)
-                                                : null"
-                                            pdf-title="Imprimir Récipe">
+                                        @php
+                                            $paso = $data->paso_actual;
+                                            $user = auth()->user();
+                                            $puedeRecetar = $user->puedeGestionarConsultaYReceta();
+                                            $puedeDispensar = $user->puedeDispensar();
 
-                                            {{-- Botón de Constancia dentro del slot --}}
+                                            // URL y título del botón de continuación (flecha verde) según rol y estado
+                                            $pendingUrl = null;
+                                            $pendingTitle = 'Continuar';
+
+                                            if ($paso === 'receta' && $puedeRecetar && $data->requiereRecetacion()) {
+                                                $pendingUrl = route(
+                                                    'admin.salud.movimientos.consultas.recetacion',
+                                                    $data,
+                                                );
+                                                $pendingTitle = 'Ir a recetación (Paso 2)';
+                                            } elseif ($paso === 'dispensacion' && $puedeDispensar && $data->esConsultaMedica() && $data->receta) {
+                                                $pendingUrl = route(
+                                                    'admin.salud.movimientos.consultas.dispensacion',
+                                                    $data,
+                                                );
+                                                $pendingTitle = 'Ir a dispensación (Paso 3)';
+                                            }
+
+                                            // Mostrar "Ver Más" si ya está completa, si es histórica o si tiene receta médica y el usuario no dispensa
+                                            $mostrarShow =
+                                                $paso === 'completa' ||
+                                                ($data->tieneRecetaMedica() && !$puedeDispensar) ||
+                                                $data->esEmergencia();
+                                        @endphp
+
+                                        <x-table-actions :id="$data->id_cme" :base-url="route('admin.salud.movimientos.consultas.index')" :show="$mostrarShow"
+                                            :edit="false" :toggle="false" :pending-url="$pendingUrl" :pending-title="$pendingTitle"
+                                            :pdf-url="$data->tieneRecipeImprimible()
+                                                ? route('admin.salud.movimientos.consultas.recipe_pdf', $data)
+                                                : null" pdf-title="Imprimir Récipe">
+
+                                            {{-- Botón de Constancia dentro del slot (siempre disponible para todos los tipos) --}}
                                             <x-table-actions-pdf :url="route('admin.salud.movimientos.consultas.constancia', $data)" title="Constancia de asistencia"
                                                 color="teal" />
 
@@ -271,7 +354,7 @@
                                     </x-table-row>
                                 @empty
                                     <tr>
-                                        <td colspan="6"
+                                        <td colspan="7"
                                             class="px-6 py-12 text-center text-gray-400 dark:text-gray-500 font-bold text-xs uppercase tracking-wider">
                                             <i
                                                 class="fas fa-notes-medical text-3xl mb-3 block text-gray-300 dark:text-gray-700"></i>

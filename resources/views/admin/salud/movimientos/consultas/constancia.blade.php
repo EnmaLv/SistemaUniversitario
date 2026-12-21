@@ -41,8 +41,18 @@
         ' de ' .
         $emision->format('Y');
 
-    $encabezado = public_path('img/encabezado.png');
-    $pie = public_path('img/pie.png');
+    $tokensDoc = [
+        'paciente_nombre' => $pacienteNombre,
+        'paciente_cedula' => $cedula,
+        'cedula'          => $cedula,
+        'numero'          => $numero,
+        'medico_nombre'   => $medicoNombre,
+        'consultorio'     => $consultorio ?? '',
+        'servicio'        => $servicio,
+        'especialidad'    => $consultorio ?: ($servicio ?? 'Medicina General'),
+        'fecha_consulta'  => $consulta->fecha_cme ? $consulta->fecha_cme->format('d/m/Y') : 'No registrada',
+        'fecha_emision'   => $emision->format('d/m/Y'),
+    ];
 @endphp
 
 <!DOCTYPE html>
@@ -51,44 +61,8 @@
 <head>
     <meta charset="UTF-8">
     <title>Constancia de asistencia {{ $numero }} - {{ $pacienteNombre }}</title>
+    @include('pdf.partials.estilo-institucional', ['codigoPlantilla' => 'salud_constancia'])
     <style>
-        @page {
-            margin: 100px 60px 65px 60px;
-        }
-
-        header {
-            position: fixed;
-            top: -60px;
-            left: 0;
-            right: 0;
-            height: 50px;
-            text-align: center;
-        }
-
-        footer {
-            position: fixed;
-            bottom: -60px;
-            left: 0;
-            right: 0;
-            height: 50px;
-            text-align: center;
-        }
-
-        header img,
-        footer img {
-            width: 100%;
-            max-height: 50px;
-        }
-
-        body {
-            font-family: Helvetica, Arial, sans-serif;
-            color: #1f2937;
-            margin: 0;
-            padding: 10px 20px;
-            font-size: 12px;
-            line-height: 1.5;
-        }
-
         table {
             border-collapse: collapse;
         }
@@ -266,33 +240,13 @@
 </head>
 
 <body>
-    <header>
-        @if (file_exists($encabezado))
-            <img src="{{ $encabezado }}" alt="Encabezado">
-        @endif
-    </header>
-    <footer>
-        @if (file_exists($pie))
-            <img src="{{ $pie }}" alt="Pie de página">
-        @endif
-    </footer>
+    @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'salud_constancia'])
+    @include('pdf.partials.encabezado-plantilla', ['codigoPlantilla' => 'salud_constancia', 'tokensDoc' => $tokensDoc ?? []])
 
     <main>
-        {{-- Membrete --}}
-        <table class="membrete">
-            <tr>
-                <td>
-                    <div class="servicio">{{ $servicio }}</div>
-                    @if ($consultorio)
-                        <div class="servicio-detalle">{{ $consultorio }}</div>
-                    @endif
-                </td>
-                <td class="documento">
-                    <div class="documento-titulo">Constancia de asistencia</div>
-                    <div class="documento-numero">N.º <strong>{{ $numero }}</strong></div>
-                </td>
-            </tr>
-        </table>
+        <div style="text-align: right; font-size: 10px; color: #6b7280; margin-bottom: 10px;">
+            {{ $servicio }}@if ($consultorio) · {{ $consultorio }}@endif · N.º <strong style="color: #111827;">{{ $numero }}</strong>
+        </div>
 
         {{-- Texto --}}
         <div class="cuerpo">
@@ -305,7 +259,14 @@
                 @if ($programa)
                     , estudiante del
                     <strong>{{ $programa }}</strong>
-                @endif, asistió a consulta en este servicio el día
+                @endif,
+                @if ($consulta->esEmergencia())
+                    asistió por atención de emergencia en este servicio el día
+                @elseif ($consulta->esAtencionEnfermeria())
+                    asistió a atención de enfermería en este servicio el día
+                @else
+                    asistió a consulta en este servicio el día
+                @endif
                 <strong>{{ $momentoConsulta }}</strong>
                 @if ($medicoNombre)
                     , donde recibió atención de
@@ -323,8 +284,8 @@
 
         <div class="nota">
             <strong>Nota de confidencialidad:</strong> conforme al artículo 46 de la Ley del Ejercicio de la
-            Medicina, lo conocido durante la atención constituye secreto médico. Esta constancia certifica
-            únicamente la asistencia a la consulta y no incluye diagnósticos, tratamientos ni otros datos clínicos.
+            Medicina, lo conocido durante la atención constituye secreto profesional. Esta constancia certifica
+            únicamente la asistencia y no incluye diagnósticos, tratamientos ni otros datos clínicos.
         </div>
 
         {{-- Firma --}}
@@ -333,6 +294,8 @@
             <div class="firma-nombre">{{ $medicoNombre ?: $servicio }}</div>
             <div class="firma-rol">Firma y sello</div>
         </div>
+
+        @include('pdf.partials.cierre-firmas-plantilla', ['codigoPlantilla' => 'salud_constancia', 'tokensDoc' => $tokensDoc ?? []])
 
         <div class="control">
             Constancia N.º {{ $numero }}, generada el {{ $emision->format('d/m/Y') }} a las

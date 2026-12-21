@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\salud;
 
 use App\Http\Controllers\Controller;
+use App\Models\salud\Cita;
 use Illuminate\Support\Facades\DB;
 use App\Models\salud\Horario;
 use App\Models\salud\GrupoHorario;
@@ -39,8 +40,15 @@ class HorarioController extends Controller
         }
 
         $tieneCitasPendientes = Horario::hasPendingCitas($userId);
+        $lapsoActivo = Cita::lapsoActivo();
+        $lapsos = DB::table('lapso_academico')
+            ->where('status_id', 1)
+            ->whereNull('deleted_at')
+            ->orderByDesc('es_actual_laa')
+            ->orderByDesc('fecha_inicio_laa')
+            ->get();
 
-        return view('admin.psicologia.maestros.horarios.index', compact('horarios', 'horariosPorDia', 'dias', 'filtroDia', 'grupoActivo', 'tieneCitasPendientes', 'grupoSeleccionado'));
+        return view('admin.psicologia.maestros.horarios.index', compact('horarios', 'horariosPorDia', 'dias', 'filtroDia', 'grupoActivo', 'tieneCitasPendientes', 'grupoSeleccionado', 'lapsoActivo', 'lapsos'));
     }
 
     public function create(Request $request)
@@ -366,6 +374,7 @@ class HorarioController extends Controller
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('admin.psicologia.maestros.horarios.pdf', compact('horariosPorDia', 'dias', 'psicologo'))
             ->setPaper('a4', 'landscape');
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'psicologia_horarios');
 
         return $pdf->stream('Horario_Psicologo_' . \Illuminate\Support\Str::slug($psicologo->name) . '.pdf');
     }

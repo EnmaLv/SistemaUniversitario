@@ -33,7 +33,9 @@ class FormatoApiTransporte
         ];
 
         if ($modelo->relationLoaded('busMarca')) {
-            $datos['bus_marca'] = $modelo->busMarca ? self::marca($modelo->busMarca) : null;
+            $marca = $modelo->busMarca ? self::marca($modelo->busMarca) : null;
+            $datos['marca'] = $marca;
+            $datos['bus_marca'] = $marca;
         }
 
         return $datos;
@@ -116,6 +118,7 @@ class FormatoApiTransporte
             'capacidad_tanque_litros'  => self::decimal(self::crudo($vehiculo, 'capacidad_tanque_litros_vtr'), 2),
             'nivel_combustible_actual' => self::crudo($vehiculo, 'nivel_combustible_actual_vtr'),
             'consumo_urbano'           => self::decimal(self::crudo($vehiculo, 'consumo_urbano_vtr'), 3),
+            'consumo_litros_km'        => self::decimal(self::crudo($vehiculo, 'consumo_urbano_vtr'), 3),
             'consumo_carretera'        => self::decimal(self::crudo($vehiculo, 'consumo_carretera_vtr'), 3),
             'consumo_relenti'          => self::decimal(self::crudo($vehiculo, 'consumo_ralenti_vtr'), 3),
             'km_actual'                => self::decimal(self::crudo($vehiculo, 'km_actual_vtr'), 2),
@@ -136,7 +139,12 @@ class FormatoApiTransporte
         }
 
         if ($vehiculo->relationLoaded('sede')) {
-            $datos['sede'] = $vehiculo->sede?->toArray();
+            $datos['sede'] = $vehiculo->sede
+                ? [
+                    'id'     => self::entero(self::crudo($vehiculo->sede, 'id_sed')),
+                    'nombre' => self::crudo($vehiculo->sede, 'nombre_sed'),
+                ]
+                : null;
         }
 
         if ($incluirConductor) {
@@ -177,7 +185,12 @@ class FormatoApiTransporte
         }
 
         if ($viaje->relationLoaded('conductor')) {
-            $datos['conductor'] = $viaje->conductor?->toArray();
+            $datos['conductor'] = $viaje->conductor
+                ? [
+                    'id'     => self::entero(self::crudo($viaje->conductor, 'id_use')),
+                    'nombre' => $viaje->conductor->nombre_completo,
+                ]
+                : null;
         }
 
         return $datos;

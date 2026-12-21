@@ -4,18 +4,42 @@
     - step:     paso activo (1, 2 o 3)
     - consulta: opcional; si se pasa, los pasos completados se vuelven enlaces
 --}}
-@props(['step' => 1, 'consulta' => null])
+@props(['step' => 1, 'consulta' => null, 'soloEnfermera' => false])
 
 @php
-    $steps = [
-        1 => ['titulo' => 'Consulta',     'subtitulo' => 'Datos clínicos',      'ruta' => 'create'],
-        2 => ['titulo' => 'Recetación',   'subtitulo' => 'Medicamentos',        'ruta' => 'recetacion'],
-        3 => ['titulo' => 'Dispensación', 'subtitulo' => 'Entrega en farmacia', 'ruta' => 'dispensacion'],
-    ];
+    $esEnfermeriaGuardada = $consulta && $consulta->exists && $consulta->esAtencionEnfermeria();
+    $esEmergenciaGuardada = $consulta && $consulta->exists && $consulta->esEmergencia();
+
+    if ($esEnfermeriaGuardada) {
+        $steps = [
+            1 => ['titulo' => 'Atención de enfermería', 'subtitulo' => 'Completa inmediata', 'ruta' => 'create'],
+        ];
+    } elseif ($esEmergenciaGuardada) {
+        $steps = [
+            1 => ['titulo' => 'Emergencia',   'subtitulo' => 'Registro y motivo', 'ruta' => 'create'],
+            2 => ['titulo' => 'Dispensación', 'subtitulo' => 'Entrega FIFO',      'ruta' => 'dispensacion'],
+        ];
+        if ((int) $step === 3) {
+            $step = 2;
+        }
+    } elseif ($soloEnfermera && (!$consulta || !$consulta->exists)) {
+        $steps = [
+            1 => ['titulo' => 'Atención / Emergencia', 'subtitulo' => 'Registro inicial',  'ruta' => 'create'],
+            2 => ['titulo' => 'Cierre o Dispensación', 'subtitulo' => 'Según modalidad',   'ruta' => null],
+        ];
+    } else {
+        $steps = [
+            1 => ['titulo' => 'Consulta',     'subtitulo' => 'Datos clínicos',      'ruta' => 'create'],
+            2 => ['titulo' => 'Recetación',   'subtitulo' => 'Medicamentos',        'ruta' => 'recetacion'],
+            3 => ['titulo' => 'Dispensación', 'subtitulo' => 'Entrega en farmacia', 'ruta' => 'dispensacion'],
+        ];
+    }
+
     $total = count($steps);
     $step = max(1, min((int) $step, $total));
     $base = 'admin.salud.movimientos.consultas.';
     $puedeEnlazar = $consulta && $consulta->exists;
+    $usuario = auth()->user();
 @endphp
 
 <nav aria-label="Progreso de la consulta" {{ $attributes }}>
@@ -41,7 +65,10 @@
         @foreach ($steps as $n => $info)
             @php
                 $estado = $n < $step ? 'completado' : ($n === $step ? 'activo' : 'pendiente');
-                $href = $estado === 'completado' && $puedeEnlazar ? route($base . $info['ruta'], $consulta) : null;
+                $puedeIrPaso = $info['ruta'] !== null
+                    && ($info['ruta'] !== 'create' || $consulta?->esEditable())
+                    && (!$consulta?->esConsultaMedica() || ($usuario && $usuario->puedeGestionarConsultaYReceta()));
+                $href = $estado === 'completado' && $puedeEnlazar && $puedeIrPaso ? route($base . $info['ruta'], $consulta) : null;
             @endphp
 
             <li class="flex items-center {{ $n < $total ? 'flex-1' : '' }}">

@@ -44,18 +44,24 @@ class TorneoDeportivo extends Model
         'descripcion_tde',
         'modalidad_tde',
         'estado_tde',
-        'hde_id',
+        'bab_id',
         'use_id',
         'status_id',
     ];
 
     protected $casts = [
+        'bab_id'    => 'integer',
         'status_id' => 'integer',
     ];
 
     public function horario()
     {
-        return $this->belongsTo(DeporteHorario::class, 'hde_id', 'id_hde');
+        return $this->belongsTo(DeporteHorario::class, 'bab_id', 'id_bab');
+    }
+
+    public function bloque()
+    {
+        return $this->horario();
     }
 
     public function coordinador()
@@ -81,5 +87,10 @@ class TorneoDeportivo extends Model
     public function estaVigente(): bool
     {
         return in_array($this->estado_tde, self::ESTADOS_VIGENTES, true);
+    }
+
+    public function getHdeIdAttribute(): int
+    {
+        return (int) $this->bab_id;
     }
 }

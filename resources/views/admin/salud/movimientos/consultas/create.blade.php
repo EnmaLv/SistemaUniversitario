@@ -1,6 +1,45 @@
 <x-app-layout>
     @php
         $esEdicion = $consulta->exists;
+        $usuarioActual = auth()->user();
+        $esDoctor = $esDoctor ?? ($usuarioActual->esDoctorSalud() && !$usuarioActual->esAdminSalud());
+        $esEnfermera = $esEnfermera ?? ($usuarioActual->esEnfermeraSalud() && !$usuarioActual->esAdminSalud());
+        $tiposAtencionEnfermera =
+            $tiposAtencionEnfermera ??
+            collect(\App\Models\salud\Consulta::TIPOS_ENFERMERA)
+                ->mapWithKeys(
+                    fn($tipo) => [$tipo => \App\Models\salud\Consulta::ETIQUETAS_TIPO_ATENCION[$tipo] ?? $tipo],
+                )
+                ->all();
+
+        $tipoAtencionInicial = (string) old(
+            'tipo_atencion',
+            $esEdicion
+                ? ($consulta->esAtencionEnfermeria()
+                    ? \App\Models\salud\Consulta::TIPO_ENFERMERIA
+                    : \App\Models\salud\Consulta::TIPO_CONSULTA)
+                : ($esEnfermera
+                    ? \App\Models\salud\Consulta::TIPO_ENFERMERIA
+                    : \App\Models\salud\Consulta::TIPO_CONSULTA),
+        );
+
+        $esResponsableFijo = $esDoctor || $esEnfermera;
+        $medicoIdInicial = $esResponsableFijo
+            ? (string) $usuarioActual->per_id
+            : (string) old('medico_id', $consulta->medico_per_id ?? '');
+
+        $registroEnfermera = $esEnfermera
+            ? collect($medicos)->first(fn($m) => (string) $m->per_id === (string) $usuarioActual->per_id)
+            : null;
+        $tieneConsultorioEnfermera = !empty($registroEnfermera?->consultorio_id);
+        $mostrarSelectConsultorio = $esEnfermera && !$tieneConsultorioEnfermera;
+        $consultorioIdInicial = (string) old(
+            'consultorio_id',
+            $consulta->csr_id ??
+                ($mostrarSelectConsultorio && collect($consultorios)->count() === 1
+                    ? collect($consultorios)->first()->id_csr
+                    : ''),
+        );
 
         // ── Paciente ────────────────────────────────────────────
         $pacienteNombreInicial = old('paciente_nombre');
@@ -31,7 +70,13 @@
                 $lista = $enfermedades ?? ($todasEnfermedades ?? collect());
                 $enfermedadesSeleccionadas = collect($lista)
                     ->whereIn('id_efm', $oldIds)
-                    ->map(fn($enf) => ['id' => $enf->id_efm, 'nombre' => $enf->nombre_efm, 'codigo' => $enf->codigo_efm ?? ''])
+                    ->map(
+                        fn($enf) => [
+                            'id' => $enf->id_efm,
+                            'nombre' => $enf->nombre_efm,
+                            'codigo' => $enf->codigo_efm ?? '',
+                        ],
+                    )
                     ->values();
 
                 if ($enfermedadesSeleccionadas->isEmpty()) {
@@ -55,9 +100,12 @@
 
         // ── Configuración para Alpine ───────────────────────────
         $configForm = [
+            'tipoAtencion' => $tipoAtencionInicial,
             'pacienteId' => (string) old('per_id', $consulta->paciente_per_id ?? ''),
             'pacienteNombre' => (string) $pacienteNombreInicial,
-            'medicoId' => (string) old('medico_id', $consulta->medico_per_id ?? ''),
+            'medicoId' => $medicoIdInicial,
+            'consultorioId' => $consultorioIdInicial,
+            'requiereSelectConsultorio' => $mostrarSelectConsultorio,
             'motivo' => (string) old('motivo', $consulta->motivo_cme ?? ''),
             'fecha' => (string) $fechaValue,
             'fechaRegistro' => $fechaRegistro,
@@ -96,7 +144,7 @@
                     @method('PUT')
                 @endif
 
-                {{-- ── BARRA SUPERIOR: Volver + Progreso del Formulario ── --}}
+                {{-- BARRA SUPERIOR: Volver + Progreso del Formulario  --}}
                 <div class="flex items-center justify-between gap-3 mb-3">
                     <a href="{{ route('admin.salud.movimientos.consultas.index') }}"
                         class="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200 transition-colors">
@@ -113,7 +161,7 @@
                                 class="relative inline-flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-bold tabular-nums"
                                 :class="completos === checklist.length ?
                                     'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' :
-                                    'bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300'"
+                                    'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300'"
                                 x-text="`${completos}/${checklist.length}`"></span>
                             <span class="text-sm font-semibold cx-text"
                                 x-text="completos === checklist.length ? '¡Listo para continuar!' : 'Progreso'"></span>
@@ -140,7 +188,7 @@
 
                             <div class="h-1 rounded-full bg-gray-200 dark:bg-gray-800 overflow-hidden mb-3">
                                 <div class="h-full rounded-full transition-[width] duration-300"
-                                    :class="completos === checklist.length ? 'bg-emerald-500' : 'bg-sky-600'"
+                                    :class="completos === checklist.length ? 'bg-emerald-500' : 'bg-red-800'"
                                     :style="`width: ${(completos / checklist.length) * 100}%`"></div>
                             </div>
 
@@ -162,21 +210,103 @@
                     </div>
                 </div>
                 {{-- Encabezado principal --}}
-                <x-consulta-encabezado :titulo="$esEdicion ? 'Editar consulta' : 'Nueva consulta'"
-                    descripcion="Registra la atención para continuar con la receta." :step="1"
-                    :consulta="$consulta" />
+                <x-consulta-encabezado
+                    :titulo="$esEdicion ? ($esEnfermera ? 'Editar atención' : 'Editar consulta') : ($esEnfermera ? 'Nueva atención' : 'Nueva consulta')"
+                    :descripcion="$esEnfermera
+                        ? 'Registra la atención directa de enfermería.'
+                        : 'Registra la atención para continuar con la receta.'"
+                    :step="1" :consulta="$consulta" :solo-enfermera="$esEnfermera" />
 
                 {{-- Campos ocultos --}}
                 <input type="hidden" name="per_id" id="per_id" :value="pacienteId">
                 <input type="hidden" name="paciente_nombre" id="paciente_nombre" :value="pacienteNombre">
-                <input type="hidden" name="consultorio_id" id="consultorio_id" :value="consultorioId">
+                @if (!$mostrarSelectConsultorio)
+                    <input type="hidden" name="consultorio_id" id="consultorio_id" :value="consultorioId">
+                @endif
+                @if ($esDoctor || $esEnfermera)
+                    <input type="hidden" name="tipo_atencion" :value="tipoAtencion">
+                @endif
 
                 <div class="cx-card">
+
+                    @if (!$esDoctor && !$esEnfermera)
+                        <section class="p-4 sm:p-5 border-b border-gray-200 dark:border-gray-800"
+                            aria-labelledby="sec-modalidad">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                                <div>
+                                    <h2 id="sec-modalidad" class="cx-title">Modalidad de atención</h2>
+                                    <p class="text-xs cx-muted mt-0.5">
+                                        Selecciona si corresponde a una consulta médica con receta o a una atención directa de enfermería.
+                                    </p>
+                                </div>
+                                <span class="cx-badge shrink-0"
+                                    :class="esEnfermeria ? 'cx-badge-emerald' : 'cx-badge-sky'">
+                                    <i class="fas" :class="esEnfermeria ? 'fa-user-nurse' : 'fa-stethoscope'"
+                                        aria-hidden="true"></i>
+                                    <span x-text="esEnfermeria ? 'Atención de enfermería' : 'Consulta médica'"></span>
+                                </span>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
+                                <div>
+                                    <label for="tipo_atencion" class="cx-label">
+                                        Tipo de atención<span class="cx-req" aria-hidden="true">*</span>
+                                    </label>
+                                    <select name="tipo_atencion" id="tipo_atencion" x-model="tipoAtencion" required
+                                        class="cx-input @error('tipo_atencion') is-invalid @enderror">
+                                        @foreach ($tiposAtencion ?? \App\Models\salud\Consulta::ETIQUETAS_TIPO_ATENCION as $valor => $etiqueta)
+                                            <option value="{{ $valor }}">{{ $etiqueta }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('tipo_atencion')
+                                        <p class="cx-error"><i class="fas fa-circle-exclamation mt-0.5"
+                                                aria-hidden="true"></i>{{ $message }}</p>
+                                    @enderror
+                                </div>
+
+                                <div class="p-3 rounded-xl border text-xs leading-relaxed"
+                                    :class="esEnfermeria
+                                        ? 'border-emerald-200 dark:border-emerald-900 bg-emerald-50/70 dark:bg-emerald-950/25 text-emerald-800 dark:text-emerald-200'
+                                        : 'border-red-200 dark:border-red-900 bg-red-50/70 dark:bg-red-950/25 text-red-800 dark:text-red-200'">
+                                    <template x-if="esConsulta">
+                                        <p>
+                                            <strong class="font-bold">Consulta médica:</strong>
+                                            requiere diagnóstico clínico y enfermedades asociadas, y continúa con <strong>Recetación</strong> y <strong>Dispensación</strong>.
+                                        </p>
+                                    </template>
+                                    <template x-if="esEnfermeria">
+                                        <p>
+                                            <strong class="font-bold">Atención de enfermería:</strong>
+                                            se registra y queda marcada como <strong>Completa</strong> de inmediato (no pasa por recetación ni dispensación).
+                                        </p>
+                                    </template>
+                                </div>
+                            </div>
+                        </section>
+                    @elseif ($esEnfermera)
+                        <section class="p-4 sm:p-5 border-b border-gray-200 dark:border-gray-800"
+                            aria-labelledby="sec-modalidad">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <h2 id="sec-modalidad" class="cx-title">Modalidad de atención</h2>
+                                    <p class="text-xs cx-muted mt-0.5">
+                                        Atención directa de enfermería: queda marcada como completa de inmediato sin recetación ni dispensación.
+                                    </p>
+                                </div>
+                                <span class="cx-badge cx-badge-emerald shrink-0">
+                                    <i class="fas fa-user-nurse" aria-hidden="true"></i>
+                                    <span>Atención de enfermería</span>
+                                </span>
+                            </div>
+                        </section>
+                    @endif
 
                     {{-- ── Paciente y médico ── --}}
                     <section class="p-4 sm:p-5" aria-labelledby="sec-atencion">
                         <h2 id="sec-atencion" class="cx-title">¿A quién se atiende?</h2>
-                        <p class="text-xs cx-muted mt-0.5 mb-3">Busca al paciente y elige el médico tratante.</p>
+                        <p class="text-xs cx-muted mt-0.5 mb-3">
+                            {{ $esEnfermera ? 'Busca al paciente y confirma el responsable y consultorio.' : 'Busca al paciente y elige el médico tratante.' }}
+                        </p>
 
                         <div class="grid grid-cols-1 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-3">
 
@@ -187,9 +317,9 @@
                                 </label>
 
                                 <div x-show="pacienteId" x-cloak
-                                    class="flex items-center gap-2.5 p-2 rounded-lg border border-sky-200 dark:border-sky-900 bg-sky-50/70 dark:bg-sky-950/30">
+                                    class="flex items-center gap-2.5 p-2 rounded-lg border border-red-200 dark:border-red-900 bg-red-50/70 dark:bg-red-950/30">
                                     <span
-                                        class="w-8 h-8 rounded-full bg-sky-600 text-white flex items-center justify-center text-xs font-bold shrink-0"
+                                        class="w-8 h-8 rounded-full bg-red-800 text-white flex items-center justify-center text-xs font-bold shrink-0"
                                         x-text="iniciales(pacienteNombre)" aria-hidden="true"></span>
                                     <div class="min-w-0 flex-1">
                                         <p class="text-sm font-semibold cx-text truncate leading-tight"
@@ -250,22 +380,63 @@
                                 @enderror
                             </div>
 
-                            {{-- Médico --}}
+                            {{-- Médico / Responsable --}}
                             <div>
                                 <label for="medico_id" class="cx-label">
-                                    Médico tratante<span class="cx-req" aria-hidden="true">*</span>
+                                    {{ $esEnfermera ? 'Enfermero(a) responsable' : 'Médico tratante' }}<span class="cx-req"
+                                        aria-hidden="true">*</span>
                                 </label>
-                                <select name="medico_id" id="medico_id" x-model="medicoId"
-                                    @change="sincronizarConsultorio()"
-                                    class="cx-input @error('medico_id') is-invalid @enderror">
-                                    <option value="" disabled>Selecciona un médico</option>
-                                    @foreach ($medicos as $medico)
-                                        <option value="{{ $medico->per_id }}"
-                                            {{ old('medico_id', $consulta->medico_per_id ?? null) == $medico->per_id ? 'selected' : '' }}>
-                                            {{ $medico->nombre_completo }} ({{ $medico->nombre_rol }})
-                                        </option>
-                                    @endforeach
-                                </select>
+
+                                @if ($esDoctor || $esEnfermera)
+                                    <input type="hidden" name="medico_id" id="medico_id" :value="medicoId">
+                                    <div
+                                        class="flex items-center gap-2.5 p-2 rounded-lg border border-gray-200 dark:border-gray-800 cx-soft">
+                                        <span
+                                            class="w-8 h-8 rounded-full bg-red-800/15 text-red-700 dark:text-red-300 flex items-center justify-center text-xs font-bold shrink-0"
+                                            aria-hidden="true">
+                                            <i class="fas {{ $esEnfermera ? 'fa-user-nurse' : 'fa-user-doctor' }}"></i>
+                                        </span>
+                                        <div class="min-w-0 flex-1">
+                                            <p class="text-sm font-semibold cx-text truncate leading-tight">
+                                                {{ $usuarioActual->nombre_completo }}
+                                            </p>
+                                            <p class="text-[11px] cx-muted leading-tight"
+                                                x-text="consultorioNombre ? `Consultorio: ${consultorioNombre}` : '{{ $esEnfermera ? 'Responsable asignado automáticamente' : 'Médico asignado automáticamente' }}'">
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    @if ($mostrarSelectConsultorio)
+                                        <div class="mt-3">
+                                            <label for="consultorio_id" class="cx-label">
+                                                Consultorio<span class="cx-req" aria-hidden="true">*</span>
+                                            </label>
+                                            <select name="consultorio_id" id="consultorio_id" x-model="consultorioId"
+                                                required class="cx-input @error('consultorio_id') is-invalid @enderror">
+                                                <option value="" disabled>Selecciona un consultorio</option>
+                                                @foreach ($consultorios as $consultorio)
+                                                    <option value="{{ $consultorio->id_csr }}"
+                                                        @selected((string) $consultorioIdInicial === (string) $consultorio->id_csr)>
+                                                        {{ $consultorio->nombre_csr }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    @endif
+                                @else
+                                    <select name="medico_id" id="medico_id" x-model="medicoId"
+                                        @change="sincronizarConsultorio()"
+                                        class="cx-input @error('medico_id') is-invalid @enderror">
+                                        <option value="" disabled>Selecciona un médico</option>
+                                        @foreach ($medicos as $medico)
+                                            <option value="{{ $medico->per_id }}"
+                                                {{ old('medico_id', $consulta->medico_per_id ?? null) == $medico->per_id ? 'selected' : '' }}>
+                                                {{ $medico->nombre_completo }} ({{ $medico->nombre_rol }})
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                @endif
+
                                 @error('medico_id')
                                     <p class="cx-error"><i class="fas fa-circle-exclamation mt-0.5"
                                             aria-hidden="true"></i>{{ $message }}</p>
@@ -293,7 +464,8 @@
                                 <input type="date" id="fecha" name="fecha" x-model="fecha" required
                                     max="{{ now()->toDateString() }}"
                                     class="cx-input @error('fecha') is-invalid @enderror">
-                                <p x-show="esTardio" x-cloak class="cx-hint !opacity-100 text-amber-600 dark:text-amber-400">
+                                <p x-show="esTardio" x-cloak
+                                    class="cx-hint !opacity-100 text-amber-600 dark:text-amber-400">
                                     <i class="fas fa-clock-rotate-left text-[10px] mr-1" aria-hidden="true"></i>
                                     Distinta a la fecha de registro: indica el motivo.
                                 </p>
@@ -364,20 +536,25 @@
 
                         {{-- Evaluación --}}
                         <section class="p-4 sm:p-5" aria-labelledby="sec-evaluacion">
-                            <h2 id="sec-evaluacion" class="cx-title">¿Qué tiene?</h2>
-                            <p class="text-xs cx-muted mt-0.5 mb-3">Diagnóstico y enfermedades para estadísticas.</p>
+                            <h2 id="sec-evaluacion" class="cx-title"
+                                x-text="esConsulta ? '¿Qué tiene?' : 'Evaluación adicional'">¿Qué tiene?</h2>
+                            <p class="text-xs cx-muted mt-0.5 mb-3"
+                                x-text="esConsulta ? 'Diagnóstico y enfermedades para estadísticas.' : 'Campos opcionales en atenciones de enfermería.'">
+                                Diagnóstico y enfermedades para estadísticas.
+                            </p>
 
                             <div class="space-y-3">
                                 <div>
                                     <div class="flex items-baseline justify-between gap-3">
                                         <label for="diagnostico" class="cx-label">
-                                            Diagnóstico clínico<span class="cx-req" aria-hidden="true">*</span>
+                                            <span x-text="esConsulta ? 'Diagnóstico clínico' : 'Evaluación / diagnóstico'">Diagnóstico clínico</span><span x-show="esConsulta" class="cx-req" aria-hidden="true">*</span><span x-show="!esConsulta" x-cloak class="cx-opt">(opcional)</span>
                                         </label>
                                         <span class="text-[10px] tabular-nums cx-faint"
                                             x-text="`${diagnostico.length}/2000`"></span>
                                     </div>
                                     <textarea id="diagnostico" name="diagnostico" rows="3" maxlength="2000" x-model="diagnostico"
-                                        placeholder="Descripción del diagnóstico médico" class="cx-input @error('diagnostico') is-invalid @enderror"></textarea>
+                                        :placeholder="esConsulta ? 'Descripción del diagnóstico médico' : 'Notas clínicas o valoración de enfermería (opcional)'"
+                                        class="cx-input @error('diagnostico') is-invalid @enderror"></textarea>
                                     @error('diagnostico')
                                         <p class="cx-error"><i class="fas fa-circle-exclamation mt-0.5"
                                                 aria-hidden="true"></i>{{ $message }}</p>
@@ -387,7 +564,7 @@
                                 {{-- Enfermedades --}}
                                 <div>
                                     <label for="enfermedad_buscar" class="cx-label">
-                                        Enfermedades asociadas<span class="cx-req" aria-hidden="true">*</span>
+                                        Enfermedades asociadas<span x-show="esConsulta" class="cx-req" aria-hidden="true">*</span><span x-show="!esConsulta" x-cloak class="cx-opt">(opcional)</span>
                                     </label>
 
                                     <div class="relative" @click.outside="enfAbierto = false">
@@ -434,7 +611,7 @@
                                         aria-label="Enfermedades seleccionadas">
                                         <template x-for="item in seleccionadas" :key="item.id">
                                             <li
-                                                class="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-0.5 rounded-md text-[11px] font-semibold border border-sky-200 dark:border-sky-900 bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200">
+                                                class="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-0.5 rounded-md text-[11px] font-semibold border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200">
                                                 <span x-text="item.nombre"></span>
                                                 <span x-show="item.codigo" class="font-medium opacity-60"
                                                     x-text="item.codigo"></span>
@@ -447,7 +624,7 @@
                                             </li>
                                         </template>
                                     </ul>
-                                    <p x-show="!seleccionadas.length" class="cx-hint">Agrega al menos una.</p>
+                                    <p x-show="esConsulta && !seleccionadas.length" class="cx-hint">Agrega al menos una.</p>
 
                                     @error('enfermedades')
                                         <p class="cx-error"><i class="fas fa-circle-exclamation mt-0.5"
@@ -473,10 +650,14 @@
                         <p class="hidden md:block text-xs cx-muted" x-show="completos < checklist.length">
                             Faltan <span x-text="checklist.length - completos"></span> datos obligatorios.
                         </p>
-                        @canRoute($esEdicion ? 'admin.salud.movimientos.consultas.update' : 'admin.salud.movimientos.consultas.store')
-                        <button type="submit" class="rd-submit-btn cx-btn cx-btn-primary">
-                            {{ $esEdicion ? 'Guardar cambios y continuar' : 'Guardar y continuar a la receta' }}
-                            <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
+                        @canRoute($esEdicion ? 'admin.salud.movimientos.consultas.update' :
+                        'admin.salud.movimientos.consultas.store')
+                        <button type="submit" class="rd-submit-btn cx-btn cx-btn-primary"
+                            :class="{ 'cx-btn-emerald': esEnfermeria }">
+                            <span x-text="textoBotonSubmit">
+                                {{ $esEdicion ? 'Guardar cambios y continuar' : 'Guardar y continuar a la receta' }}
+                            </span>
+                            <i class="fas text-xs" :class="esEnfermeria ? 'fa-check' : 'fa-arrow-right'" aria-hidden="true"></i>
                         </button>
                         @endcanRoute
                     </div>
@@ -500,10 +681,14 @@
                 pacienteError: false,
                 pacienteActivo: -1,
 
+                // Modalidad
+                tipoAtencion: cfg.tipoAtencion || 'consulta',
+                requiereSelectConsultorio: !!cfg.requiereSelectConsultorio,
+
                 // Médico / consultorio
                 medicos: cfg.medicos || [],
                 medicoId: cfg.medicoId || '',
-                consultorioId: '',
+                consultorioId: cfg.consultorioId || '',
 
                 // Clínico
                 motivo: cfg.motivo || '',
@@ -525,10 +710,28 @@
                 _timerEnf: null,
 
                 init() {
-                    this.sincronizarConsultorio();
+                    if (!this.consultorioId) {
+                        this.sincronizarConsultorio();
+                    }
                 },
 
                 // ── Derivados ──────────────────────────────────
+                get esConsulta() {
+                    return this.tipoAtencion === 'consulta';
+                },
+
+                get esEnfermeria() {
+                    return this.tipoAtencion === 'enfermeria';
+                },
+
+                get textoBotonSubmit() {
+                    const esEdicion = @json($esEdicion);
+                    if (this.esEnfermeria) {
+                        return esEdicion ? 'Guardar cambios y finalizar' : 'Guardar y finalizar atención';
+                    }
+                    return esEdicion ? 'Guardar cambios y continuar' : 'Guardar y continuar a la receta';
+                },
+
                 get medicoActual() {
                     return this.medicos.find(m => esMismo(m.id, this.medicoId)) || null;
                 },
@@ -547,6 +750,22 @@
                         ok: this.motivoTardio.trim().length >= 5
                     }] : [];
 
+                    const consultorioItem = this.requiereSelectConsultorio ? [{
+                        label: 'Consultorio',
+                        ok: !!this.consultorioId
+                    }] : [];
+
+                    const clinicosConsulta = this.esConsulta ? [
+                        {
+                            label: 'Diagnóstico clínico',
+                            ok: this.diagnostico.trim().length >= 3
+                        },
+                        {
+                            label: 'Al menos una enfermedad',
+                            ok: this.seleccionadas.length > 0
+                        },
+                    ] : [];
+
                     return [{
                             label: 'Paciente',
                             ok: !!this.pacienteId
@@ -557,21 +776,15 @@
                         },
                         ...tardio,
                         {
-                            label: 'Médico tratante',
+                            label: this.esConsulta ? 'Médico tratante' : 'Responsable',
                             ok: !!this.medicoId
                         },
+                        ...consultorioItem,
                         {
-                            label: 'Motivo de la consulta',
+                            label: this.esConsulta ? 'Motivo de la consulta' : 'Motivo de la atención',
                             ok: this.motivo.trim().length >= 3
                         },
-                        {
-                            label: 'Diagnóstico clínico',
-                            ok: this.diagnostico.trim().length >= 3
-                        },
-                        {
-                            label: 'Al menos una enfermedad',
-                            ok: this.seleccionadas.length > 0
-                        },
+                        ...clinicosConsulta,
                     ];
                 },
 

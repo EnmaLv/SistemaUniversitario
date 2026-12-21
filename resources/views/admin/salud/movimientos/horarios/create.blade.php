@@ -13,7 +13,7 @@
                             Asignar Horario
                         </h1>
                         <span
-                            class="px-2.5 py-1 text-xs font-bold rounded-full bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300">
+                            class="px-2.5 py-1 text-xs font-bold rounded-full bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300">
                             Gestión Múltiple
                         </span>
                     </div>
@@ -45,10 +45,10 @@
                         <label class="block text-[11px] font-black uppercase tracking-wider text-gray-400 mb-1.5">
                             Seleccionar Consultorio
                         </label>
-                        <div class="flex items-center rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all shadow-sm"
+                        <div class="flex items-center rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500 transition-all shadow-sm"
                             style="border-color: var(--border-color);">
                             <span
-                                class="flex items-center justify-center px-3.5 py-2.5 bg-gray-50 dark:bg-black/20 text-sky-600 dark:text-sky-400 border-r"
+                                class="flex items-center justify-center px-3.5 py-2.5 bg-gray-50 dark:bg-black/20 text-red-600 dark:text-red-400 border-r"
                                 style="border-color: var(--border-color);">
                                 <i class="fas fa-door-open text-sm"></i>
                             </span>
@@ -75,9 +75,9 @@
                     <div
                         class="flex items-center justify-between md:justify-end gap-3 w-full md:w-auto border-t md:border-t-0 pt-3 md:pt-0 border-gray-100 dark:border-gray-800">
                         <div
-                            class="px-3.5 py-2 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-100 dark:border-sky-900/50 flex items-center gap-2">
-                            <i class="fas fa-check-circle text-sky-600 dark:text-sky-400 text-xs"></i>
-                            <span class="text-xs font-extrabold text-sky-700 dark:text-sky-300">
+                            class="px-3.5 py-2 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-100 dark:border-red-900/50 flex items-center gap-2">
+                            <i class="fas fa-check-circle text-red-600 dark:text-red-400 text-xs"></i>
+                            <span class="text-xs font-extrabold text-red-700 dark:text-red-300">
                                 <span id="contadorSeleccion">0</span> asignación(es) realizada(s)
                             </span>
                         </div>
@@ -110,11 +110,11 @@
                                 class="flex items-center justify-between pb-3 mb-3 border-b border-gray-100 dark:border-gray-800">
                                 <h3
                                     class="text-xs font-black uppercase tracking-wider text-gray-700 dark:text-gray-200 flex items-center gap-2">
-                                    <i class="fas fa-user-md text-sky-500"></i>
+                                    <i class="fas fa-user-md text-red-500"></i>
                                     <span>Personal Disponible</span>
                                 </h3>
                                 <span
-                                    class="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300">
+                                    class="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300">
                                     {{ count($usuariosElegibles) }}
                                 </span>
                             </div>
@@ -127,19 +127,19 @@
                             <div class="relative mb-3">
                                 <i class="fas fa-search absolute left-3 top-2.5 text-xs text-gray-400"></i>
                                 <input type="text" id="searchUser" placeholder="Buscar persona..."
-                                    class="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-black/20 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-sky-500">
+                                    class="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-black/20 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-red-500">
                             </div>
 
                             {{-- Tarjetas Draggable --}}
                             <div id="usersList" class="space-y-2 overflow-y-auto pr-1 flex-1 min-h-0">
                                 @forelse ($usuariosElegibles as $usr)
-                                    <div class="user-card flex items-center gap-2.5 p-2.5 rounded-xl border border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800/60 hover:border-sky-400 cursor-grab active:cursor-grabbing transition-all select-none group"
+                                    <div class="user-card flex items-center gap-2.5 p-2.5 rounded-xl border border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800/60 hover:border-red-400 cursor-grab active:cursor-grabbing transition-all select-none group"
                                         draggable="true" ondragstart="handleDragStart(event)"
                                         data-id="{{ $usr->usr_id }}" data-nombre="{{ $usr->nombre_completo }}"
                                         data-rol="{{ $usr->nombre_rol }}">
 
                                         <div
-                                            class="w-8 h-8 rounded-lg bg-sky-100 dark:bg-sky-900/50 text-sky-600 flex items-center justify-center font-bold text-xs flex-shrink-0 group-hover:bg-sky-500 group-hover:text-white transition-colors">
+                                            class="w-8 h-8 rounded-lg bg-red-100 dark:bg-red-900/50 text-red-600 flex items-center justify-center font-bold text-xs flex-shrink-0 group-hover:bg-red-700 group-hover:text-white transition-colors">
                                             <i class="fas fa-user text-[11px]"></i>
                                         </div>
 
@@ -148,7 +148,7 @@
                                                 class="user-card-name text-xs font-bold text-gray-800 dark:text-gray-200 truncate">
                                                 {{ $usr->nombre_completo }}
                                             </p>
-                                            <p class="text-[10px] font-medium text-sky-600 dark:text-sky-400 truncate">
+                                            <p class="text-[10px] font-medium text-red-600 dark:text-red-400 truncate">
                                                 {{ $usr->nombre_rol }}
                                             </p>
                                         </div>
@@ -185,7 +185,7 @@
                                     class="p-3 rounded-2xl border shadow-sm mb-4 flex items-center justify-between gap-3">
 
                                     <div class="flex items-center gap-3">
-                                        <div class="w-2.5 h-7 rounded-full bg-sky-500"></div>
+                                        <div class="w-2.5 h-7 rounded-full bg-red-700"></div>
                                         <div>
                                             <h3
                                                 class="text-xs sm:text-sm font-black uppercase tracking-wider text-gray-800 dark:text-gray-200">
@@ -255,7 +255,7 @@
                                                 <div class="p-1.5 flex items-center justify-center {{ !$loop->last ? 'border-r' : '' }} {{ !$loop->parent->last ? 'border-b' : '' }}"
                                                     style="border-color: var(--border-color);">
 
-                                                    <div class="drop-zone w-full h-full min-h-[72px] max-h-[160px] overflow-y-auto rounded-xl border border-dashed border-gray-300 dark:border-gray-700/80 bg-gray-50/40 dark:bg-black/10 p-1.5 flex flex-col gap-1 transition-all duration-200 relative group hover:border-sky-400"
+                                                    <div class="drop-zone w-full h-full min-h-[72px] max-h-[160px] overflow-y-auto rounded-xl border border-dashed border-gray-300 dark:border-gray-700/80 bg-gray-50/40 dark:bg-black/10 p-1.5 flex flex-col gap-1 transition-all duration-200 relative group hover:border-red-400"
                                                         data-key="{{ $cellKey }}"
                                                         data-dia="{{ $diaKey }}"
                                                         data-inicio="{{ $bloque['inicio'] }}"
@@ -288,18 +288,18 @@
                 {{-- Botón Flotante --}}
                 <div class="fixed bottom-6 right-6 sm:bottom-6 sm:right-8 z-50">
                     <div
-                        class="flex items-center gap-1.5 p-2 px-4 rounded-full bg-white/90 dark:bg-[#111322]/95 border border-gray-200 dark:border-[#222744] shadow-2xl backdrop-blur-md transition-all">
+                        class="flex items-center gap-1.5 p-2 px-4 rounded-full bg-white/90 dark:bg-[#111322]/95 border border-gray-200 dark:border-[#352728] shadow-2xl backdrop-blur-md transition-all">
 
                         {{-- Botón Cancelar / Volver --}}
                         <a href="{{ route('admin.salud.movimientos.horarios.index', ['consultorio_id' => $consultorioSeleccionado]) }}"
                             title="Cancelar y Volver"
-                            class="rd-submit-btn flex items-center gap-2 px-6 py-3 rounded-full bg-gray-100 hover:bg-gray-200/80 text-gray-700 dark:bg-[#1b1e3d] dark:hover:bg-[#252a54] dark:text-[#a5b4fc] font-bold text-xs transition-all active:scale-95 border border-gray-300/70 dark:border-[#2d335c]">
+                            class="rd-submit-btn flex items-center gap-2 px-6 py-3 rounded-full bg-gray-100 hover:bg-gray-200/80 text-gray-700 dark:bg-[#1b1e3d] dark:hover:bg-[#252a54] dark:text-[#fca5a5] font-bold text-xs transition-all active:scale-95 border border-gray-300/70 dark:border-[#2d335c]">
                             <i class="fas fa-arrow-left text-[12px]"></i>
                             <span>Cancelar</span>
                         </a>
 
                         {{-- Separador Vertical --}}
-                        <div class="h-5 w-[1px] bg-gray-200 dark:bg-[#222744] mx-1"></div>
+                        <div class="h-5 w-[1px] bg-gray-200 dark:bg-[#352728] mx-1"></div>
 
                         {{-- Botón Circular con Tilde --}}
                         <button type="submit" title="Confirmar y Guardar"
@@ -348,17 +348,17 @@
         function handleDragOver(e) {
             e.preventDefault();
             e.dataTransfer.dropEffect = 'copy';
-            e.currentTarget.classList.add('border-sky-500', 'bg-sky-50/50', 'dark:bg-sky-950/40');
+            e.currentTarget.classList.add('border-red-500', 'bg-red-50/50', 'dark:bg-red-950/40');
         }
 
         function handleDragLeave(e) {
-            e.currentTarget.classList.remove('border-sky-500', 'bg-sky-50/50', 'dark:bg-sky-950/40');
+            e.currentTarget.classList.remove('border-red-500', 'bg-red-50/50', 'dark:bg-red-950/40');
         }
 
         function handleDrop(e) {
             e.preventDefault();
             const zone = e.currentTarget;
-            zone.classList.remove('border-sky-500', 'bg-sky-50/50', 'dark:bg-sky-950/40');
+            zone.classList.remove('border-red-500', 'bg-red-50/50', 'dark:bg-red-950/40');
 
             try {
                 const data = JSON.parse(e.dataTransfer.getData('text/plain'));
@@ -390,14 +390,14 @@
 
             const pill = document.createElement('div');
             pill.className =
-                "user-pill flex items-center justify-between w-full px-2 py-1 rounded-lg bg-sky-300/20 dark:bg-sky-800/30 border border-sky-200 dark:border-sky-800 text-[12px] shadow-sm";
+                "user-pill flex items-center justify-between w-full px-2 py-1 rounded-lg bg-red-300/20 dark:bg-red-800/30 border border-red-200 dark:border-red-800 text-[12px] shadow-sm";
             pill.setAttribute('data-user-id', userId);
             pill.innerHTML = `
                 <div class="flex items-center gap-1 min-w-0 pr-1">
-                    <i class="fas fa-user-md text-sky-600 dark:text-sky-400 text-[10px] flex-shrink-0"></i>
+                    <i class="fas fa-user-md text-red-600 dark:text-red-400 text-[10px] flex-shrink-0"></i>
                     <div class="min-w-0 leading-tight">
-                        <span class="block font-bold text-sky-900 dark:text-sky-200 truncate" title="${userName}">${userName}</span>
-                        <span class="block text-[9px] font-medium text-sky-500 dark:text-sky-400 truncate">${rolTexto}</span>
+                        <span class="block font-bold text-red-900 dark:text-red-200 truncate" title="${userName}">${userName}</span>
+                        <span class="block text-[9px] font-medium text-red-500 dark:text-red-400 truncate">${rolTexto}</span>
                     </div>
                 </div>
                 <button type="button" onclick="quitarUsuarioPill(this)" class="text-rose-500 hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-200/30 dark:hover:bg-rose-700/50 rounded flex-shrink-0 p-0.5">

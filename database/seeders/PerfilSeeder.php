@@ -11,9 +11,10 @@ class PerfilSeeder extends Seeder
     public function run(): void
     {
         $ahora = now();
+        $nombres = array_values(array_unique(array_merge(Perfil::NOMBRES, [Perfil::ESTUDIANTE_EXTERNO])));
 
-        foreach (Perfil::NOMBRES as $nombre) {
-            if (DB::table('perfil')->where('nombre_perfil', $nombre)->exists()) {
+        foreach ($nombres as $nombre) {
+            if (DB::table('perfil')->whereRaw('LOWER(nombre_perfil) = ?', [mb_strtolower($nombre)])->exists()) {
                 continue;
             }
 

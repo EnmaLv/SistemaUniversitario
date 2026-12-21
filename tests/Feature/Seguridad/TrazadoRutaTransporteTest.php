@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Seguridad;
 
+use App\Models\Rol;
 use App\Models\Usuario;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -24,7 +25,13 @@ class TrazadoRutaTransporteTest extends SeguridadTestCase
         parent::setUp();
 
         $sede = $this->sedeA();
+        $rolConductor = Rol::firstOrCreate(
+            ['slug_rol' => 'conductor'],
+            ['nombre_rol' => 'Conductor', 'descripcion_rol' => 'Conductor de transporte', 'status_id' => 1]
+        );
         $this->conductor = $this->crearUsuario();
+        $this->conductor->roles()->sync([$rolConductor->id_rol]);
+        $this->conductor = $this->conductor->fresh();
 
         $marca = DB::table('marca_vehiculo')->insertGetId(['nombre_mav' => 'Marca trazado', 'created_at' => now(), 'updated_at' => now()], 'id_mav');
         $modelo = DB::table('modelo_vehiculo')->insertGetId(['nombre_mov' => 'Modelo trazado', 'mav_id' => $marca, 'created_at' => now(), 'updated_at' => now()], 'id_mov');

@@ -2,7 +2,7 @@
     <div class="pt-8 pb-12 min-h-[calc(100vh-4rem)]">
         <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
             <a href="{{ route('admin.psicologia.maestros.campos_evolucion.index') }}"
-                class="inline-flex items-center gap-2 text-xs font-bold text-gray-500 hover:text-indigo-600 mb-6 transition-colors group">
+                class="inline-flex items-center gap-2 text-xs font-bold text-gray-500 hover:text-red-600 mb-6 transition-colors group">
                 <i class="fas fa-arrow-left text-xs transition-transform group-hover:-translate-x-1"></i>
                 <span>Volver a los campos</span>
             </a>
@@ -30,7 +30,7 @@
                             </label>
                             <input type="text" name="titulo" id="titulo" value="{{ old('titulo') }}"
                                 style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-indigo-500' }} text-sm font-medium transition-all"
+                                class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-red-500' }} text-sm font-medium transition-all"
                                 placeholder="Ej: Hábitos de sueño, Estado afectivo..." required>
                             @error('titulo')
                                 <p class="mt-2 text-xs text-red-500 font-bold flex items-center gap-1">
@@ -45,7 +45,7 @@
                             Cancelar
                         </a>
                         <button type="submit"
-                            class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl {{ $btnClass ?? 'bg-indigo-600 hover:bg-indigo-700' }} text-white text-xs font-bold shadow-md active:scale-95 transition-all">
+                            class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900' }} text-white text-xs font-bold shadow-md active:scale-95 transition-all">
                             <i class="fas fa-floppy-disk text-xs"></i>
                             <span>Guardar Campo</span>
                         </button>

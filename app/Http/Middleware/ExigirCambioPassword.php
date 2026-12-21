@@ -23,14 +23,18 @@ class ExigirCambioPassword
             return $next($request);
         }
 
-        if ($request->routeIs(...self::RUTAS_PERMITIDAS) || $request->is('api/auth/logout')) {
+        if ($request->routeIs(...self::RUTAS_PERMITIDAS) || $request->is('api/auth/logout', 'api/auth/cambiar-password')) {
             return $next($request);
         }
 
         $mensaje = 'Debes cambiar tu contraseña antes de continuar.';
 
-        if ($request->expectsJson() || $guard === 'sanctum') {
-            return response()->json(['message' => $mensaje, 'debe_cambiar_password_use' => true], 428);
+        if ($request->expectsJson() || $guard === 'sanctum' || $request->is('api/*')) {
+            return response()->json([
+                'success'                   => false,
+                'message'                   => $mensaje,
+                'debe_cambiar_password_use' => true,
+            ], 428);
         }
 
         return redirect()->route('password.cambiar')->with('warning', $mensaje);

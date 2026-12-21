@@ -13,6 +13,7 @@
         'estado_animos',
     ];
     $publicacionesKeys = ['publicaciones', 'publicaciones_crear'];
+    $gestionPsicoKeys = ['talleres_psicologia', 'cambio_pnf', 'informes_psicologia', 'familiares_comunidad'];
     $adminKeys = ['admin_users'];
 
     $esPaciente  = auth()->user()->tieneRol('paciente');
@@ -62,6 +63,15 @@
             title="Área restringida: solo reportes generales disponibles">
             <i class="fas fa-shield-halved text-white/60 text-sm"></i>
         </div>
+    </div>
+
+    <div class="space-y-1">
+        <a href="{{ route('admin.psicologia.maestros.sedes_excepcion.index') }}"
+            class="w-full flex items-center h-10 rounded-lg px-3 gap-2.5 text-white/90 hover:bg-[#623739] hover:text-white transition-all min-w-0 {{ request()->routeIs('admin.psicologia.maestros.sedes_excepcion.*') ? 'bg-[#623739] text-white font-semibold' : '' }}"
+            :class="sidebarOpen ? 'px-3' : 'justify-center px-0'" title="Excepción Multisede de Psicólogos">
+            <i class="fas fa-building-user text-base w-5 text-center flex-shrink-0 text-white"></i>
+            <span class="text-sm font-medium truncate" :class="sidebarOpen ? 'block' : 'hidden'">Sedes por Psicólogo</span>
+        </a>
     </div>
 @endif
 
@@ -139,11 +149,6 @@
                     class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->routeIs('admin.psicologia.maestros.agenda.index') && !request()->has('view') ? 'bg-[#623739] text-white font-semibold' : 'text-white/80 hover:bg-[#623739]/60 hover:text-white' }}">
                     <i class="fa-solid fa-calendar-day text-xs w-4 text-center flex-shrink-0"></i>
                     <span class="truncate">Vista de Agenda</span>
-                </a>
-                <a href="{{ route('admin.psicologia.maestros.agenda.index', ['view' => 'list']) }}"
-                    class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->query('view') === 'list' ? 'bg-[#623739] text-white font-semibold' : 'text-white/80 hover:bg-[#623739]/60 hover:text-white' }}">
-                    <i class="fa-solid fa-clock-rotate-left text-xs w-4 text-center flex-shrink-0"></i>
-                    <span class="truncate">Historial de Citas</span>
                 </a>
                 <a href="{{ route('admin.psicologia.maestros.agenda.estadisticas', ['format' => 'html']) }}"
                     class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->routeIs('admin.psicologia.maestros.agenda.estadisticas') ? 'bg-[#623739] text-white font-semibold' : 'text-white/80 hover:bg-[#623739]/60 hover:text-white' }}">
@@ -273,5 +278,67 @@
                 Persona
             </span>
         </a>
+    @endcanMenu
+
+    @canMenu($gestionPsicoKeys)
+        @php
+            $gestionPsicoOpen = request()->routeIs('admin.psicologia.maestros.talleres.*')
+                || request()->routeIs('admin.psicologia.maestros.cambio_pnf.*')
+                || request()->routeIs('admin.psicologia.maestros.informes.*')
+                || request()->routeIs('admin.psicologia.maestros.familiares.*')
+                || request()->routeIs('admin.psicologia.maestros.formatos_documentos.*');
+        @endphp
+        <div x-data="{ open: {{ $gestionPsicoOpen ? 'true' : 'false' }} }" class="w-full space-y-1">
+            <button @click="open = !open"
+                class="w-full flex items-center justify-between h-10 rounded-lg px-3 text-white/90 hover:bg-[#623739] hover:text-white transition-all min-w-0"
+                :class="sidebarOpen ? 'px-3' : 'justify-center px-0'" title="Gestión y Atención">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <i class="fa-solid fa-briefcase-medical text-base w-5 text-center flex-shrink-0 text-white"></i>
+                    <span class="text-sm font-medium truncate" :class="sidebarOpen ? 'block' : 'hidden'">
+                        Gestión y Atención
+                    </span>
+                </div>
+                <i class="fas fa-chevron-down text-xs text-white/70 transition-transform duration-200"
+                    :class="{ 'rotate-180': open, 'hidden': !sidebarOpen }"></i>
+            </button>
+
+            <div x-show="open && sidebarOpen" x-collapse class="pl-7 space-y-1">
+                @canMenu('talleres_psicologia')
+                    <a href="{{ route('admin.psicologia.maestros.talleres.index') }}"
+                        class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->routeIs('admin.psicologia.maestros.talleres.*') ? 'bg-[#623739] text-white font-semibold' : 'text-white/80 hover:bg-[#623739]/60 hover:text-white' }}">
+                        <i class="fas fa-chalkboard-user text-xs w-4 text-center flex-shrink-0"></i>
+                        <span class="truncate">Talleres y Actividades</span>
+                    </a>
+                @endcanMenu
+                @canMenu('cambio_pnf')
+                    <a href="{{ route('admin.psicologia.maestros.cambio_pnf.index') }}"
+                        class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->routeIs('admin.psicologia.maestros.cambio_pnf.*') ? 'bg-[#623739] text-white font-semibold' : 'text-white/80 hover:bg-[#623739]/60 hover:text-white' }}">
+                        <i class="fas fa-compass text-xs w-4 text-center flex-shrink-0"></i>
+                        <span class="truncate">Cambio de PNF</span>
+                    </a>
+                @endcanMenu
+                @canMenu('informes_psicologia')
+                    <a href="{{ route('admin.psicologia.maestros.informes.index') }}"
+                        class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->routeIs('admin.psicologia.maestros.informes.*') ? 'bg-[#623739] text-white font-semibold' : 'text-white/80 hover:bg-[#623739]/60 hover:text-white' }}">
+                        <i class="fas fa-file-signature text-xs w-4 text-center flex-shrink-0"></i>
+                        <span class="truncate">Informes</span>
+                    </a>
+                @endcanMenu
+                @canMenu('familiares_comunidad')
+                    <a href="{{ route('admin.psicologia.maestros.familiares.index') }}"
+                        class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->routeIs('admin.psicologia.maestros.familiares.*') ? 'bg-[#623739] text-white font-semibold' : 'text-white/80 hover:bg-[#623739]/60 hover:text-white' }}">
+                        <i class="fas fa-people-roof text-xs w-4 text-center flex-shrink-0"></i>
+                        <span class="truncate">Familiares Comunidad</span>
+                    </a>
+                @endcanMenu
+                @canMenu('informes_psicologia')
+                    <a href="{{ route('admin.psicologia.maestros.formatos_documentos.index') }}"
+                        class="flex items-center gap-2.5 h-8 rounded-lg px-3 text-xs font-medium transition-all {{ request()->routeIs('admin.psicologia.maestros.formatos_documentos.*') ? 'bg-[#623739] text-white font-semibold' : 'text-white/80 hover:bg-[#623739]/60 hover:text-white' }}">
+                        <i class="fas fa-file-lines text-xs w-4 text-center flex-shrink-0"></i>
+                        <span class="truncate">Formatos PDF / Word</span>
+                    </a>
+                @endcanMenu
+            </div>
+        </div>
     @endcanMenu
 @endif

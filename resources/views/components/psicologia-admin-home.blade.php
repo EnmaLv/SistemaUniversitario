@@ -168,7 +168,7 @@
             </div>
             <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 rounded-2xl border shadow-sm text-center">
                 <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Psicólogos Activos</p>
-                <p class="text-2xl font-black text-indigo-600 dark:text-indigo-400" id="psicoKpiPsicologos">—</p>
+                <p class="text-2xl font-black text-red-600 dark:text-red-400" id="psicoKpiPsicologos">—</p>
             </div>
             <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 rounded-2xl border shadow-sm text-center">
                 <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Tasa Asistencia</p>
@@ -319,13 +319,13 @@
         let charts = {};
 
         const PALETTE = ['#dc2626','#ef4444','#f87171','#b91c1c','#991b1b','#fca5a5','#7f1d1d','#fecaca',
-                         '#10b981','#0ea5e9','#6366f1','#f59e0b'];
+                         '#10b981','#dc2626','#dc2626','#f59e0b'];
         const COLORS = {
             red:     { bg: 'rgba(220,38,38,0.15)',  border: '#dc2626' },
             amber:   { bg: 'rgba(245,158,11,0.15)', border: '#f59e0b' },
             emerald: { bg: 'rgba(16,185,129,0.15)', border: '#10b981' },
-            sky:     { bg: 'rgba(14,165,233,0.15)', border: '#0ea5e9' },
-            indigo:  { bg: 'rgba(99,102,241,0.15)', border: '#6366f1' },
+            sky:     { bg: 'rgba(153, 27, 27,0.15)', border: '#dc2626' },
+            indigo:  { bg: 'rgba(153, 27, 27,0.15)', border: '#dc2626' },
         };
 
         function getFilters() {
@@ -530,7 +530,7 @@
                 data: {
                     labels: ['Hombres', 'Mujeres', 'Otro'],
                     datasets: [{ data: [r.genero?.masculino || 0, r.genero?.femenino || 0, r.genero?.otro || 0],
-                        backgroundColor: ['#0ea5e9', '#f43f5e', '#f59e0b'], borderWidth: 0, hoverOffset: 8 }]
+                        backgroundColor: ['#dc2626', '#f43f5e', '#f59e0b'], borderWidth: 0, hoverOffset: 8 }]
                 },
                 options: donutOpts
             });

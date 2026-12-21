@@ -199,98 +199,36 @@ class DeportesPrestamosTest extends SeguridadTestCase
         $this->assertEqualsWithDelta(3, $this->existencia($lote, $this->sedeA()), 0.01);
     }
 
-    public function test_prestamo_de_marcadores_a_un_docente(): void
+    public function test_tipo_oficina_es_rechazado_en_prestamos(): void
     {
-        $marcador = $this->producto(TipoProducto::MATERIAL_OFICINA, 'Marcador acrílico azul');
-        $borrador = $this->producto(TipoProducto::MATERIAL_OFICINA, 'Borrador de pizarra');
-        $loteMarcador = $this->loteConExistencia($marcador, 12, $this->sedeA());
-        $loteBorrador = $this->loteConExistencia($borrador, 3, $this->sedeA());
+        $balon = $this->producto(TipoProducto::IMPLEMENTO_DEPORTIVO, 'Balón rechazado oficina');
+        $lote = $this->loteConExistencia($balon, 5, $this->sedeA());
         $docente = $this->persona(Perfil::DOCENTE);
 
-        $this->post(route('admin.deportes.prestamos.store'), $this->datosPrestamo($docente, [$marcador => 3, $borrador => 1], PrestamoDeportivo::TIPO_OFICINA, [
-            'motivo' => 'Clase de Matemática I',
-            'lugar'  => 'Aula 12',
-        ]))->assertSessionHasNoErrors()->assertSessionMissing('error');
+        $this->post(route('admin.deportes.prestamos.store'), $this->datosPrestamo($docente, [$balon => 2], PrestamoDeportivo::TIPO_OFICINA))
+            ->assertSessionHasErrors('tipo');
 
-        $prestamo = PrestamoDeportivo::todasLasSedes()->with('detalles')->where('per_id', $docente->id_per)->firstOrFail();
-
-        $this->assertSame(PrestamoDeportivo::TIPO_OFICINA, $prestamo->tipo_prd);
-        $this->assertSame(PrestamoDeportivo::ESTADO_ACTIVO, $prestamo->estado_prd);
-        $this->assertSame('Aula 12', $prestamo->lugar_prd);
-        $this->assertSame($this->admin->id_use, (int) $prestamo->registrado_por_use_id);
-        $this->assertSame(4, (int) $prestamo->cantidad_prd);
-        $this->assertCount(2, $prestamo->detalles);
-        $this->assertEqualsWithDelta(3, $prestamo->detalles->firstWhere('pdt_id', $marcador)->cantidad_dpd, 0.01);
-        $this->assertEqualsWithDelta(9, $this->existencia($loteMarcador, $this->sedeA()), 0.01);
-        $this->assertEqualsWithDelta(2, $this->existencia($loteBorrador, $this->sedeA()), 0.01);
-        $this->assertSame(2, DB::table('movimiento_inventario')->where('referencia_type_moi', PrestamoService::REFERENCIA_PRESTAMO)->where('referencia_id_moi', $prestamo->id_prd)->where('tipo_movimiento_moi', ServicioInventario::SALIDA)->count());
-        $this->assertCuadra($marcador, $this->sedeA());
-
-        $this->get(route('admin.deportes.prestamos.show', $prestamo->id_prd))
-            ->assertOk()
-            ->assertSee('Marcador acrílico azul')
-            ->assertSee('Se gastó');
-
-        $this->get(route('admin.deportes.prestamos.index', ['tipo' => 'oficina', 'q' => $docente->cedula_per]))
-            ->assertOk()
-            ->assertSee('Marcador acrílico azul x3');
-
-        $this->get(route('admin.deportes.prestamos.index', ['tipo' => 'deportivo', 'q' => $docente->cedula_per]))
-            ->assertOk()
-            ->assertDontSee('Marcador acrílico azul');
-    }
-
-    public function test_devolucion_parcial_con_consumo_no_sanciona_y_cuadra(): void
-    {
-        $marcador = $this->producto(TipoProducto::MATERIAL_OFICINA, 'Marcador consumible');
-        $lote = $this->loteConExistencia($marcador, 10, $this->sedeA());
-        $docente = $this->persona(Perfil::DOCENTE);
-        $prestamo = $this->prestar($docente, [$marcador => 5], PrestamoDeportivo::TIPO_OFICINA);
-
+        $this->assertFalse(DB::table('prestamo_deportivo')->where('per_id', $docente->id_per)->exists());
         $this->assertEqualsWithDelta(5, $this->existencia($lote, $this->sedeA()), 0.01);
-
-        $this->put(route('admin.deportes.prestamos.update_devolucion', $prestamo->id_prd), [
-            'lineas' => $this->lineas($prestamo, [$marcador => ['devuelta' => 2, 'danada' => 0, 'consumida' => 3]]),
-        ])->assertSessionHasNoErrors()->assertSessionMissing('error');
-
-        $prestamo->refresh();
-        $detalle = DetallePrestamoDeportivo::where('prd_id', $prestamo->id_prd)->firstOrFail();
-
-        $this->assertSame(PrestamoDeportivo::ESTADO_DEVUELTO, $prestamo->estado_prd);
-        $this->assertSame(PrestamoDeportivo::DEVOLUCION_BUENO, $prestamo->estado_devolucion_prd);
-        $this->assertSame($this->admin->id_use, (int) $prestamo->recibido_por_use_id);
-        $this->assertEqualsWithDelta(2, $detalle->cantidad_devuelta_dpd, 0.01);
-        $this->assertEqualsWithDelta(3, $detalle->cantidad_consumida_dpd, 0.01);
-        $this->assertEqualsWithDelta(0, $detalle->cantidad_perdida_dpd, 0.01);
-        $this->assertFalse(SancionDeportiva::todasLasSedes()->where('prd_id', $prestamo->id_prd)->exists());
-
-        $this->assertEqualsWithDelta(7, $this->existencia($lote, $this->sedeA()), 0.01);
-        $entrada = DB::table('movimiento_inventario')->where('referencia_type_moi', PrestamoService::REFERENCIA_PRESTAMO)->where('referencia_id_moi', $prestamo->id_prd)->where('tipo_movimiento_moi', ServicioInventario::ENTRADA)->first();
-        $this->assertSame($lote, (int) $entrada->lot_id);
-        $this->assertEquals(2, (float) $entrada->cantidad_convertida_moi);
-        $this->assertCuadra($marcador, $this->sedeA());
-        $this->assertMovimientosCuadran($marcador, $this->sedeA());
-
-        $this->prestar($docente, [$marcador => 1], PrestamoDeportivo::TIPO_OFICINA);
     }
 
     public function test_devolucion_con_faltante_sanciona_y_la_reposicion_cuadra(): void
     {
-        $marcador = $this->producto(TipoProducto::MATERIAL_OFICINA, 'Marcador faltante');
-        $lote = $this->loteConExistencia($marcador, 10, $this->sedeA());
+        $balon = $this->producto(TipoProducto::IMPLEMENTO_DEPORTIVO, 'Balón faltante');
+        $lote = $this->loteConExistencia($balon, 10, $this->sedeA());
         $docente = $this->persona(Perfil::DOCENTE);
-        $prestamo = $this->prestar($docente, [$marcador => 6], PrestamoDeportivo::TIPO_OFICINA);
+        $prestamo = $this->prestar($docente, [$balon => 6], PrestamoDeportivo::TIPO_DEPORTIVO);
 
         $this->put(route('admin.deportes.prestamos.update_devolucion', $prestamo->id_prd), [
-            'lineas' => $this->lineas($prestamo, [$marcador => ['devuelta' => 2, 'danada' => 1, 'consumida' => 1]]),
+            'lineas' => $this->lineas($prestamo, [$balon => ['devuelta' => 2, 'danada' => 1, 'consumida' => 0]]),
         ])->assertSessionMissing('error');
 
         $prestamo->refresh();
         $detalle = DetallePrestamoDeportivo::where('prd_id', $prestamo->id_prd)->firstOrFail();
         $this->assertSame(PrestamoDeportivo::ESTADO_SANCIONADO, $prestamo->estado_prd);
         $this->assertSame(PrestamoDeportivo::DEVOLUCION_PERDIDO, $prestamo->estado_devolucion_prd);
-        $this->assertEqualsWithDelta(2, $detalle->cantidad_perdida_dpd, 0.01);
-        $this->assertEqualsWithDelta(3, $detalle->porReponer(), 0.01);
+        $this->assertEqualsWithDelta(3, $detalle->cantidad_perdida_dpd, 0.01);
+        $this->assertEqualsWithDelta(4, $detalle->porReponer(), 0.01);
         $this->assertEqualsWithDelta(6, $this->existencia($lote, $this->sedeA()), 0.01);
 
         $sancion = SancionDeportiva::todasLasSedes()->where('prd_id', $prestamo->id_prd)->activas()->firstOrFail();
@@ -301,9 +239,9 @@ class DeportesPrestamosTest extends SeguridadTestCase
 
         $this->assertSame(SancionDeportiva::ESTADO_LEVANTADA, $sancion->fresh()->estado_snd);
         $this->assertSame(PrestamoDeportivo::ESTADO_REPUESTO, $prestamo->fresh()->estado_prd);
-        $this->assertEqualsWithDelta(9, $this->existencia($lote, $this->sedeA()), 0.01);
-        $this->assertCuadra($marcador, $this->sedeA());
-        $this->assertMovimientosCuadran($marcador, $this->sedeA());
+        $this->assertEqualsWithDelta(10, $this->existencia($lote, $this->sedeA()), 0.01);
+        $this->assertCuadra($balon, $this->sedeA());
+        $this->assertMovimientosCuadran($balon, $this->sedeA());
     }
 
     public function test_los_implementos_deportivos_no_admiten_consumo(): void
@@ -321,43 +259,35 @@ class DeportesPrestamosTest extends SeguridadTestCase
         $this->assertEqualsWithDelta(1, $this->existencia($lote, $this->sedeA()), 0.01);
     }
 
-    public function test_un_deportivo_y_uno_de_oficina_a_la_vez_permitido_y_dos_deportivos_rechazado(): void
+    public function test_dos_prestamos_deportivos_activos_a_la_vez_es_rechazado(): void
     {
         $balon = $this->producto(TipoProducto::IMPLEMENTO_DEPORTIVO, 'Balón doble');
-        $marcador = $this->producto(TipoProducto::MATERIAL_OFICINA, 'Marcador doble');
         $loteBalon = $this->loteConExistencia($balon, 5, $this->sedeA());
-        $this->loteConExistencia($marcador, 5, $this->sedeA());
         $persona = $this->persona(Perfil::DOCENTE);
 
         $this->prestar($persona, [$balon => 1]);
-        $this->prestar($persona, [$marcador => 2], PrestamoDeportivo::TIPO_OFICINA);
 
         $this->post(route('admin.deportes.prestamos.store'), $this->datosPrestamo($persona, [$balon => 1]))
             ->assertRedirect()
             ->assertSessionHas('error', fn ($mensaje) => str_contains($mensaje, 'uno de cada tipo'));
 
-        $this->post(route('admin.deportes.prestamos.store'), $this->datosPrestamo($persona, [$marcador => 1], PrestamoDeportivo::TIPO_OFICINA))
-            ->assertRedirect()
-            ->assertSessionHas('error', fn ($mensaje) => str_contains($mensaje, 'uno de cada tipo'));
-
         $this->assertSame(1, DB::table('prestamo_deportivo')->where('per_id', $persona->id_per)->where('tipo_prd', 'deportivo')->count());
-        $this->assertSame(1, DB::table('prestamo_deportivo')->where('per_id', $persona->id_per)->where('tipo_prd', 'oficina')->count());
         $this->assertEqualsWithDelta(4, $this->existencia($loteBalon, $this->sedeA()), 0.01);
 
         $this->get(route('admin.deportes.prestamos.create', ['cedula' => $persona->cedula_per]))
             ->assertOk()
-            ->assertSee('solo se permite uno de cada tipo a la vez');
+            ->assertSee('Ya tiene un préstamo de implemento deportivo sin devolver');
     }
 
-    public function test_no_se_mezclan_tipos_en_un_prestamo(): void
+    public function test_no_se_admiten_productos_de_otro_tipo_en_un_prestamo(): void
     {
         $balon = $this->producto(TipoProducto::IMPLEMENTO_DEPORTIVO, 'Balón mezclado');
-        $marcador = $this->producto(TipoProducto::MATERIAL_OFICINA, 'Marcador mezclado');
+        $alimento = $this->producto(TipoProducto::ALIMENTO, 'Alimento mezclado');
         $this->loteConExistencia($balon, 5, $this->sedeA());
-        $this->loteConExistencia($marcador, 5, $this->sedeA());
+        $this->loteConExistencia($alimento, 5, $this->sedeA());
         $persona = $this->persona();
 
-        $this->post(route('admin.deportes.prestamos.store'), $this->datosPrestamo($persona, [$balon => 1, $marcador => 1]))
+        $this->post(route('admin.deportes.prestamos.store'), $this->datosPrestamo($persona, [$balon => 1, $alimento => 1]))
             ->assertSessionHas('error', fn ($mensaje) => str_contains($mensaje, 'préstamo aparte'));
 
         $this->assertFalse(DB::table('prestamo_deportivo')->where('per_id', $persona->id_per)->exists());
@@ -366,9 +296,9 @@ class DeportesPrestamosTest extends SeguridadTestCase
     public function test_prestamo_vencido_genera_sancion_y_bloquea_nuevos_prestamos(): void
     {
         $producto = $this->producto(TipoProducto::IMPLEMENTO_DEPORTIVO, 'Balón vencido');
-        $marcador = $this->producto(TipoProducto::MATERIAL_OFICINA, 'Marcador tras vencido');
+        $segundo = $this->producto(TipoProducto::IMPLEMENTO_DEPORTIVO, 'Peto tras vencido');
         $this->loteConExistencia($producto, 5, $this->sedeA());
-        $this->loteConExistencia($marcador, 5, $this->sedeA());
+        $this->loteConExistencia($segundo, 5, $this->sedeA());
         $persona = $this->persona();
         $prestamo = $this->prestar($persona, [$producto => 1]);
 
@@ -382,45 +312,12 @@ class DeportesPrestamosTest extends SeguridadTestCase
         $this->assertNull($sancion->aplicada_por_use_id);
         $this->assertSame($persona->id_per, (int) $sancion->per_id);
 
-        $this->post(route('admin.deportes.prestamos.store'), $this->datosPrestamo($persona, [$marcador => 1], PrestamoDeportivo::TIPO_OFICINA))
+        $this->post(route('admin.deportes.prestamos.store'), $this->datosPrestamo($persona, [$segundo => 1], PrestamoDeportivo::TIPO_DEPORTIVO))
             ->assertRedirect()
             ->assertSessionHas('error', fn ($mensaje) => str_contains($mensaje, 'sanción activa'));
 
         $this->assertSame(1, DB::table('prestamo_deportivo')->where('per_id', $persona->id_per)->count());
         $this->assertTrue(DB::table('bitacora_sistema')->where('tipo_evento_bis', 'prestamo_vencido')->where('registro_id_bis', $sancion->id_snd)->exists());
-    }
-
-    public function test_sancion_de_material_de_oficina_bloquea_prestamos_y_aparece_en_solvencia(): void
-    {
-        $marcador = $this->producto(TipoProducto::MATERIAL_OFICINA, 'Marcador vencido');
-        $balon = $this->producto(TipoProducto::IMPLEMENTO_DEPORTIVO, 'Balón tras oficina');
-        $this->loteConExistencia($marcador, 5, $this->sedeA());
-        $this->loteConExistencia($balon, 5, $this->sedeA());
-        $docente = $this->persona(Perfil::DOCENTE);
-        $prestamo = $this->prestar($docente, [$marcador => 2], PrestamoDeportivo::TIPO_OFICINA);
-
-        $this->vencerPrestamos();
-
-        $this->assertSame(PrestamoDeportivo::ESTADO_VENCIDO, $prestamo->fresh()->estado_prd);
-        $this->assertTrue(SancionDeportiva::todasLasSedes()->where('prd_id', $prestamo->id_prd)->activas()->exists());
-
-        $this->post(route('admin.deportes.prestamos.store'), $this->datosPrestamo($docente, [$balon => 1]))
-            ->assertSessionHas('error', fn ($mensaje) => str_contains($mensaje, 'sanción activa'));
-
-        $this->get(route('admin.deportes.solvencia.index', ['cedula' => $docente->cedula_per]))
-            ->assertOk()
-            ->assertSee('No solvente')
-            ->assertSee('material de oficina')
-            ->assertSee('Marcador vencido x2');
-
-        $this->put(route('admin.deportes.prestamos.update_devolucion', $prestamo->id_prd), [
-            'lineas' => $this->lineas($prestamo, [$marcador => ['devuelta' => 1, 'consumida' => 1]]),
-        ])->assertSessionMissing('error');
-
-        $this->assertSame(SancionDeportiva::ESTADO_LEVANTADA, SancionDeportiva::todasLasSedes()->where('prd_id', $prestamo->id_prd)->firstOrFail()->estado_snd);
-        $this->get(route('admin.deportes.solvencia.index', ['cedula' => $docente->cedula_per]))
-            ->assertOk()
-            ->assertDontSee('No solvente');
     }
 
     public function test_devolucion_en_buen_estado_levanta_la_sancion(): void
@@ -568,17 +465,17 @@ class DeportesPrestamosTest extends SeguridadTestCase
 
     public function test_prestamo_toma_varios_lotes_y_devuelve_cada_uno_a_su_lote(): void
     {
-        $resma = $this->producto(TipoProducto::MATERIAL_OFICINA, 'Resma carta');
-        $primero = $this->loteConExistencia($resma, 3, $this->sedeA());
-        $segundo = $this->loteConExistencia($resma, 4, $this->sedeA());
+        $peto = $this->producto(TipoProducto::IMPLEMENTO_DEPORTIVO, 'Peto de entrenamiento');
+        $primero = $this->loteConExistencia($peto, 3, $this->sedeA());
+        $segundo = $this->loteConExistencia($peto, 4, $this->sedeA());
         $persona = $this->persona();
-        $prestamo = $this->prestar($persona, [$resma => 5], PrestamoDeportivo::TIPO_OFICINA);
+        $prestamo = $this->prestar($persona, [$peto => 5], PrestamoDeportivo::TIPO_DEPORTIVO);
 
         $this->assertCount(2, $prestamo->detalles);
         $this->assertEqualsWithDelta(0, $this->existencia($primero, $this->sedeA()), 0.01);
         $this->assertEqualsWithDelta(2, $this->existencia($segundo, $this->sedeA()), 0.01);
 
-        $this->post(route('admin.deportes.prestamos.store'), $this->datosPrestamo($this->persona(), [$resma => 3], PrestamoDeportivo::TIPO_OFICINA))
+        $this->post(route('admin.deportes.prestamos.store'), $this->datosPrestamo($this->persona(), [$peto => 3], PrestamoDeportivo::TIPO_DEPORTIVO))
             ->assertSessionHas('error', fn ($mensaje) => str_contains($mensaje, 'No hay suficiente'));
 
         $this->put(route('admin.deportes.prestamos.update_devolucion', $prestamo->id_prd), ['estado_devolucion' => 'bueno'])
@@ -586,43 +483,42 @@ class DeportesPrestamosTest extends SeguridadTestCase
 
         $this->assertEqualsWithDelta(3, $this->existencia($primero, $this->sedeA()), 0.01);
         $this->assertEqualsWithDelta(4, $this->existencia($segundo, $this->sedeA()), 0.01);
-        $this->assertCuadra($resma, $this->sedeA());
-        $this->assertMovimientosCuadran($resma, $this->sedeA());
+        $this->assertCuadra($peto, $this->sedeA());
+        $this->assertMovimientosCuadran($peto, $this->sedeA());
     }
 
     public function test_producto_por_caja_se_presta_por_unidades(): void
     {
-        $lapiz = $this->producto(TipoProducto::MATERIAL_OFICINA, 'Lápiz en caja', 12);
-        $lote = $this->loteConExistencia($lapiz, 2, $this->sedeA(), 24);
+        $cono = $this->producto(TipoProducto::IMPLEMENTO_DEPORTIVO, 'Cono en caja', 12);
+        $lote = $this->loteConExistencia($cono, 2, $this->sedeA(), 24);
         $persona = $this->persona(Perfil::DOCENTE);
-        $prestamo = $this->prestar($persona, [$lapiz => 5], PrestamoDeportivo::TIPO_OFICINA);
+        $prestamo = $this->prestar($persona, [$cono => 5], PrestamoDeportivo::TIPO_DEPORTIVO);
 
         $this->assertEqualsWithDelta(19, $this->unidades($lote, $this->sedeA()), 0.01);
         $this->assertLessThan(2, $this->existencia($lote, $this->sedeA()));
         $this->assertGreaterThan(1, $this->existencia($lote, $this->sedeA()));
-        $this->assertCuadra($lapiz, $this->sedeA());
+        $this->assertCuadra($cono, $this->sedeA());
 
         $this->put(route('admin.deportes.prestamos.update_devolucion', $prestamo->id_prd), ['estado_devolucion' => 'bueno'])
             ->assertSessionMissing('error');
 
         $this->assertEqualsWithDelta(24, $this->unidades($lote, $this->sedeA()), 0.01);
         $this->assertEqualsWithDelta(2, $this->existencia($lote, $this->sedeA()), 0.01);
-        $this->assertCuadra($lapiz, $this->sedeA());
-        $this->assertMovimientosCuadran($lapiz, $this->sedeA());
+        $this->assertCuadra($cono, $this->sedeA());
+        $this->assertMovimientosCuadran($cono, $this->sedeA());
     }
 
     public function test_el_inicio_de_deportes_muestra_prestamos_sanciones_y_stock_minimo(): void
     {
         $producto = $this->producto(TipoProducto::IMPLEMENTO_DEPORTIVO, 'Balón del inicio');
         DB::table('producto')->where('id_pdt', $producto)->update(['stock_minimo_pdt' => 5]);
-        $marcador = $this->producto(TipoProducto::MATERIAL_OFICINA, 'Marcador del inicio');
+        $segundo = $this->producto(TipoProducto::IMPLEMENTO_DEPORTIVO, 'Peto del inicio');
         $this->loteConExistencia($producto, 3, $this->sedeA());
-        $this->loteConExistencia($marcador, 10, $this->sedeA());
+        $this->loteConExistencia($segundo, 10, $this->sedeA());
         $activo = $this->persona();
         $sancionada = $this->persona();
-        $this->prestar($activo, [$producto => 1]);
-        $this->prestar($activo, [$marcador => 2], PrestamoDeportivo::TIPO_OFICINA);
-        $prestamo = $this->prestar($sancionada, [$producto => 1]);
+        $this->prestar($activo, [$segundo => 2], PrestamoDeportivo::TIPO_DEPORTIVO);
+        $prestamo = $this->prestar($sancionada, [$producto => 1], PrestamoDeportivo::TIPO_DEPORTIVO);
 
         $this->put(route('admin.deportes.prestamos.update_devolucion', $prestamo->id_prd), ['estado_devolucion' => 'perdido'])
             ->assertSessionMissing('error');
@@ -633,7 +529,7 @@ class DeportesPrestamosTest extends SeguridadTestCase
             ->assertOk()
             ->assertSee('Inicio de Deportes')
             ->assertSee('Balón del inicio')
-            ->assertSee('Marcador del inicio x2')
+            ->assertSee('Peto del inicio x2')
             ->assertSee('Reponer')
             ->assertSee('Préstamos por devolver')
             ->assertSee('Sanciones activas');
@@ -644,15 +540,17 @@ class DeportesPrestamosTest extends SeguridadTestCase
         $producto = $this->producto(TipoProducto::IMPLEMENTO_DEPORTIVO, 'Balón pantalla');
         $this->loteConExistencia($producto, 2, $this->sedeA());
         $persona = $this->persona();
+        $otra = $this->persona();
         $prestamo = $this->prestar($persona, [$producto => 1]);
 
         $this->get(route('admin.deportes.prestamos.index'))->assertOk()->assertSee('Balón pantalla');
         $this->get(route('admin.deportes.prestamos.index', ['tipo' => 'deportivo', 'estado' => 'activo']))->assertOk()->assertSee('Balón pantalla');
         $this->get(route('admin.deportes.prestamos.create'))->assertOk();
-        $this->get(route('admin.deportes.prestamos.create', ['cedula' => $persona->cedula_per]))->assertOk()->assertSee('Material de oficina');
+        $this->get(route('admin.deportes.prestamos.create', ['cedula' => $otra->cedula_per]))->assertOk()->assertSee('Implemento deportivo')->assertDontSee('Material de oficina');
+        $this->get(route('admin.deportes.prestamos.create', ['cedula' => $persona->cedula_per]))->assertOk()->assertSee('Ya tiene un préstamo de implemento deportivo sin devolver');
         $this->get(route('admin.deportes.prestamos.show', $prestamo->id_prd))->assertOk()->assertSee('Registrar devolución');
         $this->get(route('admin.deportes.sanciones.index'))->assertOk();
-        $this->get(route('admin.deportes.entregas.index'))->assertRedirect(route('admin.deportes.prestamos.index', ['tipo' => 'oficina']));
-        $this->get('/admin/deportes/entregas/create')->assertRedirect(route('admin.deportes.prestamos.index', ['tipo' => 'oficina']));
+        $this->get(route('admin.deportes.entregas.index'))->assertRedirect(route('admin.deportes.prestamos.index'));
+        $this->get('/admin/deportes/entregas/create')->assertRedirect(route('admin.deportes.prestamos.index'));
     }
 }

@@ -190,7 +190,9 @@ class HorarioConsultorioController extends Controller
             'personalAsignado',
             'bloquesJornadas',
             'dias'
-        ))->setPaper('a4', 'landscape');
+        ));
+
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'salud_horarios');
 
         return $pdf->stream('Horario_Consultorio_' . Str::slug($consultorio->nombre_csr) . '.pdf');
     }

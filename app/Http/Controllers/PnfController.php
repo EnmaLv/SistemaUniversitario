@@ -18,10 +18,15 @@ class PnfController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'nombre' => 'required|string',
+            'nombre'                  => 'required|string',
+            'correo_coordinacion_prg' => 'nullable|email|max:255',
         ]);
 
         $fromidreuse = Pnf::createPnf($request);
+
+        if ($fromidreuse instanceof \Illuminate\Http\RedirectResponse) {
+            return $fromidreuse;
+        }
 
         $from = $request->input('from');
 
@@ -43,11 +48,16 @@ class PnfController extends Controller
     public function update(Request $request)
     {
         $request->validate([
-            'nombre' => 'required|string',
-            'status_id' => 'required|in:1,2',
+            'nombre'                  => 'required|string',
+            'correo_coordinacion_prg' => 'nullable|email|max:255',
+            'status_id'               => 'required|in:1,2',
         ]);
 
-        Pnf::updatePnf($request);
+        $resultado = Pnf::updatePnf($request);
+
+        if ($resultado instanceof \Illuminate\Http\RedirectResponse) {
+            return $resultado;
+        }
 
         return redirect()->route('admin.maestros.pnf.index')->with('success', 'PNF actualizado Exitosamente');
     }

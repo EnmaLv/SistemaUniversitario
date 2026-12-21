@@ -66,7 +66,7 @@ class Usuario extends Authenticatable
             return $this->esSuperAdminCache;
         }
 
-        return $this->esSuperAdminCache = $this->roles->contains(fn ($rol) => $rol->esSuperAdmin());
+        return $this->esSuperAdminCache = $this->roles->contains(fn($rol) => $rol->esSuperAdmin());
     }
 
     public function esPsicologo(): bool
@@ -78,7 +78,7 @@ class Usuario extends Authenticatable
         $roles = array_map('mb_strtolower', (array) config('permisos.roles_psicologo', []));
 
         return $this->esPsicologoCache = $this->roles->contains(
-            fn ($rol) => in_array(mb_strtolower((string) $rol->slug_rol), $roles, true)
+            fn($rol) => in_array(mb_strtolower((string) $rol->slug_rol), $roles, true)
                 || in_array(mb_strtolower((string) $rol->nombre_rol), $roles, true)
         );
     }
@@ -107,7 +107,7 @@ class Usuario extends Authenticatable
             return $usuario;
         }
 
-        $porPersona = self::whereHas('persona', fn ($consulta) => $consulta->where('cedula_per', $cedula))
+        $porPersona = self::whereHas('persona', fn($consulta) => $consulta->where('cedula_per', $cedula))
             ->limit(2)
             ->get();
 
@@ -139,6 +139,9 @@ class Usuario extends Authenticatable
             ->join('permiso', 'permiso.id_pmi', '=', 'rol_permiso.pmi_id')
             ->join('vista', 'vista.id_vis', '=', 'permiso.vis_id')
             ->where('usuario_rol.use_id', $this->id_use)
+            ->where('usuario_rol.status_id', 1)
+            ->whereNull('usuario_rol.deleted_at')
+            ->where('rol.status_id', 1)
             ->whereNull('rol.deleted_at')
             ->where('permiso.status_id', true)
             ->where('vista.status_id', true)
@@ -149,10 +152,12 @@ class Usuario extends Authenticatable
             ->join('permiso', 'permiso.id_pmi', '=', 'usuario_permiso.pmi_id')
             ->join('vista', 'vista.id_vis', '=', 'permiso.vis_id')
             ->where('usuario_permiso.use_id', $this->id_use)
+            ->where('usuario_permiso.status_id', 1)
+            ->whereNull('usuario_permiso.deleted_at')
             ->where('permiso.status_id', true)
             ->where('vista.status_id', true)
-            ->where(fn ($q) => $q->whereNull('usuario_permiso.fecha_inicio_usp')->orWhere('usuario_permiso.fecha_inicio_usp', '<=', $hoy))
-            ->where(fn ($q) => $q->whereNull('usuario_permiso.fecha_fin_usp')->orWhere('usuario_permiso.fecha_fin_usp', '>=', $hoy))
+            ->where(fn($q) => $q->whereNull('usuario_permiso.fecha_inicio_usp')->orWhere('usuario_permiso.fecha_inicio_usp', '<=', $hoy))
+            ->where(fn($q) => $q->whereNull('usuario_permiso.fecha_fin_usp')->orWhere('usuario_permiso.fecha_fin_usp', '>=', $hoy))
             ->get(['permiso.nombre_pmi', 'usuario_permiso.tipo_usp']);
 
         $efectivos = array_fill_keys($deRol, true);
@@ -210,7 +215,7 @@ class Usuario extends Authenticatable
             return false;
         }
 
-        $metodo = collect($ruta->methods())->first(fn ($m) => $m !== 'HEAD') ?? 'GET';
+        $metodo = collect($ruta->methods())->first(fn($m) => $m !== 'HEAD') ?? 'GET';
 
         return $this->puedeAlguna($vistas, ResolutorAccion::desdeRuta($nombreRuta, $metodo));
     }
@@ -222,8 +227,8 @@ class Usuario extends Authenticatable
         }
 
         return collect(array_keys($this->permisosEfectivos()))
-            ->filter(fn ($clave) => Str::afterLast($clave, '.') === 'ver')
-            ->map(fn ($clave) => Str::beforeLast($clave, '.'))
+            ->filter(fn($clave) => Str::afterLast($clave, '.') === 'ver')
+            ->map(fn($clave) => Str::beforeLast($clave, '.'))
             ->values()
             ->all();
     }
@@ -256,6 +261,19 @@ class Usuario extends Authenticatable
         return $this->hasMany(\App\Models\salud\Cita::class, 'paciente_use_id', 'id_use');
     }
 
+    public function sedesExcepcion()
+    {
+        return $this->hasMany(PsicologoSede::class, 'psicologo_use_id', 'id_use');
+    }
+
+    public function sedesAutorizadas()
+    {
+        return $this->belongsToMany(Sede::class, 'psicologo_sede', 'psicologo_use_id', 'sed_id')
+            ->wherePivot('status_id', 1)
+            ->wherePivotNull('deleted_at')
+            ->withTimestamps();
+    }
+
     public function getAuthPassword()
     {
         return $this->password_use;
@@ -273,7 +291,9 @@ class Usuario extends Authenticatable
 
     public function roles()
     {
-        return $this->belongsToMany(Rol::class, 'usuario_rol', 'use_id', 'rol_id');
+        return $this->belongsToMany(Rol::class, 'usuario_rol', 'use_id', 'rol_id')
+            ->wherePivot('status_id', 1)
+            ->wherePivotNull('deleted_at');
     }
 
     public function getAuthPasswordName()
@@ -420,7 +440,7 @@ class Usuario extends Authenticatable
                     ->orWhere('rol.nombre_rol', 'Paciente');
             })
             ->where('persona.status_id', 1)
-            ->when(\App\Support\Sedes\SedeActiva::id(), fn ($q, $sede) => $q->where('persona.sed_id', $sede))
+            ->when(\App\Support\Sedes\SedeActiva::id(), fn($q, $sede) => $q->where('persona.sed_id', $sede))
             ->where('user.id_use', '!=', $psicologoId)
             ->whereNotExists(function ($subquery) {
                 $subquery->select(DB::raw(1))
@@ -466,12 +486,59 @@ class Usuario extends Authenticatable
 
     public static function contarMensajesNoLeidos($userId)
     {
-        $conversationIds = DB::table('conversations')->where('user_one_id', $userId)->orWhere('user_two_id', $userId)->pluck('id');
-        return DB::table('messages')->whereIn('conversation_id', $conversationIds)->where('sender_id', '!=', $userId)->whereNull('read_at')->count();
+        $directIds = DB::table('conversations')
+            ->where(function ($q) {
+                if (\Illuminate\Support\Facades\Schema::hasColumn('conversations', 'es_grupo')) {
+                    $q->where('es_grupo', false);
+                }
+            })
+            ->where(function ($q) use ($userId) {
+                $q->where('user_one_id', $userId)->orWhere('user_two_id', $userId);
+            })
+            ->pluck('id');
+
+        $noLeidosDirectos = $directIds->isEmpty()
+            ? 0
+            : DB::table('messages')
+                ->whereIn('conversation_id', $directIds)
+                ->where('sender_id', '!=', $userId)
+                ->whereNull('read_at')
+                ->count();
+
+        $noLeidosGrupos = 0;
+        if (\Illuminate\Support\Facades\Schema::hasTable('conversation_participants')) {
+            $grupos = DB::table('conversation_participants')
+                ->join('conversations', 'conversations.id', '=', 'conversation_participants.conversation_id')
+                ->where('conversation_participants.use_id', $userId)
+                ->where('conversations.es_grupo', true)
+                ->get(['conversations.id', 'conversation_participants.ultimo_leido_at']);
+
+            foreach ($grupos as $grupo) {
+                $desde = $grupo->ultimo_leido_at ?: '1970-01-01 00:00:00';
+                $noLeidosGrupos += DB::table('messages')
+                    ->where('conversation_id', $grupo->id)
+                    ->where('sender_id', '!=', $userId)
+                    ->where('created_at', '>', $desde)
+                    ->count();
+            }
+        }
+
+        return $noLeidosDirectos + $noLeidosGrupos;
     }
 
     public static function obtenerPsicologosDisponibles()
     {
+        $sedeObjetivo = \App\Support\Sedes\SedeActiva::id();
+
+        if (! $sedeObjetivo && Auth::check()) {
+            $usuarioAuth = Auth::user();
+            if ($usuarioAuth instanceof self && ! $usuarioAuth->esSuperAdmin()) {
+                $sedeObjetivo = DB::table('persona')
+                    ->where('id_per', $usuarioAuth->per_id)
+                    ->value('sed_id');
+            }
+        }
+
         $psicologos = DB::table('user')
             ->join('persona', 'user.per_id', '=', 'persona.id_per')
             ->join('usuario_rol', 'user.id_use', '=', 'usuario_rol.use_id')
@@ -492,7 +559,20 @@ class Usuario extends Authenticatable
             })
             ->where('grupo_horario_atencion.status_id', 1)
             ->whereNull('grupo_horario_atencion.deleted_at')
-            ->when(\App\Support\Sedes\SedeActiva::id(), fn ($q, $sede) => $q->where('persona.sed_id', $sede))
+            ->when($sedeObjetivo, function ($q, $sede) {
+                $sede = (int) $sede;
+                $q->where(function ($sub) use ($sede) {
+                    $sub->where('persona.sed_id', $sede)
+                        ->orWhereExists(function ($ex) use ($sede) {
+                            $ex->select(DB::raw(1))
+                                ->from('psicologo_sede as ps')
+                                ->whereColumn('ps.psicologo_use_id', 'user.id_use')
+                                ->where('ps.sed_id', $sede)
+                                ->where('ps.status_id', 1)
+                                ->whereNull('ps.deleted_at');
+                        });
+                });
+            })
             ->distinct()
             ->get();
 
@@ -549,14 +629,14 @@ class Usuario extends Authenticatable
 
         $roleSlugs = $user->roles
             ->pluck('slug_rol')
-            ->map(fn ($s) => strtolower((string) $s))
+            ->map(fn($s) => strtolower((string) $s))
             ->filter()
             ->unique()
             ->values()
             ->toArray();
 
         $isPacienteOBecario = in_array('paciente', $roleSlugs, true)
-                        || in_array('becario', $roleSlugs, true);
+            || in_array('becario', $roleSlugs, true);
 
         $contactIds = collect();
 
@@ -614,5 +694,33 @@ class Usuario extends Authenticatable
                 $u->name      = $shortName ?: $u->name;
                 return $u;
             });
+    }
+
+    public function esDoctorSalud(): bool
+    {
+        return $this->tieneRol(['Doctor(a)', 'doctor-de-salud']);
+    }
+
+    public function esEnfermeraSalud(): bool
+    {
+        return $this->tieneRol(['Enfermero(a)', 'secretaria-de-salud']);
+    }
+
+    public function esAdminSalud(): bool
+    {
+        return $this->esSuperAdmin()
+            || $this->tieneRol(['Administrador', 'administrador', 'Administrador de Salud', 'administrador-de-salud']);
+    }
+
+    /** Paso 1 y Paso 2: consulta y recetación */
+    public function puedeGestionarConsultaYReceta(): bool
+    {
+        return $this->esAdminSalud() || $this->esDoctorSalud();
+    }
+
+    /** Paso 3: dispensación */
+    public function puedeDispensar(): bool
+    {
+        return $this->esAdminSalud() || $this->esEnfermeraSalud();
     }
 }

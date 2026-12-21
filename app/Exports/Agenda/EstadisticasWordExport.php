@@ -13,28 +13,23 @@ class EstadisticasWordExport
     public static function generate($citas, $resumen, $fechaInicio, $fechaFin, $estado, $avanceNombre, $estadoAnimoNombre, $prioridad, $psicologo, $periodo)
     {
         $phpWord = new PhpWord();
-        $phpWord->setDefaultFontName('Arial');
-        $phpWord->setDefaultFontSize(11);
-        
-        $section = $phpWord->addSection([
-            'marginTop' => 1440,
-            'marginBottom' => 1440,
-            'marginLeft' => 1440,
-            'marginRight' => 1440,
-        ]);
 
-        $header = $section->addHeader();
-        $header->addImage(public_path('img/encabezado.png'), ['width' => 450, 'alignment' => Jc::CENTER]);
-        $footer = $section->addFooter();
-        $footer->addImage(public_path('img/pie.png'), ['width' => 450, 'alignment' => Jc::CENTER]);
-
-        // Encabezado del reporte
-        $titleStyle = ['bold' => true, 'size' => 18, 'color' => '0F172A'];
-        $subtitleStyle = ['bold' => true, 'size' => 12, 'color' => '64748B'];
-        $section->addText('REPORTE COMPLETO DE ESTADÍSTICAS', $titleStyle, ['alignment' => Jc::CENTER]);
-        
         $psicologoNombre = $psicologo->nombres ?? $psicologo->name ?? '';
         if (isset($psicologo->apellidos)) $psicologoNombre .= ' ' . $psicologo->apellidos;
+
+        $tokensDoc = [
+            'psicologo_nombre' => trim($psicologoNombre) ?: 'Psicología',
+            'periodo' => ucfirst($periodo ?? 'Mensual') . ' (' . Carbon::parse($fechaInicio)->format('d/m/Y') . ' al ' . Carbon::parse($fechaFin)->format('d/m/Y') . ')',
+            'total_atenciones' => (string) ($resumen['total'] ?? $resumen['realizadas'] ?? $resumen['total_citas'] ?? count($citas)),
+            'pacientes_unicos' => (string) ($resumen['pacientes_unicos'] ?? $resumen['total_pacientes'] ?? collect($citas)->map(fn ($c) => $c->pac_id ?? $c->paciente_use_id ?? null)->filter()->unique()->count()),
+            'fecha_emision' => now()->format('d/m/Y'),
+        ];
+        $cfg = \App\Services\FormatoDocumentoService::configurarPhpWord($phpWord, 'psicologia_estadisticas', $tokensDoc);
+        $section = $cfg['section'];
+        $plantilla = $cfg['plantilla'];
+
+        // Subtítulo del reporte
+        $subtitleStyle = ['bold' => true, 'size' => 12, 'color' => '64748B'];
         $section->addText('Psicólogo: ' . trim($psicologoNombre), $subtitleStyle, ['alignment' => Jc::CENTER]);
         $section->addTextBreak(1);
 
@@ -203,6 +198,8 @@ class EstadisticasWordExport
                 self::addSummaryRow($summaryTable, '- ' . $animo . ':', $cantidad);
             }
         }
+
+        \App\Services\FormatoDocumentoService::cerrarPhpWord($section, $plantilla, $tokensDoc);
 
         $objWriter = IOFactory::createWriter($phpWord, 'Word2007');
         

@@ -20,13 +20,20 @@ class PermisosSeeder extends Seeder
         'Doctor(a)'              => ['horarios', 'consultas', 'medicamentos' => ['ver'], 'persona_salud'],
         'Enfermero(a)'           => ['horarios', 'consultas', 'medicamentos' => ['ver'], 'persona_salud'],
         'Administrador de Beca'  => ['becas', 'solicitudes_becas', 'beneficios_becas'],
-        'Paciente'               => ['citas', 'mural', 'notificaciones', 'publicaciones', 'estado_animo_diario'],
+        'Paciente'               => [
+            'citas', 'mural', 'notificaciones', 'publicaciones', 'estado_animo_diario',
+            'cambio_pnf'          => ['ver', 'crear'],
+            'informes_psicologia' => ['ver', 'crear', 'exportar'],
+            'talleres_psicologia' => ['ver', 'crear'],
+        ],
         'Becario'                => ['solicitar'],
         'Psicólogo'              => [
             'agenda', 'agenda_historial', 'agenda_estadisticas', 'agenda_prioridades',
             'horarios_psi', 'horarios_crear', 'grupo_horarios',
             'historias', 'plantillas_globales', 'plantillas', 'campos_evolucion', 'avances_sesion', 'estado_animos',
             'publicaciones', 'publicaciones_crear', 'mural', 'enfermedades', 'notificaciones', 'persona_psicologia',
+            'cambio_pnf', 'informes_psicologia', 'talleres_psicologia',
+            'familiares_comunidad' => ['ver'],
         ],
         'Coordinador de Deportes' => [
             'deportes_espacios', 'deportes_actividades', 'deportes_calendarios', 'deportes_horarios',

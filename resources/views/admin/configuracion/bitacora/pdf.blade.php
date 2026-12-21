@@ -3,9 +3,9 @@
 <head>
     <meta charset="utf-8">
     <title>Bitácora de auditoría</title>
+    @include('pdf.partials.estilo-institucional', ['codigoPlantilla' => 'admin_bitacora'])
     <style>
         body { font-family: DejaVu Sans, sans-serif; font-size: 8px; color: #111; }
-        h1 { font-size: 14px; margin: 0 0 4px; color: #7f1d1d; }
         .meta { font-size: 8px; color: #444; margin-bottom: 8px; }
         table { width: 100%; border-collapse: collapse; }
         th { background: #7f1d1d; color: #fff; padding: 4px; text-align: left; }
@@ -15,7 +15,23 @@
     </style>
 </head>
 <body>
-    <h1>Bitácora de auditoría — Bienestar Estudiantil UPTP</h1>
+    @php
+        $desdeBit = $filtros['fecha_desde'] ?? ($filtros['desde'] ?? null);
+        $hastaBit = $filtros['fecha_hasta'] ?? ($filtros['hasta'] ?? null);
+        $tokensDoc = [
+            'fecha_emision'       => $generado->format('d/m/Y H:i:s'),
+            'modulo'              => 'Administración / Bitácora',
+            'usuario'             => $usuario?->username ?? 'Sistema',
+            'total'               => $total,
+            'registros_mostrados' => $registros->count(),
+            'periodo'             => ($desdeBit || $hastaBit) ? (($desdeBit ?? 'Inicio') . ' al ' . ($hastaBit ?? 'Hoy')) : 'General',
+            'modulo_filtro'       => $modulo ?? ($filtros['modulo'] ?? ($filtros['modulo_bis'] ?? 'Todos los módulos')),
+            'total_eventos'       => $total,
+            'usuario_emisor'      => optional(auth()->user())->name ?? ($usuario?->username ?? 'Administrador'),
+        ];
+    @endphp
+    @include('pdf.partials.cintillo-pie', ['codigoPlantilla' => 'admin_bitacora'])
+    @include('pdf.partials.encabezado-plantilla', ['codigoPlantilla' => 'admin_bitacora', 'tokensDoc' => $tokensDoc ?? []])
     <div class="meta">
         Generado: {{ $generado->format('d/m/Y H:i:s') }} por {{ $usuario?->username ?? 'Sistema' }} ·
         Registros: {{ $registros->count() }} de {{ $total }}{{ $total > $limite ? ' (limitado a ' . $limite . ')' : '' }} ·
@@ -55,5 +71,7 @@
             @endforeach
         </tbody>
     </table>
+
+    @include('pdf.partials.cierre-firmas-plantilla', ['codigoPlantilla' => 'admin_bitacora', 'tokensDoc' => $tokensDoc ?? []])
 </body>
 </html>

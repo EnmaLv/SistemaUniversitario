@@ -153,6 +153,8 @@ class Persona extends Model
                 ]);
             }
 
+            self::sincronizarDatosAdmision($personaId, $data, $perfilId);
+
             DB::commit();
             return true;
         } catch (Exception $e) {
@@ -240,6 +242,8 @@ class Persona extends Model
                 );
             }
 
+            self::sincronizarDatosAdmision((int) $personaId, $data, $perfilId);
+
             DB::commit();
             return [true, null];
         } catch (Exception $e) {
@@ -266,6 +270,205 @@ class Persona extends Model
     public function personaPnf()
     {
         return $this->hasMany(PersonaPnf::class, 'per_id', 'id_per');
+    }
+
+    public function condicionAtencion()
+    {
+        return $this->hasOne(CondicionAtencionPersona::class, 'per_id', 'id_per');
+    }
+
+    public function representantes()
+    {
+        return $this->hasMany(RepresentantePersona::class, 'per_id', 'id_per')->orderBy('id_rpe');
+    }
+
+    public function vinculoFamiliar()
+    {
+        return $this->hasOne(FamiliarComunidad::class, 'familiar_per_id', 'id_per');
+    }
+
+    public function familiaresVinculados()
+    {
+        return $this->hasMany(FamiliarComunidad::class, 'titular_per_id', 'id_per');
+    }
+
+    public static function idsPerfilesTitularesPermitidos(): array
+    {
+        return array_values(array_filter([
+            Perfil::idPorNombre(Perfil::ESTUDIANTE),
+            Perfil::idPorNombre(Perfil::DOCENTE),
+            Perfil::idPorNombre(Perfil::ADMINISTRATIVO),
+            Perfil::idPorNombre(Perfil::OBRERO),
+        ]));
+    }
+
+    public static function sincronizarDatosAdmision(int $personaId, array $data, ?int $perfilId = null): void
+    {
+        $tieneCondicion = ! empty($data['tieneCondicion']);
+
+        if ($tieneCondicion) {
+            CondicionAtencionPersona::withTrashed()->updateOrCreate(
+                ['per_id' => $personaId],
+                [
+                    'tiene_condicion_coa'      => true,
+                    'tipo_condicion_coa'       => $data['tipoCondicion'] ?: null,
+                    'detalle_condicion_coa'    => $data['detalleCondicion'] ?: null,
+                    'requiere_acompanante_coa' => ! empty($data['requiereAcompanante']),
+                    'status_id'                => 1,
+                    'deleted_at'               => null,
+                    'updated_id'               => auth()->id(),
+                ]
+            );
+        } else {
+            $condicion = CondicionAtencionPersona::withTrashed()->where('per_id', $personaId)->first();
+            if ($condicion) {
+                $condicion->fill([
+                    'tiene_condicion_coa'      => false,
+                    'tipo_condicion_coa'       => null,
+                    'detalle_condicion_coa'    => null,
+                    'requiere_acompanante_coa' => false,
+                    'status_id'                => 1,
+                    'deleted_at'               => null,
+                ])->save();
+            }
+        }
+
+        $esMenor = false;
+        if (! empty($data['fecha_nacimiento'])) {
+            $esMenor = Carbon::parse($data['fecha_nacimiento'])->age < 18;
+        }
+
+        $requierePadres = $esMenor || $tieneCondicion;
+        $existentes = RepresentantePersona::where('per_id', $personaId)->orderBy('id_rpe')->get();
+
+        if ($requierePadres) {
+            $representantes = [];
+
+            if (
+                filled($data['representanteNombres'] ?? null)
+                && filled($data['representanteApellidos'] ?? null)
+                && filled($data['representanteTelefono'] ?? null)
+            ) {
+                $representantes[] = [
+                    'parentesco_rpe' => $data['representanteParentesco'] ?: 'madre',
+                    'cedula_rpe'     => filled($data['representanteCedula'] ?? null) ? trim((string) $data['representanteCedula']) : null,
+                    'nombres_rpe'    => mb_strtoupper(trim((string) $data['representanteNombres'])),
+                    'apellidos_rpe'  => mb_strtoupper(trim((string) $data['representanteApellidos'])),
+                    'telefono_rpe'   => self::formatearTelefono(trim((string) $data['representanteTelefono'])),
+                    'correo_rpe'     => filled($data['representanteCorreo'] ?? null) ? mb_strtolower(trim((string) $data['representanteCorreo'])) : null,
+                    'direccion_rpe'  => filled($data['representanteDireccion'] ?? null) ? mb_strtoupper(trim((string) $data['representanteDireccion'])) : null,
+                    'status_id'      => 1,
+                ];
+            }
+
+            if (
+                ! empty($data['mostrarSegundoRepresentante'])
+                && filled($data['representante2Nombres'] ?? null)
+                && filled($data['representante2Apellidos'] ?? null)
+                && filled($data['representante2Telefono'] ?? null)
+            ) {
+                $representantes[] = [
+                    'parentesco_rpe' => $data['representante2Parentesco'] ?: 'padre',
+                    'cedula_rpe'     => filled($data['representante2Cedula'] ?? null) ? trim((string) $data['representante2Cedula']) : null,
+                    'nombres_rpe'    => mb_strtoupper(trim((string) $data['representante2Nombres'])),
+                    'apellidos_rpe'  => mb_strtoupper(trim((string) $data['representante2Apellidos'])),
+                    'telefono_rpe'   => self::formatearTelefono(trim((string) $data['representante2Telefono'])),
+                    'correo_rpe'     => filled($data['representante2Correo'] ?? null) ? mb_strtolower(trim((string) $data['representante2Correo'])) : null,
+                    'direccion_rpe'  => filled($data['representante2Direccion'] ?? null) ? mb_strtoupper(trim((string) $data['representante2Direccion'])) : null,
+                    'status_id'      => 1,
+                ];
+            }
+
+            foreach ($representantes as $indice => $datosRep) {
+                if (isset($existentes[$indice])) {
+                    $existentes[$indice]->fill($datosRep)->save();
+                } else {
+                    RepresentantePersona::create(array_merge($datosRep, ['per_id' => $personaId]));
+                }
+            }
+
+            if ($existentes->count() > count($representantes)) {
+                foreach ($existentes->slice(count($representantes)) as $sobrante) {
+                    $sobrante->status_id = 2;
+                    $sobrante->save();
+                    $sobrante->delete();
+                }
+            }
+        } elseif ($existentes->isNotEmpty()) {
+            foreach ($existentes as $rep) {
+                $rep->status_id = 2;
+                $rep->save();
+                $rep->delete();
+            }
+        }
+
+        $idComunidad = Perfil::idPorNombre(Perfil::COMUNIDAD);
+        if ($idComunidad !== null && (int) $perfilId === (int) $idComunidad) {
+            $titularPerId = (int) ($data['titularPerId'] ?? 0);
+            $parentescoFamiliar = trim((string) ($data['parentescoFamiliar'] ?? ''));
+
+            if ($titularPerId > 0 && $parentescoFamiliar !== '') {
+                if ($titularPerId === $personaId) {
+                    throw new Exception('El familiar no puede ser su propio titular universitario.');
+                }
+
+                $titularValido = DB::table('persona')
+                    ->where('id_per', $titularPerId)
+                    ->where('status_id', 1)
+                    ->whereIn('id_perfil', self::idsPerfilesTitularesPermitidos())
+                    ->exists();
+
+                if (! $titularValido) {
+                    throw new Exception('El titular seleccionado debe ser un estudiante o trabajador activo de la universidad.');
+                }
+
+                $vinculo = FamiliarComunidad::withTrashed()
+                    ->where('familiar_per_id', $personaId)
+                    ->first();
+
+                $usuarioActual = auth()->user();
+                $esAutorizador = $usuarioActual && method_exists($usuarioActual, 'esSuperAdmin') && $usuarioActual->esSuperAdmin();
+
+                $datosVinculo = [
+                    'titular_per_id'  => $titularPerId,
+                    'parentesco_fco'  => $parentescoFamiliar,
+                    'status_id'       => 1,
+                    'deleted_at'      => null,
+                    'updated_id'      => auth()->id(),
+                ];
+
+                if ($esAutorizador) {
+                    $datosVinculo['estado_autorizacion_fco'] = FamiliarComunidad::ESTADO_AUTORIZADO;
+                    $datosVinculo['autorizado_por_use_id']   = auth()->id();
+                    $datosVinculo['autorizado_en_fco']       = now();
+                } elseif (
+                    $vinculo
+                    && ! $vinculo->trashed()
+                    && $vinculo->estado_autorizacion_fco === FamiliarComunidad::ESTADO_AUTORIZADO
+                    && (int) $vinculo->titular_per_id === $titularPerId
+                    && $vinculo->parentesco_fco === $parentescoFamiliar
+                ) {
+                    $datosVinculo['estado_autorizacion_fco'] = FamiliarComunidad::ESTADO_AUTORIZADO;
+                } else {
+                    $datosVinculo['estado_autorizacion_fco'] = FamiliarComunidad::ESTADO_PENDIENTE;
+                    $datosVinculo['autorizado_por_use_id']   = null;
+                    $datosVinculo['autorizado_en_fco']       = null;
+                }
+
+                if ($vinculo) {
+                    $vinculo->fill($datosVinculo)->save();
+                } else {
+                    FamiliarComunidad::create(array_merge($datosVinculo, ['familiar_per_id' => $personaId]));
+                }
+            }
+        } else {
+            $vinculoExistente = FamiliarComunidad::where('familiar_per_id', $personaId)->first();
+            if ($vinculoExistente) {
+                $vinculoExistente->status_id = 2;
+                $vinculoExistente->save();
+                $vinculoExistente->delete();
+            }
+        }
     }
 
     public function scopeEstudiantes($consulta)

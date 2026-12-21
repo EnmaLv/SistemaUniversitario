@@ -45,10 +45,14 @@ Route::prefix('/deportes')->name('admin.deportes.')->group(function () {
     Route::delete('/torneos/equipos/{equipo}', [\App\Http\Controllers\Deporte\TorneoDeportivoController::class, 'destroyEquipo'])->whereNumber('equipo')->name('torneos.equipos.destroy');
     Route::post('/torneos/equipos/{equipo}/integrantes', [\App\Http\Controllers\Deporte\TorneoDeportivoController::class, 'storeIntegrante'])->whereNumber('equipo')->name('torneos.integrantes.store');
     Route::delete('/torneos/integrantes/{integrante}', [\App\Http\Controllers\Deporte\TorneoDeportivoController::class, 'destroyIntegrante'])->whereNumber('integrante')->name('torneos.integrantes.destroy');
+    Route::post('/torneos/{torneo}/delegaciones/importar', [\App\Http\Controllers\Deporte\TorneoDeportivoController::class, 'importarDelegacion'])->whereNumber('torneo')->name('torneos.delegaciones.importar');
+    Route::get('/torneos/{torneo}/delegaciones/plantilla', [\App\Http\Controllers\Deporte\TorneoDeportivoController::class, 'descargarPlantillaDelegacion'])->whereNumber('torneo')->name('torneos.delegaciones.plantilla');
 
     Route::get('/inscripciones', [\App\Http\Controllers\Deporte\InscripcionDeportivaController::class, 'index'])->name('inscripciones.index');
     Route::get('/inscripciones/buscar-persona', [\App\Http\Controllers\Deporte\InscripcionDeportivaController::class, 'buscarPersona'])->name('inscripciones.buscar_persona');
     Route::post('/inscripciones', [\App\Http\Controllers\Deporte\InscripcionDeportivaController::class, 'store'])->name('inscripciones.store');
+    Route::post('/inscripciones/preinscripciones/{preinscripcion}/confirmar', [\App\Http\Controllers\Deporte\InscripcionDeportivaController::class, 'confirmarPreinscripcion'])->whereNumber('preinscripcion')->name('inscripciones.preinscripciones.confirmar');
+    Route::post('/inscripciones/preinscripciones/{preinscripcion}/descartar', [\App\Http\Controllers\Deporte\InscripcionDeportivaController::class, 'descartarPreinscripcion'])->whereNumber('preinscripcion')->name('inscripciones.preinscripciones.descartar');
     Route::delete('/inscripciones/{inscripcion}', [\App\Http\Controllers\Deporte\InscripcionDeportivaController::class, 'destroy'])->whereNumber('inscripcion')->name('inscripciones.destroy');
 
     Route::get('/asistencia', [\App\Http\Controllers\Deporte\AsistenciaDeportivaController::class, 'index'])->name('asistencia.index');

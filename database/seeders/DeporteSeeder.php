@@ -50,7 +50,7 @@ class DeporteSeeder extends Seeder
                 $espaciosPorSede[$fila->id_sed] = $this->espacios((int) $fila->id_sed);
             }
 
-            if (DB::table('calendario_deportivo')->where('sed_id', $sede->id_sed)->exists()) {
+            if (DeporteCalendario::query()->todasLasSedes()->where('sed_id', $sede->id_sed)->exists()) {
                 return;
             }
 
@@ -180,7 +180,7 @@ class DeporteSeeder extends Seeder
             ['id' => null, 'acd_id' => $disciplinas['futbol'], 'epd_id' => $espacios['multiple'], 'hora_inicio' => '15:00', 'hora_fin' => '16:30', 'cupo' => 20],
         ]);
 
-        $bloque = DeporteHorario::query()->where('cld_id', $actividad->id_cld)->with('calendario')->firstOrFail();
+        $bloque = DeporteHorario::query()->todasLasSedes()->where('acb_id', $actividad->id_acb)->with('calendario')->firstOrFail();
 
         foreach ($cedulas as $cedula) {
             ServicioInscripcion::inscribir($bloque, $cedula);
@@ -216,7 +216,7 @@ class DeporteSeeder extends Seeder
             'descripcion_tde' => 'Todos contra todos a un partido.',
             'modalidad_tde'   => 'Mixto',
             'estado_tde'      => TorneoDeportivo::ESTADO_ABIERTO,
-            'hde_id'          => $actividad->horarios->first()->id_hde,
+            'bab_id'          => $actividad->horarios->first()->id_bab,
             'use_id'          => $coordinador,
             'status_id'       => 1,
         ]);
@@ -257,8 +257,6 @@ class DeporteSeeder extends Seeder
         foreach ([
             'DEP-BAL-FS' => ['Balón de fútbol sala', 10, TipoProducto::IMPLEMENTO_DEPORTIVO, ['Balones']],
             'DEP-BAL-VO' => ['Balón de voleibol', 4, TipoProducto::IMPLEMENTO_DEPORTIVO, ['Balones']],
-            'OFI-MAR-AC' => ['Marcador acrílico', 24, TipoProducto::MATERIAL_OFICINA, ['Marcadores', 'Escritura']],
-            'OFI-BOR-PZ' => ['Borrador de pizarra', 6, TipoProducto::MATERIAL_OFICINA, ['Útiles', 'Escritura', 'Papelería']],
         ] as $codigo => [$nombre, $cantidad, $tipo, $categorias]) {
             $tipoId = TipoProducto::idPorNombre($tipo);
             $categoria = $tipoId ? $this->categoria($tipoId, $categorias) : null;
@@ -317,23 +315,6 @@ class DeporteSeeder extends Seeder
                 'motivo'                    => 'Práctica libre de fútbol sala',
                 'epd_id'                    => $espacios['multiple'],
                 'fecha_devolucion_esperada' => now()->addDay()->format('Y-m-d H:i:s'),
-            ], $sedeId);
-        }
-
-        if (isset($productos['OFI-MAR-AC'])) {
-            $items = [['pdt_id' => $productos['OFI-MAR-AC'], 'cantidad' => 4]];
-
-            if (isset($productos['OFI-BOR-PZ'])) {
-                $items[] = ['pdt_id' => $productos['OFI-BOR-PZ'], 'cantidad' => 1];
-            }
-
-            $servicio->registrar([
-                'cedula'                    => $cedulas[0],
-                'tipo'                      => PrestamoDeportivo::TIPO_OFICINA,
-                'items'                     => $items,
-                'motivo'                    => 'Planillas y pizarra del torneo interno',
-                'lugar'                     => 'Oficina de la Coordinación de Deportes',
-                'fecha_devolucion_esperada' => now()->addDays(5)->format('Y-m-d H:i:s'),
             ], $sedeId);
         }
 

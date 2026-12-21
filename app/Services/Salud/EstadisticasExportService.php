@@ -43,12 +43,7 @@ class EstadisticasExportService
             'reportType'  => $tipoReporte,
         ], $this->etiquetasFiltros($filtros)));
 
-        $pdf->setPaper('A4', 'landscape');
-        $pdf->setOptions([
-            'isRemoteEnabled'      => true,
-            'isHtml5ParserEnabled' => true,
-            'defaultFont'          => 'DejaVu Sans',
-        ]);
+        \App\Services\FormatoDocumentoService::prepararPdf($pdf, 'salud_estadisticas');
 
         return $pdf->stream('reporte-salud-' . $tipoReporte . '-' . now()->format('Ymd_His') . '.pdf');
     }

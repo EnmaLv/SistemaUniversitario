@@ -2,124 +2,93 @@
 
 namespace App\Models\Deporte;
 
-use App\Models\Usuario;
-use App\Traits\PerteneceASedePorRelacion;
-use App\Traits\RegistraAutoria;
+use App\Models\Bienestar\ActividadBienestar;
+use App\Models\Bienestar\BloqueActividadBienestar;
+use App\Models\Bienestar\BloqueActividadDeporte;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
-class DeporteHorario extends Model
+class DeporteHorario extends BloqueActividadBienestar
 {
-    use PerteneceASedePorRelacion;
-    use RegistraAutoria;
-    use SoftDeletes;
-
-    public const ESTADO_ACTIVO = 'activo';
-
-    public const ESTADO_CANCELADO = 'cancelado';
-
-    public const ESTADO_COMPLETADO = 'completado';
-
-    public const ESTADOS_CON_EVENTOS = [self::ESTADO_ACTIVO, self::ESTADO_COMPLETADO];
-
     protected $relacionSede = 'calendario';
 
-    protected $table = 'horario_deportivo';
+    protected static function booted(): void
+    {
+        static::addGlobalScope('modulo_deporte', function (Builder $consulta) {
+            $modId = ActividadBienestar::moduloIdPorClave('deporte');
 
-    protected $primaryKey = 'id_hde';
+            $consulta->whereHas('actividadBienestar', function (Builder $q) use ($modId) {
+                $q->withoutGlobalScope('sede');
 
-    protected $fillable = [
-        'dia_semana_hde',
-        'fecha_especifica_hde',
-        'hora_inicio_hde',
-        'hora_fin_hde',
-        'cupo_maximo_hde',
-        'observaciones_hde',
-        'estado_hde',
-        'motivo_cancelacion_hde',
-        'cld_id',
-        'acd_id',
-        'epd_id',
-        'use_id',
-        'status_id',
-    ];
+                if ($modId !== null) {
+                    $q->where('mod_id', $modId);
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            });
+        });
 
-    protected $casts = [
-        'fecha_especifica_hde' => 'date',
-        'cupo_maximo_hde'      => 'integer',
-        'status_id'            => 'integer',
-    ];
+        static::deleting(function (self $bloque) {
+            if ($bloque->isForceDeleting()) {
+                $bloque->detalleDeporte()->withTrashed()->forceDelete();
+            } else {
+                $bloque->detalleDeporte()->delete();
+            }
+        });
+    }
 
     public function calendario()
     {
-        return $this->belongsTo(DeporteCalendario::class, 'cld_id', 'id_cld');
+        return $this->belongsTo(DeporteCalendario::class, 'acb_id', 'id_acb');
     }
 
     public function actividad()
     {
-        return $this->belongsTo(DeporteActividad::class, 'acd_id', 'id_acd');
+        return $this->hasOneThrough(
+            DeporteActividad::class,
+            BloqueActividadDeporte::class,
+            'bab_id',
+            'id_acd',
+            'id_bab',
+            'acd_id'
+        );
     }
 
     public function espacio()
     {
-        return $this->belongsTo(DeporteEspacio::class, 'epd_id', 'id_epd');
-    }
-
-    public function responsable()
-    {
-        return $this->belongsTo(Usuario::class, 'use_id', 'id_use');
+        return $this->hasOneThrough(
+            DeporteEspacio::class,
+            BloqueActividadDeporte::class,
+            'bab_id',
+            'id_epd',
+            'id_bab',
+            'epd_id'
+        );
     }
 
     public function inscripciones()
     {
-        return $this->hasMany(InscripcionDeportiva::class, 'hde_id', 'id_hde');
+        return $this->hasMany(InscripcionDeportiva::class, 'bab_id', 'id_bab');
     }
 
     public function inscripcionesVigentes()
     {
-        return $this->inscripciones()->where('estado_ide', '!=', InscripcionDeportiva::ESTADO_RETIRADO);
+        return $this->inscripciones()->where('estado_iab', '!=', InscripcionDeportiva::ESTADO_RETIRADO);
     }
 
     public function torneos()
     {
-        return $this->hasMany(TorneoDeportivo::class, 'hde_id', 'id_hde');
+        return $this->hasMany(TorneoDeportivo::class, 'bab_id', 'id_bab');
     }
 
     public function sesiones()
     {
-        return $this->hasMany(SesionAsistencia::class, 'hde_id', 'id_hde');
-    }
-
-    public function scopeVigentes(Builder $consulta): Builder
-    {
-        return $consulta->where($this->qualifyColumn('estado_hde'), self::ESTADO_ACTIVO);
-    }
-
-    public function horaInicio(string $formato = 'H:i'): string
-    {
-        return Carbon::parse($this->hora_inicio_hde)->format($formato);
-    }
-
-    public function horaFin(string $formato = 'H:i'): string
-    {
-        return Carbon::parse($this->hora_fin_hde)->format($formato);
-    }
-
-    public function horas(): string
-    {
-        return $this->horaInicio('g:i A') . ' a ' . $this->horaFin('g:i A');
+        return $this->hasMany(SesionAsistencia::class, 'bab_id', 'id_bab');
     }
 
     public function esDeTorneo(): bool
     {
         return (bool) $this->calendario?->esTorneo();
-    }
-
-    public function estaActivo(): bool
-    {
-        return $this->estado_hde === self::ESTADO_ACTIVO;
     }
 
     public function fechasEntre($desde, $hasta): array
@@ -140,28 +109,11 @@ class DeporteHorario extends Model
     public function etiqueta(): string
     {
         return implode(' · ', array_filter([
-            $this->calendario?->nombre_cld,
+            $this->calendario?->nombre_acb,
             $this->actividad?->nombre_acd,
             $this->espacio?->nombre_epd,
             $this->horas(),
         ]));
-    }
-
-    public function cuposOcupados(): int
-    {
-        return $this->inscripcionesVigentes()->count();
-    }
-
-    public function cuposDisponibles(): ?int
-    {
-        return $this->cupo_maximo_hde === null ? null : max(0, $this->cupo_maximo_hde - $this->cuposOcupados());
-    }
-
-    public static function seSolapan(string $inicioA, string $finA, string $inicioB, string $finB): bool
-    {
-        $normalizar = fn ($hora) => Carbon::parse($hora)->format('H:i:s');
-
-        return $normalizar($inicioA) < $normalizar($finB) && $normalizar($inicioB) < $normalizar($finA);
     }
 
     public static function buscarChoque(int $espacioId, array $fechas, string $horaInicio, string $horaFin, array $excluir = []): ?array
@@ -181,17 +133,17 @@ class DeporteHorario extends Model
 
         $candidatos = static::query()
             ->todasLasSedes()
-            ->with(['calendario' => fn ($q) => $q->todasLasSedes(), 'actividad'])
-            ->where('epd_id', $espacioId)
-            ->where('estado_hde', self::ESTADO_ACTIVO)
-            ->when($excluir !== [], fn ($q) => $q->whereNotIn('id_hde', $excluir))
-            ->where('hora_inicio_hde', '<', $fin)
-            ->where('hora_fin_hde', '>', $inicio)
+            ->with(['calendario' => fn ($q) => $q->todasLasSedes(), 'actividad', 'detalleDeporte'])
+            ->whereHas('detalleDeporte', fn ($q) => $q->where('epd_id', $espacioId))
+            ->where('estado_bab', self::ESTADO_ACTIVO)
+            ->when($excluir !== [], fn ($q) => $q->whereNotIn('id_bab', $excluir))
+            ->where('hora_inicio_bab', '<', $fin)
+            ->where('hora_fin_bab', '>', $inicio)
             ->whereHas('calendario', fn ($q) => $q->todasLasSedes()
                 ->where('status_id', 1)
-                ->where('fecha_inicio_cld', '<=', $ultima)
-                ->where('fecha_fin_cld', '>=', $primera))
-            ->orderBy('id_hde')
+                ->where('fecha_inicio_acb', '<=', $ultima)
+                ->where('fecha_fin_acb', '>=', $primera))
+            ->orderBy('id_bab')
             ->get();
 
         foreach ($candidatos as $candidato) {
@@ -216,8 +168,68 @@ class DeporteHorario extends Model
             mb_strtolower(DeporteCalendario::DIAS_LEGIBLES[DeporteCalendario::diaDeFecha($fecha)]),
             $fecha->format('d/m/Y'),
             $bloque->horas(),
-            $bloque->calendario?->nombre_cld ?? 'otra actividad',
+            $bloque->calendario?->nombre_acb ?? 'otra actividad',
             $bloque->actividad?->nombre_acd ?? 'otra disciplina'
         );
+    }
+
+    public function getIdHdeAttribute(): int
+    {
+        return (int) $this->id_bab;
+    }
+
+    public function getCldIdAttribute(): int
+    {
+        return (int) $this->acb_id;
+    }
+
+    public function getDiaSemanaHdeAttribute(): ?string
+    {
+        return $this->dia_semana_bab;
+    }
+
+    public function getFechaEspecificaHdeAttribute()
+    {
+        return $this->fecha_especifica_bab;
+    }
+
+    public function getHoraInicioHdeAttribute(): ?string
+    {
+        return $this->hora_inicio_bab;
+    }
+
+    public function getHoraFinHdeAttribute(): ?string
+    {
+        return $this->hora_fin_bab;
+    }
+
+    public function getCupoMaximoHdeAttribute(): ?int
+    {
+        return $this->cupo_maximo_bab;
+    }
+
+    public function getObservacionesHdeAttribute(): ?string
+    {
+        return $this->observaciones_bab;
+    }
+
+    public function getEstadoHdeAttribute(): ?string
+    {
+        return $this->estado_bab;
+    }
+
+    public function getMotivoCancelacionHdeAttribute(): ?string
+    {
+        return $this->motivo_cancelacion_bab;
+    }
+
+    public function getAcdIdAttribute(): ?int
+    {
+        return $this->detalleDeporte?->acd_id;
+    }
+
+    public function getEpdIdAttribute(): ?int
+    {
+        return $this->detalleDeporte?->epd_id;
     }
 }

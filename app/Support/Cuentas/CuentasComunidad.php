@@ -59,9 +59,10 @@ class CuentasComunidad
 
         $roles = self::idsRolesPorDefecto();
         $idEstudiante = Perfil::idEstudiante();
+        $idExterno = Perfil::idPorNombre(Perfil::ESTUDIANTE_EXTERNO);
 
         foreach (array_chunk($idsPersona, self::TAMANO_LOTE) as $lote) {
-            DB::transaction(function () use ($lote, $roles, $idEstudiante, &$resumen) {
+            DB::transaction(function () use ($lote, $roles, $idEstudiante, $idExterno, &$resumen) {
                 $personas = DB::table('persona')
                     ->whereIn('id_per', $lote)
                     ->get(['id_per', 'cedula_per', 'id_perfil']);
@@ -74,21 +75,28 @@ class CuentasComunidad
                     ->flip();
 
                 $cedulas = $personas
+                    ->reject(fn ($persona) => $idExterno !== null && (int) $persona->id_perfil === $idExterno)
                     ->map(fn ($persona) => Cedula::normalizar($persona->cedula_per))
                     ->filter()
                     ->values()
                     ->all();
 
-                $ocupados = DB::table('user')
-                    ->whereIn('username_use', $cedulas)
-                    ->pluck('username_use')
-                    ->flip()
-                    ->all();
+                $ocupados = $cedulas === []
+                    ? []
+                    : DB::table('user')
+                        ->whereIn('username_use', $cedulas)
+                        ->pluck('username_use')
+                        ->flip()
+                        ->all();
 
                 $nuevos = [];
                 $ahora = now();
 
                 foreach ($personas as $persona) {
+                    if ($idExterno !== null && (int) $persona->id_perfil === $idExterno) {
+                        continue;
+                    }
+
                     if (isset($conCuenta[$persona->id_per])) {
                         $resumen['usuarios_existentes']++;
                         continue;
@@ -135,6 +143,10 @@ class CuentasComunidad
 
                 $filas = [];
                 foreach ($usuarios as $usuario) {
+                    if ($idExterno !== null && (int) ($perfilPorPersona[$usuario->per_id] ?? 0) === $idExterno) {
+                        continue;
+                    }
+
                     $requeridos = [$roles[self::ROL_PACIENTE]];
 
                     if ($idEstudiante !== null && (int) ($perfilPorPersona[$usuario->per_id] ?? 0) === $idEstudiante) {

@@ -11,7 +11,6 @@ class TipoProductoSeeder extends Seeder
         ['nombre_tpr' => 'Alimento', 'key_mod' => 'comedor'],
         ['nombre_tpr' => 'Medicamento', 'key_mod' => 'salud'],
         ['nombre_tpr' => 'Implemento deportivo', 'key_mod' => 'deporte'],
-        ['nombre_tpr' => 'Material de oficina', 'key_mod' => 'administracion'],
     ];
 
     public function run(): void

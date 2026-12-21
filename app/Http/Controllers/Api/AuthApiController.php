@@ -3,21 +3,21 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Usuario;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use App\Support\Auditoria\Bitacora;
 use App\Support\Seguridad\Bloqueos;
 use App\Support\Seguridad\ProteccionLogin;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class AuthApiController extends Controller
 {
     public function login(Request $request): JsonResponse
     {
         $request->validate([
-            'email'    => 'required|string',
-            'password' => 'required|string',
+            'email'    => 'required|string|max:255',
+            'password' => 'required|string|max:255',
         ]);
 
         $resultado = ProteccionLogin::intentar(
@@ -51,7 +51,7 @@ class AuthApiController extends Controller
             )
             ->get();
 
-        $modulos = $this->getModulosPermitidos($usuario->id_use);
+        $modulos = $this->getModulosPermitidos($usuario);
 
         return response()->json([
             'success' => true,
@@ -69,9 +69,50 @@ class AuthApiController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
-        Bitacora::registrar(accion: 'logout', modulo: 'autenticacion', observacion: 'API (token)', usuario: $request->user());
-        $request->user()->currentAccessToken()->delete();
+        $usuario = $request->user();
+        if ($usuario) {
+            Bitacora::registrar(accion: 'logout', modulo: 'autenticacion', observacion: 'API (token)', usuario: $usuario);
+            $token = method_exists($usuario, 'currentAccessToken') ? $usuario->currentAccessToken() : null;
+            if ($token && method_exists($token, 'delete')) {
+                $token->delete();
+            }
+        }
         return response()->json(['success' => true, 'message' => 'Sesión cerrada correctamente.']);
+    }
+
+    public function cambiarPassword(Request $request): JsonResponse
+    {
+        $request->validate([
+            'password_actual' => ['required', 'string', 'max:255'],
+            'password'        => ['required', 'string', 'min:8', 'max:255', 'confirmed'],
+        ]);
+
+        /** @var Usuario $usuario */
+        $usuario = $request->user();
+
+        if (! $usuario->verifyPassword((string) $request->input('password_actual'))) {
+            return response()->json([
+                'success' => false,
+                'message' => 'La contraseña actual no es correcta.',
+            ], 422);
+        }
+
+        $usuario->password_use = (string) $request->input('password');
+        $usuario->debe_cambiar_password_use = false;
+        $usuario->password_cambiado_en_use = now();
+        $usuario->save();
+
+        Bitacora::registrar(
+            accion: 'cambio_password',
+            modulo: 'autenticacion',
+            observacion: 'API (token)',
+            usuario: $usuario
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Contraseña actualizada correctamente.',
+        ]);
     }
 
     public function me(Request $request): JsonResponse
@@ -88,7 +129,7 @@ class AuthApiController extends Controller
             )
             ->get();
 
-        $modulos = $this->getModulosPermitidos($usuario->id_use);
+        $modulos = $this->getModulosPermitidos($usuario);
 
         return response()->json([
             'success' => true,
@@ -107,33 +148,12 @@ class AuthApiController extends Controller
     {
         return response()->json([
             'success' => true,
-            'modulos' => $this->getModulosPermitidos($request->user()->id_use),
+            'modulos' => $this->getModulosPermitidos($request->user()),
         ]);
     }
 
-    private function getModulosPermitidos(int $userId): array
+    private function getModulosPermitidos(Usuario $usuario): array
     {
-        $roleIds = DB::table('usuario_rol')
-            ->where('use_id', $userId)
-            ->where('status_id', 1)
-            ->whereNull('deleted_at')
-            ->pluck('rol_id')
-            ->toArray();
-
-        if (empty($roleIds)) {
-            return [];
-        }
-
-        $esAdmin = DB::table('rol')
-            ->whereIn('id_rol', $roleIds)
-            ->where(function ($q) {
-                $q->where('slug_rol', 'administrador')
-                    ->orWhere('nombre_rol', 'Administrador');
-            })
-            ->where('status_id', 1)
-            ->whereNull('deleted_at')
-            ->exists();
-
         $columnas = [
             'modulo.id_mod as id',
             'modulo.key_mod as key',
@@ -141,7 +161,7 @@ class AuthApiController extends Controller
             'modulo.descripcion_mod as descripcion',
         ];
 
-        if ($esAdmin) {
+        if ($usuario->esSuperAdmin()) {
             return DB::table('modulo')
                 ->where('status_id', 1)
                 ->whereNull('deleted_at')
@@ -150,16 +170,42 @@ class AuthApiController extends Controller
                 ->toArray();
         }
 
-        return DB::table('rol_modulo')
-            ->join('modulo', 'modulo.id_mod', '=', 'rol_modulo.mod_id')
-            ->whereIn('rol_modulo.rol_id', $roleIds)
-            ->where('rol_modulo.status_id', 1)
-            ->whereNull('rol_modulo.deleted_at')
+        $roleIds = DB::table('usuario_rol')
+            ->join('rol', 'rol.id_rol', '=', 'usuario_rol.rol_id')
+            ->where('usuario_rol.use_id', $usuario->id_use)
+            ->where('usuario_rol.status_id', 1)
+            ->whereNull('usuario_rol.deleted_at')
+            ->where('rol.status_id', 1)
+            ->whereNull('rol.deleted_at')
+            ->pluck('usuario_rol.rol_id')
+            ->toArray();
+
+        $porRol = empty($roleIds)
+            ? collect()
+            : DB::table('rol_modulo')
+                ->join('modulo', 'modulo.id_mod', '=', 'rol_modulo.mod_id')
+                ->whereIn('rol_modulo.rol_id', $roleIds)
+                ->where('rol_modulo.status_id', 1)
+                ->whereNull('rol_modulo.deleted_at')
+                ->where('modulo.status_id', 1)
+                ->whereNull('modulo.deleted_at')
+                ->select($columnas)
+                ->get();
+
+        $extra = DB::table('usuario_modulo')
+            ->join('modulo', 'modulo.id_mod', '=', 'usuario_modulo.mod_id')
+            ->where('usuario_modulo.use_id', $usuario->id_use)
+            ->where('usuario_modulo.status_id', 1)
+            ->whereNull('usuario_modulo.deleted_at')
             ->where('modulo.status_id', 1)
             ->whereNull('modulo.deleted_at')
-            ->distinct()
             ->select($columnas)
-            ->get()
+            ->get();
+
+        return $porRol
+            ->merge($extra)
+            ->unique('id')
+            ->values()
             ->toArray();
     }
 }
