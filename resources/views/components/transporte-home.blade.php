@@ -25,18 +25,18 @@
         </div>
     </div>
 
-    <div class="flex items-center gap-3 flex-wrap">
+    <div class="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-3 w-full md:w-auto">
         {{-- Selector de período --}}
         <div x-data="{ open: false, selected: 'mensual', labels: { semanal: 'Últimos 7 días', mensual: 'Últimos 30 días', semestral: 'Últimos 6 meses', anual: 'Último año', personalizado: 'Personalizado' } }" class="relative z-30">
             <button @click="open = !open" @click.away="open = false"
-                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl {{ $btnClass }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                class="inline-flex items-center justify-center gap-2 w-full min-h-[42px] px-4 py-2.5 rounded-xl {{ $btnClass }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                 <i class="fas fa-calendar-alt text-xs"></i>
                 <span x-text="labels[selected]">Últimos 30 días</span>
                 <i class="fas fa-chevron-down text-[10px] opacity-70"></i>
             </button>
             <div x-show="open" x-transition
                 style="display: none; background-color: var(--bg-card); border-color: var(--border-color);"
-                class="absolute right-0 mt-2 w-56 rounded-2xl shadow-xl border overflow-hidden z-50 p-2 space-y-1">
+                class="absolute left-0 sm:left-auto sm:right-0 mt-2 w-56 rounded-2xl shadow-xl border overflow-hidden z-50 p-2 space-y-1">
                 <template x-for="key in ['semanal','mensual','semestral','anual']" :key="key">
                     <button @click="selected = key; open = false; window.transporteApp.cambiarFiltro(key);"
                         class="flex items-center gap-3 p-2.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors text-left w-full"
@@ -59,7 +59,7 @@
         <div x-data="{ openExport: false }" class="relative z-20">
             <button @click="openExport = !openExport" @click.away="openExport = false"
                 style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
-                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border font-bold text-sm shadow-sm hover:bg-gray-50 dark:hover:bg-gray-800 transition-all">
+                class="inline-flex items-center justify-center gap-2 w-full min-h-[42px] px-4 py-2.5 rounded-xl border font-bold text-sm shadow-sm hover:bg-gray-50 dark:hover:bg-gray-800 transition-all">
                 <i class="fas fa-file-export text-xs"></i>
                 <span>Exportar</span>
                 <i class="fas fa-chevron-down text-[10px] opacity-70"></i>
@@ -175,82 +175,82 @@
 </div>
 
 {{-- KPIs --}}
-<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8" id="kpiCards">
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 rounded-2xl border shadow-sm text-center">
+<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 mb-8" id="kpiCards">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-3 sm:p-4 min-w-0 rounded-2xl border shadow-sm text-center">
         <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Total Viajes</p>
-        <p class="text-2xl font-black" style="color: var(--text-main);" id="kpiViajes">—</p>
+        <p class="text-xl sm:text-2xl truncate font-black" style="color: var(--text-main);" id="kpiViajes">—</p>
     </div>
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 rounded-2xl border shadow-sm text-center">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-3 sm:p-4 min-w-0 rounded-2xl border shadow-sm text-center">
         <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Pasajeros</p>
-        <p class="text-2xl font-black text-red-600 dark:text-red-400" id="kpiPasajeros">—</p>
+        <p class="text-xl sm:text-2xl truncate font-black text-red-600 dark:text-red-400" id="kpiPasajeros">—</p>
     </div>
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 rounded-2xl border shadow-sm text-center">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-3 sm:p-4 min-w-0 rounded-2xl border shadow-sm text-center">
         <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Km Recorridos</p>
-        <p class="text-2xl font-black" style="color: var(--text-main);" id="kpiKm">—</p>
+        <p class="text-xl sm:text-2xl truncate font-black" style="color: var(--text-main);" id="kpiKm">—</p>
     </div>
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 rounded-2xl border shadow-sm text-center">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-3 sm:p-4 min-w-0 rounded-2xl border shadow-sm text-center">
         <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Litros Gastados</p>
-        <p class="text-2xl font-black text-amber-600 dark:text-amber-400" id="kpiLitros">—</p>
+        <p class="text-xl sm:text-2xl truncate font-black text-amber-600 dark:text-amber-400" id="kpiLitros">—</p>
     </div>
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 rounded-2xl border shadow-sm text-center">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-3 sm:p-4 min-w-0 rounded-2xl border shadow-sm text-center">
         <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Costo Combustible</p>
-        <p class="text-2xl font-black text-rose-600 dark:text-rose-400" id="kpiCostoComb">—</p>
+        <p class="text-xl sm:text-2xl truncate font-black text-rose-600 dark:text-rose-400" id="kpiCostoComb">—</p>
     </div>
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 rounded-2xl border shadow-sm text-center">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-3 sm:p-4 min-w-0 rounded-2xl border shadow-sm text-center">
         <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Eficiencia (km/L)</p>
-        <p class="text-2xl font-black text-emerald-600 dark:text-emerald-400" id="kpiEficiencia">—</p>
+        <p class="text-xl sm:text-2xl truncate font-black text-emerald-600 dark:text-emerald-400" id="kpiEficiencia">—</p>
     </div>
 </div>
 
 {{-- GRÁFICOS FILA 1 --}}
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="min-w-0 overflow-hidden p-4 sm:p-6 rounded-2xl border shadow-sm">
         <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Tendencia Semanal de Viajes</h4>
-        <div class="relative" style="height: 280px;"><canvas id="chartFlujoViajes"></canvas></div>
+        <div class="relative w-full" style="height: 280px;"><canvas id="chartFlujoViajes"></canvas></div>
     </div>
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="min-w-0 overflow-hidden p-4 sm:p-6 rounded-2xl border shadow-sm">
         <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Distribución por Hora de Salida</h4>
-        <div class="relative" style="height: 280px;"><canvas id="chartHoras"></canvas></div>
+        <div class="relative w-full" style="height: 280px;"><canvas id="chartHoras"></canvas></div>
     </div>
 </div>
 
 {{-- GRÁFICOS FILA 2 --}}
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="min-w-0 overflow-hidden p-4 sm:p-6 rounded-2xl border shadow-sm">
         <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Viajes por Estado</h4>
-        <div class="relative" style="height: 250px;"><canvas id="chartEstado"></canvas></div>
+        <div class="relative w-full" style="height: 250px;"><canvas id="chartEstado"></canvas></div>
     </div>
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="min-w-0 overflow-hidden p-4 sm:p-6 rounded-2xl border shadow-sm">
         <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Viajes por Turno</h4>
-        <div class="relative" style="height: 250px;"><canvas id="chartTurno"></canvas></div>
+        <div class="relative w-full" style="height: 250px;"><canvas id="chartTurno"></canvas></div>
     </div>
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="min-w-0 overflow-hidden p-4 sm:p-6 rounded-2xl border shadow-sm">
         <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Mantenimiento de Flota</h4>
-        <div class="relative" style="height: 250px;"><canvas id="chartMantenimiento"></canvas></div>
+        <div class="relative w-full" style="height: 250px;"><canvas id="chartMantenimiento"></canvas></div>
     </div>
 </div>
 
 {{-- GRÁFICOS FILA 3 --}}
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="min-w-0 overflow-hidden p-4 sm:p-6 rounded-2xl border shadow-sm">
         <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Top Rutas por Pasajeros</h4>
-        <div class="relative" style="height: 280px;"><canvas id="chartRutas"></canvas></div>
+        <div class="relative w-full" style="height: 280px;"><canvas id="chartRutas"></canvas></div>
     </div>
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="min-w-0 overflow-hidden p-4 sm:p-6 rounded-2xl border shadow-sm">
         <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Top Vehículos por Km</h4>
-        <div class="relative" style="height: 280px;"><canvas id="chartVehiculos"></canvas></div>
+        <div class="relative w-full" style="height: 280px;"><canvas id="chartVehiculos"></canvas></div>
     </div>
 </div>
 
 {{-- GRÁFICOS FILA 4 --}}
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="min-w-0 overflow-hidden p-4 sm:p-6 rounded-2xl border shadow-sm">
         <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Pasajeros por Día</h4>
-        <div class="relative" style="height: 280px;"><canvas id="chartPasajerosDia"></canvas></div>
+        <div class="relative w-full" style="height: 280px;"><canvas id="chartPasajerosDia"></canvas></div>
     </div>
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="min-w-0 overflow-hidden p-4 sm:p-6 rounded-2xl border shadow-sm">
         <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Top Conductores por Viajes</h4>
-        <div class="relative" style="height: 280px;"><canvas id="chartConductores"></canvas></div>
+        <div class="relative w-full" style="height: 280px;"><canvas id="chartConductores"></canvas></div>
     </div>
 </div>
 
@@ -258,7 +258,7 @@
 <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm mb-8">
     <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Métricas Detalladas</h4>
     <div class="overflow-x-auto">
-        <table class="w-full text-left" id="tablaMetricas">
+        <table class="no-mobile-cards w-full text-left" id="tablaMetricas">
             <thead>
                 <tr class="border-b border-gray-100 dark:border-gray-800">
                     <th class="pb-3 text-[10px] font-black text-gray-400 uppercase tracking-wider">Métrica</th>

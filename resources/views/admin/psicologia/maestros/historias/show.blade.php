@@ -212,9 +212,11 @@
             </div>
 
             <div style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
-                class="rounded-2xl border shadow-sm p-6 sm:p-8 mb-8 overflow-visible relative">
-                <div
-                    class="absolute top-0 right-0 w-64 h-64 bg-red-50/50 dark:bg-red-950/20 rounded-full -mr-32 -mt-32 pointer-events-none">
+                class="rounded-2xl border shadow-sm p-4 sm:p-8 mb-6 sm:mb-8 overflow-visible relative">
+                <div class="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none">
+                    <div
+                        class="absolute top-0 right-0 w-48 h-48 sm:w-64 sm:h-64 bg-red-50/50 dark:bg-red-950/20 rounded-full -mr-24 -mt-24 sm:-mr-32 sm:-mt-32">
+                    </div>
                 </div>
 
                 <div class="relative flex flex-col md:flex-row md:items-center gap-6">
@@ -274,15 +276,15 @@
                                 <span>Paciente Activo</span>
                             </span>
                         </div>
-                        <div class="flex flex-wrap gap-4 text-xs font-medium">
+                        <div class="flex flex-wrap gap-3 text-xs font-medium">
                             <div
-                                class="inline-flex items-center gap-3 bg-red-50/70 dark:bg-red-950/40 px-4 py-2 rounded-xl border border-red-100 dark:border-red-900/50">
+                                class="inline-flex flex-wrap items-center gap-2 sm:gap-3 bg-red-50/70 dark:bg-red-950/40 px-3 sm:px-4 py-2 rounded-xl border border-red-100 dark:border-red-900/50">
                                 <span class="flex items-center gap-2 text-red-600 dark:text-red-400 font-bold"
                                     title="Sesiones completadas con éxito">
                                     <i class="fas fa-calendar-check text-xs"></i>
                                     <span>{{ $stats['realizadas'] }} Sesiones Realizadas</span>
                                 </span>
-                                <div class="w-px h-4 bg-red-200 dark:bg-red-800"></div>
+                                <div class="hidden sm:block w-px h-4 bg-red-200 dark:bg-red-800"></div>
                                 <button @click="showStats = true"
                                     class="flex items-center gap-1.5 text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 font-bold transition-colors group/btn"
                                     title="Ver historial de inasistencias y cancelaciones">
@@ -306,7 +308,7 @@
                             }
                         </style>
                         <div x-show="openTopExport" x-transition x-cloak
-                            class="absolute right-0 top-full mt-2 w-56 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden z-30">
+                            class="absolute left-0 md:left-auto md:right-0 top-full mt-2 w-56 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden z-30">
                             @canRoute('admin.psicologia.maestros.historias.expedienteCompletoPdf')
                             <a href="{{ route('admin.psicologia.maestros.historias.expedienteCompletoPdf', $paciente->id_use) }}"
                                 target="_blank"
@@ -343,15 +345,15 @@
                 </div>
             </div>
 
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 sm:mb-8">
                 <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-                    class="flex gap-1.5 p-1.5 rounded-2xl shadow-sm border w-fit">
+                    class="flex overflow-x-auto no-scrollbar gap-1.5 p-1.5 rounded-2xl shadow-sm border w-full sm:w-fit">
                     <a href="{{ route('admin.psicologia.maestros.historias.show', ['paciente' => $paciente->id_use, 'tab' => 'expediente']) }}"
-                        class="px-6 py-2.5 rounded-xl text-xs font-bold transition-all duration-300 {{ $tab === 'expediente' ? 'bg-red-800 text-white shadow-md shadow-red-500/20' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800' }}">
+                        class="flex-1 sm:flex-none whitespace-nowrap min-h-[40px] inline-flex items-center justify-center px-4 sm:px-6 py-2.5 rounded-xl text-xs font-bold transition-all duration-300 {{ $tab === 'expediente' ? 'bg-red-800 text-white shadow-md shadow-red-500/20' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800' }}">
                         Expediente General
                     </a>
                     <a href="{{ route('admin.psicologia.maestros.historias.show', ['paciente' => $paciente->id_use, 'tab' => 'evolucion']) }}"
-                        class="px-6 py-2.5 rounded-xl text-xs font-bold transition-all duration-300 {{ $tab === 'evolucion' ? 'bg-red-800 text-white shadow-md shadow-red-500/20' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800' }}">
+                        class="flex-1 sm:flex-none whitespace-nowrap min-h-[40px] inline-flex items-center justify-center px-4 sm:px-6 py-2.5 rounded-xl text-xs font-bold transition-all duration-300 {{ $tab === 'evolucion' ? 'bg-red-800 text-white shadow-md shadow-red-500/20' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800' }}">
                         Línea de Evolución
                     </a>
                 </div>
@@ -584,7 +586,7 @@
 
                                                             <div x-show="query.length >= 2" x-cloak
                                                                 style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
-                                                                class="absolute bottom-full right-0 mb-3 w-64 bg-white dark:bg-gray-800 rounded-xl shadow-xl border p-2 z-30">
+                                                                class="absolute bottom-full right-0 mb-3 w-[calc(100vw-3rem)] max-w-[16rem] sm:w-64 bg-white dark:bg-gray-800 rounded-xl shadow-xl border p-2 z-30">
                                                                 <div class="max-h-48 overflow-y-auto custom-scrollbar">
                                                                     <template x-if="loading">
                                                                         <div
@@ -948,7 +950,7 @@
                                 x-transition:leave-start="opacity-100 scale-100 translate-y-0"
                                 x-transition:leave-end="opacity-0 scale-95 translate-y-4"
                                 style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
-                                class="relative rounded-2xl shadow-2xl w-full max-w-md p-0 overflow-hidden border z-10">
+                                class="relative rounded-2xl shadow-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto p-0 border z-10">
                                 <div
                                     class="flex items-center justify-between px-6 pt-6 pb-4 border-b border-gray-100 dark:border-gray-800/60">
                                     <div class="flex items-center gap-3">
@@ -1252,7 +1254,7 @@
                     x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
                     x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                     style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
-                    class="inline-block px-6 pt-6 pb-6 overflow-hidden text-left align-bottom transition-all transform rounded-2xl shadow-2xl sm:my-8 sm:align-middle sm:max-w-xl sm:w-full sm:p-8 border z-10">
+                    class="inline-block w-full max-w-xl max-h-[90dvh] overflow-y-auto px-5 sm:px-8 pt-6 pb-6 text-left align-bottom transition-all transform rounded-2xl shadow-2xl sm:my-8 sm:align-middle border z-10">
 
                     <div class="flex items-center justify-between mb-8">
                         <div class="flex items-center gap-3">
@@ -1464,7 +1466,7 @@
                     x-transition:leave-start="opacity-100 translate-y-0 scale-100"
                     x-transition:leave-end="opacity-0 translate-y-4 scale-95"
                     style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
-                    class="relative rounded-2xl shadow-2xl w-full max-w-md p-6 sm:p-8 border z-10">
+                    class="relative rounded-2xl shadow-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto p-5 sm:p-8 border z-10">
 
                     <div class="flex items-center justify-between mb-6">
                         <div class="flex items-center gap-3">

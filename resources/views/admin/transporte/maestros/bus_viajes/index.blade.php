@@ -3,7 +3,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     @include('components.alert')
             {{-- Encabezado de la página --}}
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-5">
                 <div>
                     <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
                         Despacho y Control de Viajes
@@ -14,10 +14,10 @@
                     </p>
                 </div>
 
-                <div class="flex items-center gap-3">
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                     @canRoute('admin.transporte.maestros.bus_viajes.create')
                     <a href="{{ route('admin.transporte.maestros.bus_viajes.create') }}"
-                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                        class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 min-h-[40px] px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                         <i class="fas fa-plus text-xs"></i>
                         <span>Programar nuevo viaje</span>
                     </a>
@@ -35,7 +35,7 @@
                     <div class="relative w-full lg:w-48 shrink-0">
                         <select name="estado" onchange="this.form.submit()"
                             style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                            class="w-full py-2.5 px-3 rounded-xl border text-xs font-bold focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all">
+                            class="w-full min-h-[40px] py-2 px-3 rounded-xl border text-xs font-bold focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-700 transition-all">
                             <option value="todos" {{ request('estado') == 'todos' || !request('estado') ? 'selected' : '' }}>
                                 Todos los estados</option>
                             <option value="programado" {{ request('estado') == 'programado' ? 'selected' : '' }}>Programados
@@ -55,7 +55,7 @@
                         <input type="text" name="buscar" value="{{ request('buscar') }}"
                             placeholder="Buscar bus, ruta, chofer..."
                             style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                            class="w-full pl-10 pr-10 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all">
+                            class="w-full min-h-[40px] pl-10 pr-10 py-2 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-700 transition-all">
                         <button type="submit"
                             class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-red-600 transition-colors">
                             <i class="fas fa-arrow-right text-xs"></i>
@@ -129,7 +129,7 @@
                                     </span>
                                 @elseif($viaje->turno_vjt === 'tarde')
                                     <span
-                                        class="inline-flex items-center px-2.5 py-1 text-[10px] font-black rounded-lg bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300">
+                                        class="inline-flex items-center px-2.5 py-1 text-[10px] font-black rounded-lg bg-red-100 text-red-800 dark:bg-red-950/50 dark:text-red-300">
                                         Tarde
                                     </span>
                                 @elseif($viaje->turno_vjt === 'noche')
@@ -196,7 +196,7 @@
 
                                 <a href="{{ url('admin/transporte/maestros/bus_viajes/' . $viaje->id_vjt) }}"
                                     onclick="event.stopPropagation()"
-                                    class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-sky-500 hover:bg-sky-100 dark:hover:bg-sky-950/50 transition-colors"
+                                    class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-700 hover:bg-red-100 dark:hover:bg-red-950/50 transition-colors"
                                     title="Ver en Mapa">
                                     <i class="fas fa-eye text-xs"></i>
                                 </a>

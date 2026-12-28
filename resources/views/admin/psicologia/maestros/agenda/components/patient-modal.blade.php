@@ -1,19 +1,19 @@
-<div id="patientModal" class="hidden fixed inset-0 z-[60] bg-slate-950/60 backdrop-blur-sm p-4 items-center justify-center transition-opacity">
-    <div class="w-full max-w-3xl overflow-hidden rounded-3xl bg-white dark:bg-slate-900 shadow-2xl border border-slate-200/80 dark:border-slate-800 transform transition-all">
-        <div class="flex items-start justify-between gap-4 border-b border-slate-100 dark:border-slate-800/80 px-6 py-5 bg-slate-50/50 dark:bg-slate-900/50">
-            <div class="space-y-1">
+<div id="patientModal" class="hidden fixed inset-0 z-[60] bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4 items-center justify-center transition-opacity">
+    <div class="w-full max-w-3xl mx-auto overflow-hidden rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900 shadow-2xl border border-slate-200/80 dark:border-slate-800 transform transition-all flex flex-col max-h-[90dvh]">
+        <div class="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800/80 px-4 sm:px-6 py-4 sm:py-5 bg-slate-50/50 dark:bg-slate-900/50 shrink-0">
+            <div class="space-y-1 min-w-0">
                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold tracking-wider uppercase bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 border border-red-100 dark:border-red-900/50">
                     Perfil del paciente
                 </span>
-                <h2 id="patientModalName" class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight"></h2>
+                <h2 id="patientModalName" class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight truncate"></h2>
                 <p id="patientModalSubtitle" class="text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1.5"></p>
             </div>
-            <button id="closePatientModal" type="button" class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-all active:scale-95" aria-label="Cerrar">
+            <button id="closePatientModal" type="button" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-all active:scale-95" aria-label="Cerrar">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
 
-        <div id="patientModalContent" class="max-h-[70vh] overflow-y-auto space-y-8 p-6 md:p-8 custom-scrollbar">
+        <div id="patientModalContent" class="flex-1 overflow-y-auto space-y-6 sm:space-y-8 p-4 sm:p-6 md:p-8 custom-scrollbar">
             <section>
                 <div class="flex items-center gap-3 mb-5">
                     <div class="w-8 h-8 bg-red-50 dark:bg-red-950/60 border border-red-200/60 dark:border-red-900/50 rounded-xl flex items-center justify-center text-red-600 dark:text-red-400 shadow-sm">
@@ -99,7 +99,7 @@
             </section>
         </div>
 
-        <div class="border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/80 dark:bg-slate-900/80 px-6 py-3.5 flex justify-between items-center text-xs text-slate-500 dark:text-slate-400">
+        <div class="border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/80 dark:bg-slate-900/80 px-4 sm:px-6 py-3.5 flex flex-wrap justify-between items-center gap-2 text-xs text-slate-500 dark:text-slate-400 shrink-0">
             <span>Primera cita: <span id="patientModalRegistered" class="font-medium text-slate-700 dark:text-slate-300"></span></span>
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/50">
                 <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></span> Verificado

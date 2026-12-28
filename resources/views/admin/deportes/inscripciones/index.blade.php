@@ -24,7 +24,7 @@
             @include('admin.deportes.partials.volver', ['fallback' => $bloque ? route('admin.deportes.calendarios.show', $bloque->acb_id) : route('admin.deportes.calendarios.index')])
 
             {{-- Encabezado --}}
-            <div class="mt-2 mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div class="mt-2 mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <div>
                     <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
                         Inscripciones
@@ -34,10 +34,10 @@
                     </p>
                 </div>
 
-                <div class="inline-flex rounded-xl border p-1 shadow-sm self-start md:self-auto" style="background-color: var(--bg-card); border-color: var(--border-color);">
+                <div class="flex w-full sm:w-auto rounded-xl border p-1 shadow-sm" style="background-color: var(--bg-card); border-color: var(--border-color);">
                     <button type="button" @click="tab = 'inscritos'"
                         :class="tab === 'inscritos' ? 'bg-red-800 text-white shadow' : ''"
-                        class="rounded-lg px-3.5 py-2 text-xs font-extrabold transition-all"
+                        class="flex-1 sm:flex-initial min-h-[40px] rounded-lg px-3.5 py-2 text-xs font-extrabold transition-all text-center"
                         :style="tab === 'inscritos' ? '' : 'color: var(--text-main);'">
                         Inscritos
                         @if ($bloque)
@@ -46,7 +46,7 @@
                     </button>
                     <button type="button" @click="tab = 'preinscripciones'"
                         :class="tab === 'preinscripciones' ? 'bg-red-800 text-white shadow' : ''"
-                        class="rounded-lg px-3.5 py-2 text-xs font-extrabold transition-all"
+                        class="flex-1 sm:flex-initial min-h-[40px] rounded-lg px-3.5 py-2 text-xs font-extrabold transition-all text-center"
                         :style="tab === 'preinscripciones' ? '' : 'color: var(--text-main);'">
                         Preinscripciones externas
                         @if ($pendientesPre > 0)
@@ -116,7 +116,7 @@
                                 <a href="{{ route('admin.deportes.calendarios.show', $bloque->acb_id) }}"
                                     class="inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors hover:opacity-80"
                                     style="border-color:var(--border-color);color:var(--text-main);">
-                                    <i class="fas fa-clipboard-check text-[11px] text-sky-600 dark:text-sky-400"></i> Eventos y asistencia
+                                    <i class="fas fa-clipboard-check text-[11px] text-red-700 dark:text-red-400"></i> Eventos y asistencia
                                 </a>
                                 @endcanRoute
                             </div>
@@ -140,13 +140,13 @@
                                 @endif
 
                                 <div class="flex flex-col gap-2.5 lg:flex-row lg:items-center">
-                                    <div class="flex gap-2 sm:w-72 shrink-0">
+                                    <div class="flex gap-2 w-full sm:w-72 shrink-0">
                                         <input id="cedula" type="text" name="cedula" maxlength="20" required value="{{ old('cedula') }}"
                                             placeholder="Cédula a inscribir (Ej. 12345678)" autocomplete="off"
-                                            class="w-full rounded-xl border px-3 py-2 text-sm"
+                                            class="w-full min-h-[40px] rounded-xl border px-3 py-2 text-sm"
                                             style="background-color:var(--bg-card);border-color:var(--input-border);color:var(--text-main);">
                                         <button type="button" id="btnBuscarPersona"
-                                            class="shrink-0 rounded-xl border px-3 py-2 text-xs font-bold transition-colors hover:opacity-80"
+                                            class="shrink-0 min-h-[40px] min-w-[40px] rounded-xl border px-3 py-2 text-xs font-bold transition-colors hover:opacity-80"
                                             style="background-color:var(--bg-card);border-color:var(--border-color);color:var(--text-main);"
                                             title="Verificar cédula">
                                             <i class="fas fa-search"></i>
@@ -154,10 +154,10 @@
                                     </div>
                                     <input id="observaciones_ide" type="text" name="observaciones_ide" maxlength="1000" value="{{ old('observaciones_ide') }}"
                                         placeholder="Observaciones opcionales (condición médica, talla, etc.)"
-                                        class="flex-1 rounded-xl border px-3 py-2 text-sm"
+                                        class="flex-1 min-h-[40px] rounded-xl border px-3 py-2 text-sm"
                                         style="background-color:var(--bg-card);border-color:var(--input-border);color:var(--text-main);">
                                     <button type="submit"
-                                        class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-red-800 px-4 py-2 text-sm font-extrabold text-white transition-colors hover:bg-red-900">
+                                        class="inline-flex shrink-0 min-h-[40px] items-center justify-center gap-2 rounded-xl bg-red-800 px-4 py-2 text-sm font-extrabold text-white transition-colors hover:bg-red-900">
                                         <i class="fas fa-user-plus text-xs"></i> Inscribir
                                     </button>
                                 </div>
@@ -188,7 +188,7 @@
                                             $etiquetaEstado = $estados[$inscripcion->estado_iab] ?? $inscripcion->estado_iab;
                                             $claseEstado = match ($inscripcion->estado_iab) {
                                                 'inscrito'   => 'border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300',
-                                                'asistio'    => 'border border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-300',
+                                                'asistio'    => 'border border-red-200 bg-red-50 text-red-800 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300',
                                                 'no_asistio' => 'border border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300',
                                                 default      => 'border border-gray-200 bg-gray-100 text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400',
                                             };

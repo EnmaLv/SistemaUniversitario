@@ -15,15 +15,15 @@
 <header class="mb-6">
     @if ($volverUrl)
         <a href="{{ $volverUrl }}"
-            class="inline-flex items-center gap-2 mb-3 text-sm font-semibold text-gray-500 dark:text-gray-400 hover:text-sky-700 dark:hover:text-sky-300 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-600 transition-colors">
+            class="inline-flex items-center gap-2 mb-3 text-sm font-semibold text-gray-500 dark:text-gray-400 hover:text-red-800 dark:hover:text-red-400 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-700 transition-colors min-h-[40px]">
             <i class="fas fa-arrow-left text-[11px]" aria-hidden="true"></i>
             {{ $volverTexto }}
         </a>
     @endif
 
-    <div class="rounded-2xl border p-5 sm:p-6"
+    <div class="rounded-2xl border p-4 sm:p-6"
         style="background-color: var(--bg-card); border-color: var(--border-color);">
-        <div class="flex flex-col lg:flex-row lg:items-center gap-5 lg:gap-12">
+        <div class="flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-12">
             <div class="min-w-0 lg:w-80 shrink-0">
                 <h1 class="text-xl sm:text-2xl font-bold tracking-tight" style="color: var(--text-main);">
                     {{ $titulo }}

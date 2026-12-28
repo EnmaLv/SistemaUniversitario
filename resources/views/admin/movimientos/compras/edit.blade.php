@@ -319,7 +319,7 @@
                             @csrf
                             <div class="mb-5">
                                 <div class="flex items-start gap-3 mb-3">
-                                    <div class="w-8 h-8 rounded-lg bg-sky-100 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                                    <div class="w-8 h-8 rounded-lg bg-red-50 dark:bg-red-950/30 text-red-800 dark:text-red-400 flex items-center justify-center shrink-0">
                                         <i class="fas fa-random text-xs"></i>
                                     </div>
                                     <div class="text-xs" style="color: var(--text-main);">

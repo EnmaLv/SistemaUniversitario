@@ -55,12 +55,12 @@
                             </label>
                             @canRoute('admin.maestros.categorias.store')
                                 <a href="{{ route('admin.maestros.categorias.index') }}"
-                                    class="text-[10px] font-bold transition-colors {{ $esMedicamento ? 'text-sky-600 hover:text-sky-700' : 'text-rose-700 hover:text-rose-800' }}">
+                                    class="text-[10px] font-bold transition-colors text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300">
                                     + Nueva
                                 </a>
                             @endcanRoute
                         </div>
-                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                             style="border-color: var(--border-color);">
                             <span
                                 class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
@@ -88,7 +88,7 @@
                         <label class="block text-[16px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
                             Nombre del producto
                         </label>
-                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                             style="border-color: var(--border-color);">
                             <span
                                 class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
@@ -113,7 +113,7 @@
                                 class="block text-[16px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
                                 Unidad base del producto
                             </label>
-                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                                 style="border-color: var(--border-color);">
                                 <span
                                     class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
@@ -143,7 +143,7 @@
                                 class="block text-[16px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
                                 Presentación de compra
                             </label>
-                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                                 style="border-color: var(--border-color);">
                                 <span
                                     class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
@@ -179,7 +179,7 @@
                                     </span>
                                 </span>
                             </label>
-                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                                 style="border-color: var(--border-color);">
                                 <span
                                     class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
@@ -209,7 +209,7 @@
                                     </span>
                                 </span>
                             </label>
-                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                                 style="border-color: var(--border-color);">
                                 <span
                                     class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
@@ -254,7 +254,7 @@
                                 class="block text-[16px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
                                 Unidad de medida
                             </label>
-                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                                 style="border-color: var(--border-color);">
                                 <span
                                     class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
@@ -285,7 +285,7 @@
                                 id="label-peso">
                                 Peso / Contenido
                             </label>
-                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                                 style="border-color: var(--border-color);">
                                 <span
                                     class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
@@ -313,7 +313,7 @@
                         <label class="block text-[16px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
                             Precio base (USD)
                         </label>
-                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                             style="border-color: var(--border-color);">
                             <span
                                 class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r font-bold text-sm"
@@ -337,7 +337,7 @@
                         <label class="block text-[16px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
                             Stock mínimo
                         </label>
-                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                             style="border-color: var(--border-color);">
                             <span
                                 class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
@@ -358,7 +358,7 @@
                         <label class="block text-[16px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
                             Stock máximo
                         </label>
-                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                             style="border-color: var(--border-color);">
                             <span
                                 class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
@@ -397,7 +397,7 @@
                     @php $imagenActual = optional($modelo)->imagen_pdt; @endphp
 
                     <label for="imagen"
-                        class="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-6 text-center cursor-pointer hover:border-sky-400 hover:bg-sky-50/40 dark:hover:bg-sky-950/10 transition-colors"
+                        class="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-6 text-center cursor-pointer hover:border-red-400 hover:bg-red-50/40 dark:hover:bg-red-950/10 transition-colors"
                         style="border-color: var(--border-color); background-color: rgba(0,0,0,0.02); min-height: 250px;">
 
                         <img id="imgPreview" src="{{ $imagenActual ? asset('storage/' . $imagenActual) : '#' }}"
@@ -416,7 +416,7 @@
                         </div>
 
                         <em id="fileName"
-                            class="text-xs text-sky-600 dark:text-sky-400 font-medium not-italic mt-2 truncate max-w-full"></em>
+                            class="text-xs text-red-700 dark:text-red-400 font-medium not-italic mt-2 truncate max-w-full"></em>
 
                         <input type="file" name="imagen" id="imagen" accept="image/*"
                             onchange="previewImage(event)" class="hidden">
@@ -439,7 +439,7 @@
 
             <button type="submit"
                 class="rd-submit-btn inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-white font-bold text-sm shadow-md active:scale-95 transition-all
-                {{ $esMedicamento ? 'bg-sky-500 hover:bg-sky-700' : 'bg-red-800 hover:bg-red-900' }}">
+                bg-red-800 hover:bg-red-900">
                 <i class="fas fa-save text-xs"></i> {{ $modelo ? 'Actualizar' : 'Guardar' }}
             </button>
         </div>

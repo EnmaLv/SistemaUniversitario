@@ -47,7 +47,7 @@
                     <input type="text" name="buscar" id="buscar" value="{{ request('buscar') }}"
                         placeholder="Buscar por lote..."
                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all">
+                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-700 transition-all">
                 </form>
 
                 <div class="flex items-center gap-3 shrink-0">
@@ -83,7 +83,7 @@
                         </label>
                         <input type="date" name="fecha_desde" id="fecha_desde" value="{{ request('fecha_desde') }}"
                             style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                            class="w-full px-3 py-2 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all">
+                            class="w-full px-3 py-2 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-700 transition-all">
                     </div>
 
                     <div>
@@ -93,7 +93,7 @@
                         </label>
                         <input type="date" name="fecha_hasta" id="fecha_hasta" value="{{ request('fecha_hasta') }}"
                             style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                            class="w-full px-3 py-2 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all">
+                            class="w-full px-3 py-2 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-700 transition-all">
                     </div>
 
                     <div>
@@ -101,7 +101,7 @@
                             class="block text-[13px] font-black uppercase tracking-wider mb-2 ml-1 text-gray-500 dark:text-gray-400">
                             Tipo de movimiento
                         </label>
-                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                             style="border-color: var(--border-color);">
                             <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
                                 style="border-color: var(--border-color);">

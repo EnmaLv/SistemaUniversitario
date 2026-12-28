@@ -14,7 +14,7 @@
 
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Bienestar Estudiantil - UPTP J.J. Montilla</title>
     <meta name="description"
         content="Bienestar Estudiantil UPTP Juan de Jesús Montilla - Acarigua, Portuguesa. Salud, deportes, apoyo académico y programas sociales para estudiantes.">
@@ -57,9 +57,17 @@
         }
 
         .container {
+            width: 100%;
             max-width: 1200px;
             margin: 0 auto;
             padding: 0 24px;
+        }
+
+        .swiper,
+        .mySwiper {
+            width: 100%;
+            max-width: 100%;
+            overflow: hidden;
         }
 
         /* HEADER */
@@ -68,6 +76,8 @@
             top: 0;
             left: 0;
             right: 0;
+            width: 100%;
+            max-width: 100vw;
             background: rgba(255, 255, 255, 0.98);
             backdrop-filter: blur(20px);
             box-shadow: 0 2px 20px rgba(0, 0, 0, 0.08);
@@ -653,6 +663,29 @@
                 display: none;
             }
 
+            .main-nav.is-open {
+                display: block;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+                background: #ffffff;
+                border-top: 1px solid #e2e8f0;
+                box-shadow: 0 14px 30px rgba(0, 0, 0, 0.12);
+                padding: 12px 16px 18px;
+            }
+
+            .main-nav.is-open ul {
+                flex-direction: column;
+                gap: 4px;
+            }
+
+            .main-nav.is-open a {
+                display: block;
+                padding: 10px 12px;
+                border-radius: 10px;
+            }
+
             .mobile-menu {
                 display: block;
             }
@@ -714,6 +747,94 @@
             }
         }
 
+        @media (max-width: 640px) {
+            .container {
+                padding: 0 16px;
+            }
+
+            .header-inner {
+                padding: 10px 14px;
+                gap: 10px;
+            }
+
+            .brand {
+                gap: 10px;
+                min-width: 0;
+            }
+
+            .logo {
+                width: 40px;
+                height: 40px;
+                flex-shrink: 0;
+            }
+
+            .brand-text h1 {
+                font-size: 15px;
+            }
+
+            .brand-text p {
+                font-size: 11px;
+            }
+
+            .header-ctas {
+                gap: 8px;
+                flex-shrink: 0;
+            }
+
+            .header-ctas .btn {
+                padding: 8px 12px;
+                font-size: 12px;
+                border-radius: 10px;
+                white-space: nowrap;
+            }
+
+            .mobile-menu {
+                width: 38px;
+                height: 38px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .hero {
+                margin-top: 64px;
+                min-height: calc(100svh - 64px);
+            }
+
+            .visual-graphic {
+                height: 290px;
+                width: 100%;
+                max-width: 100%;
+                overflow: hidden;
+            }
+
+            .rect.tall {
+                width: 56%;
+                height: 250px;
+            }
+
+            .rect:not(.tall) {
+                width: 56%;
+                height: 195px;
+                bottom: 20px;
+            }
+
+            .circle {
+                width: 128px;
+                height: 128px;
+                border-width: 5px;
+            }
+
+            .testimonial-card {
+                padding: 24px 18px;
+            }
+
+            .feature,
+            .cta-card {
+                padding: 26px 20px;
+            }
+        }
+
         @media (max-width: 480px) {
             .hero-copy-edge {
                 padding: 24px;
@@ -756,7 +877,7 @@
 
         .uptp-vivo-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
             gap: 22px;
         }
 
@@ -998,7 +1119,7 @@
             border-radius: 16px;
             width: 100%;
             max-width: 560px;
-            max-height: 92vh;
+            max-height: 90dvh;
             overflow-y: auto;
             box-shadow: 0 24px 50px rgba(0, 0, 0, 0.25);
             padding: 24px;
@@ -1055,6 +1176,9 @@
         }
 
         @media (max-width: 560px) {
+            .uptp-modal-panel {
+                padding: 18px;
+            }
             .uptp-modal-grid {
                 grid-template-columns: 1fr;
             }
@@ -1717,13 +1841,39 @@
             lastScroll = currentScroll;
         });
 
-        // Mobile menu (básico)
+        // Mobile menu desplegable real
         const mobileMenuBtn = document.getElementById('mobileMenuBtn');
         const mainNav = document.querySelector('.main-nav');
 
-        mobileMenuBtn.addEventListener('click', () => {
-            alert('Menú móvil - Implementar según necesidades');
-        });
+        if (mobileMenuBtn && mainNav) {
+            const setMenuState = (open) => {
+                mainNav.classList.toggle('is-open', open);
+                const icon = mobileMenuBtn.querySelector('i');
+                if (icon) {
+                    icon.classList.toggle('fa-bars', !open);
+                    icon.classList.toggle('fa-times', open);
+                }
+                mobileMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            };
+
+            mobileMenuBtn.setAttribute('aria-expanded', 'false');
+            mobileMenuBtn.setAttribute('aria-label', 'Abrir menú de navegación');
+
+            mobileMenuBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setMenuState(!mainNav.classList.contains('is-open'));
+            });
+
+            mainNav.querySelectorAll('a').forEach((link) => {
+                link.addEventListener('click', () => setMenuState(false));
+            });
+
+            document.addEventListener('click', (e) => {
+                if (mainNav.classList.contains('is-open') && !header.contains(e.target)) {
+                    setMenuState(false);
+                }
+            });
+        }
 
         // Smooth scroll para los enlaces internos
         document.querySelectorAll('a[href^="#"]').forEach(anchor => {

@@ -19,7 +19,7 @@
             @include('components.alert')
 
             {{-- Encabezado --}}
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-5">
                 <div>
                     <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
                         Tomar asistencia
@@ -29,11 +29,11 @@
                     </p>
                 </div>
 
-                <div class="inline-flex rounded-xl border p-1 shadow-sm self-start md:self-auto" style="background-color: var(--bg-card); border-color: var(--border-color);">
+                <div class="flex flex-wrap sm:inline-flex w-full sm:w-auto gap-1 rounded-xl border p-1 shadow-sm" style="background-color: var(--bg-card); border-color: var(--border-color);">
                     @foreach (['todos' => 'Todos', 'pendiente' => 'Sin tomar', 'abierta' => 'En curso', 'cerrada' => 'Cerradas'] as $valor => $etiqueta)
                         <button type="button" @click="estadoFiltro = '{{ $valor }}'"
                             :class="estadoFiltro === '{{ $valor }}' ? 'bg-red-800 text-white shadow' : ''"
-                            class="rounded-lg px-3 py-1.5 text-xs font-extrabold transition-all"
+                            class="flex-1 sm:flex-initial min-h-[38px] rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-extrabold transition-all whitespace-nowrap"
                             :style="estadoFiltro === '{{ $valor }}' ? '' : 'color: var(--text-main);'">
                             {{ $etiqueta }}
                         </button>
@@ -61,14 +61,14 @@
                         aria-label="Filtrar por fecha"
                         class="w-full sm:w-44 rounded-xl border px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500 transition-all"
                         style="{{ $estiloCampo }}">
-                    <div class="flex items-center gap-2 shrink-0">
+                    <div class="flex items-center gap-2 shrink-0 w-full sm:w-auto">
                         <button type="submit"
-                            class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm shadow-sm transition-all">
+                            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm shadow-sm transition-all">
                             Buscar
                         </button>
                         @if ($buscar !== '' || $fecha)
                             <a href="{{ route('admin.deportes.asistencia.index') }}"
-                                class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border font-bold text-sm transition-all hover:opacity-80"
+                                class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border font-bold text-sm transition-all hover:opacity-80"
                                 style="border-color:var(--border-color);color:var(--text-main);">
                                 Limpiar
                             </a>
@@ -111,30 +111,30 @@
                                     </p>
                                 </div>
 
-                                <div class="flex shrink-0 items-center gap-2.5">
+                                <div class="flex flex-wrap sm:shrink-0 items-center gap-2">
                                     @if ($estadoEvento === 'cerrada')
-                                        <span class="rounded-full bg-emerald-100 dark:bg-emerald-950/50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                                        <span class="rounded-full bg-emerald-100 dark:bg-emerald-950/50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
                                             Cerrada · {{ $evento->sesion->presentes_count }} presentes
                                         </span>
                                         @canRoute('admin.deportes.asistencia.reporte')
                                         <a href="{{ route('admin.deportes.asistencia.reporte', $evento->sesion->id_sad) }}"
-                                            class="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors hover:opacity-80"
+                                            class="inline-flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors hover:opacity-80"
                                             style="border-color:var(--border-color);color:var(--text-main);">
                                             Ver reporte
                                         </a>
                                         @endcanRoute
                                     @elseif ($estadoEvento === 'abierta')
-                                        <span class="rounded-full bg-amber-100 dark:bg-amber-950/50 px-2.5 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                                        <span class="rounded-full bg-amber-100 dark:bg-amber-950/50 px-2.5 py-1 text-[11px] font-bold text-amber-700 dark:text-amber-300">
                                             En curso · {{ $evento->sesion->presentes_count }} presentes
                                         </span>
                                         @canRoute('admin.deportes.asistencia.show')
                                         <a href="{{ route('admin.deportes.asistencia.show', $evento->sesion->id_sad) }}"
-                                            class="inline-flex items-center gap-1.5 rounded-xl bg-red-800 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-red-900">
+                                            class="inline-flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl bg-red-800 px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-red-900">
                                             Continuar
                                         </a>
                                         @endcanRoute
                                     @else
-                                        <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold" style="background-color:var(--input-bg);color:var(--text-muted);">
+                                        <span class="rounded-full px-2.5 py-1 text-[11px] font-bold" style="background-color:var(--input-bg);color:var(--text-muted);">
                                             Sin tomar
                                         </span>
                                         @canRoute('admin.deportes.asistencia.store')
@@ -143,7 +143,7 @@
                                             <input type="hidden" name="hde_id" value="{{ $evento->bloque->id_hde }}">
                                             <input type="hidden" name="fecha" value="{{ $evento->fecha->format('Y-m-d') }}">
                                             <button type="submit"
-                                                class="inline-flex items-center gap-1.5 rounded-xl bg-red-800 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-red-900">
+                                                class="inline-flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl bg-red-800 px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-red-900">
                                                 Tomar asistencia
                                             </button>
                                         </form>

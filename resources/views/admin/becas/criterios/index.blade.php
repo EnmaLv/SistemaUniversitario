@@ -40,7 +40,7 @@
                     <input type="text" name="buscar" value="{{ request('buscar') }}"
                         placeholder="Buscar por pregunta o beneficio..."
                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all">
+                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-700 transition-all">
                 </form>
 
                 <div class="flex items-center gap-3 shrink-0">
@@ -63,7 +63,7 @@
                             class="block text-[13px] font-black uppercase tracking-wider mb-2 ml-1 text-gray-500 dark:text-gray-400">
                             Beneficio
                         </label>
-                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                             style="border-color: var(--border-color);">
                             <span
                                 class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
@@ -89,7 +89,7 @@
                             class="block text-[13px] font-black uppercase tracking-wider mb-2 ml-1 text-gray-500 dark:text-gray-400">
                             Tipo de criterio
                         </label>
-                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                             style="border-color: var(--border-color);">
                             <span
                                 class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
@@ -157,9 +157,9 @@
                                     <td class="px-6 py-4 text-center whitespace-nowrap">
                                         @if ($criterio->operador_crb)
                                             <span
-                                                class="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-black rounded-lg bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-900 font-mono">
+                                                class="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-black rounded-lg bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900 font-mono">
                                                 {{ $criterio->operador_crb }}
-                                                <span class="text-sky-900 dark:text-sky-200">{{ $criterio->valor_esperado_crb }}</span>
+                                                <span class="text-red-900 dark:text-red-200">{{ $criterio->valor_esperado_crb }}</span>
                                             </span>
                                         @else
                                             <span

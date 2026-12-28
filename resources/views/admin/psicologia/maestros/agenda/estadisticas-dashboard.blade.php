@@ -2,8 +2,8 @@
     $moduloActivo = strtolower(session('modulo_activo', 'general'));
     $esPsicologia = in_array($moduloActivo, ['psicologia', 'psicología', 'mental']);
 
-    $themeColor = $esPsicologia ? 'indigo' : 'red';
-    $btnClass = $esPsicologia ? 'bg-red-800 hover:bg-red-900' : 'bg-red-600 hover:bg-red-700';
+    $themeColor = 'red';
+    $btnClass = 'bg-red-800 hover:bg-red-900';
     $focusRingClass = $esPsicologia
         ? 'focus:ring-red-500/20 focus:border-red-500'
         : 'focus:ring-red-500/20 focus:border-red-500';
@@ -47,7 +47,7 @@
                 </button>
                 <div x-show="open" x-transition
                     style="display: none; background-color: var(--bg-card); border-color: var(--border-color);"
-                    class="absolute right-0 mt-2 w-56 rounded-2xl shadow-xl border overflow-hidden z-50 p-2 space-y-1">
+                    class="absolute left-0 sm:left-auto sm:right-0 mt-2 w-56 rounded-2xl shadow-xl border overflow-hidden z-50 p-2 space-y-1">
                     <template x-for="key in ['semanal','mensual','semestral','anual']" :key="key">
                         <button @click="selected = key; open = false; window.dashboardApp.cambiarFiltro(key);"
                             class="flex items-center gap-3 p-2.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors text-left w-full"
@@ -82,7 +82,7 @@
                 </button>
                 <div x-show="openExport" x-transition
                     style="display: none; background-color: var(--bg-card); border-color: var(--border-color);"
-                    class="absolute right-0 mt-2 w-64 rounded-2xl shadow-xl border overflow-hidden z-50 p-2 space-y-1">
+                    class="absolute left-0 sm:left-auto sm:right-0 mt-2 w-64 rounded-2xl shadow-xl border overflow-hidden z-50 p-2 space-y-1">
                     <button @click="openExport = false; window.dashboardApp.exportar('pdf', 'completo');"
                         class="flex items-center gap-3 p-2.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors text-left w-full">
                         <div
@@ -311,7 +311,7 @@
             class="p-6 rounded-2xl border shadow-sm">
             <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Género y
                 Avances Clínicos</h4>
-            <div class="grid grid-cols-2 gap-4 h-full">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 h-full">
                 <div class="flex items-center justify-center" style="height: 250px;">
                     <canvas id="chartGenero"></canvas>
                 </div>
@@ -368,9 +368,9 @@
     </div>
 
     <div id="customDateModal"
-        class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm items-center justify-center z-[100]">
+        class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm items-center justify-center p-3 sm:p-4 z-[100]">
         <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-            class="rounded-2xl border shadow-2xl w-full max-w-md mx-4 overflow-hidden p-6">
+            class="rounded-2xl border shadow-2xl w-full max-w-md mx-auto max-h-[90dvh] overflow-y-auto p-5 sm:p-6">
             <div class="flex items-center justify-between mb-6">
                 <h4 class="text-base font-extrabold" style="color: var(--text-main);">Rango Personalizado</h4>
                 <button

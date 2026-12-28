@@ -116,7 +116,7 @@
         @if ($hayProducto)
             <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div class="p-3 rounded-xl border flex items-start gap-3" style="border-color: var(--border-color); background-color: var(--bg-card);">
-                    <div class="w-8 h-8 rounded-lg bg-sky-100 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                    <div class="w-8 h-8 rounded-lg bg-red-50 dark:bg-red-950/30 text-red-800 dark:text-red-400 flex items-center justify-center shrink-0">
                         <i class="fas fa-ruler text-xs"></i>
                     </div>
                     <div class="text-xs" style="color: var(--text-main);">
@@ -282,7 +282,7 @@
                                                     }
                                                 "
                                                 wire:loading.attr="disabled" title="Quitar de la requisición"
-                                                class="w-8 h-8 inline-flex items-center justify-center rounded-lg border text-rose-500 hover:bg-rose-50 hover:border-rose-200 dark:hover:bg-rose-950/30 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                                                class="w-10 h-10 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg border text-rose-500 hover:bg-rose-50 hover:border-rose-200 dark:hover:bg-rose-950/30 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
                                                 style="border-color: var(--border-color);">
                                                 <i class="fas fa-trash text-[10px]"></i>
                                             </button>
@@ -329,7 +329,7 @@
         @else
             @canRoute('admin.movimientos.compras.enviarCorreo')
                 <button type="button" wire:click="confirmarEnvio"
-                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-extrabold text-sm shadow-md shadow-red-800/20 active:scale-95 transition-all">
+                    class="w-full md:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-extrabold text-sm shadow-md shadow-red-800/20 active:scale-95 transition-all">
                     <i class="fas fa-paper-plane text-xs"></i> Enviar al proveedor
                 </button>
             @endcanRoute

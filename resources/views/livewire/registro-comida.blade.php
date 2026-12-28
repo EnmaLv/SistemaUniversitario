@@ -51,7 +51,7 @@
         <div style="background-color: var(--bg-card); border-color: var(--border-color);"
             class="rounded-2xl border shadow-sm overflow-hidden">
 
-            <div class="px-6 py-4 border-b flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+            <div class="px-4 sm:px-6 py-4 border-b flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
                 style="border-color: var(--border-color);">
                 <div>
                     <h2 class="text-base sm:text-lg font-extrabold" style="color: var(--text-main);">
@@ -86,7 +86,7 @@
                 @endif
             </div>
 
-            <div class="p-6">
+            <div class="p-4 sm:p-6">
                 @if ($inventarioError)
                     <div class="mb-5 p-4 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/30 flex items-start gap-3">
                         <i class="fas fa-boxes-stacked text-rose-600 dark:text-rose-400 mt-0.5"></i>
@@ -209,7 +209,7 @@
                             <div class="mt-5 pt-4 border-t flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3"
                                 style="border-color: var(--border-color);">
                                 <button type="button" wire:click="addDesayuno"
-                                    class="inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs sm:text-sm font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
+                                    class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs sm:text-sm font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
                                     style="border-color: var(--border-color); color: var(--text-main);">
                                     <i class="fas fa-plus text-xs"></i>
                                     <span>Agregar otro plato</span>
@@ -217,7 +217,7 @@
 
                                 @canAction(['registro_comida', 'comedor_registro_comida'], 'crear')
                                     <button type="submit"
-                                        class="inline-flex items-center justify-center gap-2 rounded-xl bg-red-800 hover:bg-red-900 text-white text-sm font-extrabold px-6 py-2.5 shadow-md active:scale-95 transition-all">
+                                        class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-red-800 hover:bg-red-900 text-white text-sm font-extrabold px-6 py-2.5 shadow-md active:scale-95 transition-all">
                                         <i class="fas fa-check text-xs"></i>
                                         <span>Guardar {{ $tipoComidaLabel }}</span>
                                     </button>
@@ -259,7 +259,7 @@
         <div style="background-color: var(--bg-card); border-color: var(--border-color);"
             class="rounded-2xl border shadow-sm overflow-hidden">
 
-            <div class="px-6 py-4 border-b flex flex-col lg:flex-row lg:items-center gap-4" style="border-color: var(--border-color);">
+            <div class="px-4 sm:px-6 py-4 border-b flex flex-col lg:flex-row lg:items-center gap-4" style="border-color: var(--border-color);">
                 <div>
                     <h2 class="text-base font-extrabold" style="color: var(--text-main);">
                         Historial de comidas servidas

@@ -96,7 +96,7 @@
                             <span class="route-section-icon"><i class="fas fa-map"></i></span>
                             <div><h2 class="text-base font-extrabold" style="color:var(--text-main);">Ubicación de la parada</h2><p>Haz clic o arrastra el marcador para actualizar la ubicación.</p></div>
                         </div>
-                        <div id="map" style="height:440px; border-radius:12px; border:2px solid var(--border-color); box-shadow: inset 0 2px 4px rgba(0,0,0,.06);">
+                        <div id="map" class="h-64 sm:h-80 lg:h-[440px] w-full rounded-2xl" style="border:2px solid var(--border-color); box-shadow: inset 0 2px 4px rgba(0,0,0,.06);">
                 </div>
             </div>
         </div>

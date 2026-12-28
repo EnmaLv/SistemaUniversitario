@@ -632,7 +632,7 @@
                     </label>
                     <div>
                         <p class="text-sm font-bold flex items-center gap-1.5" style="color: var(--text-main);">
-                            <i class="fas fa-snowflake text-sky-600"></i>
+                            <i class="fas fa-snowflake text-red-700 dark:text-red-400"></i>
                             <span>Posee Aire Acondicionado (A/A)</span>
                         </p>
                         <p class="text-xs text-gray-500 dark:text-gray-400">

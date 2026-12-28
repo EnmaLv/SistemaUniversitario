@@ -13,11 +13,11 @@
 ])
 
 @php
-    // Clases completas 
+    // Clases completas (paleta institucional sin azules)
     $colores = [
         'rose'    => 'text-rose-500 hover:text-rose-600 hover:bg-rose-100 dark:hover:bg-rose-950/50',
         'teal'    => 'text-teal-600 hover:text-teal-700 hover:bg-teal-100 dark:text-teal-400 dark:hover:bg-teal-950/50',
-        'sky'     => 'text-sky-500 hover:text-sky-600 hover:bg-sky-100 dark:hover:bg-sky-950/50',
+        'sky'     => 'text-rose-600 hover:text-rose-700 hover:bg-rose-100 dark:text-rose-400 dark:hover:bg-rose-950/50',
         'amber'   => 'text-amber-500 hover:text-amber-600 hover:bg-amber-100 dark:hover:bg-amber-950/50',
         'emerald' => 'text-emerald-500 hover:text-emerald-600 hover:bg-emerald-100 dark:hover:bg-emerald-950/50',
         'violet'  => 'text-violet-500 hover:text-violet-600 hover:bg-violet-100 dark:hover:bg-violet-950/50',

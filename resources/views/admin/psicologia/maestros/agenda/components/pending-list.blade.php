@@ -90,13 +90,21 @@
                             }
                         @endphp
 
-                        <button type="button"
-                            class="ml-2 shrink-0 detail-btn text-[11px] font-semibold rounded-xl px-2.5 py-1 border transition-all active:scale-95 shadow-2xs {{ $btnClasses }}"
-                            data-cita-id="{{ $cita->id_cps }}"
-                            data-cita-json-url="{{ route('admin.psicologia.maestros.citas.show.json', $cita->id_cps) }}"
-                            data-cita-prioridad-url="{{ route('admin.psicologia.maestros.citas.update.prioridad', $cita->id_cps) }}">
-                            Detalles
-                        </button>
+                        <div class="flex items-center gap-1.5 ml-2 shrink-0">
+                            <button type="button"
+                                class="xl:hidden select-pending-for-slot-btn min-h-[36px] text-[11px] font-extrabold rounded-xl px-2.5 py-1 bg-red-800 hover:bg-red-900 text-white transition-all active:scale-95 shadow-2xs"
+                                data-cita-id="{{ $cita->id_cps }}"
+                                data-patient-name="{{ trim(($cita->user_nombres ?? '') . ' ' . ($cita->user_apellidos ?? '')) ?: ($cita->paciente_short_name ?: 'Paciente') }}">
+                                Agendar
+                            </button>
+                            <button type="button"
+                                class="detail-btn min-h-[36px] xl:min-h-0 text-[11px] font-semibold rounded-xl px-2.5 py-1 border transition-all active:scale-95 shadow-2xs {{ $btnClasses }}"
+                                data-cita-id="{{ $cita->id_cps }}"
+                                data-cita-json-url="{{ route('admin.psicologia.maestros.citas.show.json', $cita->id_cps) }}"
+                                data-cita-prioridad-url="{{ route('admin.psicologia.maestros.citas.update.prioridad', $cita->id_cps) }}">
+                                Detalles
+                            </button>
+                        </div>
                     </li>
                 @endforeach
             </ul>
@@ -109,7 +117,8 @@
                     <p class="text-[10px] font-bold tracking-wider uppercase text-slate-400 dark:text-slate-500">
                         Sin cita activa
                     </p>
-                    <span class="text-[9px] font-semibold text-slate-400 dark:text-slate-500">Arrastra a una hora libre</span>
+                    <span class="hidden xl:inline text-[9px] font-semibold text-slate-400 dark:text-slate-500">Arrastra a una hora libre</span>
+                    <span class="xl:hidden text-[9px] font-semibold text-slate-400 dark:text-slate-500">Toca Agendar</span>
                 </div>
                 <ul id="patientsWithoutAppointmentList" class="space-y-2">
                     @foreach ($pacientesSinCita as $pacienteSinCita)
@@ -147,10 +156,10 @@
                             </div>
                             @canRoute('admin.psicologia.maestros.agenda.crear_cita_manual')
                             <button type="button"
-                                class="ml-2 shrink-0 agregar-manual-btn text-[11px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 rounded-xl px-2.5 py-1 border border-amber-200 dark:border-amber-800/80 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-all active:scale-95 shadow-2xs"
+                                class="ml-2 shrink-0 min-h-[36px] xl:min-h-0 agregar-manual-btn text-[11px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 rounded-xl px-2.5 py-1 border border-amber-200 dark:border-amber-800/80 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-all active:scale-95 shadow-2xs"
                                 data-paciente-id="{{ $pacienteId }}"
                                 data-paciente-name="{{ $pacienteFullName }}">
-                                Agregar
+                                Agendar
                             </button>
                             @endcanRoute
                         </li>

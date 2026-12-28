@@ -3,7 +3,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             @include('components.alert')
 
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-5">
                 <div>
                     <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
                         Registrar Carga de Combustible
@@ -103,7 +103,7 @@
                             </button>
                         </div>
 
-                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
                             <div class="rounded-xl border p-3" style="border-color: var(--border-color);">
                                 <span class="block text-[10px] font-bold uppercase text-gray-400">En tanque actual</span>
                                 <span id="statNivelActual" class="text-sm font-extrabold" style="color: var(--text-main);">0.00 / 0.00 L</span>
@@ -118,7 +118,7 @@
                             </div>
                             <div class="rounded-xl border p-3" style="border-color: var(--border-color);">
                                 <span class="block text-[10px] font-bold uppercase text-gray-400">Nivel al llegar a univ.</span>
-                                <span id="statNivelFinal" class="text-sm font-extrabold text-sky-600 dark:text-sky-400">0.00 L</span>
+                                <span id="statNivelFinal" class="text-sm font-extrabold text-red-700 dark:text-red-400">0.00 L</span>
                             </div>
                         </div>
 
@@ -236,7 +236,7 @@
                         @enderror
                     </div>
 
-                    <div class="flex justify-end gap-3 pt-4 border-t" style="border-color: var(--border-color);">
+                    <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-4 border-t" style="border-color: var(--border-color);">
                         <a href="{{ route('admin.transporte.maestros.bus_carga_combustibles.index') }}"
                             class="inline-flex items-center justify-center gap-2 rounded-xl border px-5 py-2.5 text-sm font-bold transition-all hover:bg-gray-100 dark:hover:bg-gray-800"
                             style="border-color: var(--border-color); color: var(--text-main);">

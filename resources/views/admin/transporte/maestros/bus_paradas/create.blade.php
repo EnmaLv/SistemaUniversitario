@@ -97,7 +97,7 @@
                                 <p>Haz clic en el mapa o arrastra el marcador para definir la ubicación.</p>
                             </div>
                         </div>
-                        <div id="map" style="height:440px; border-radius:12px; border:2px solid var(--border-color); box-shadow: inset 0 2px 4px rgba(0,0,0,.06);">
+                        <div id="map" class="h-64 sm:h-80 lg:h-[440px] w-full rounded-2xl" style="border:2px solid var(--border-color); box-shadow: inset 0 2px 4px rgba(0,0,0,.06);">
                         </div>
                         <div class="mt-4 flex items-center gap-2 rounded-xl border p-3 text-xs" style="border-color:var(--border-color);color:var(--text-muted);">
                             <i class="fas fa-info-circle" style="color:var(--color-primary);"></i>

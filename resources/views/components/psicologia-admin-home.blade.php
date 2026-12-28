@@ -22,18 +22,18 @@
                 </p>
             </div>
 
-            <div class="flex items-center gap-3 flex-wrap">
+            <div class="grid grid-cols-2 sm:flex w-full md:w-auto items-center gap-2 sm:gap-3">
                 {{-- Selector de período --}}
                 <div x-data="{ open: false, selected: 'mensual', labels: { semanal: 'Últimos 7 días', mensual: 'Últimos 30 días', semestral: 'Últimos 6 meses', anual: 'Último año', personalizado: 'Personalizado' } }" class="relative z-30">
                     <button @click="open = !open" @click.away="open = false"
-                        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl {{ $btnClass }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
-                        <i class="fas fa-calendar-alt text-xs"></i>
-                        <span x-text="labels[selected]">Últimos 30 días</span>
-                        <i class="fas fa-chevron-down text-[10px] opacity-70"></i>
+                        class="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl {{ $btnClass }} text-white font-bold text-xs sm:text-sm shadow-md active:scale-95 transition-all">
+                        <i class="fas fa-calendar-alt text-xs shrink-0"></i>
+                        <span class="truncate" x-text="labels[selected]">Últimos 30 días</span>
+                        <i class="fas fa-chevron-down text-[10px] opacity-70 shrink-0"></i>
                     </button>
                     <div x-show="open" x-transition
                         style="display:none; background-color: var(--bg-card); border-color: var(--border-color);"
-                        class="absolute right-0 mt-2 w-56 rounded-2xl shadow-xl border overflow-hidden z-50 p-2 space-y-1">
+                        class="absolute left-0 sm:left-auto sm:right-0 mt-2 w-56 rounded-2xl shadow-xl border overflow-hidden z-50 p-2 space-y-1">
                         <template x-for="key in ['semanal','mensual','semestral','anual']" :key="key">
                             <button @click="selected = key; open = false; window.psicoAdminApp.cambiarFiltro(key);"
                                 class="flex items-center gap-3 p-2.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors text-left w-full"
@@ -55,7 +55,7 @@
                 @canRoute('admin.psicologia.estadisticas.generales')
                 <button onclick="window.psicoAdminApp.exportar('pdf')"
                     style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
-                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border font-bold text-sm shadow-sm hover:bg-gray-50 dark:hover:bg-gray-800 transition-all">
+                    class="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl border font-bold text-xs sm:text-sm shadow-sm hover:bg-gray-50 dark:hover:bg-gray-800 transition-all">
                     <i class="fas fa-file-pdf text-rose-500"></i>
                     <span>PDF</span>
                 </button>
@@ -157,88 +157,88 @@
         </div>
 
         {{-- ════════════════ KPIs ════════════════ --}}
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
-            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 rounded-2xl border shadow-sm text-center">
-                <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Total Citas</p>
-                <p class="text-2xl font-black" style="color: var(--text-main);" id="psicoKpiTotalCitas">—</p>
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 mb-8">
+            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-3 sm:p-4 rounded-2xl border shadow-sm text-center min-w-0">
+                <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1 truncate">Total Citas</p>
+                <p class="text-xl sm:text-2xl font-black truncate" style="color: var(--text-main);" id="psicoKpiTotalCitas">—</p>
             </div>
-            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 rounded-2xl border shadow-sm text-center">
-                <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Pacientes Únicos</p>
-                <p class="text-2xl font-black text-red-600 dark:text-red-400" id="psicoKpiPacientes">—</p>
+            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-3 sm:p-4 rounded-2xl border shadow-sm text-center min-w-0">
+                <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1 truncate">Pacientes Únicos</p>
+                <p class="text-xl sm:text-2xl font-black text-red-600 dark:text-red-400 truncate" id="psicoKpiPacientes">—</p>
             </div>
-            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 rounded-2xl border shadow-sm text-center">
-                <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Psicólogos Activos</p>
-                <p class="text-2xl font-black text-red-600 dark:text-red-400" id="psicoKpiPsicologos">—</p>
+            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-3 sm:p-4 rounded-2xl border shadow-sm text-center min-w-0">
+                <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1 truncate">Psicólogos Activos</p>
+                <p class="text-xl sm:text-2xl font-black text-red-600 dark:text-red-400 truncate" id="psicoKpiPsicologos">—</p>
             </div>
-            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 rounded-2xl border shadow-sm text-center">
-                <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Tasa Asistencia</p>
-                <p class="text-2xl font-black text-emerald-600 dark:text-emerald-400" id="psicoKpiAsistencia">—</p>
+            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-3 sm:p-4 rounded-2xl border shadow-sm text-center min-w-0">
+                <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1 truncate">Tasa Asistencia</p>
+                <p class="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 truncate" id="psicoKpiAsistencia">—</p>
             </div>
-            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 rounded-2xl border shadow-sm text-center">
-                <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Hora Pico</p>
-                <p class="text-lg font-black text-amber-600 dark:text-amber-400" id="psicoKpiHoraPico">—</p>
+            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-3 sm:p-4 rounded-2xl border shadow-sm text-center min-w-0">
+                <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1 truncate">Hora Pico</p>
+                <p class="text-base sm:text-lg font-black text-amber-600 dark:text-amber-400 truncate" id="psicoKpiHoraPico">—</p>
             </div>
-            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 rounded-2xl border shadow-sm text-center">
-                <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">vs. Período Ant.</p>
-                <p class="text-2xl font-black" id="psicoKpiComparativa">—</p>
+            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-3 sm:p-4 rounded-2xl border shadow-sm text-center min-w-0">
+                <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1 truncate">vs. Período Ant.</p>
+                <p class="text-xl sm:text-2xl font-black truncate" id="psicoKpiComparativa">—</p>
             </div>
         </div>
 
         {{-- ════════════════ GRÁFICOS FILA 1 ════════════════ --}}
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8">
+            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 sm:p-6 rounded-2xl border shadow-sm w-full min-w-0 overflow-hidden">
                 <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">
                     Citas por Psicólogo
                 </h4>
-                <div class="relative" style="height: 300px;"><canvas id="psicoChartPorPsicologo"></canvas></div>
+                <div class="relative w-full min-w-0 h-60 sm:h-72"><canvas id="psicoChartPorPsicologo"></canvas></div>
             </div>
-            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 sm:p-6 rounded-2xl border shadow-sm w-full min-w-0 overflow-hidden">
                 <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">
                     Tendencia Semanal de Citas
                 </h4>
-                <div class="relative" style="height: 300px;"><canvas id="psicoChartFlujo"></canvas></div>
+                <div class="relative w-full min-w-0 h-60 sm:h-72"><canvas id="psicoChartFlujo"></canvas></div>
             </div>
         </div>
 
         {{-- ════════════════ GRÁFICOS FILA 2 ════════════════ --}}
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8">
+            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 sm:p-6 rounded-2xl border shadow-sm w-full min-w-0 overflow-hidden">
                 <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Citas por Estado</h4>
-                <div class="relative" style="height: 250px;"><canvas id="psicoChartEstado"></canvas></div>
+                <div class="relative w-full min-w-0 h-56 sm:h-64"><canvas id="psicoChartEstado"></canvas></div>
             </div>
-            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 sm:p-6 rounded-2xl border shadow-sm w-full min-w-0 overflow-hidden">
                 <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Distribución por Horas</h4>
-                <div class="relative" style="height: 250px;"><canvas id="psicoChartHoras"></canvas></div>
+                <div class="relative w-full min-w-0 h-56 sm:h-64"><canvas id="psicoChartHoras"></canvas></div>
             </div>
-            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 sm:p-6 rounded-2xl border shadow-sm w-full min-w-0 overflow-hidden">
                 <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Distribución de Edades</h4>
-                <div class="relative" style="height: 250px;"><canvas id="psicoChartEdades"></canvas></div>
+                <div class="relative w-full min-w-0 h-56 sm:h-64"><canvas id="psicoChartEdades"></canvas></div>
             </div>
         </div>
 
         {{-- ════════════════ GRÁFICOS FILA 3 ════════════════ --}}
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8">
+            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 sm:p-6 rounded-2xl border shadow-sm w-full min-w-0 overflow-hidden">
                 <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Género</h4>
-                <div class="relative" style="height: 250px;"><canvas id="psicoChartGenero"></canvas></div>
+                <div class="relative w-full min-w-0 h-56 sm:h-64"><canvas id="psicoChartGenero"></canvas></div>
             </div>
-            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 sm:p-6 rounded-2xl border shadow-sm w-full min-w-0 overflow-hidden">
                 <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Roles Institucionales</h4>
-                <div class="relative" style="height: 250px;"><canvas id="psicoChartPerfil"></canvas></div>
+                <div class="relative w-full min-w-0 h-56 sm:h-64"><canvas id="psicoChartPerfil"></canvas></div>
             </div>
-            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+            <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 sm:p-6 rounded-2xl border shadow-sm w-full min-w-0 overflow-hidden">
                 <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Prioridades</h4>
-                <div class="relative" style="height: 250px;"><canvas id="psicoChartPrioridades"></canvas></div>
+                <div class="relative w-full min-w-0 h-56 sm:h-64"><canvas id="psicoChartPrioridades"></canvas></div>
             </div>
         </div>
 
         {{-- ════════════════ TABLA POR PSICÓLOGO ════════════════ --}}
-        <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm mb-8">
+        <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 sm:p-6 rounded-2xl border shadow-sm mb-8">
             <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">
                 Detalle por Psicólogo
             </h4>
             <div class="overflow-x-auto">
-                <table class="w-full text-left" id="psicoTablaPorPsicologo">
+                <table class="no-mobile-cards w-full text-left" id="psicoTablaPorPsicologo">
                     <thead>
                         <tr class="border-b border-gray-100 dark:border-gray-800">
                             <th class="pb-3 text-[10px] font-black text-gray-400 uppercase tracking-wider">#</th>
@@ -254,12 +254,12 @@
         </div>
 
         {{-- ════════════════ TABLA DE MÉTRICAS ════════════════ --}}
-        <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm mb-8">
+        <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 sm:p-6 rounded-2xl border shadow-sm mb-8">
             <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">
                 Métricas Detalladas
             </h4>
             <div class="overflow-x-auto">
-                <table class="w-full text-left" id="psicoTablaMetricas">
+                <table class="no-mobile-cards w-full text-left" id="psicoTablaMetricas">
                     <thead>
                         <tr class="border-b border-gray-100 dark:border-gray-800">
                             <th class="pb-3 text-[10px] font-black text-gray-400 uppercase tracking-wider">Métrica</th>

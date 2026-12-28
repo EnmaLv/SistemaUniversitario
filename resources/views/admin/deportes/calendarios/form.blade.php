@@ -29,7 +29,7 @@
             @include('components.alert')
 
             {{-- Encabezado --}}
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-5">
                 <div>
                     <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
                         {{ $editando ? 'Editar actividad' : 'Crear actividad o jornada' }}
@@ -303,8 +303,8 @@
                                         </button>
                                     </div>
                                     <input type="hidden" :name="'bloques[' + indice + '][id]'" :value="bloque.id ?? ''">
-                                    <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-                                        <div class="md:col-span-3">
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+                                        <div class="sm:col-span-1 lg:col-span-3">
                                             <label class="{{ $labelClass }}">Disciplina</label>
                                             <div class="{{ $wrapClass }}" style="border-color: var(--border-color);">
                                                 <select :name="'bloques[' + indice + '][acd_id]'" x-model="bloque.acd_id" required style="{{ $inputStyle }}" class="{{ $inputClass }}">
@@ -315,7 +315,7 @@
                                                 </select>
                                             </div>
                                         </div>
-                                        <div class="md:col-span-4">
+                                        <div class="sm:col-span-1 lg:col-span-4">
                                             <label class="{{ $labelClass }}">Espacio</label>
                                             <div class="{{ $wrapClass }}" style="border-color: var(--border-color);">
                                                 <select :name="'bloques[' + indice + '][epd_id]'" x-model="bloque.epd_id" required style="{{ $inputStyle }}" class="{{ $inputClass }}">
@@ -326,19 +326,19 @@
                                                 </select>
                                             </div>
                                         </div>
-                                        <div class="md:col-span-2">
+                                        <div class="sm:col-span-1 lg:col-span-2">
                                             <label class="{{ $labelClass }}">Inicio</label>
                                             <div class="{{ $wrapClass }}" style="border-color: var(--border-color);">
                                                 <input type="time" :name="'bloques[' + indice + '][hora_inicio]'" x-model="bloque.hora_inicio" required style="{{ $inputStyle }}" class="{{ $inputClass }}">
                                             </div>
                                         </div>
-                                        <div class="md:col-span-2">
+                                        <div class="sm:col-span-1 lg:col-span-2">
                                             <label class="{{ $labelClass }}">Fin</label>
                                             <div class="{{ $wrapClass }}" style="border-color: var(--border-color);">
                                                 <input type="time" :name="'bloques[' + indice + '][hora_fin]'" x-model="bloque.hora_fin" required style="{{ $inputStyle }}" class="{{ $inputClass }}">
                                             </div>
                                         </div>
-                                        <div class="md:col-span-1">
+                                        <div class="sm:col-span-2 lg:col-span-1">
                                             <label class="{{ $labelClass }}">Cupo</label>
                                             <div class="{{ $wrapClass }}" style="border-color: var(--border-color);">
                                                 <input type="number" min="1" step="1" :name="'bloques[' + indice + '][cupo]'" x-model="bloque.cupo" placeholder="∞" style="{{ $inputStyle }}" class="{{ $inputClass }}">

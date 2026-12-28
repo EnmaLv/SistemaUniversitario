@@ -20,17 +20,8 @@
 @php
     $base = $baseUrl ? rtrim($baseUrl, '/') : null;
 
-    $moduloActual = strtolower(session('modulo_activo') ?? (request()->segment(2) ?? ''));
-    $esSaludOPsicologia =
-        in_array($moduloActual, ['salud', 'psicologia', 'psicología']) || request()->is('*salud*', '*psicologia*');
-
-    $triggerHoverClass = $esSaludOPsicologia
-        ? 'hover:bg-sky-50 dark:hover:bg-sky-950/50 hover:text-sky-600'
-        : 'hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-600';
-
-    $showHoverClass = $esSaludOPsicologia
-        ? 'hover:text-sky-600 hover:bg-sky-100 dark:hover:bg-sky-950/50'
-        : 'hover:text-rose-600 hover:bg-rose-100 dark:hover:bg-rose-950/50';
+    $triggerHoverClass = 'hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-600';
+    $showHoverClass = 'hover:text-rose-600 hover:bg-rose-100 dark:hover:bg-rose-950/50';
 
     $permite = fn (string $url, string $metodo = 'GET') => \App\Support\Permisos\PermisoUrl::puede($url, $metodo);
     $permiteEdicion = fn () => $base && ($permite($base . '/' . $id, 'PUT') || $permite($base . '/' . $id, 'PATCH'));
@@ -80,13 +71,13 @@
                 @if ($verVisible)
                     @if ($onShow)
                         <button type="button" onclick='{!! $onShow !!}'
-                            class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-sky-500 hover:bg-sky-100 dark:hover:bg-sky-950/50 transition-colors"
+                            class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 dark:text-gray-300 {{ $showHoverClass }} transition-colors"
                             title="Ver Más">
                             <i class="fas fa-eye text-xs"></i>
                         </button>
                     @else
                         <a href="{{ url($base . '/' . $id) }}" onclick="event.stopPropagation()"
-                            class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-sky-500 hover:bg-sky-100 dark:hover:bg-sky-950/50 transition-colors"
+                            class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 dark:text-gray-300 {{ $showHoverClass }} transition-colors"
                             title="Ver Más">
                             <i class="fas fa-eye text-xs"></i>
                         </a>
@@ -101,7 +92,7 @@
                             <i class="fas fa-edit text-xs"></i>
                         </button>
                     @else
-                        <a href="{{ url(($baseUrl ?? '') . '/' . $id . '/edit') }}"
+                        <a href="{{ url(($baseUrl ?? '') . '/' . $id . '/edit') }}" onclick="event.stopPropagation()"
                             class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-amber-500 hover:bg-amber-100 dark:hover:bg-amber-950/50 transition-colors"
                             title="Editar">
                             <i class="fas fa-edit text-xs"></i>

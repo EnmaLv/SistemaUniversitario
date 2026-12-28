@@ -1,6 +1,6 @@
 <div class="space-y-6">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <div class="lg:col-span-5 rounded-3xl border shadow-sm p-6 sm:p-7 flex flex-col justify-between relative overflow-hidden transition-all"
+        <div class="lg:col-span-5 rounded-3xl border shadow-sm p-4 sm:p-7 flex flex-col justify-between relative overflow-hidden transition-all"
             style="background-color: var(--bg-card); border-color: var(--border-color);">
 
             <div class="flex justify-between items-start z-10">
@@ -52,7 +52,7 @@
             <div class="z-10 pt-2">
                 @canRoute('admin.psicologia.maestros.citas.create')
                 <a href="{{ route('admin.psicologia.maestros.citas.create') }}"
-                    class="w-full inline-flex items-center justify-center gap-2.5 py-3.5 px-5 bg-red-800 hover:bg-red-900 active:bg-red-800 text-white font-bold rounded-2xl shadow-md active:scale-95 transition-all text-sm">
+                    class="w-full min-h-[44px] inline-flex items-center justify-center gap-2.5 py-3.5 px-5 bg-red-800 hover:bg-red-900 active:bg-red-800 text-white font-bold rounded-2xl shadow-md active:scale-95 transition-all text-sm">
                     <span>Agendar Nueva Cita</span>
                     <i class="fas fa-calendar-plus text-xs"></i>
                 </a>
@@ -279,7 +279,7 @@
                                 </script>
 
                                 <button type="submit"
-                                    class="w-full mt-2 py-2 bg-red-800 hover:bg-red-900 text-white text-xs font-bold rounded-xl active:scale-95 transition-all shadow-sm">
+                                    class="w-full min-h-[40px] mt-2 py-2 bg-red-800 hover:bg-red-900 text-white text-xs font-bold rounded-xl active:scale-95 transition-all shadow-sm">
                                     Guardar Ánimo
                                 </button>
                             </form>

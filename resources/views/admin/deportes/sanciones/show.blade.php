@@ -20,7 +20,7 @@
             @include('components.alert')
 
             {{-- Encabezado --}}
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-5">
                 <div>
                     <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
                         Sanción #{{ $sancion->id_snd }}
@@ -80,7 +80,7 @@
                 </div>
 
                 <div class="p-6 space-y-5">
-                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                         <div class="rounded-xl border p-4 bg-gray-50 dark:bg-black/20" style="border-color: var(--border-color);">
                             <p class="text-[11px] font-black uppercase tracking-wider text-gray-500">Fecha de sanción</p>
                             <p class="mt-1 text-sm font-extrabold" style="color: var(--text-main);">{{ $sancion->fecha_sancion_snd?->format('d/m/Y') ?? '—' }}</p>

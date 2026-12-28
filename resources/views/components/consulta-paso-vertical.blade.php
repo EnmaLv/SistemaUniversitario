@@ -19,7 +19,7 @@
     <span title="{{ $etiqueta }}" @class([
         'w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 border-2',
         'bg-emerald-600 border-emerald-600 text-white' => $estado === 'completado',
-        'bg-sky-600 border-sky-600 text-white ring-4 ring-sky-100 dark:ring-sky-950' => $estado === 'activo',
+        'bg-red-800 border-red-800 text-white ring-4 ring-red-100 dark:ring-red-950' => $estado === 'activo',
         'border-gray-300 dark:border-gray-700 text-gray-400 dark:text-gray-500' => !in_array($estado, ['completado', 'activo']),
     ])>
         @if ($estado === 'completado')

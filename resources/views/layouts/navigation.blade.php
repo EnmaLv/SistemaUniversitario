@@ -1,26 +1,21 @@
 @php
     $moduloActivo = strtolower(session('modulo_activo', 'general'));
-    $esPsicologia = false;
-    $avatarBg = $esPsicologia ? 'bg-indigo-600 ring-indigo-400' : 'bg-red-600 ring-red-400';
-    $navHoverBg = $esPsicologia ? 'hover:bg-indigo-600/30' : 'hover:bg-[#623739]';
-    $focusRing = $esPsicologia ? 'focus:ring-indigo-500' : 'focus:ring-[#dc2626]';
-    $dropdownBg = $esPsicologia ? 'bg-slate-900/95 border-indigo-900/60' : 'bg-[#352728]/95 border-[#5c2028]';
-    $btnHover = $esPsicologia ? 'hover:bg-indigo-600/20' : 'hover:bg-[#623739]';
-    $badgeBg = $esPsicologia ? 'bg-indigo-600' : 'bg-red-600';
-    $badgeBorder = $esPsicologia ? 'border-slate-900' : 'border-[#352728]';
-    $filterActiveBg = $esPsicologia
-        ? 'bg-indigo-600/30 text-white border-indigo-500/50'
-        : 'bg-[#623739] text-white border-[#5c2028]';
-    $filterInactiveBg = $esPsicologia
-        ? 'text-gray-300 hover:bg-indigo-600/20 border-transparent'
-        : 'text-gray-300 hover:bg-[#623739] border-transparent';
-    $checkIconColor = $esPsicologia ? 'text-indigo-400' : 'text-red-400';
-    $itemHoverBg = $esPsicologia ? 'hover:bg-indigo-600/10' : 'hover:bg-[#623739]/40';
-    $unreadItemBg = $esPsicologia ? 'bg-indigo-600/15' : 'bg-red-950/30';
-    $unreadTimeColor = $esPsicologia ? 'text-indigo-400' : 'text-red-400';
-    $unreadDotBg = $esPsicologia ? 'bg-indigo-500' : 'bg-red-500';
-    $primaryIconBg = $esPsicologia ? 'bg-indigo-500/20' : 'bg-red-500/20';
-    $primaryIconColor = $esPsicologia ? 'text-indigo-400' : 'text-red-400';
+    $avatarBg = 'bg-red-600 ring-red-400';
+    $navHoverBg = 'hover:bg-[#623739]';
+    $focusRing = 'focus:ring-[#dc2626]';
+    $dropdownBg = 'bg-[#352728]/95 border-[#5c2028]';
+    $btnHover = 'hover:bg-[#623739]';
+    $badgeBg = 'bg-red-600';
+    $badgeBorder = 'border-[#352728]';
+    $filterActiveBg = 'bg-[#623739] text-white border-[#5c2028]';
+    $filterInactiveBg = 'text-gray-300 hover:bg-[#623739] border-transparent';
+    $checkIconColor = 'text-red-400';
+    $itemHoverBg = 'hover:bg-[#623739]/40';
+    $unreadItemBg = 'bg-red-950/30';
+    $unreadTimeColor = 'text-red-400';
+    $unreadDotBg = 'bg-red-500';
+    $primaryIconBg = 'bg-red-500/20';
+    $primaryIconColor = 'text-red-400';
     $unreadCount = \App\Models\salud\Notification::obtenerConteoNoLeidas(auth()->id());
     $allNotifications = \App\Models\salud\Notification::obtenerNotificacionesRecientes(auth()->id());
 @endphp
@@ -61,11 +56,11 @@
 
 <nav id="top-navbar" class="relative z-50 border-b border-white/10">
     <div class="w-full px-3 sm:px-6 lg:px-8">
-        <div class="flex justify-between h-16 items-center gap-2">
+        <div class="flex justify-between h-14 sm:h-16 items-center gap-2">
             <div class="flex items-center gap-2 sm:gap-3 min-w-0 overflow-hidden">
                 <button type="button"
                     @click="mobileSidebarOpen = !mobileSidebarOpen; if (mobileSidebarOpen) sidebarOpen = true"
-                    class="lg:hidden inline-flex items-center justify-center p-2 -ms-1 rounded-lg text-gray-200 hover:text-white {{ $navHoverBg }} focus:outline-none transition-colors flex-shrink-0"
+                    class="lg:hidden inline-flex items-center justify-center w-10 h-10 -ms-1 rounded-lg text-gray-200 hover:text-white {{ $navHoverBg }} focus:outline-none transition-colors flex-shrink-0"
                     aria-label="Abrir menú lateral" title="Menú">
                     <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                         <path x-show="!mobileSidebarOpen" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -94,8 +89,8 @@
                 </div>
                 <div class="relative" x-data="{ openNotif: false, optionsOpen: false, filter: 'all' }" @click.away="openNotif = false; optionsOpen = false">
                     <button @click="openNotif = !openNotif"
-                        class="relative p-2 text-gray-200 hover:text-white bg-white/10 {{ $btnHover }} rounded-full transition-all duration-200 focus:outline-none focus:ring-2 {{ $focusRing }}"
-                        title="Notificaciones">
+                        class="relative w-10 h-10 flex items-center justify-center text-gray-200 hover:text-white bg-white/10 {{ $btnHover }} rounded-full transition-all duration-200 focus:outline-none focus:ring-2 {{ $focusRing }}"
+                        title="Notificaciones" aria-label="Notificaciones">
                         <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9">
@@ -114,15 +109,16 @@
                         x-transition:leave="transition ease-in duration-150"
                         x-transition:leave-start="opacity-100 scale-100 translate-y-0"
                         x-transition:leave-end="opacity-0 scale-95 -translate-y-2"
-                        class="absolute -right-12 sm:right-0 mt-3 w-[320px] max-w-[95vw] sm:w-[380px] {{ $dropdownBg }} backdrop-blur-md rounded-2xl shadow-2xl border z-50 overflow-hidden"
+                        class="fixed left-3 right-3 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-3 sm:w-[380px] max-h-[75dvh] flex flex-col {{ $dropdownBg }} backdrop-blur-md rounded-2xl shadow-2xl border z-50 overflow-hidden"
                         style="display: none;">
 
-                        <div class="px-4 pt-4 pb-2 flex items-center justify-between">
+                        <div class="px-4 pt-4 pb-2 flex items-center justify-between flex-shrink-0">
                             <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wider">
                                 Notificaciones</h3>
                             <div class="relative">
                                 <button @click.stop="optionsOpen = !optionsOpen"
-                                    class="p-1.5 text-gray-400 hover:text-white {{ $btnHover }} rounded-full transition">
+                                    class="w-9 h-9 flex items-center justify-center text-gray-400 hover:text-white {{ $btnHover }} rounded-full transition"
+                                    aria-label="Opciones de notificaciones">
                                     <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                                         <path
                                             d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z" />
@@ -145,12 +141,12 @@
                                                 }).then(() => {
                                                     document.querySelectorAll('[data-unread=\'true\']').forEach(el => {
                                                         el.dataset.unread = 'false';
-                                                        el.className = el.className.replace(/bg-(indigo|red|blue)-\S+/g, '');
+                                                        el.className = el.className.replace(/bg-red-\S+/g, '');
                                                         const dot = el.querySelector('.notif-dot');
                                                         if (dot) dot.remove();
                                                         const time = el.querySelector('.notif-time');
                                                         if (time) { 
-                                                            time.classList.remove('text-blue-600', 'text-indigo-600', 'text-red-600', 'text-indigo-400', 'text-red-400', 'font-bold'); 
+                                                            time.classList.remove('text-red-600', 'text-red-400', 'font-bold'); 
                                                             time.classList.add('text-gray-400'); 
                                                         }
                                                         const body = el.querySelector('.notif-body');
@@ -174,7 +170,7 @@
                             </div>
                         </div>
 
-                        <div class="px-4 pb-3 flex gap-2">
+                        <div class="px-4 pb-3 flex gap-2 flex-shrink-0">
                             <button @click.stop="filter = 'all'"
                                 :class="filter === 'all' ? '{{ $filterActiveBg }}' : '{{ $filterInactiveBg }}'"
                                 class="px-4 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap border">
@@ -192,7 +188,7 @@
                         </div>
 
                         <div x-ref="notifList"
-                            class="custom-scrollbar max-h-[400px] overflow-y-auto divide-y divide-white/5 border-t border-white/10">
+                            class="custom-scrollbar flex-1 min-h-0 max-h-[calc(75dvh-110px)] sm:max-h-[400px] overflow-y-auto divide-y divide-white/5 border-t border-white/10">
                             @forelse($allNotifications as $notification)
                                 <a href="{{ route('notifications.read', $notification->id) }}"
                                     data-notif="{{ $notification->id }}"
@@ -335,7 +331,7 @@
                 <x-dropdown align="right" width="48">
                     <x-slot name="trigger">
                         <button
-                            class="group flex items-center gap-2 sm:gap-3 px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-full {{ $navHoverBg }} transition-all border border-white/10 focus:outline-none">
+                            class="group flex items-center gap-2 sm:gap-3 min-h-[40px] px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-full {{ $navHoverBg }} transition-all border border-white/10 focus:outline-none">
                             <div class="hidden sm:block text-right">
                                 <div class="text-sm font-semibold text-white leading-tight">
                                     {{ Auth::user()?->persona?->nombres_per ?? (Auth::user()?->nombres ?? (Auth::user()?->name ?? 'Usuario')) }}

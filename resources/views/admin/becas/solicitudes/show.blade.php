@@ -90,7 +90,7 @@
                         <span
                             class="inline-flex items-center px-2.5 py-1 rounded-lg border text-[10px] font-black uppercase tracking-widest
                             {{ $solicitud->tipo_solicitud_sob === 'nueva'
-    ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-900'
+    ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/30 dark:text-amber-400 dark:border-amber-900'
     : 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/30 dark:text-purple-400 dark:border-purple-900' }}">
                             {{ ucfirst($solicitud->tipo_solicitud_sob) }}
                         </span>
@@ -182,8 +182,8 @@
                                                     $opt = $pregunta->opciones->firstWhere('valor_opb', $v);
                                                 @endphp
                                                 <span class="inline-flex items-center px-2 py-0.5 text-[11px] font-semibold rounded-md
-                                                                bg-sky-50 dark:bg-sky-950/30 text-sky-700 dark:text-sky-400
-                                                                border border-sky-200 dark:border-sky-900">
+                                                                bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-400
+                                                                border border-red-200 dark:border-red-900">
                                                     {{ $opt->etiqueta_opb ?? $v }}
                                                 </span>
                                             @endforeach
@@ -295,7 +295,7 @@
                                 <textarea name="comentario_verificador" id="comentario_verificador" rows="3"
                                     placeholder="Indica el motivo detallado del rechazo..."
                                     style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                    class="w-full px-4 py-2.5 rounded-xl border text-sm font-medium focus:ring-2 focus:ring-sky-500 focus:outline-none"></textarea>
+                                    class="w-full px-4 py-2.5 rounded-xl border text-sm font-medium focus:ring-2 focus:ring-red-500/30 focus:border-red-700 focus:outline-none"></textarea>
                                 @error('comentario_verificador')
                                     <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
                                 @enderror

@@ -4,7 +4,7 @@
     <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="cerrarModalCancelar()"></div>
 
     <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-        class="relative w-full max-w-md rounded-2xl border shadow-xl overflow-hidden">
+        class="relative w-full max-w-md max-h-[90dvh] overflow-y-auto mx-3 rounded-2xl border shadow-xl">
 
         <div class="flex items-center justify-between px-5 py-4 border-b" style="border-color: var(--border-color);">
             <h3 class="flex items-center gap-2 text-base font-extrabold tracking-tight" style="color: var(--text-main);">

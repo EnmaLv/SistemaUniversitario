@@ -41,7 +41,7 @@
                         @enderror
                         @if ($this->esComunidad)
                             <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
-                                <i class="fas fa-info-circle text-sky-500 mr-1"></i> Para menores de 10 años sin cédula propia se acepta documento escolar de 6 a 10 dígitos.
+                                <i class="fas fa-info-circle text-red-600 mr-1"></i> Para menores de 10 años sin cédula propia se acepta documento escolar de 6 a 10 dígitos.
                             </p>
                         @endif
                     </div>
@@ -285,7 +285,7 @@
                         @enderror
                         @if ($esSaludPsico)
                             <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
-                                <i class="fas fa-info-circle text-sky-500 mr-1"></i> Perfiles autorizados: Comunidad universitaria y Obrero.
+                                <i class="fas fa-info-circle text-red-600 mr-1"></i> Perfiles autorizados: Comunidad universitaria y Obrero.
                             </p>
                         @endif
                     </div>
@@ -1093,7 +1093,7 @@
 
                     <div class="mt-3 rounded-xl border px-4 py-2.5 text-xs flex items-center gap-2"
                         style="border-color: var(--border-color); color: var(--text-muted);">
-                        <i class="fas fa-info-circle text-sky-500"></i>
+                        <i class="fas fa-info-circle text-red-600"></i>
                         @if ($isEdit && $estadoAutorizacionFamiliar)
                             <span>
                                 Estado actual de autorización del vínculo:

@@ -21,7 +21,7 @@
 
         @if (!$deshabilitado)
             <button type="button" id="selectAllPermissions"
-                class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-bold hover:border-red-400 hover:text-red-600 transition-all shrink-0"
+                class="w-full lg:w-auto min-h-[40px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-bold hover:border-red-400 hover:text-red-600 transition-all shrink-0"
                 style="border-color: var(--border-color); color: var(--text-main);">
                 <i class="fas fa-check-double text-[10px]"></i>
                 <span>Marcar / desmarcar todo</span>
@@ -34,8 +34,8 @@
             <span class="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
                 <span class="w-3 h-3 rounded ring-2 ring-emerald-400/70 bg-emerald-50 dark:bg-emerald-950/30"></span> Heredado del rol
             </span>
-            <span class="inline-flex items-center gap-1.5 text-blue-700 dark:text-blue-400">
-                <span class="w-3 h-3 rounded ring-2 ring-blue-400/70 bg-blue-50 dark:bg-blue-950/30"></span> Extra (solo este usuario)
+            <span class="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
+                <span class="w-3 h-3 rounded ring-2 ring-amber-400/70 bg-amber-50 dark:bg-amber-950/30"></span> Extra (solo este usuario)
             </span>
             <span class="inline-flex items-center gap-1.5 text-red-700 dark:text-red-400">
                 <span class="w-3 h-3 rounded ring-2 ring-red-400/70 bg-red-50 dark:bg-red-950/30"></span> Bloqueado (quitado al rol)
@@ -119,7 +119,7 @@
                                                         $marcado = $todoMarcado || in_array($pid, $seleccionados, true);
                                                     }
                                                 @endphp
-                                                <label class="perm-caja inline-flex items-center justify-center w-8 h-8 rounded-lg transition-all {{ $deshabilitado ? 'cursor-not-allowed' : 'cursor-pointer' }}"
+                                                <label class="perm-caja inline-flex items-center justify-center w-10 h-10 sm:w-8 sm:h-8 rounded-lg transition-all {{ $deshabilitado ? 'cursor-not-allowed' : 'cursor-pointer' }}"
                                                     title="{{ $permiso->nombre_pmi }}">
                                                     <input type="checkbox"
                                                         class="perm-cell w-4 h-4 rounded border-gray-300 dark:border-gray-600 accent-red-600 focus:ring-2 focus:ring-red-500/30 {{ $deshabilitado ? 'cursor-not-allowed' : 'cursor-pointer' }}"
@@ -172,7 +172,7 @@
         const esUsuario = raiz.dataset.modo === 'usuario';
         const estilos = {
             heredado:  'ring-2 ring-emerald-400/70 bg-emerald-50 dark:bg-emerald-950/30',
-            extra:     'ring-2 ring-blue-400/70 bg-blue-50 dark:bg-blue-950/30',
+            extra:     'ring-2 ring-amber-400/70 bg-amber-50 dark:bg-amber-950/30',
             bloqueado: 'ring-2 ring-red-400/70 bg-red-50 dark:bg-red-950/30',
         };
         const titulos = {

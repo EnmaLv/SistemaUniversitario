@@ -110,14 +110,14 @@
                         
                         {{-- Stock Máximo --}}
                         <div class="rounded-xl border p-4 bg-gray-50 dark:bg-black/20 text-center" style="border-color: var(--border-color);">
-                            <i class="fas fa-arrow-up text-sky-500 mb-2 text-lg"></i>
+                            <i class="fas fa-arrow-up text-red-600 mb-2 text-lg"></i>
                             <p class="text-[11px] font-black uppercase tracking-wider text-gray-500 mb-1">Stock Máx.</p>
                             <p class="text-lg font-black" style="color: var(--text-main);">{{ $producto->stock_maximo_pdt }}</p>
                         </div>
 
                         {{-- Unidad --}}
                         <div class="rounded-xl border p-4 bg-gray-50 dark:bg-black/20 text-center" style="border-color: var(--border-color);">
-                            <i class="fas fa-balance-scale text-indigo-500 mb-2 text-lg"></i>
+                            <i class="fas fa-balance-scale text-amber-600 mb-2 text-lg"></i>
                             <p class="text-[11px] font-black uppercase tracking-wider text-gray-500 mb-1">Unidad</p>
                             <p class="text-lg font-black truncate px-2" style="color: var(--text-main);" title="{{ optional($producto->unidad)->nombre_unm ?? '—' }}">
                                 {{ optional($producto->unidad)->nombre_unm ?? '—' }}

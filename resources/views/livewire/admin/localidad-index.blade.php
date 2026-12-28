@@ -51,7 +51,7 @@
             </div>
             <input type="text" wire:model.live.debounce.300ms="search" placeholder="Buscar localidad..."
                 style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all">
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-700 transition-all">
         </div>
         <div class="flex items-center gap-3 shrink-0">
             <div class="flex items-center gap-2 px-3 py-2 rounded-xl border" style="border-color: var(--border-color);">

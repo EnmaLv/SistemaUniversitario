@@ -22,18 +22,18 @@
         </div>
     </div>
 
-    <div class="flex items-center gap-3 flex-wrap">
+    <div class="grid grid-cols-2 sm:flex w-full md:w-auto items-center gap-2 sm:gap-3">
         {{-- Selector de período --}}
         <div x-data="{ open: false, selected: 'mensual', labels: { semanal: 'Últimos 7 días', mensual: 'Últimos 30 días', semestral: 'Últimos 6 meses', anual: 'Último año', personalizado: 'Personalizado' } }" class="relative z-30">
             <button @click="open = !open" @click.away="open = false"
-                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl {{ $btnClass }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
-                <i class="fas fa-calendar-alt text-xs"></i>
-                <span x-text="labels[selected]">Últimos 30 días</span>
-                <i class="fas fa-chevron-down text-[10px] opacity-70"></i>
+                class="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl {{ $btnClass }} text-white font-bold text-xs sm:text-sm shadow-md active:scale-95 transition-all">
+                <i class="fas fa-calendar-alt text-xs shrink-0"></i>
+                <span class="truncate" x-text="labels[selected]">Últimos 30 días</span>
+                <i class="fas fa-chevron-down text-[10px] opacity-70 shrink-0"></i>
             </button>
             <div x-show="open" x-transition
                 style="display: none; background-color: var(--bg-card); border-color: var(--border-color);"
-                class="absolute right-0 mt-2 w-56 rounded-2xl shadow-xl border overflow-hidden z-50 p-2 space-y-1">
+                class="absolute left-0 sm:left-auto sm:right-0 mt-2 w-56 rounded-2xl shadow-xl border overflow-hidden z-50 p-2 space-y-1">
                 <template x-for="key in ['semanal','mensual','semestral','anual']" :key="key">
                     <button @click="selected = key; open = false; window.comedorApp.cambiarFiltro(key);"
                         class="flex items-center gap-3 p-2.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors text-left w-full"
@@ -56,14 +56,14 @@
             <div x-data="{ openExport: false }" class="relative z-20">
                 <button @click="openExport = !openExport" @click.away="openExport = false"
                     style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
-                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border font-bold text-sm shadow-sm hover:bg-gray-50 dark:hover:bg-gray-800 transition-all">
+                    class="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl border font-bold text-xs sm:text-sm shadow-sm hover:bg-gray-50 dark:hover:bg-gray-800 transition-all">
                     <i class="fas fa-file-export text-xs"></i>
                     <span>Exportar</span>
                     <i class="fas fa-chevron-down text-[10px] opacity-70"></i>
                 </button>
                 <div x-show="openExport" x-transition
                     style="display: none; background-color: var(--bg-card); border-color: var(--border-color);"
-                    class="absolute right-0 mt-2 w-64 rounded-2xl shadow-xl border overflow-hidden z-50 p-2 space-y-1">
+                    class="absolute right-0 mt-2 w-56 sm:w-64 rounded-2xl shadow-xl border overflow-hidden z-50 p-2 space-y-1">
                     <button @click="openExport = false; window.comedorApp.exportar('pdf');"
                         class="flex items-center gap-3 p-2.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors text-left w-full">
                         <div class="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 flex items-center justify-center shrink-0">
@@ -127,90 +127,90 @@
 </div>
 
 {{-- KPIs --}}
-<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8" id="kpiCards">
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 rounded-2xl border shadow-sm text-center">
-        <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Servicios</p>
-        <p class="text-2xl font-black" style="color: var(--text-main);" id="kpiServicios">—</p>
+<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 mb-8" id="kpiCards">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-3 sm:p-4 rounded-2xl border shadow-sm text-center min-w-0">
+        <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1 truncate">Servicios</p>
+        <p class="text-xl sm:text-2xl font-black truncate" style="color: var(--text-main);" id="kpiServicios">—</p>
     </div>
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 rounded-2xl border shadow-sm text-center">
-        <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Personas Atendidas</p>
-        <p class="text-2xl font-black text-red-600 dark:text-red-400" id="kpiPersonas">—</p>
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-3 sm:p-4 rounded-2xl border shadow-sm text-center min-w-0">
+        <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1 truncate">Personas Atendidas</p>
+        <p class="text-xl sm:text-2xl font-black text-red-600 dark:text-red-400 truncate" id="kpiPersonas">—</p>
     </div>
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 rounded-2xl border shadow-sm text-center">
-        <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Porciones Servidas</p>
-        <p class="text-2xl font-black" style="color: var(--text-main);" id="kpiPorciones">—</p>
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-3 sm:p-4 rounded-2xl border shadow-sm text-center min-w-0">
+        <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1 truncate">Porciones Servidas</p>
+        <p class="text-xl sm:text-2xl font-black truncate" style="color: var(--text-main);" id="kpiPorciones">—</p>
     </div>
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 rounded-2xl border shadow-sm text-center">
-        <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Sobrantes</p>
-        <p class="text-2xl font-black text-amber-600 dark:text-amber-400" id="kpiSobrantes">—</p>
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-3 sm:p-4 rounded-2xl border shadow-sm text-center min-w-0">
+        <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1 truncate">Sobrantes</p>
+        <p class="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400 truncate" id="kpiSobrantes">—</p>
     </div>
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 rounded-2xl border shadow-sm text-center">
-        <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Lotes Vencidos</p>
-        <p class="text-2xl font-black text-rose-600 dark:text-rose-400" id="kpiLotesVencidos">—</p>
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-3 sm:p-4 rounded-2xl border shadow-sm text-center min-w-0">
+        <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1 truncate">Lotes Vencidos</p>
+        <p class="text-xl sm:text-2xl font-black text-rose-600 dark:text-rose-400 truncate" id="kpiLotesVencidos">—</p>
     </div>
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 rounded-2xl border shadow-sm text-center">
-        <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Lotes por Vencer</p>
-        <p class="text-2xl font-black text-orange-600 dark:text-orange-400" id="kpiLotesPorVencer">—</p>
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-3 sm:p-4 rounded-2xl border shadow-sm text-center min-w-0">
+        <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1 truncate">Lotes por Vencer</p>
+        <p class="text-xl sm:text-2xl font-black text-orange-600 dark:text-orange-400 truncate" id="kpiLotesPorVencer">—</p>
     </div>
 </div>
 
 {{-- GRÁFICOS FILA 1 --}}
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 sm:p-6 rounded-2xl border shadow-sm w-full min-w-0 overflow-hidden">
         <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Tendencia Semanal de Servicios</h4>
-        <div class="relative" style="height: 280px;"><canvas id="chartFlujo"></canvas></div>
+        <div class="relative w-full min-w-0 h-56 sm:h-72"><canvas id="chartFlujo"></canvas></div>
     </div>
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 sm:p-6 rounded-2xl border shadow-sm w-full min-w-0 overflow-hidden">
         <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Distribución por Hora del Día</h4>
-        <div class="relative" style="height: 280px;"><canvas id="chartHoras"></canvas></div>
+        <div class="relative w-full min-w-0 h-56 sm:h-72"><canvas id="chartHoras"></canvas></div>
     </div>
 </div>
 
 {{-- GRÁFICOS FILA 2 --}}
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 sm:p-6 rounded-2xl border shadow-sm w-full min-w-0 overflow-hidden">
         <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Servicios por PNF</h4>
-        <div class="relative" style="height: 250px;"><canvas id="chartPnf"></canvas></div>
+        <div class="relative w-full min-w-0 h-56 sm:h-64"><canvas id="chartPnf"></canvas></div>
     </div>
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 sm:p-6 rounded-2xl border shadow-sm w-full min-w-0 overflow-hidden">
         <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Género de Comensales</h4>
-        <div class="relative" style="height: 250px;"><canvas id="chartGenero"></canvas></div>
+        <div class="relative w-full min-w-0 h-56 sm:h-64"><canvas id="chartGenero"></canvas></div>
     </div>
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 sm:p-6 rounded-2xl border shadow-sm w-full min-w-0 overflow-hidden">
         <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Estado de Lotes</h4>
-        <div class="relative" style="height: 250px;"><canvas id="chartLotes"></canvas></div>
+        <div class="relative w-full min-w-0 h-56 sm:h-64"><canvas id="chartLotes"></canvas></div>
     </div>
 </div>
 
 {{-- GRÁFICOS FILA 3 --}}
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 sm:p-6 rounded-2xl border shadow-sm w-full min-w-0 overflow-hidden">
         <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Ingredientes Más Usados en Recetas</h4>
-        <div class="relative" style="height: 280px;"><canvas id="chartProductos"></canvas></div>
+        <div class="relative w-full min-w-0 h-56 sm:h-72"><canvas id="chartProductos"></canvas></div>
     </div>
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 sm:p-6 rounded-2xl border shadow-sm w-full min-w-0 overflow-hidden">
         <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Top Recetas (n.º de ingredientes)</h4>
-        <div class="relative" style="height: 280px;"><canvas id="chartRecetas"></canvas></div>
+        <div class="relative w-full min-w-0 h-56 sm:h-72"><canvas id="chartRecetas"></canvas></div>
     </div>
 </div>
 
 {{-- GRÁFICOS FILA 4 --}}
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 sm:p-6 rounded-2xl border shadow-sm w-full min-w-0 overflow-hidden">
         <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Servicios por Día</h4>
-        <div class="relative" style="height: 280px;"><canvas id="chartPorDia"></canvas></div>
+        <div class="relative w-full min-w-0 h-56 sm:h-72"><canvas id="chartPorDia"></canvas></div>
     </div>
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 sm:p-6 rounded-2xl border shadow-sm w-full min-w-0 overflow-hidden">
         <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Sobrantes por Motivo</h4>
-        <div class="relative" style="height: 280px;"><canvas id="chartSobrantes"></canvas></div>
+        <div class="relative w-full min-w-0 h-56 sm:h-72"><canvas id="chartSobrantes"></canvas></div>
     </div>
 </div>
 
 {{-- TABLA DETALLADA --}}
-<div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-6 rounded-2xl border shadow-sm mb-8">
+<div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 sm:p-6 rounded-2xl border shadow-sm mb-8">
     <h4 class="text-xs font-black uppercase tracking-wider mb-4 text-gray-500 dark:text-gray-400">Métricas Detalladas</h4>
     <div class="overflow-x-auto">
-        <table class="w-full text-left" id="tablaMetricas">
+        <table class="no-mobile-cards w-full text-left" id="tablaMetricas">
             <thead>
                 <tr class="border-b border-gray-100 dark:border-gray-800">
                     <th class="pb-3 text-[10px] font-black text-gray-400 uppercase tracking-wider">Métrica</th>

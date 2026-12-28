@@ -46,26 +46,26 @@
     @endforeach
 </div>
 
-<div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 rounded-2xl border shadow-sm text-center">
-        <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Eventos hoy</p>
-        <p class="text-2xl font-black" style="color: var(--text-main);">{{ $hoyEventos->count() }}</p>
+<div class="grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-4 mb-8">
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-3 sm:p-4 rounded-2xl border shadow-sm text-center min-w-0">
+        <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1 truncate">Eventos hoy</p>
+        <p class="text-xl sm:text-2xl font-black truncate" style="color: var(--text-main);">{{ $hoyEventos->count() }}</p>
     </div>
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 rounded-2xl border shadow-sm text-center">
-        <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Préstamos activos</p>
-        <p class="text-2xl font-black text-sky-600">{{ $activos->count() }}</p>
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-3 sm:p-4 rounded-2xl border shadow-sm text-center min-w-0">
+        <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1 truncate">Préstamos activos</p>
+        <p class="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 truncate">{{ $activos->count() }}</p>
     </div>
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 rounded-2xl border shadow-sm text-center">
-        <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Préstamos vencidos</p>
-        <p class="text-2xl font-black {{ $vencidos->isNotEmpty() ? 'text-red-600' : '' }}" style="{{ $vencidos->isEmpty() ? 'color: var(--text-main);' : '' }}">{{ $vencidos->count() }}</p>
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-3 sm:p-4 rounded-2xl border shadow-sm text-center min-w-0">
+        <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1 truncate">Préstamos vencidos</p>
+        <p class="text-xl sm:text-2xl font-black truncate {{ $vencidos->isNotEmpty() ? 'text-red-600' : '' }}" style="{{ $vencidos->isEmpty() ? 'color: var(--text-main);' : '' }}">{{ $vencidos->count() }}</p>
     </div>
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-4 rounded-2xl border shadow-sm text-center">
-        <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Sanciones activas</p>
-        <p class="text-2xl font-black {{ $sanciones->isNotEmpty() ? 'text-amber-600' : '' }}" style="{{ $sanciones->isEmpty() ? 'color: var(--text-main);' : '' }}">{{ $sanciones->count() }}</p>
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="p-3 sm:p-4 rounded-2xl border shadow-sm text-center min-w-0">
+        <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1 truncate">Sanciones activas</p>
+        <p class="text-xl sm:text-2xl font-black truncate {{ $sanciones->isNotEmpty() ? 'text-amber-600' : '' }}" style="{{ $sanciones->isEmpty() ? 'color: var(--text-main);' : '' }}">{{ $sanciones->count() }}</p>
     </div>
-    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="col-span-2 md:col-span-1 p-4 rounded-2xl border shadow-sm text-center">
-        <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1">Productos por reponer</p>
-        <p class="text-2xl font-black {{ $alertasStock > 0 ? 'text-red-600' : '' }}" style="{{ $alertasStock === 0 ? 'color: var(--text-main);' : '' }}">{{ $alertasStock }}</p>
+    <div style="background-color: var(--bg-card); border-color: var(--border-color);" class="col-span-2 md:col-span-1 p-3 sm:p-4 rounded-2xl border shadow-sm text-center min-w-0">
+        <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1 truncate">Productos por reponer</p>
+        <p class="text-xl sm:text-2xl font-black truncate {{ $alertasStock > 0 ? 'text-red-600' : '' }}" style="{{ $alertasStock === 0 ? 'color: var(--text-main);' : '' }}">{{ $alertasStock }}</p>
     </div>
 </div>
 
@@ -122,7 +122,7 @@
                         <p class="truncate text-sm font-bold" style="color: var(--text-main);"><i class="fas {{ $prestamo->esDeOficina() ? 'fa-pen' : 'fa-futbol' }} mr-1 text-xs" style="color: var(--text-muted);"></i>{{ $prestamo->resumenProductos() }}</p>
                         <p class="text-xs" style="color: var(--text-muted);">{{ $nombrePersona($prestamo->persona) }} · devolver el {{ $prestamo->fecha_devolucion_esperada_prd?->format('d/m/Y h:i A') }}</p>
                     </a>
-                    <span class="shrink-0 rounded-lg px-2 py-1 text-[10px] font-extrabold uppercase {{ $vencido ? 'bg-red-100 text-red-700' : 'bg-sky-100 text-sky-700' }}">{{ $vencido ? 'Vencido' : 'Activo' }}</span>
+                    <span class="shrink-0 rounded-lg px-2 py-1 text-[10px] font-extrabold uppercase {{ $vencido ? 'bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' }}">{{ $vencido ? 'Vencido' : 'Activo' }}</span>
                 </li>
             @empty
                 <li class="px-5 py-8 text-center text-sm" style="color: var(--text-muted);">No hay nada prestado en este momento.</li>
@@ -163,7 +163,7 @@
             @endif
         </div>
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
+            <table class="no-mobile-cards w-full min-w-[440px] text-left text-sm">
                 <thead>
                     <tr class="border-b text-[11px] font-black uppercase tracking-wider" style="border-color: var(--border-color); color: var(--text-muted);">
                         <th class="px-5 py-2">Producto</th>

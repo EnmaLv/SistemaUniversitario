@@ -51,7 +51,7 @@
                     </p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto shrink-0">
                     @if ($vigente && \Illuminate\Support\Facades\Route::has('admin.deportes.torneos.delegaciones.importar'))
                         @canRoute('admin.deportes.torneos.delegaciones.importar')
                         <button type="button" @click="modalDelegacion = true"
@@ -77,7 +77,7 @@
                             <button type="submit"
                                 class="inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-bold transition-colors hover:opacity-80"
                                 style="background-color:var(--bg-card);border-color:var(--border-color);color:var(--text-main);">
-                                <i class="fas fa-clipboard-check text-xs text-sky-600 dark:text-sky-400"></i> Tomar asistencia
+                                <i class="fas fa-clipboard-check text-xs text-red-700 dark:text-red-400"></i> Tomar asistencia
                             </button>
                         </form>
                         @endcanRoute
@@ -86,7 +86,7 @@
                         <a href="{{ route('admin.deportes.asistencia.index', ['q' => $torneo->nombre_tde]) }}"
                             class="inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-bold transition-colors hover:opacity-80"
                             style="background-color:var(--bg-card);border-color:var(--border-color);color:var(--text-main);">
-                            <i class="fas fa-clipboard-check text-xs text-sky-600 dark:text-sky-400"></i> Asistencia
+                            <i class="fas fa-clipboard-check text-xs text-red-700 dark:text-red-400"></i> Asistencia
                         </a>
                         @endcanRoute
                     @endif
@@ -241,7 +241,7 @@
                                     <div class="flex flex-wrap items-center gap-2">
                                         <h3 class="text-sm font-extrabold" style="color:var(--text-main);">{{ $equipo->nombre_equipo_etd }}</h3>
                                         @if ($equipo->universidad)
-                                            <span class="rounded-md bg-sky-100 px-2 py-0.5 text-[10px] font-extrabold uppercase text-sky-800 dark:bg-sky-950/50 dark:text-sky-300">
+                                            <span class="rounded-md bg-red-50 px-2 py-0.5 text-[10px] font-extrabold uppercase text-red-800 dark:bg-red-950/40 dark:text-red-300">
                                                 {{ $equipo->universidad->siglas_uni ?: $equipo->universidad->nombre_uni }}
                                             </span>
                                         @endif
@@ -282,7 +282,7 @@
                                             <span class="font-semibold">{{ trim(($integrante->persona?->nombres_per ?? '') . ' ' . ($integrante->persona?->apellidos_per ?? '')) }}</span>
                                             <span class="text-[11px]" style="color:var(--text-muted);">{{ $integrante->persona?->cedula_per }}</span>
                                             @if ($infoExterno?->universidad)
-                                                <span class="rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-bold text-sky-700 dark:bg-sky-950/40 dark:text-sky-300" title="{{ $infoExterno->carrera_externa_pue }}">
+                                                <span class="rounded bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-red-800 dark:bg-red-950/40 dark:text-red-300" title="{{ $infoExterno->carrera_externa_pue }}">
                                                     {{ $infoExterno->universidad->siglas_uni ?: 'Ext.' }}
                                                 </span>
                                             @endif
@@ -335,7 +335,7 @@
             <div x-show="modalDelegacion" x-cloak
                 class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
                 @click.self="modalDelegacion = false">
-                <div class="w-full max-w-2xl rounded-2xl border shadow-2xl overflow-hidden"
+                <div class="w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-2xl border shadow-2xl"
                     style="background-color:var(--bg-card);border-color:var(--border-color);">
                     <div class="flex items-start justify-between gap-4 border-b p-5" style="border-color:var(--border-color);">
                         <div>

@@ -1,5 +1,5 @@
 @if ($pacientes->isEmpty())
-    <div class="bg-white dark:bg-gray-800 rounded-[32px] border-2 border-dashed border-slate-200 dark:border-gray-700 p-16 text-center shadow-sm">
+    <div class="bg-white dark:bg-gray-800 rounded-[32px] border-2 border-dashed border-slate-200 dark:border-gray-700 p-8 sm:p-16 text-center shadow-sm">
         <div class="w-20 h-20 bg-slate-50 dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-6">
             <svg class="w-10 h-10 text-slate-300 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
         </div>
@@ -23,7 +23,7 @@
                 $fechaCita = $paciente->primera_cita ? \Carbon\Carbon::parse($paciente->primera_cita)->format('d/m/Y') : 'No disponible';
                 $edad = $perfil->fecha_nacimiento ? \Carbon\Carbon::parse($perfil->fecha_nacimiento)->age : 'No disponible';
             @endphp
-            <button type="button" class="open-patient-modal w-full p-4 bg-white dark:bg-gray-800 rounded-2xl border border-slate-100 dark:border-gray-700 shadow-sm hover:shadow-md hover:bg-slate-50 dark:hover:bg-gray-700 transition-all cursor-pointer text-left"
+            <button type="button" class="open-patient-modal w-full min-h-[44px] p-4 bg-white dark:bg-gray-800 rounded-2xl border border-slate-100 dark:border-gray-700 shadow-sm hover:shadow-md hover:bg-slate-50 dark:hover:bg-gray-700 transition-all cursor-pointer text-left"
                 data-patient-type="user"
                 data-patient-name="{{ $paciente->name }}"
                 data-patient-email="{{ $paciente->email ?? 'No disponible' }}"
@@ -43,7 +43,7 @@
                 data-patient-photo="{{ $hasPhoto ? route('media.profile_photos', basename($photoPath)) : '' }}"
             >
                 <div class="flex items-center gap-4">
-                    <div class="w-12 h-12 rounded-full overflow-hidden bg-gradient-to-br from-sky-600 to-indigo-700 flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-sky-200 dark:shadow-sky-900/30">
+                    <div class="w-12 h-12 shrink-0 rounded-full overflow-hidden bg-gradient-to-br from-red-700 to-red-900 flex items-center justify-center text-white font-bold text-lg shadow-md shadow-red-200 dark:shadow-red-900/30">
                         @if($hasPhoto)
                             <img src="{{ route('media.profile_photos', basename($photoPath)) }}" alt="{{ $nombreCompleto }}" class="w-full h-full object-cover">
                         @else

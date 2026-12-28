@@ -10,17 +10,28 @@
     $espaciosPorSede = $espacios->groupBy(fn ($e) => $e->sede?->nombre_sed ?: 'Sin sede');
     $soloOcupadosInicial = $eventos->isNotEmpty() && $filas->count() > 4 && ! $espacioId;
     $diasConEventos = collect($dias)->filter(fn ($d) => ($eventosPorDia[$d['clave']] ?? collect())->isNotEmpty())->values();
+    $diaHoy = collect($dias)->firstWhere('hoy', true);
+    $diaInicialMovil = $diaHoy ? $diaHoy['clave'] : 'todos';
+    $conteoEventosPorDia = collect($dias)->mapWithKeys(fn ($d) => [$d['clave'] => ($eventosPorDia[$d['clave']] ?? collect())->count()]);
 @endphp
 <x-app-layout>
     <div class="pt-6 pb-12 min-h-[calc(100vh-4rem)]"
         x-data="{
             vista: localStorage.getItem('deportes_horarios_vista') || 'agenda',
             soloOcupados: {{ $soloOcupadosInicial ? 'true' : 'false' }},
+            diaFiltro: @js($diaInicialMovil),
+            esEscritorio: window.innerWidth >= 1024,
+            conteosDia: @js($conteoEventosPorDia),
             setVista(v) {
                 this.vista = v;
                 localStorage.setItem('deportes_horarios_vista', v);
+            },
+            hayEventosEnDiaFiltro() {
+                if (this.diaFiltro === 'todos') return {{ $diasConEventos->isNotEmpty() ? 'true' : 'false' }};
+                return Number(this.conteosDia[this.diaFiltro] || 0) > 0;
             }
-        }">
+        }"
+        @resize.window="esEscritorio = window.innerWidth >= 1024">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
             @include('components.alert')
@@ -35,20 +46,20 @@
                     </p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-3">
+                <div class="grid grid-cols-2 sm:flex w-full sm:w-auto items-center gap-2 sm:gap-3">
                     @canRoute('admin.deportes.maestros.horarios.exportarPdf')
                         <a href="{{ route('admin.deportes.maestros.horarios.exportarPdf', array_merge(['semana' => $lunes->format('Y-m-d')], $filtros)) }}" target="_blank"
-                            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-bold text-sm shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 active:scale-95 transition-all">
+                            class="min-h-[42px] inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-bold text-xs sm:text-sm shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 active:scale-95 transition-all">
                             <i class="fas fa-file-pdf text-red-600"></i>
-                            <span>Exportar PDF</span>
+                            <span class="truncate">Exportar PDF</span>
                         </a>
                     @endcanRoute
 
                     @canRoute('admin.deportes.calendarios.create')
                         <a href="{{ route('admin.deportes.calendarios.create') }}"
-                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                            class="min-h-[42px] inline-flex items-center justify-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-xs sm:text-sm shadow-md active:scale-95 transition-all">
                             <i class="fas fa-plus text-xs"></i>
-                            <span>Crear actividad</span>
+                            <span class="truncate">Crear actividad</span>
                         </a>
                     @endcanRoute
                 </div>
@@ -87,7 +98,7 @@
                     <form method="GET" action="{{ route('admin.deportes.maestros.horarios.index') }}" class="flex-1 sm:flex-none">
                         <input type="hidden" name="semana" value="{{ $lunes->format('Y-m-d') }}">
                         <select name="epd_id" onchange="this.form.submit()"
-                            class="w-full sm:w-56 rounded-xl border px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+                            class="w-full sm:w-56 min-h-[40px] rounded-xl border px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-700 transition-all"
                             style="{{ $estiloCampo }}">
                             <option value="">Todos los espacios</option>
                             @if ($variasSedes)
@@ -125,19 +136,19 @@
                         </div>
                     @endif
 
-                    <div class="hidden lg:inline-flex items-center rounded-xl border p-0.5" style="border-color: var(--border-color);">
+                    <div class="inline-flex w-full sm:w-auto items-center rounded-xl border p-0.5" style="border-color: var(--border-color);">
                         <button type="button" @click="setVista('agenda')"
                             :class="vista === 'agenda'
                                 ? 'bg-red-800 text-white shadow-sm'
                                 : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'"
-                            class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all">
+                            class="flex-1 sm:flex-none min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all">
                             Agenda
                         </button>
                         <button type="button" @click="setVista('cuadricula')"
                             :class="vista === 'cuadricula'
                                 ? 'bg-red-800 text-white shadow-sm'
                                 : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'"
-                            class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all">
+                            class="flex-1 sm:flex-none min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all">
                             Cuadrícula
                         </button>
                     </div>
@@ -150,7 +161,7 @@
                 </span>
                 <div class="flex flex-wrap items-center gap-4">
                     <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-700"></span> Una sola vez</span>
-                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span> Recurrente</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span> Recurrente</span>
                     <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Torneo</span>
                 </div>
             </div>
@@ -164,10 +175,47 @@
                 </div>
             @else
                 {{-- Vista Agenda (limpia por día, por defecto y en móvil) --}}
-                <div x-show="vista === 'agenda' || window.innerWidth < 1024" class="space-y-3">
+                <div x-show="vista === 'agenda'" class="space-y-3">
+                    {{-- Filtro rápido de día por píldoras horizontales deslizables en móvil/tablet (< 1024px) --}}
+                    <div class="lg:hidden -mx-4 px-4 overflow-x-auto pb-1">
+                        <div class="inline-flex items-center gap-1.5 min-w-max">
+                            <button type="button" @click="diaFiltro = 'todos'"
+                                :class="diaFiltro === 'todos'
+                                    ? 'bg-red-800 text-white border-red-800 shadow-sm'
+                                    : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5'"
+                                :style="diaFiltro === 'todos' ? '' : 'background-color: var(--bg-card); border-color: var(--border-color);'"
+                                class="min-h-[38px] px-3.5 py-1.5 rounded-full border text-xs font-extrabold transition-all whitespace-nowrap inline-flex items-center gap-1.5">
+                                <span>Todos</span>
+                                <span class="px-1.5 py-0.5 rounded-full text-[10px]"
+                                    :class="diaFiltro === 'todos' ? 'bg-white/20 text-white' : 'bg-gray-100 dark:bg-white/10 text-gray-500 dark:text-gray-400'">
+                                    {{ $eventos->count() }}
+                                </span>
+                            </button>
+
+                            @foreach ($dias as $dia)
+                                @php $totalDia = ($eventosPorDia[$dia['clave']] ?? collect())->count(); @endphp
+                                <button type="button" @click="diaFiltro = '{{ $dia['clave'] }}'"
+                                    :class="diaFiltro === '{{ $dia['clave'] }}'
+                                        ? 'bg-red-800 text-white border-red-800 shadow-sm'
+                                        : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5'"
+                                    :style="diaFiltro === '{{ $dia['clave'] }}' ? '' : 'background-color: var(--bg-card); border-color: var(--border-color);'"
+                                    class="min-h-[38px] px-3 py-1.5 rounded-full border text-xs font-bold transition-all whitespace-nowrap inline-flex items-center gap-1.5">
+                                    <span>{{ mb_substr($dia['nombre'], 0, 3) }}</span>
+                                    <span class="text-[10px] opacity-80">{{ $dia['fecha']->format('d') }}</span>
+                                    @if ($totalDia > 0)
+                                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold"
+                                            :class="diaFiltro === '{{ $dia['clave'] }}' ? 'bg-white/20 text-white' : 'bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300'">
+                                            {{ $totalDia }}
+                                        </span>
+                                    @endif
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+
                     @if ($diasConEventos->isEmpty())
                         <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-                            class="rounded-2xl border p-12 text-center shadow-sm text-gray-400 dark:text-gray-500">
+                            class="rounded-2xl border p-8 sm:p-12 text-center shadow-sm text-gray-400 dark:text-gray-500">
                             <i class="fas fa-calendar-check text-3xl mb-3 block text-gray-300 dark:text-gray-700"></i>
                             <p class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-main);">
                                 Todos los espacios están libres esta semana
@@ -177,11 +225,25 @@
                             </p>
                         </div>
                     @else
+                        <div x-show="!esEscritorio && !hayEventosEnDiaFiltro()" x-cloak
+                            style="background-color: var(--bg-card); border-color: var(--border-color);"
+                            class="rounded-2xl border p-8 text-center shadow-sm text-gray-400 dark:text-gray-500">
+                            <i class="fas fa-calendar-day text-2xl mb-2 block text-gray-300 dark:text-gray-700"></i>
+                            <p class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-main);">
+                                Sin actividades programadas para este día
+                            </p>
+                            <button type="button" @click="diaFiltro = 'todos'"
+                                class="mt-3 min-h-[38px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-bold transition-all">
+                                Ver toda la semana
+                            </button>
+                        </div>
+
                         @foreach ($diasConEventos as $dia)
                             @php $delDia = $eventosPorDia[$dia['clave']] ?? collect(); @endphp
-                            <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                            <div x-show="esEscritorio || diaFiltro === 'todos' || diaFiltro === '{{ $dia['clave'] }}'"
+                                style="background-color: var(--bg-card); border-color: var(--border-color);"
                                 class="rounded-2xl border shadow-sm overflow-hidden">
-                                <div class="px-5 py-3 border-b flex items-center justify-between {{ $dia['hoy'] ? 'bg-red-50/60 dark:bg-red-950/20' : 'bg-gray-50/50 dark:bg-black/20' }}"
+                                <div class="px-4 sm:px-5 py-3 border-b flex items-center justify-between {{ $dia['hoy'] ? 'bg-red-50/60 dark:bg-red-950/20' : 'bg-gray-50/50 dark:bg-black/20' }}"
                                     style="border-color: var(--border-color);">
                                     <div class="flex items-center gap-2.5">
                                         <span class="text-sm font-extrabold" style="color: var(--text-main);">
@@ -206,17 +268,17 @@
                                                 : route('admin.deportes.calendarios.show', $evento->actividad->id_cld);
                                             $puntoColor = $evento->torneo
                                                 ? 'bg-amber-500'
-                                                : ($evento->actividad->esRecurrente() ? 'bg-sky-500' : 'bg-red-700');
+                                                : ($evento->actividad->esRecurrente() ? 'bg-emerald-600' : 'bg-red-700');
                                             $badgeTipo = $evento->torneo
                                                 ? ['Torneo', 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-900']
                                                 : ($evento->actividad->esRecurrente()
-                                                    ? ['Recurrente', 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-900']
+                                                    ? ['Recurrente', 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900']
                                                     : ['Una sola vez', 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-900']);
                                             $espacioObj = $evento->bloque->detalleDeporte?->espacioDeportivo ?? $evento->bloque->espacio;
                                             $sedeEspacio = $espacioObj?->sede?->nombre_sed;
                                         @endphp
                                         <a href="{{ $urlEvento }}"
-                                            class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center gap-3 hover:bg-gray-50/70 dark:hover:bg-white/[0.02] transition-colors group">
+                                            class="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 hover:bg-gray-50/70 dark:hover:bg-white/[0.02] transition-colors group">
                                             <div class="flex items-center gap-2.5 sm:w-44 shrink-0">
                                                 <span class="w-2.5 h-2.5 rounded-full shrink-0 {{ $puntoColor }}"></span>
                                                 <span class="text-xs font-extrabold whitespace-nowrap" style="color: var(--text-main);">
@@ -233,7 +295,7 @@
                                                 </p>
                                             </div>
 
-                                            <div class="flex items-center gap-3 shrink-0">
+                                            <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
                                                 <span class="inline-flex items-center px-2.5 py-1 rounded-lg border text-[10px] font-black uppercase {{ $badgeTipo[1] }}">
                                                     {{ $badgeTipo[0] }}
                                                 </span>
@@ -250,9 +312,14 @@
                 {{-- Vista Cuadrícula Semanal (despejada, sin texto "Libre" repetido) --}}
                 <div x-show="vista === 'cuadricula'" x-cloak
                     style="background-color: var(--bg-card); border-color: var(--border-color);"
-                    class="hidden lg:block rounded-2xl border shadow-sm overflow-hidden">
+                    class="rounded-2xl border shadow-sm overflow-hidden">
+                    <div class="lg:hidden px-4 py-2 border-b bg-red-50/60 dark:bg-red-950/20 text-[11px] font-bold text-red-800 dark:text-red-300 flex items-center gap-2"
+                        style="border-color: var(--border-color);">
+                        <i class="fas fa-arrows-left-right"></i>
+                        <span>Desliza horizontalmente para ver los 7 días de la semana</span>
+                    </div>
                     <div class="overflow-x-auto" id="printArea">
-                        <table class="w-full table-fixed border-collapse text-left">
+                        <table class="no-mobile-cards w-full min-w-[780px] table-fixed border-collapse text-left">
                             <thead>
                                 <tr class="bg-gray-50/50 dark:bg-black/20 border-b border-gray-100 dark:border-gray-800 text-[12px] font-black uppercase tracking-wider">
                                     <th class="w-48 px-5 py-3.5 text-left">Espacio</th>
@@ -290,7 +357,7 @@
                                                         $estiloPill = $evento->torneo
                                                             ? 'border-amber-500 bg-amber-50/80 dark:bg-amber-950/30 hover:bg-amber-100/80'
                                                             : ($evento->actividad->esRecurrente()
-                                                                ? 'border-sky-500 bg-sky-50/80 dark:bg-sky-950/30 hover:bg-sky-100/80'
+                                                                ? 'border-emerald-600 bg-emerald-50/80 dark:bg-emerald-950/30 hover:bg-emerald-100/80'
                                                                 : 'border-red-700 bg-red-50/80 dark:bg-red-950/30 hover:bg-red-100/80');
                                                         $horaCorta = $evento->bloque->horaInicio('g:i') . '–' . $evento->bloque->horaFin('g:i A');
                                                         $tooltip = $evento->bloque->horaInicio('g:i A') . ' - ' . $evento->bloque->horaFin('g:i A') . ' · ' . $evento->disciplina . ' · ' . $evento->nombre;

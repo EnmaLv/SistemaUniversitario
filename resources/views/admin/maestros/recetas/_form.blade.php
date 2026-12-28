@@ -203,11 +203,11 @@
                         <span>Cantidad / Unidad</span>
                     </div>
 
-                    <ul id="listaProductos" class="max-h-[380px] overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800/60">
+                    <ul id="listaProductos" class="max-h-[420px] overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800/60">
                         @forelse ($items as $item)
-                            <li class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 transition-colors"
+                            <li class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 p-3 sm:px-4 sm:py-3 items-center transition-colors"
                                 data-prod-id="{{ $item['producto_id'] }}">
-                                <div class="flex items-center gap-3 min-w-0">
+                                <div class="sm:col-span-5 flex items-center gap-3 min-w-0">
                                     <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-black/20 text-red-700 dark:text-red-400">
                                         <i class="fas fa-carrot text-xs"></i>
                                     </div>
@@ -219,15 +219,15 @@
                                     </div>
                                 </div>
 
-                                <div class="flex items-center gap-2 shrink-0">
+                                <div class="sm:col-span-7 grid grid-cols-12 gap-2 items-center">
                                     <input type="hidden" name="producto_id[]" value="{{ $item['producto_id'] }}">
                                     <input type="number" step="any" min="0.0001" required
                                         name="cantidad_porcion_rci[]" value="{{ $item['cantidad'] }}"
                                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                        class="w-24 px-2.5 py-1.5 rounded-lg border text-xs font-bold text-right focus:outline-none focus:ring-2 focus:ring-red-500">
+                                        class="col-span-4 w-full min-h-[40px] sm:min-h-0 px-2.5 py-2 sm:py-1.5 rounded-lg border text-xs font-bold text-right focus:outline-none focus:ring-2 focus:ring-red-500">
                                     <select name="unidad_id[]" required
                                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                        class="w-32 px-2.5 py-1.5 rounded-lg border text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-red-500">
+                                        class="col-span-6 w-full min-h-[40px] sm:min-h-0 px-2.5 py-2 sm:py-1.5 rounded-lg border text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-red-500">
                                         @foreach ($unidades as $u)
                                             <option value="{{ $u->id_unm }}" {{ (string) $item['unidad_id'] === (string) $u->id_unm ? 'selected' : '' }}>
                                                 {{ $u->nombre_unm }}
@@ -235,7 +235,7 @@
                                         @endforeach
                                     </select>
                                     <button type="button"
-                                        class="remove-item w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-950/50 transition-colors"
+                                        class="remove-item col-span-2 w-full h-10 sm:h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-950/50 transition-colors"
                                         title="Quitar ingrediente">
                                         <i class="fas fa-trash-alt text-xs"></i>
                                     </button>
@@ -252,15 +252,15 @@
             </div>
         </div>
 
-        <div class="mt-8 pt-5 border-t flex items-center justify-end gap-3"
+        <div class="mt-8 pt-5 border-t flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3"
             style="border-color: var(--border-color);">
             <a href="{{ route('admin.maestros.recetas.index') }}"
-                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border text-sm font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
+                class="w-full sm:w-auto min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border text-sm font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
                 style="border-color: var(--border-color); color: var(--text-main);">
                 Cancelar
             </a>
             <button type="submit"
-                class="rd-submit-btn inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                class="rd-submit-btn w-full sm:w-auto min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                 <i class="fas fa-check text-xs"></i>
                 <span>{{ $esEdicion ? 'Actualizar Receta' : 'Guardar Receta' }}</span>
             </button>
@@ -307,10 +307,10 @@
             ).join('');
 
             const li = document.createElement('li');
-            li.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 transition-colors';
+            li.className = 'grid grid-cols-1 sm:grid-cols-12 gap-2.5 p-3 sm:px-4 sm:py-3 items-center transition-colors';
             li.dataset.prodId = String(prodId);
             li.innerHTML = `
-                <div class="flex items-center gap-3 min-w-0">
+                <div class="sm:col-span-5 flex items-center gap-3 min-w-0">
                     <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-black/20 text-red-700 dark:text-red-400">
                         <i class="fas fa-carrot text-xs"></i>
                     </div>
@@ -319,19 +319,19 @@
                         <div class="text-[11px] text-gray-400">Por porción</div>
                     </div>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
+                <div class="sm:col-span-7 grid grid-cols-12 gap-2 items-center">
                     <input type="hidden" name="producto_id[]" value="${esc(prodId)}">
                     <input type="number" step="any" min="0.0001" required
                         name="cantidad_porcion_rci[]" value="${esc(cantidad)}"
                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                        class="w-24 px-2.5 py-1.5 rounded-lg border text-xs font-bold text-right focus:outline-none focus:ring-2 focus:ring-red-500">
+                        class="col-span-4 w-full min-h-[40px] sm:min-h-0 px-2.5 py-2 sm:py-1.5 rounded-lg border text-xs font-bold text-right focus:outline-none focus:ring-2 focus:ring-red-500">
                     <select name="unidad_id[]" required
                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                        class="w-32 px-2.5 py-1.5 rounded-lg border text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-red-500">
+                        class="col-span-6 w-full min-h-[40px] sm:min-h-0 px-2.5 py-2 sm:py-1.5 rounded-lg border text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-red-500">
                         ${optionsHtml}
                     </select>
                     <button type="button"
-                        class="remove-item w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-950/50 transition-colors"
+                        class="remove-item col-span-2 w-full h-10 sm:h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-950/50 transition-colors"
                         title="Quitar ingrediente">
                         <i class="fas fa-trash-alt text-xs"></i>
                     </button>

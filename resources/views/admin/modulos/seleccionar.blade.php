@@ -6,18 +6,14 @@
     $moduloActivo = session('modulo_activo', 'general');
     $esPsicologia = in_array($moduloActivo, ['psicologia', 'salud']);
 
-    $headerGradient = $esPsicologia
-        ? 'from-blue-600 via-indigo-700 to-slate-900'
-        : 'from-[var(--color-primary,#c52222)] to-[var(--color-tertiary,#800000)]';
+    $headerGradient = 'from-[var(--color-primary,#c52222)] to-[var(--color-tertiary,#800000)]';
 
-    $primaryColor = $esPsicologia ? '#2563eb' : 'var(--color-primary, #dc2626)';
-    $badgeBg = $esPsicologia ? 'bg-blue-600' : 'bg-red-600';
-    $iconBg = $esPsicologia
-        ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400'
-        : 'bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400';
-    $textAccent = $esPsicologia ? 'text-indigo-600 dark:text-indigo-400' : 'text-red-600 dark:text-red-400';
-    $hoverBorder = $esPsicologia ? 'hover:border-indigo-500/50' : 'hover:border-red-500/50';
-    $ringActive = $esPsicologia ? 'ring-2 ring-indigo-500/30' : 'ring-2 ring-red-500/30';
+    $primaryColor = 'var(--color-primary, #dc2626)';
+    $badgeBg = 'bg-red-700';
+    $iconBg = 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400';
+    $textAccent = 'text-red-700 dark:text-red-400';
+    $hoverBorder = 'hover:border-red-500/50';
+    $ringActive = 'ring-2 ring-red-500/30';
 
     $moduloConfig = [
         'administracion' => ['icon' => 'fas fa-cog'],
@@ -41,8 +37,8 @@
 
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 relative z-10">
                 <div>
-                    <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight flex items-center gap-3 m-0">
-                        <i class="fas fa-layer-group"></i> Módulos del Sistema
+                    <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight m-0">
+                        Módulos del Sistema
                     </h1>
                     <p class="mt-2 mb-0 text-base opacity-95">
                         Selecciona el módulo que deseas gestionar durante la sesión actual haciendo clic directamente

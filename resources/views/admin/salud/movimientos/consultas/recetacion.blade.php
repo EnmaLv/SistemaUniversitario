@@ -78,7 +78,7 @@
                             x-transition:leave="transition ease-in duration-100"
                             x-transition:leave-start="opacity-100 translate-y-0"
                             x-transition:leave-end="opacity-0 -translate-y-2"
-                            class="absolute right-0 top-full mt-2 cx-card p-4 w-72 z-50 shadow-xl">
+                            class="absolute right-0 top-full mt-2 cx-card p-4 w-[calc(100vw-2rem)] max-w-xs sm:w-72 z-50 shadow-xl">
                             <div class="flex items-baseline justify-between mb-2">
                                 <h3 class="text-sm font-semibold cx-text">Para continuar</h3>
                                 <span class="text-xs font-semibold tabular-nums"
@@ -249,7 +249,7 @@
                                     :aria-label="`Quitar medicamento ${index + 1}`"
                                     :title="detalles.length === 1 ? 'La receta necesita al menos un medicamento' :
                                         'Quitar medicamento'"
-                                    class="mt-6 w-9 h-9 flex items-center justify-center rounded-lg cx-faint hover:!opacity-100 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:!opacity-25 disabled:hover:bg-transparent disabled:hover:text-inherit disabled:cursor-not-allowed transition-colors shrink-0">
+                                    class="mt-6 w-10 h-10 flex items-center justify-center rounded-lg cx-faint hover:!opacity-100 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:!opacity-25 disabled:hover:bg-transparent disabled:hover:text-inherit disabled:cursor-not-allowed transition-colors shrink-0">
                                     <i class="fas fa-trash-can text-sm" aria-hidden="true"></i>
                                 </button>
                             </div>

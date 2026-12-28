@@ -380,7 +380,7 @@
                         <div x-show="showModal" style="display: none;"
                             class="fixed inset-0 z-[100] flex items-center justify-center bg-gray-900/50 backdrop-blur-sm p-4">
                             <div style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
-                                class="rounded-2xl p-6 shadow-2xl max-w-md w-full border"
+                                class="rounded-2xl p-5 sm:p-6 shadow-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto border"
                                 @click.away="showModal = false">
                                 <h3 class="text-base font-extrabold tracking-tight mb-2"
                                     style="color: var(--text-main);">

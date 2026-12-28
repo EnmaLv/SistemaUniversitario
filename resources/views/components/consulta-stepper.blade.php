@@ -56,7 +56,27 @@
         </div>
         <div class="mt-2 h-1.5 rounded-full bg-gray-200 dark:bg-gray-800 overflow-hidden" role="progressbar"
             aria-valuemin="1" aria-valuemax="{{ $total }}" aria-valuenow="{{ $step }}">
-            <div class="h-full rounded-full bg-sky-600" style="width: {{ ($step / $total) * 100 }}%"></div>
+            <div class="h-full rounded-full bg-red-800 transition-all duration-300" style="width: {{ ($step / $total) * 100 }}%"></div>
+        </div>
+        <div class="mt-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar">
+            @foreach ($steps as $n => $info)
+                @php
+                    $estadoMovil = $n < $step ? 'completado' : ($n === $step ? 'activo' : 'pendiente');
+                @endphp
+                <span @class([
+                    'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 border',
+                    'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800' => $estadoMovil === 'completado',
+                    'bg-red-800 text-white border-red-800' => $estadoMovil === 'activo',
+                    'bg-gray-50 dark:bg-white/5 text-gray-400 dark:text-gray-500 border-gray-200 dark:border-gray-700' => $estadoMovil === 'pendiente',
+                ])>
+                    @if ($estadoMovil === 'completado')
+                        <i class="fas fa-check text-[9px]" aria-hidden="true"></i>
+                    @else
+                        <span>{{ $n }}</span>
+                    @endif
+                    <span>{{ $info['titulo'] }}</span>
+                </span>
+            @endforeach
         </div>
     </div>
 
@@ -74,7 +94,7 @@
             <li class="flex items-center {{ $n < $total ? 'flex-1' : '' }}">
                 @if ($href)
                     <a href="{{ $href }}" title="Volver a {{ $info['titulo'] }}"
-                        class="group flex items-center gap-3 shrink-0 rounded-xl -m-1.5 p-1.5 hover:bg-gray-100 dark:hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-600 transition-colors">
+                        class="group flex items-center gap-3 shrink-0 rounded-xl -m-1.5 p-1.5 hover:bg-gray-100 dark:hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-700 transition-colors">
                 @else
                     <div class="flex items-center gap-3 shrink-0" @if ($estado === 'activo') aria-current="step" @endif>
                 @endif
@@ -82,7 +102,7 @@
                     <span @class([
                         'w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 border-2',
                         'bg-emerald-600 border-emerald-600 text-white' => $estado === 'completado',
-                        'bg-sky-600 border-sky-600 text-white ring-4 ring-sky-100 dark:ring-sky-950' => $estado === 'activo',
+                        'bg-red-800 border-red-800 text-white ring-4 ring-red-100 dark:ring-red-950' => $estado === 'activo',
                         'border-gray-300 dark:border-gray-700 text-gray-400 dark:text-gray-500' => $estado === 'pendiente',
                     ])>
                         @if ($estado === 'completado')
@@ -97,7 +117,7 @@
                         <span @class([
                             'block text-sm font-semibold',
                             'text-emerald-700 dark:text-emerald-400' => $estado === 'completado',
-                            'text-sky-700 dark:text-sky-300' => $estado === 'activo',
+                            'text-red-800 dark:text-red-400' => $estado === 'activo',
                             'text-gray-400 dark:text-gray-500' => $estado === 'pendiente',
                         ])>
                             {{ $info['titulo'] }}

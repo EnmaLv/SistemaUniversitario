@@ -5,7 +5,7 @@
             @include('components.alert')
 
             {{-- Encabezado de la página --}}
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-5">
                 <div>
                     <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
                         Sanciones por préstamos
@@ -19,8 +19,8 @@
             <div x-data="{ filtrosAbiertos: {{ $estado !== 'activa' ? 'true' : 'false' }} }">
                 {{-- Card de Buscador + Filtros --}}
                 <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-                    class="p-2.5 rounded-2xl border shadow-sm mb-3 flex flex-col lg:flex-row lg:items-center gap-4">
-                    <form action="{{ route('admin.deportes.sanciones.index') }}" method="GET" class="relative w-full">
+                    class="p-2.5 rounded-2xl border shadow-sm mb-3 flex items-center gap-2">
+                    <form action="{{ route('admin.deportes.sanciones.index') }}" method="GET" class="relative flex-1 min-w-0">
                         <input type="hidden" name="estado" value="{{ $estado }}">
                         <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
                             <i class="fas fa-search text-sm"></i>
@@ -28,10 +28,10 @@
                         <input type="text" name="q" value="{{ $buscar }}"
                             placeholder="Buscar por cédula o nombre..."
                             style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                            class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all">
+                            class="w-full min-h-[40px] pl-10 pr-4 py-2 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-700 transition-all">
                     </form>
 
-                    <div class="flex items-center gap-3 shrink-0">
+                    <div class="flex items-center gap-2 shrink-0">
                         <button type="button" @click="filtrosAbiertos = !filtrosAbiertos"
                             class="w-10 h-10 flex items-center justify-center rounded-xl border border-gray-200 dark:border-gray-800/50 text-gray-600 dark:text-gray-300 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-600 hover:border-red-300 dark:hover:border-red-800 shadow-sm active:scale-95 transition-all"
                             title="Filtros">
@@ -45,14 +45,14 @@
                     style="background-color: var(--bg-card); border-color: var(--border-color);"
                     class="p-3 rounded-2xl border shadow-sm mb-3">
                     <form action="{{ route('admin.deportes.sanciones.index') }}" method="GET"
-                        class="flex flex-col sm:flex-row sm:items-end gap-4">
+                        class="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4">
                         <input type="hidden" name="q" value="{{ $buscar }}">
 
-                        <div class="flex-1">
+                        <div class="flex-1 min-w-0">
                             <label class="block text-[13px] font-black uppercase tracking-wider mb-2 ml-1 text-gray-500 dark:text-gray-400">
                                 Estado
                             </label>
-                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                                 style="border-color: var(--border-color);">
                                 <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
                                     style="border-color: var(--border-color);">
@@ -60,7 +60,7 @@
                                 </span>
                                 <select name="estado"
                                     style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
-                                    class="w-full px-3 py-2 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
+                                    class="w-full min-h-[40px] px-3 py-2 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
                                     <option value="activa" @selected($estado === 'activa')>Activas</option>
                                     <option value="levantada" @selected($estado === 'levantada')>Levantadas</option>
                                     <option value="todas" @selected(! in_array($estado, ['activa', 'levantada'], true))>Todas</option>
@@ -68,13 +68,13 @@
                             </div>
                         </div>
 
-                        <div class="flex gap-2 mb-0.5">
+                        <div class="flex gap-2 mb-0.5 w-full sm:w-auto">
                             <button type="submit"
-                                class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white font-extrabold text-xs shadow-md shadow-red-600/20 active:scale-95 transition-all">
+                                class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-red-800 hover:bg-red-900 text-white font-extrabold text-xs shadow-md shadow-red-600/20 active:scale-95 transition-all">
                                 <i class="fas fa-check text-[10px]"></i> Aplicar
                             </button>
                             <a href="{{ route('admin.deportes.sanciones.index') }}"
-                                class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800/80 text-gray-700 dark:text-gray-300 font-extrabold text-xs hover:bg-gray-200 dark:hover:bg-gray-700 active:scale-95 transition-all">
+                                class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800/80 text-gray-700 dark:text-gray-300 font-extrabold text-xs hover:bg-gray-200 dark:hover:bg-gray-700 active:scale-95 transition-all">
                                 <i class="fas fa-times text-[10px]"></i> Limpiar
                             </a>
                         </div>

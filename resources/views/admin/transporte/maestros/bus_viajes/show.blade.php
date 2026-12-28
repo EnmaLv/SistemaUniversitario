@@ -3,7 +3,7 @@
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
     <style>
         .leaflet-stop-number {
-            background-color: #0ea5e9;
+            background-color: #991b1b;
             color: #fff;
             font-weight: bold;
             font-size: 11px;
@@ -23,7 +23,7 @@
 
             @include('components.alert')
 
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-5">
                 <div>
                     <div class="flex items-center gap-3 flex-wrap">
                         <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
@@ -49,7 +49,7 @@
                         @endif
                     </div>
                     <p class="mt-1 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
-                        ID Firebase: <code class="font-bold text-sky-600 dark:text-sky-400">{{ $busViaje->firebase_id_vjt }}</code>
+                        ID Firebase: <code class="font-bold text-red-700 dark:text-red-400">{{ $busViaje->firebase_id_vjt }}</code>
                         &middot; Turno: <span class="font-bold capitalize">{{ $busViaje->turno_vjt }}</span>
                     </p>
                     @if ($busViaje->hubo_desvio_vjt && $busViaje->motivo_desvio_vjt)
@@ -73,7 +73,7 @@
                         <h3 id="metricPasajeros" class="text-2xl font-extrabold" style="color: var(--text-main);">
                             {{ $busViaje->total_pasajeros_vjt ?? 0 }}
                         </h3>
-                        <i class="fas fa-users text-sky-500/60 text-xl"></i>
+                        <i class="fas fa-users text-red-700/60 dark:text-red-400/60 text-xl"></i>
                     </div>
                 </div>
 
@@ -84,7 +84,7 @@
                         <h3 id="metricEstadoTexto" class="text-lg font-extrabold" style="color: var(--text-main);">
                             {{ ucfirst(str_replace('_', ' ', $busViaje->estado_viaje_vjt)) }}
                         </h3>
-                        <i class="fas fa-route text-sky-500/60 text-xl"></i>
+                        <i class="fas fa-route text-red-700/60 dark:text-red-400/60 text-xl"></i>
                     </div>
                 </div>
             </div>
@@ -96,14 +96,14 @@
                         <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                             style="border-bottom: 1px solid var(--border-color);">
                             <div class="flex items-center gap-2">
-                                <i class="fas fa-map-marked-alt text-sky-500"></i>
+                                <i class="fas fa-map-marked-alt text-red-700 dark:text-red-400"></i>
                                 <span class="font-bold text-sm" style="color: var(--text-main);">Geolocalización GPS</span>
                             </div>
                             <small id="lastUpdated" class="text-xs font-semibold text-gray-400">
                                 <i class="fas fa-sync-alt fa-spin mr-1"></i> Esperando señal GPS...
                             </small>
                         </div>
-                        <div id="mapaGPS" style="height: 480px; width: 100%; z-index:1; background:#e5e7eb;"></div>
+                        <div id="mapaGPS" class="h-64 sm:h-80 lg:h-96 w-full rounded-none" style="z-index:1; background:#e5e7eb;"></div>
                         <div class="px-4 py-2 flex flex-wrap items-center gap-4 text-[11px] font-semibold text-gray-400"
                             style="border-top: 1px solid var(--border-color);">
                             <span class="inline-flex items-center gap-1.5"><span class="inline-block w-5 h-1 rounded-full" style="background:#2563eb;"></span> Ruta de referencia</span>
@@ -116,7 +116,7 @@
                         class="rounded-2xl border shadow-sm p-4">
                         <div class="flex items-center justify-between mb-3">
                             <div class="flex items-center gap-2">
-                                <i class="fas fa-history text-sky-500"></i>
+                                <i class="fas fa-history text-red-700 dark:text-red-400"></i>
                                 <span class="font-bold text-sm" style="color: var(--text-main);">Reconstrucción del recorrido</span>
                             </div>
                             <span id="playbackPuntos" class="text-[11px] font-bold text-gray-400"></span>
@@ -124,11 +124,11 @@
 
                         <div class="flex items-center gap-3">
                             <button id="btnPlayback" type="button"
-                                class="w-10 h-10 flex items-center justify-center rounded-xl bg-sky-500 hover:bg-sky-600 text-white transition-all shrink-0">
+                                class="w-10 h-10 flex items-center justify-center rounded-xl bg-red-800 hover:bg-red-900 text-white transition-all shrink-0">
                                 <i id="iconPlayback" class="fas fa-play text-sm"></i>
                             </button>
                             <input id="sliderPlayback" type="range" min="0" max="0" value="0"
-                                class="w-full accent-sky-500" disabled>
+                                class="w-full accent-red-700" disabled>
                         </div>
                         <p id="playbackVacio" class="text-xs text-gray-400 mt-2 hidden">
                             Aún no hay puntos GPS registrados para reconstruir este viaje.
@@ -140,7 +140,7 @@
                     <div style="background-color: var(--bg-card); border-color: var(--border-color);"
                         class="rounded-2xl border shadow-sm p-4 mb-4">
                         <h3 class="text-sm font-bold mb-3" style="color: var(--text-main);">
-                            <i class="fas fa-route text-sky-500 mr-1"></i> Ruta de referencia
+                            <i class="fas fa-route text-red-700 dark:text-red-400 mr-1"></i> Ruta de referencia
                         </h3>
                         <div class="rounded-xl p-3 text-xs space-y-2"
                             style="background-color: rgba(0,0,0,0.02); border: 1px solid var(--border-color);">
@@ -180,7 +180,7 @@
                     <div style="background-color: var(--bg-card); border-color: var(--border-color);"
                         class="rounded-2xl border shadow-sm p-4 mb-4">
                         <h3 class="text-sm font-bold mb-3" style="color: var(--text-main);">
-                            <i class="fas fa-user-shield text-sky-500 mr-1"></i> Asignación de unidad
+                            <i class="fas fa-user-shield text-red-700 dark:text-red-400 mr-1"></i> Asignación de unidad
                         </h3>
 
                         <div class="flex items-center gap-3 mb-3 p-3 rounded-xl"
@@ -216,7 +216,7 @@
                         class="rounded-2xl border shadow-sm p-4">
                         <div class="flex items-center justify-between mb-3">
                             <h3 class="text-sm font-bold" style="color: var(--text-main);">
-                                <i class="fas fa-map-pin text-sky-500 mr-1"></i> Paradas de la ruta
+                                <i class="fas fa-map-pin text-red-700 dark:text-red-400 mr-1"></i> Paradas de la ruta
                             </h3>
                             <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-gray-100 dark:bg-white/5 text-gray-500">
                                 {{ $busViaje->ruta->paradas->count() }}
@@ -225,7 +225,7 @@
                         <div class="max-h-[260px] overflow-y-auto space-y-3 pr-1">
                             @forelse($busViaje->ruta->paradas as $index => $parada)
                                 <div class="flex items-start gap-3">
-                                    <div class="w-6 h-6 rounded-full bg-sky-50 dark:bg-sky-500/10 border-2 border-sky-500 text-sky-600 dark:text-sky-400 text-[11px] font-bold flex items-center justify-center shrink-0">
+                                    <div class="w-6 h-6 rounded-full bg-red-50 dark:bg-red-500/10 border-2 border-red-700 text-red-700 dark:text-red-400 text-[11px] font-bold flex items-center justify-center shrink-0">
                                         {{ $index + 1 }}
                                     </div>
                                     <div class="min-w-0">
@@ -394,7 +394,7 @@
 
             busMarker.getPopup().setContent(`
                 <div class="text-center">
-                    <strong class="text-sky-600">{{ $busViaje->vehiculo->placa_vtr ?? 'Autobús' }}</strong><br>
+                    <strong class="text-red-700">{{ $busViaje->vehiculo->placa_vtr ?? 'Autobús' }}</strong><br>
                     Velocidad: <b>${parseFloat(velocidad).toFixed(1)} km/h</b>
                 </div>
             `);

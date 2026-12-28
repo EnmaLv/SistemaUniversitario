@@ -8,13 +8,19 @@
             -ms-overflow-style: none;
             scrollbar-width: none;
         }
+
+        @media (max-width: 1023px) {
+            .week-day-col:not(.mobile-day-active) {
+                display: none !important;
+            }
+        }
     </style>
 
     <div class="py-2">
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div class="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
             <div
                 class="w-full rounded-xl font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-red-500' }} transition-all">
-                <div class="p-6 sm:p-8 text-gray-900 dark:text-gray-100">
+                <div class="p-2 sm:p-6 lg:p-8 text-gray-900 dark:text-gray-100">
 
                     <x-psicologo-selector :psicologos="$psicologos" :psicologoId="$psicologoId" />
 
@@ -22,25 +28,25 @@
 
                     @if (!empty($posposicionesPendientes) && $posposicionesPendientes->isNotEmpty())
                         <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-                            class="mb-6 rounded-2xl border border-amber-300 dark:border-amber-800 p-5 shadow-sm">
+                            class="mb-5 sm:mb-6 rounded-2xl border border-amber-300 dark:border-amber-800 p-3.5 sm:p-5 shadow-sm">
                             <div class="flex items-center gap-2 mb-3">
                                 <i class="fas fa-clock text-amber-600"></i>
-                                <h4 class="text-sm font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                                <h4 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-300">
                                     Solicitudes de Posponer Citas ({{ $posposicionesPendientes->count() }})
                                 </h4>
                             </div>
                             <div class="space-y-3">
                                 @foreach ($posposicionesPendientes as $posp)
-                                    <div class="rounded-xl border p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-amber-50/40 dark:bg-amber-950/20"
+                                    <div class="rounded-xl border p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 bg-amber-50/40 dark:bg-amber-950/20"
                                         style="border-color: var(--border-color);">
-                                        <div class="space-y-1 text-xs">
-                                            <p class="font-extrabold text-sm" style="color: var(--text-main);">
+                                        <div class="space-y-1 text-xs min-w-0">
+                                            <p class="font-extrabold text-sm break-words" style="color: var(--text-main);">
                                                 {{ $posp->paciente_nombre }}
                                                 @if (($posp->tipo_cita_cps ?? 'regular') === 'cambio_pnf')
-                                                    <span class="ml-2 px-2 py-0.5 rounded-md text-[10px] font-bold bg-red-100 text-red-800">Cambio de PNF</span>
+                                                    <span class="ml-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold bg-red-100 text-red-800 inline-block">Cambio de PNF</span>
                                                 @endif
                                             </p>
-                                            <p class="text-gray-600 dark:text-gray-300">
+                                            <p class="text-gray-600 dark:text-gray-300 break-words">
                                                 <strong>Actual:</strong> {{ $posp->fecha_cps ? \Carbon\Carbon::parse($posp->fecha_cps)->format('d/m/Y') : '-' }} ({{ $posp->hora_cps ? \Carbon\Carbon::parse($posp->hora_cps)->format('g:i A') : '' }})
                                                 ·
                                                 <strong class="text-amber-700 dark:text-amber-300">Propuesta paciente:</strong>
@@ -48,32 +54,32 @@
                                                 ({{ $posp->propuesta_bloque_seleccionado_cps ?: ($posp->hora_propuesta_paciente_cps ? \Carbon\Carbon::parse($posp->hora_propuesta_paciente_cps)->format('g:i A') : '') }})
                                             </p>
                                             @if (!empty($posp->motivo_posponer_cps))
-                                                <p class="italic text-gray-500 dark:text-gray-400">Motivo: "{{ $posp->motivo_posponer_cps }}"</p>
+                                                <p class="italic text-gray-500 dark:text-gray-400 break-words">Motivo: "{{ $posp->motivo_posponer_cps }}"</p>
                                             @endif
                                         </div>
-                                        <div class="flex flex-wrap items-center gap-2">
-                                            <form method="POST" action="{{ route('admin.psicologia.maestros.citas.resolver_posponer', $posp->id_cps) }}" class="inline">
+                                        <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 shrink-0">
+                                            <form method="POST" action="{{ route('admin.psicologia.maestros.citas.resolver_posponer', $posp->id_cps) }}" class="w-full sm:w-auto">
                                                 @csrf
                                                 @method('PATCH')
                                                 <input type="hidden" name="accion" value="aceptar">
                                                 <button type="submit"
-                                                    class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all">
-                                                    <i class="fas fa-check mr-1"></i> Aceptar cambio
+                                                    class="w-full sm:w-auto min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all flex items-center justify-center">
+                                                    <i class="fas fa-check mr-1.5"></i> Aceptar cambio
                                                 </button>
                                             </form>
-                                            <form method="POST" action="{{ route('admin.psicologia.maestros.citas.resolver_posponer', $posp->id_cps) }}" class="inline">
+                                            <form method="POST" action="{{ route('admin.psicologia.maestros.citas.resolver_posponer', $posp->id_cps) }}" class="w-full sm:w-auto">
                                                 @csrf
                                                 @method('PATCH')
                                                 <input type="hidden" name="accion" value="rechazar">
                                                 <button type="submit"
-                                                    class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all">
-                                                    <i class="fas fa-times mr-1"></i> Rechazar
+                                                    class="w-full sm:w-auto min-h-[40px] px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all flex items-center justify-center">
+                                                    <i class="fas fa-times mr-1.5"></i> Rechazar
                                                 </button>
                                             </form>
                                             <button type="button"
                                                 onclick="openReasignarPosponerModal({{ $posp->id_cps }}, '{{ route('admin.psicologia.maestros.citas.resolver_posponer', $posp->id_cps) }}')"
-                                                class="px-3.5 py-2 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-bold transition-all">
-                                                <i class="fas fa-calendar-edit mr-1"></i> Reasignar fecha
+                                                class="w-full sm:w-auto min-h-[40px] px-3.5 py-2 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-bold transition-all flex items-center justify-center">
+                                                <i class="fas fa-calendar-edit mr-1.5"></i> Reasignar fecha
                                             </button>
                                         </div>
                                     </div>
@@ -93,9 +99,9 @@
                         </div>
                     @endif
 
-                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 mt-2 w-full">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 mb-5 sm:mb-6 mt-1 sm:mt-2 w-full">
                         <div class="min-w-0">
-                            <div class="flex flex-wrap items-center gap-2.5">
+                            <div class="flex flex-wrap items-center gap-2">
                                 <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
                                     Mi Agenda
                                 </h1>
@@ -107,104 +113,147 @@
                                 @endif
                             </div>
                             <p class="mt-1 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
-                                {{ ucfirst(\Carbon\Carbon::now()->locale('es')->isoFormat('dddd DD [de] MMMM, YYYY')) }} · Arrastra un paciente a una hora libre o haz clic en un bloque.
+                                <span class="hidden lg:inline">{{ ucfirst(\Carbon\Carbon::now()->locale('es')->isoFormat('dddd DD [de] MMMM, YYYY')) }} · Arrastra un paciente a una hora libre o haz clic en un bloque.</span>
+                                <span class="lg:hidden">{{ ucfirst(\Carbon\Carbon::now()->locale('es')->isoFormat('dddd DD [de] MMMM, YYYY')) }} · Toca un bloque o busca un paciente para agendar.</span>
                             </p>
                         </div>
 
-                        <div class="flex flex-wrap items-center gap-2 shrink-0">
-                            @if ($view === 'list')
-                                <button type="button"
-                                    onclick="document.getElementById('filterModal').classList.remove('hidden'); document.getElementById('filterModal').classList.add('flex');"
-                                    class="inline-flex items-center gap-2 rounded-xl bg-red-800 hover:bg-red-900 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-all">
-                                    <i class="fas fa-filter text-[11px]"></i> Filtrar
-                                </button>
-                            @endif
-
-                            @if ($view !== 'list')
-                                <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-                                    class="inline-flex items-center gap-1 rounded-xl border p-1 shadow-xs">
-                                    <a href="{{ route('admin.psicologia.maestros.agenda.index', ['view' => $view, 'date' => ($view === 'month' ? $currentDate->copy()->subMonth() : $currentDate->copy()->subWeek())->toDateString(), 'psicologo_id' => $psicologoId]) }}"
-                                        class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 text-gray-500 dark:text-gray-400 transition-colors"
-                                        title="Anterior">
-                                        <i class="fas fa-chevron-left text-xs"></i>
-                                    </a>
-                                    <span class="px-2.5 text-xs font-extrabold uppercase tracking-wide whitespace-nowrap" style="color: var(--text-main);">
-                                        @if ($view === 'month')
-                                            {{ $currentDate->translatedFormat('F Y') }}
-                                        @else
-                                            Semana {{ ceil($currentDate->day / 7) }} · {{ $currentDate->translatedFormat('M Y') }}
-                                        @endif
-                                    </span>
-                                    <a href="{{ route('admin.psicologia.maestros.agenda.index', ['view' => $view, 'date' => ($view === 'month' ? $currentDate->copy()->addMonth() : $currentDate->copy()->addWeek())->toDateString(), 'psicologo_id' => $psicologoId]) }}"
-                                        class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 text-gray-500 dark:text-gray-400 transition-colors"
-                                        title="Siguiente">
-                                        <i class="fas fa-chevron-right text-xs"></i>
-                                    </a>
-                                    <a href="{{ route('admin.psicologia.maestros.agenda.index', ['view' => $view, 'date' => now()->toDateString(), 'psicologo_id' => $psicologoId]) }}"
-                                        class="ml-0.5 px-2.5 py-1 rounded-lg text-[11px] font-bold hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
-                                        style="color: var(--color-primary);">
-                                        Hoy
-                                    </a>
-                                </div>
-                            @endif
-
+                        <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 shrink-0 w-full lg:w-auto">
                             <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-                                class="inline-flex items-center rounded-xl border p-1 shadow-xs">
+                                class="grid grid-cols-3 sm:inline-flex items-center rounded-xl border p-1 shadow-xs w-full sm:w-auto order-1 sm:order-2">
                                 <a href="{{ route('admin.psicologia.maestros.agenda.index', ['view' => 'week', 'date' => $currentDate->toDateString(), 'psicologo_id' => $psicologoId]) }}"
-                                    class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all {{ $view === 'week' ? 'bg-red-800 text-white shadow-xs' : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200' }}">
+                                    class="min-h-[38px] sm:min-h-0 flex items-center justify-center px-3 py-1.5 rounded-lg text-xs font-bold transition-all {{ $view === 'week' ? 'bg-red-800 text-white shadow-xs' : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200' }}">
                                     Semana
                                 </a>
                                 <a href="{{ route('admin.psicologia.maestros.agenda.index', ['view' => 'month', 'date' => $currentDate->toDateString(), 'psicologo_id' => $psicologoId]) }}"
-                                    class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all {{ $view === 'month' ? 'bg-red-800 text-white shadow-xs' : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200' }}">
+                                    class="min-h-[38px] sm:min-h-0 flex items-center justify-center px-3 py-1.5 rounded-lg text-xs font-bold transition-all {{ $view === 'month' ? 'bg-red-800 text-white shadow-xs' : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200' }}">
                                     Mes
                                 </a>
                                 <a href="{{ route('admin.psicologia.maestros.agenda.index', ['view' => 'list', 'date' => $currentDate->toDateString(), 'psicologo_id' => $psicologoId]) }}"
-                                    class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all {{ $view === 'list' ? 'bg-red-800 text-white shadow-xs' : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200' }}">
+                                    class="min-h-[38px] sm:min-h-0 flex items-center justify-center px-3 py-1.5 rounded-lg text-xs font-bold transition-all {{ $view === 'list' ? 'bg-red-800 text-white shadow-xs' : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200' }}">
                                     Historial
                                 </a>
                             </div>
 
-                            <a href="{{ route('admin.psicologia.maestros.agenda.estadisticas', ['format' => 'html', 'psicologo_id' => $psicologoId]) }}"
-                                class="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold hover:opacity-80 transition-all"
-                                style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
-                                title="Panel Estadístico">
-                                <i class="fas fa-chart-bar text-[11px]"></i>
-                                <span class="hidden sm:inline">Estadísticas</span>
-                            </a>
+                            @if ($view !== 'list')
+                                <div style="background-color: var(--bg-card); border-color: var(--border-color);"
+                                    class="flex sm:inline-flex items-center justify-between sm:justify-start gap-1 rounded-xl border p-1 shadow-xs w-full sm:w-auto order-2 sm:order-1">
+                                    <a href="{{ route('admin.psicologia.maestros.agenda.index', ['view' => $view, 'date' => ($view === 'month' ? $currentDate->copy()->subMonth() : $currentDate->copy()->subWeek())->toDateString(), 'psicologo_id' => $psicologoId]) }}"
+                                        class="w-10 h-10 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 text-gray-500 dark:text-gray-400 transition-colors shrink-0"
+                                        title="Anterior">
+                                        <i class="fas fa-chevron-left text-xs"></i>
+                                    </a>
+                                    <span class="px-2 text-xs font-extrabold uppercase tracking-wide whitespace-nowrap truncate" style="color: var(--text-main);">
+                                        @if ($view === 'month')
+                                            {{ $currentDate->translatedFormat('F Y') }}
+                                        @else
+                                            Sem. {{ ceil($currentDate->day / 7) }} · {{ $currentDate->translatedFormat('M Y') }}
+                                        @endif
+                                    </span>
+                                    <div class="flex items-center gap-0.5 shrink-0">
+                                        <a href="{{ route('admin.psicologia.maestros.agenda.index', ['view' => $view, 'date' => ($view === 'month' ? $currentDate->copy()->addMonth() : $currentDate->copy()->addWeek())->toDateString(), 'psicologo_id' => $psicologoId]) }}"
+                                            class="w-10 h-10 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 text-gray-500 dark:text-gray-400 transition-colors"
+                                            title="Siguiente">
+                                            <i class="fas fa-chevron-right text-xs"></i>
+                                        </a>
+                                        <a href="{{ route('admin.psicologia.maestros.agenda.index', ['view' => $view, 'date' => now()->toDateString(), 'psicologo_id' => $psicologoId]) }}"
+                                            class="min-h-[36px] sm:min-h-0 flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
+                                            style="color: var(--color-primary);">
+                                            Hoy
+                                        </a>
+                                    </div>
+                                </div>
+                            @endif
 
-                            @canRoute('admin.psicologia.maestros.agenda.exportarPdf')
-                            <a href="{{ route('admin.psicologia.maestros.agenda.exportarPdf', ['view' => $view, 'date' => $currentDate->toDateString(), 'psicologo_id' => $psicologoId]) }}"
-                                target="_blank"
-                                class="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold hover:opacity-80 transition-all"
-                                style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
-                                title="Imprimir Agenda en PDF">
-                                <i class="fas fa-file-pdf text-[11px] text-rose-600 dark:text-rose-400"></i>
-                                <span class="hidden sm:inline">PDF</span>
-                            </a>
-                            @endcanRoute
+                            <div class="flex items-center gap-2 w-full sm:w-auto order-3">
+                                @if ($view === 'list')
+                                    <button type="button"
+                                        onclick="document.getElementById('filterModal').classList.remove('hidden'); document.getElementById('filterModal').classList.add('flex');"
+                                        class="flex-1 sm:flex-none min-h-[40px] inline-flex items-center justify-center gap-2 rounded-xl bg-red-800 hover:bg-red-900 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-all">
+                                        <i class="fas fa-filter text-[11px]"></i> Filtrar
+                                    </button>
+                                @endif
+
+                                <a href="{{ route('admin.psicologia.maestros.agenda.estadisticas', ['format' => 'html', 'psicologo_id' => $psicologoId]) }}"
+                                    class="flex-1 sm:flex-none min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold hover:opacity-80 transition-all"
+                                    style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
+                                    title="Panel Estadístico">
+                                    <i class="fas fa-chart-bar text-[11px]"></i>
+                                    <span>Estadísticas</span>
+                                </a>
+
+                                @canRoute('admin.psicologia.maestros.agenda.exportarPdf')
+                                <a href="{{ route('admin.psicologia.maestros.agenda.exportarPdf', ['view' => $view, 'date' => $currentDate->toDateString(), 'psicologo_id' => $psicologoId]) }}"
+                                    target="_blank"
+                                    class="flex-1 sm:flex-none min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold hover:opacity-80 transition-all"
+                                    style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
+                                    title="Imprimir Agenda en PDF">
+                                    <i class="fas fa-file-pdf text-[11px] text-rose-600 dark:text-rose-400"></i>
+                                    <span>PDF</span>
+                                </a>
+                                @endcanRoute
+                            </div>
                         </div>
                     </div>
 
+                    @if ($view === 'week')
+                        <div class="xl:hidden mb-3 flex flex-col gap-2">
+                            <button type="button" id="mobilePendingToggleBtn" onclick="toggleMobilePendingPanel()"
+                                style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
+                                class="w-full min-h-[44px] px-4 py-2.5 rounded-2xl border shadow-xs flex items-center justify-between gap-2 text-xs font-extrabold transition-all active:scale-[0.99]">
+                                <span class="flex items-center gap-2">
+                                    <span class="w-7 h-7 rounded-xl bg-red-800 text-white flex items-center justify-center shrink-0">
+                                        <i class="fas fa-user-plus text-[11px]"></i>
+                                    </span>
+                                    <span>Buscar paciente / Agendar</span>
+                                    @if (isset($citasPendientes) && $citasPendientes->total() > 0)
+                                        <span class="px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 text-[10px] font-black">
+                                            {{ $citasPendientes->total() }} pend.
+                                        </span>
+                                    @endif
+                                </span>
+                                <i id="mobilePendingChevron" class="fas fa-chevron-down text-xs text-gray-400 transition-transform duration-200"></i>
+                            </button>
+
+                            <div id="mobileSelectedPatientBanner"
+                                class="hidden rounded-2xl border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/40 px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-xs">
+                                <div class="min-w-0">
+                                    <p class="text-[10px] font-black uppercase tracking-wider text-red-700 dark:text-red-400">Toca un bloque libre para agendar</p>
+                                    <p id="mobileSelectedPatientName" class="text-xs font-extrabold text-red-900 dark:text-red-200 truncate"></p>
+                                </div>
+                                <button type="button" onclick="clearSelectedPendingForSlot()"
+                                    class="shrink-0 min-h-[36px] px-3 py-1 rounded-xl bg-white dark:bg-gray-800 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-[11px] font-bold">
+                                    Cancelar
+                                </button>
+                            </div>
+                        </div>
+                    @endif
+
                     <div
-                        class="grid grid-cols-1 {{ $view === 'week' ? 'xl:grid-cols-4' : '' }} gap-8 flex-col-reverse xl:flex-row">
+                        class="grid grid-cols-1 {{ $view === 'week' ? 'xl:grid-cols-4' : '' }} gap-4 xl:gap-8">
                         @if ($view === 'week')
                             <aside id="pendingRequestsPanel"
                                 style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
-                                class="xl:col-span-1 bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700/60 p-6 shadow-sm order-2 xl:order-1 flex flex-col max-h-[calc(100vh-250px)] overflow-hidden">
-                                <div class="flex items-center gap-3 mb-6">
+                                class="hidden xl:flex xl:col-span-1 bg-white dark:bg-gray-800 rounded-2xl sm:rounded-3xl border border-gray-200 dark:border-gray-700/60 p-4 sm:p-6 shadow-sm order-1 flex-col max-h-[65vh] xl:max-h-[calc(100vh-250px)] overflow-hidden">
+                                <div class="flex items-center justify-between gap-3 mb-4 sm:mb-6">
                                     <h3
-                                        class="text-lg font-black text-gray-900 dark:text-white tracking-tight uppercase tracking-wider">
+                                        class="text-base sm:text-lg font-black text-gray-900 dark:text-white tracking-tight uppercase tracking-wider">
                                         Pendientes</h3>
+                                    <button type="button" onclick="toggleMobilePendingPanel(false)"
+                                        class="xl:hidden w-9 h-9 rounded-xl bg-gray-100 dark:bg-gray-700/60 text-gray-500 dark:text-gray-300 flex items-center justify-center"
+                                        title="Ocultar panel">
+                                        <i class="fas fa-times text-xs"></i>
+                                    </button>
                                 </div>
 
-                                <div class="space-y-4 mb-6">
+                                <div class="space-y-3 sm:space-y-4 mb-4 sm:mb-6">
                                     <div class="relative">
                                         <label
                                             class="block mb-1.5 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-wider"
                                             for="pendingFilter">Paciente</label>
                                         <input id="pendingFilter" type="text"
-                                            class="w-full rounded-2xl border border-gray-200 dark:border-gray-700/60 bg-gray-50 dark:bg-gray-900/50 px-4 py-2.5 text-sm focus:border-red-600 focus:ring-2 focus:ring-red-600/20 transition-all placeholder-gray-400 dark:placeholder-gray-500 font-medium text-gray-900 dark:text-white pr-10"
-                                            placeholder="Buscar..." />
+                                            class="w-full min-h-[42px] rounded-2xl border border-gray-200 dark:border-gray-700/60 bg-gray-50 dark:bg-gray-900/50 px-4 py-2 text-base sm:text-sm focus:border-red-600 focus:ring-2 focus:ring-red-600/20 transition-all placeholder-gray-400 dark:placeholder-gray-500 font-medium text-gray-900 dark:text-white pr-10"
+                                            placeholder="Buscar por nombre o cédula..." />
                                         <div id="searchSpinner" class="absolute right-3 top-[34px] hidden">
                                             <svg class="animate-spin h-4 w-4 text-red-600"
                                                 xmlns="http://www.w3.org/2000/svg" fill="none"
@@ -222,7 +271,7 @@
                                             class="block mb-1.5 text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-wider"
                                             for="priorityFilter">Prioridad</label>
                                         <select id="priorityFilter"
-                                            class="w-full rounded-2xl border border-gray-200 dark:border-gray-700/60 bg-gray-50 dark:bg-gray-900/50 px-4 py-2.5 text-sm focus:border-red-600 focus:ring-2 focus:ring-red-600/20 transition-all font-medium text-gray-900 dark:text-white">
+                                            class="w-full min-h-[42px] rounded-2xl border border-gray-200 dark:border-gray-700/60 bg-gray-50 dark:bg-gray-900/50 px-4 py-2 text-base sm:text-sm focus:border-red-600 focus:ring-2 focus:ring-red-600/20 transition-all font-medium text-gray-900 dark:text-white">
                                             <option value="">Todas</option>
                                             @foreach ($prioridadesDisponibles as $prioridad)
                                                 <option value="{{ $prioridad->nombre_pat }}">
@@ -237,35 +286,48 @@
                         @endif
 
                         <section
-                            class="{{ $view === 'week' ? 'xl:col-span-3' : 'w-full' }} relative order-1 xl:order-2">
+                            class="{{ $view === 'week' ? 'xl:col-span-3' : 'w-full' }} relative order-2">
                             <div id="agendaMainView" class="transition-all duration-300 w-full rounded-3xl">
                                 @if ($view === 'month')
                                     <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-                                        class="bg-white dark:bg-gray-800 rounded-2xl border shadow-sm overflow-x-auto overflow-y-auto max-h-[calc(100vh-250px)] invisible-scrollbar relative">
-                                        <div class="min-w-[700px]">
+                                        class="bg-white dark:bg-gray-800 rounded-2xl border shadow-sm overflow-x-auto overflow-y-auto max-h-[calc(100vh-220px)] sm:max-h-[calc(100vh-250px)] invisible-scrollbar relative">
+                                        <div class="w-full sm:min-w-[640px]">
                                             <div style="background-color: var(--bg-card); border-color: var(--border-color);"
                                                 class="grid grid-cols-7 border-b sticky top-0 z-10">
-                                                @foreach (['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'] as $diaLabel)
+                                                @foreach ([['D', 'DOM'], ['L', 'LUN'], ['M', 'MAR'], ['X', 'MIÉ'], ['J', 'JUE'], ['V', 'VIE'], ['S', 'SÁB']] as $diaPair)
                                                     <div
-                                                        class="py-3 text-center text-[11px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                                                        {{ $diaLabel }}</div>
+                                                        class="py-2.5 sm:py-3 text-center text-[10px] sm:text-[11px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                                                        <span class="sm:hidden">{{ $diaPair[0] }}</span>
+                                                        <span class="hidden sm:inline">{{ $diaPair[1] }}</span>
+                                                    </div>
                                                 @endforeach
                                             </div>
                                             <div style="background-color: var(--bg-card); border-color: var(--border-color);"
                                                 class="grid grid-cols-7">
                                                 @foreach ($calendarioData as $data)
+                                                    @php
+                                                        $citasActivasDia = $data['citas']->where('estado_cita_cps', '!=', 'cancelada');
+                                                        $totalCitasDia = $citasActivasDia->count();
+                                                    @endphp
                                                     <div onclick="openDailyAgenda(this, '{{ $data['date'] }}')"
-                                                        class="min-h-[115px] p-2.5 border-b border-r border-dashed border-gray-200 dark:border-gray-800 relative group cursor-pointer hover:bg-red-50/30 dark:hover:bg-white/[0.03] transition-colors {{ !$data['isCurrentMonth'] ? 'opacity-45' : '' }} {{ $data['isToday'] ? 'bg-red-50/40 dark:bg-red-950/15' : '' }}"
+                                                        class="min-h-[68px] sm:min-h-[115px] p-1 sm:p-2.5 border-b border-r border-dashed border-gray-200 dark:border-gray-800 relative group cursor-pointer hover:bg-red-50/30 dark:hover:bg-white/[0.03] active:bg-red-50/50 transition-colors flex flex-col {{ !$data['isCurrentMonth'] ? 'opacity-45' : '' }} {{ $data['isToday'] ? 'bg-red-50/40 dark:bg-red-950/15' : '' }}"
                                                         data-date="{{ $data['date'] }}">
-                                                        <div class="flex justify-between items-start mb-2">
+                                                        <div class="flex justify-center sm:justify-between items-start mb-1 sm:mb-2">
                                                             <span
-                                                                class="text-xs font-extrabold {{ $data['isToday'] ? 'w-7 h-7 bg-red-800 text-white rounded-lg flex items-center justify-center shadow-xs' : ($data['isCurrentMonth'] ? 'text-gray-800 dark:text-gray-200' : 'text-gray-400 dark:text-gray-600') }}">
+                                                                class="text-[11px] sm:text-xs font-extrabold {{ $data['isToday'] ? 'w-6 h-6 sm:w-7 sm:h-7 bg-red-800 text-white rounded-lg flex items-center justify-center shadow-xs' : ($data['isCurrentMonth'] ? 'text-gray-800 dark:text-gray-200' : 'text-gray-400 dark:text-gray-600') }}">
                                                                 {{ $data['day'] }}
                                                             </span>
                                                         </div>
+                                                        @if ($totalCitasDia > 0)
+                                                            <div class="sm:hidden mt-auto flex justify-center pointer-events-none">
+                                                                <span class="inline-flex items-center justify-center gap-1 px-1.5 py-0.5 rounded-full bg-red-800 text-white text-[9px] font-black leading-none shadow-2xs">
+                                                                    {{ $totalCitasDia }}
+                                                                </span>
+                                                            </div>
+                                                        @endif
                                                         <div
-                                                            class="space-y-1 overflow-y-auto max-h-[78px] custom-scrollbar pointer-events-none">
-                                                            @foreach ($data['citas']->where('estado_cita_cps', '!=', 'cancelada') as $cita)
+                                                            class="hidden sm:block space-y-1 overflow-y-auto max-h-[78px] custom-scrollbar pointer-events-none">
+                                                            @foreach ($citasActivasDia as $cita)
                                                                 <div
                                                                     class="px-2 py-1 rounded-lg text-[10px] font-bold truncate border
                                                                     {{ $cita->estado_cita_cps === 'confirmada'
@@ -287,7 +349,7 @@
                                     </div>
                                 @elseif ($view === 'list')
                                     <div style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
-                                        class="rounded-2xl border shadow-sm overflow-hidden p-6 sm:p-8">
+                                        class="rounded-2xl border shadow-sm overflow-hidden p-3.5 sm:p-6 lg:p-8">
                                         <div
                                             class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
                                             <h3 class="text-xl sm:text-2xl font-extrabold tracking-tight"
@@ -467,6 +529,14 @@
                                             };
 
                                             $dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
+                                            $diasCortos = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie'];
+                                            $defaultMobileDayIndex = 0;
+                                            foreach ($dias as $idxDiaCheck => $diaCheck) {
+                                                if ($currentDate->copy()->addDays($idxDiaCheck)->isToday()) {
+                                                    $defaultMobileDayIndex = $idxDiaCheck;
+                                                    break;
+                                                }
+                                            }
 
                                             // === BLOQUES UNIFICADOS (idénticos a los del formulario de horarios) ===
                                             $intervalos = collect(\App\Models\salud\HorarioConsultorio::BLOQUES)
@@ -484,17 +554,39 @@
                                                 ->all();
                                         @endphp
 
+                                        <div class="lg:hidden mb-3 flex items-center gap-1.5 overflow-x-auto invisible-scrollbar pb-0.5"
+                                            id="mobileWeekDayTabs">
+                                            @foreach ($dias as $diaTabIndex => $diaTabNombre)
+                                                @php
+                                                    $fechaTab = $currentDate->copy()->addDays($diaTabIndex);
+                                                    $esTabActivo = $diaTabIndex === $defaultMobileDayIndex;
+                                                @endphp
+                                                <button type="button"
+                                                    onclick="selectMobileWeekDay({{ $diaTabIndex }})"
+                                                    data-mobile-day-tab="{{ $diaTabIndex }}"
+                                                    class="mobile-day-tab flex-1 min-w-[60px] min-h-[46px] px-2 py-1.5 rounded-xl border text-center transition-all flex flex-col items-center justify-center leading-tight {{ $esTabActivo ? 'bg-red-800 text-white border-red-800 shadow-sm' : 'text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700/70 hover:border-red-300' }}"
+                                                    @if (!$esTabActivo) style="background-color: var(--bg-card);" @endif>
+                                                    <span class="text-[10px] font-black uppercase tracking-wider {{ $esTabActivo ? 'text-red-100' : 'text-gray-400 dark:text-gray-500' }}">
+                                                        {{ $diasCortos[$diaTabIndex] }}
+                                                    </span>
+                                                    <span class="text-sm font-black mt-0.5">
+                                                        {{ $fechaTab->format('d') }}
+                                                    </span>
+                                                </button>
+                                            @endforeach
+                                        </div>
+
                                         <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-                                            class="overflow-x-auto overflow-y-auto max-h-[calc(100vh-250px)] rounded-2xl border bg-white dark:bg-gray-800 shadow-sm invisible-scrollbar relative">
+                                            class="overflow-x-auto overflow-y-auto max-h-[calc(100vh-230px)] lg:max-h-[calc(100vh-250px)] rounded-2xl border bg-white dark:bg-gray-800 shadow-sm invisible-scrollbar relative">
                                             <table
-                                                class="min-w-[800px] w-full divide-y divide-gray-100 dark:divide-gray-800 text-sm"
+                                                class="no-mobile-cards w-full lg:min-w-[800px] divide-y divide-gray-100 dark:divide-gray-800 text-sm"
                                                 style="background-color: var(--bg-card);">
                                                 <thead
                                                     class="text-[10px] font-black uppercase tracking-wider text-center border-b border-gray-200 dark:border-gray-800"
                                                     style="background-color: var(--bg-card);">
                                                     <tr>
                                                         <th
-                                                            class="px-4 py-3.5 text-center text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-wider border-r border-dashed border-gray-200 dark:border-gray-800">
+                                                            class="w-20 sm:w-24 lg:w-auto px-2 sm:px-4 py-3.5 text-center text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-wider border-r border-dashed border-gray-200 dark:border-gray-800">
                                                             Hora</th>
                                                         @foreach ($dias as $diaHeaderIndex => $dia)
                                                             @php
@@ -503,8 +595,8 @@
                                                                     ->addDays($diaHeaderIndex);
                                                                 $esHoy = $fechaColumna->isToday();
                                                             @endphp
-                                                            <th
-                                                                class="px-3 py-3 text-center uppercase tracking-wider {{ $esHoy ? 'bg-red-50/50 dark:bg-red-950/20' : '' }}">
+                                                            <th data-day-col="{{ $diaHeaderIndex }}"
+                                                                class="week-day-col {{ $diaHeaderIndex === $defaultMobileDayIndex ? 'mobile-day-active' : '' }} px-3 py-3 text-center uppercase tracking-wider {{ $esHoy ? 'bg-red-50/50 dark:bg-red-950/20' : '' }}">
                                                                 <div class="flex flex-col items-center gap-1">
                                                                     <span
                                                                         class="text-[10px] font-black {{ $esHoy ? 'text-red-700 dark:text-red-400' : 'text-gray-500 dark:text-gray-400' }} tracking-wider">{{ $dia }}</span>
@@ -745,7 +837,8 @@
                                                                     });
                                                                 @endphp
 
-                                                                <td class="px-2 py-3">
+                                                                <td data-day-col="{{ $diaIndex }}"
+                                                                    class="week-day-col {{ $diaIndex === $defaultMobileDayIndex ? 'mobile-day-active' : '' }} px-2 py-2.5 sm:py-3">
                                                                     @if ($horarioBloque)
                                                                         <button type="button"
                                                                             class="block-slot-button w-full p-3 text-center transition-all drop-zone group bg-gray-100/10 dark:bg-gray-900/10
@@ -874,27 +967,27 @@
 
                             <div id="agendaBlockManagerView"
                                 style="background-color: var(--bg-card); border-color: var(--border-color);"
-                                class="hidden opacity-0 transition-all duration-300 w-full bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700/60 shadow-sm overflow-hidden p-6 md:p-8">
-                                <div class="flex flex-col h-full min-h-[400px]">
+                                class="hidden opacity-0 transition-all duration-300 w-full bg-white dark:bg-gray-800 rounded-2xl sm:rounded-3xl border border-gray-200 dark:border-gray-700/60 shadow-sm overflow-hidden p-4 sm:p-6 md:p-8">
+                                <div class="flex flex-col h-full min-h-[360px] sm:min-h-[400px]">
                                     <div
-                                        class="flex items-center justify-between border-b border-gray-200 dark:border-gray-700/60 pb-4 mb-6">
-                                        <div>
+                                        class="flex items-start sm:items-center justify-between gap-2 border-b border-gray-200 dark:border-gray-700/60 pb-4 mb-5 sm:mb-6">
+                                        <div class="min-w-0">
                                             <button type="button" onclick="closeBlockManager()"
-                                                class="flex items-center gap-2 text-red-600 hover:text-red-700 dark:text-red-400 font-extrabold text-sm uppercase tracking-wider mb-2">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor"
+                                                class="min-h-[36px] flex items-center gap-2 text-red-700 hover:text-red-800 dark:text-red-400 font-extrabold text-xs sm:text-sm uppercase tracking-wider mb-1.5">
+                                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor"
                                                     viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round"
                                                         stroke-width="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                                                 </svg>
                                                 Volver a la Agenda
                                             </button>
-                                            <h3 class="text-2xl font-black text-gray-900 dark:text-white tracking-tight"
+                                            <h3 class="text-lg sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight break-words"
                                                 id="blockManagerTitle"></h3>
                                         </div>
-                                        <div class="flex items-center gap-2">
+                                        <div class="flex items-center gap-1.5 shrink-0">
                                             <button type="button" id="blockManagerPrevBtn"
                                                 onclick="navigateBlock(-1)"
-                                                class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-white dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-all flex-shrink-0">
+                                                class="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-all flex-shrink-0">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor"
                                                     viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round"
@@ -903,7 +996,7 @@
                                             </button>
                                             <button type="button" id="blockManagerNextBtn"
                                                 onclick="navigateBlock(1)"
-                                                class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-white dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-all flex-shrink-0">
+                                                class="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-all flex-shrink-0">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor"
                                                     viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round"
@@ -1004,7 +1097,153 @@
                 currentCitaIndex: -1,
                 pendingCitaIds: [],
                 currentBlockLabel: null,
-                currentBlockDate: null
+                currentBlockDate: null,
+                selectedPendingForSlot: null,
+                pendingSlotTarget: null
+            };
+
+            window.selectMobileWeekDay = function(dayIndex) {
+                document.querySelectorAll('.week-day-col').forEach(el => {
+                    el.classList.toggle('mobile-day-active', String(el.dataset.dayCol) === String(dayIndex));
+                });
+                document.querySelectorAll('.mobile-day-tab').forEach(tab => {
+                    const isActive = String(tab.dataset.mobileDayTab) === String(dayIndex);
+                    const subSpan = tab.querySelector('span:first-child');
+                    if (isActive) {
+                        tab.classList.remove('text-gray-600', 'dark:text-gray-300', 'border-gray-200', 'dark:border-gray-700/70', 'hover:border-red-300');
+                        tab.classList.add('bg-red-800', 'text-white', 'border-red-800', 'shadow-sm');
+                        tab.style.backgroundColor = '';
+                        if (subSpan) {
+                            subSpan.classList.remove('text-gray-400', 'dark:text-gray-500');
+                            subSpan.classList.add('text-red-100');
+                        }
+                    } else {
+                        tab.classList.remove('bg-red-800', 'text-white', 'border-red-800', 'shadow-sm');
+                        tab.classList.add('text-gray-600', 'dark:text-gray-300', 'border-gray-200', 'dark:border-gray-700/70', 'hover:border-red-300');
+                        tab.style.backgroundColor = 'var(--bg-card)';
+                        if (subSpan) {
+                            subSpan.classList.remove('text-red-100');
+                            subSpan.classList.add('text-gray-400', 'dark:text-gray-500');
+                        }
+                    }
+                });
+            };
+
+            window.toggleMobilePendingPanel = function(forceOpen = null) {
+                const panel = document.getElementById('pendingRequestsPanel');
+                const chevron = document.getElementById('mobilePendingChevron');
+                if (!panel) return;
+                const isCurrentlyHidden = panel.classList.contains('hidden');
+                const shouldOpen = forceOpen !== null ? Boolean(forceOpen) : isCurrentlyHidden;
+                if (shouldOpen) {
+                    panel.classList.remove('hidden');
+                    panel.classList.add('flex');
+                    if (chevron) chevron.classList.add('rotate-180');
+                } else {
+                    panel.classList.add('hidden');
+                    panel.classList.remove('flex');
+                    if (chevron) chevron.classList.remove('rotate-180');
+                }
+            };
+
+            window.clearSelectedPendingForSlot = function() {
+                state.selectedPendingForSlot = null;
+                state.pendingSlotTarget = null;
+                document.getElementById('mobileSelectedPatientBanner')?.classList.add('hidden');
+            };
+
+            function triggerSchedulePendingOnZone(citaId, zone) {
+                if (!citaId || !zone) return;
+                if (zone.dataset.assignedBlock === 'true') {
+                    AppModal.alert('Horario ocupado', 'Este bloque ya tiene una cita asignada. Elige una hora libre.');
+                    return;
+                }
+
+                state.currentBlockLabel = zone.dataset.blockLabel;
+                if (zone.dataset.blockDate) state.currentBlockDate = zone.dataset.blockDate;
+
+                const finHoraStr = zone.dataset?.blockEnd
+                    || state.currentBlockLabel?.match(/-\s*(\d{1,2}:\d{2})/)?.[1]
+                    || state.currentBlockLabel?.match(/(\d{1,2}:\d{2})/)?.[1]
+                    || '23:59';
+                const dropEndDT = state.currentBlockDate ? new Date(state.currentBlockDate + 'T' + finHoraStr + ':00') : new Date();
+                const pendingEl = document.querySelector(`li[data-cita-id="${citaId}"]`);
+                const isManual = pendingEl?.dataset.isManual === '1';
+
+                if (dropEndDT < new Date() && !isManual) {
+                    AppModal.alert('Error', 'No puedes agendar citas en fechas u horas que ya finalizaron.');
+                    return;
+                }
+
+                const accionSoltar = (isManual || (pendingEl && !pendingEl.dataset.bloquesSugeridos)) ? 'accept' : 'propose';
+                if (!PERMISOS_AGENDA[accionSoltar]) {
+                    AppModal.alert('Acción no permitida', 'No tienes permiso para agendar citas.');
+                    return;
+                }
+
+                window.clearSelectedPendingForSlot();
+
+                if (isManual) {
+                    window.showConfirmManualCita(() => handleAction('accept', citaId));
+                } else if (pendingEl && !pendingEl.dataset.bloquesSugeridos) {
+                    const nombrePaciente = pendingEl.dataset.patientName || 'el paciente';
+                    Utils.confirm('¿Confirmar cita?',
+                        `Se asignará a ${nombrePaciente} en el bloque ${state.currentBlockLabel} (${state.currentBlockDate}).`, {
+                            btnColor: 'bg-red-800 hover:bg-red-900 shadow-sm'
+                        }).then(confirmed => {
+                        if (confirmed) handleAction('accept', citaId);
+                    });
+                } else {
+                    handleAction('propose', citaId);
+                }
+            }
+
+            window.openPatientPickerForCurrentBlock = function() {
+                const cell = document.querySelector(
+                    `.block-slot-button[data-block-label="${state.currentBlockLabel}"][data-block-date="${state.currentBlockDate}"]`
+                );
+                if (!cell) return;
+                if (cell.dataset.assignedBlock === 'true') return;
+
+                const fechaDrop = cell.dataset.blockDate || new Date().toLocaleDateString('en-CA');
+                const horaInicioDrop = cell.dataset.blockStart || '';
+                const horaFinDrop = cell.dataset.blockEnd || '';
+
+                if (fechaDrop && horaFinDrop) {
+                    const finDropDT = new Date(fechaDrop + 'T' + horaFinDrop + ':00');
+                    if (finDropDT < new Date()) {
+                        AppModal.alert('Horario pasado', 'No puedes agendar citas en bloques horarios que ya finalizaron.');
+                        return;
+                    }
+                }
+
+                state.pendingSlotTarget = {
+                    cell,
+                    date: fechaDrop,
+                    start: horaInicioDrop,
+                    end: horaFinDrop,
+                    label: cell.dataset.blockLabel || ''
+                };
+
+                window.closeBlockManager();
+                window.toggleMobilePendingPanel(true);
+
+                const banner = document.getElementById('mobileSelectedPatientBanner');
+                const bannerTitle = banner?.querySelector('p:first-child');
+                const bannerName = document.getElementById('mobileSelectedPatientName');
+                if (banner && bannerName) {
+                    if (bannerTitle) bannerTitle.textContent = 'Bloque elegido — Toca "Agendar" en un paciente';
+                    bannerName.textContent = `${fechaDrop} · ${Utils.formatAmPm(horaInicioDrop + ' - ' + horaFinDrop)}`;
+                    banner.classList.remove('hidden');
+                }
+
+                setTimeout(() => {
+                    const filterInput = document.getElementById('pendingFilter');
+                    if (filterInput) {
+                        filterInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        filterInput.focus();
+                    }
+                }, 320);
             };
 
             const Utils = {
@@ -1396,13 +1635,27 @@
                     const candidates = getCandidatesForBlock(state.currentBlockLabel, state.currentBlockDate);
                     if (!candidates.length) {
                         list.innerHTML = `
-                            <div class="flex-1 flex flex-col items-center justify-center h-full text-center py-12">
-                                <div class="w-16 h-16 bg-gray-50 dark:bg-gray-900/50 text-gray-400 dark:text-gray-500 rounded-2xl border border-gray-200 dark:border-gray-700/60 flex items-center justify-center mb-4">
-                                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                            <div class="flex-1 flex flex-col items-center justify-center h-full text-center py-8 px-4">
+                                <div class="w-14 h-14 bg-gray-50 dark:bg-gray-900/50 text-gray-400 dark:text-gray-500 rounded-2xl border border-gray-200 dark:border-gray-700/60 flex items-center justify-center mb-3">
+                                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
                                 </div>
-                                <p class="text-xs font-black text-gray-400 dark:text-gray-400 uppercase tracking-wider">Sin pacientes interesados</p>
+                                <p class="text-xs font-black text-gray-400 dark:text-gray-400 uppercase tracking-wider mb-4">Sin pacientes interesados</p>
+                                <button type="button" onclick="openPatientPickerForCurrentBlock()"
+                                    class="min-h-[42px] px-4 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-extrabold shadow-sm transition-all active:scale-95 flex items-center gap-2">
+                                    <i class="fas fa-user-plus text-xs"></i>
+                                    <span>Buscar paciente para agendar aquí</span>
+                                </button>
                             </div>`;
                     } else {
+                        const addQuickLi = document.createElement('li');
+                        addQuickLi.className = 'mb-1';
+                        addQuickLi.innerHTML = `
+                            <button type="button" onclick="openPatientPickerForCurrentBlock()"
+                                class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-dashed border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 hover:bg-red-50/50 dark:hover:bg-red-950/30 text-xs font-bold flex items-center justify-center gap-2 transition-all">
+                                <i class="fas fa-user-plus text-[11px]"></i>
+                                <span>Agendar otro paciente en este bloque</span>
+                            </button>`;
+                        list.appendChild(addQuickLi);
                         candidates.forEach(can => {
                             const li = document.createElement('li');
                             li.className =
@@ -2016,7 +2269,7 @@
                         const dotColor = assignedEstado === 'realizada'
                             ? 'bg-red-800'
                             : (assignedEstado === 'no_asistio' ? 'bg-rose-500' : 'bg-emerald-500');
-                        btn.className = `block-slot-button w-full rounded-xl border p-2.5 text-center transition-all drop-zone group shadow-xs hover:shadow ${cardStyle}`;
+                        btn.className = `block-slot-button w-full min-h-[54px] rounded-xl border p-2.5 text-center transition-all drop-zone group shadow-xs hover:shadow ${cardStyle}`;
                         status.innerHTML =
                             `<div class="flex items-center justify-center gap-1.5 max-w-full"><span class="w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}"></span><p class="text-[11px] font-bold leading-tight truncate">${Utils.escapeHtml(btn.dataset.assignedPaciente)}</p></div>`;
                     } else {
@@ -2027,7 +2280,7 @@
                             : (cands.length
                                 ? 'border-l-4 border-l-amber-500 border-amber-200 dark:border-amber-800/60 bg-amber-50/40 dark:bg-amber-950/20 text-amber-800 dark:text-amber-300 hover:shadow-xs'
                                 : 'border-dashed border-gray-200 dark:border-gray-700/70 bg-white dark:bg-gray-800/60 text-gray-700 dark:text-gray-300 hover:border-red-400 dark:hover:border-red-600 hover:bg-red-50/30 dark:hover:bg-red-950/20');
-                        btn.className = `block-slot-button w-full rounded-xl border p-2.5 text-center transition-all drop-zone group ${baseStyle}`;
+                        btn.className = `block-slot-button w-full min-h-[54px] rounded-xl border p-2.5 text-center transition-all drop-zone group ${baseStyle}`;
                         const canceledHtml = status.querySelector('.mt-0\\.5')?.outerHTML || '';
                         const statusHtml = cands.length
                             ? `<div class="flex items-center justify-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><p class="text-[10px] font-bold text-amber-700 dark:text-amber-400">${cands.length} solic.</p></div>`
@@ -2073,8 +2326,33 @@
                 if (!btn) return;
 
                 if (btn.classList.contains('detail-btn')) openCitaModal(btn.dataset.citaId);
-                else if (btn.classList.contains('block-slot-button')) openBlockManager(btn);
-                else if (btn.classList.contains('block-request-action-btn')) handleAction(btn.dataset
+                else if (btn.classList.contains('select-pending-for-slot-btn')) {
+                    const citaId = btn.dataset.citaId;
+                    const pName = btn.dataset.patientName || 'Paciente';
+                    if (state.pendingSlotTarget?.cell) {
+                        const targetCell = state.pendingSlotTarget.cell;
+                        window.toggleMobilePendingPanel(false);
+                        triggerSchedulePendingOnZone(citaId, targetCell);
+                        return;
+                    }
+                    state.selectedPendingForSlot = { citaId, name: pName };
+                    window.toggleMobilePendingPanel(false);
+                    const banner = document.getElementById('mobileSelectedPatientBanner');
+                    const bannerTitle = banner?.querySelector('p:first-child');
+                    const bannerName = document.getElementById('mobileSelectedPatientName');
+                    if (banner && bannerName) {
+                        if (bannerTitle) bannerTitle.textContent = 'Toca un bloque libre para agendar';
+                        bannerName.textContent = pName;
+                        banner.classList.remove('hidden');
+                    }
+                    document.getElementById('agendaMainView')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                } else if (btn.classList.contains('block-slot-button')) {
+                    if (state.selectedPendingForSlot?.citaId) {
+                        triggerSchedulePendingOnZone(state.selectedPendingForSlot.citaId, btn);
+                    } else {
+                        openBlockManager(btn);
+                    }
+                } else if (btn.classList.contains('block-request-action-btn')) handleAction(btn.dataset
                     .action, btn.dataset.citaId, btn);
                 else if (['closeCitaModal', 'closeDailyAgendaModal'].includes(btn.id)) closeModals();
                 else if (btn.id === 'prevCitaBtn') openCitaModal(state.pendingCitaIds[state
@@ -2323,6 +2601,14 @@
 
                 if (!pacienteId) {
                     AppModal.alert('Error', 'El botón no tiene un ID de paciente válido.');
+                    return;
+                }
+
+                if (state.pendingSlotTarget) {
+                    const target = state.pendingSlotTarget;
+                    window.clearSelectedPendingForSlot();
+                    window.toggleMobilePendingPanel(false);
+                    openManualCitaModalForDrop({ id: pacienteId, name: pacienteName }, target.date, target.start, target.end);
                     return;
                 }
 
@@ -2718,12 +3004,12 @@
         };
     </script>
     <div id="reasignarPosponerModal"
-        class="hidden fixed inset-0 z-[150] items-center justify-center bg-gray-900/50 backdrop-blur-sm p-4">
+        class="hidden fixed inset-0 z-[150] items-center justify-center bg-gray-900/50 backdrop-blur-sm p-3 sm:p-4">
         <div style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
-            class="w-full max-w-md rounded-2xl border shadow-2xl p-6 space-y-4">
+            class="w-full max-w-lg mx-3 max-h-[90dvh] overflow-y-auto rounded-2xl border shadow-2xl p-5 sm:p-6 space-y-4">
             <div class="flex justify-between items-center border-b pb-3" style="border-color: var(--border-color);">
                 <h4 class="text-base font-extrabold uppercase">Reasignar Cita Directamente</h4>
-                <button type="button" onclick="closeReasignarPosponerModal()" class="text-gray-400 hover:text-rose-600">
+                <button type="button" onclick="closeReasignarPosponerModal()" class="w-9 h-9 rounded-xl flex items-center justify-center text-gray-400 hover:text-rose-600">
                     <i class="fas fa-times"></i>
                 </button>
             </div>
@@ -2737,13 +3023,13 @@
                         min="{{ $ventanaAgenda['min_date'] ?? now()->toDateString() }}"
                         max="{{ $ventanaAgenda['max_date'] ?? now()->addDays(30)->toDateString() }}"
                         style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);"
-                        class="w-full rounded-xl border px-3 py-2 text-sm">
+                        class="w-full min-h-[42px] rounded-xl border px-3 py-2 text-base sm:text-sm">
                 </div>
                 <div>
                     <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Nuevo Bloque Disponible</label>
                     <select name="bloque" required
                         style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);"
-                        class="w-full rounded-xl border px-3 py-2 text-sm">
+                        class="w-full min-h-[42px] rounded-xl border px-3 py-2 text-base sm:text-sm">
                         @foreach ($horarios->map(fn ($h) => \Carbon\Carbon::parse($h->hora_inicio_hpr)->format('g:i A') . ' - ' . \Carbon\Carbon::parse($h->hora_fin_hpr)->format('g:i A'))->unique() as $blk)
                             <option value="{{ $blk }}">{{ $blk }}</option>
                         @endforeach
@@ -2753,13 +3039,13 @@
                     <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Observación (opcional)</label>
                     <input type="text" name="motivo" maxlength="300"
                         style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);"
-                        class="w-full rounded-xl border px-3 py-2 text-sm" placeholder="Motivo o nota para el paciente...">
+                        class="w-full min-h-[42px] rounded-xl border px-3 py-2 text-base sm:text-sm" placeholder="Motivo o nota para el paciente...">
                 </div>
-                <div class="flex justify-end gap-2 pt-3 border-t" style="border-color: var(--border-color);">
+                <div class="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-3 border-t" style="border-color: var(--border-color);">
                     <button type="button" onclick="closeReasignarPosponerModal()"
-                        class="px-4 py-2 text-xs font-bold rounded-xl border" style="border-color: var(--border-color);">Cancelar</button>
+                        class="w-full sm:w-auto min-h-[42px] px-4 py-2 text-xs font-bold rounded-xl border" style="border-color: var(--border-color);">Cancelar</button>
                     <button type="submit"
-                        class="px-5 py-2 text-xs font-extrabold rounded-xl bg-red-800 hover:bg-red-900 text-white">Confirmar Cita</button>
+                        class="w-full sm:w-auto min-h-[42px] px-5 py-2 text-xs font-extrabold rounded-xl bg-red-800 hover:bg-red-900 text-white">Confirmar Cita</button>
                 </div>
             </form>
         </div>
@@ -2785,60 +3071,59 @@
     </script>
 
     <div id="dailyAgendaModal"
-        class="fixed inset-0 z-[140] hidden items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4 transition-all">
+        class="fixed inset-0 z-[140] hidden items-center justify-center bg-gray-900/40 backdrop-blur-sm p-3 sm:p-4 transition-all">
         <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-            class="bg-white dark:bg-gray-800 w-full max-w-lg rounded-3xl shadow-2xl flex flex-col max-h-[85vh] overflow-hidden border border-gray-200 dark:border-gray-700/60">
+            class="bg-white dark:bg-gray-800 w-full max-w-lg mx-3 rounded-2xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[90dvh] overflow-hidden border border-gray-200 dark:border-gray-700/60">
             <div
-                class="p-6 border-b border-gray-200 dark:border-gray-700/60 flex justify-between items-center bg-gray-200/40 dark:bg-black/20">
-                <div>
-                    <h3 class="text-lg font-black text-gray-900 dark:text-white tracking-tight uppercase">Agenda del
+                class="p-4 sm:p-6 border-b border-gray-200 dark:border-gray-700/60 flex justify-between items-center bg-gray-200/40 dark:bg-black/20 shrink-0">
+                <div class="min-w-0">
+                    <h3 class="text-base sm:text-lg font-black text-gray-900 dark:text-white tracking-tight uppercase">Agenda del
                         Día</h3>
                     <p id="dailyAgendaSubtitle"
-                        class="text-xs font-extrabold text-gray-400 dark:text-gray-500 mt-0.5 tracking-wider"></p>
+                        class="text-xs font-extrabold text-gray-400 dark:text-gray-500 mt-0.5 tracking-wider capitalize truncate"></p>
                 </div>
                 <button id="closeDailyAgendaModal" type="button"
-                    class="w-10 h-10 flex items-center justify-center rounded-2xl text-gray-400 dark:text-gray-400 hover:bg-white dark:hover:bg-gray-700 transition-all shadow-sm">
+                    class="w-10 h-10 shrink-0 flex items-center justify-center rounded-2xl text-gray-400 dark:text-gray-400 hover:bg-white dark:hover:bg-gray-700 transition-all shadow-sm">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
                             d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </button>
             </div>
-            <div style="background-color: var(--bg-card); border-color: var(--border-color);">
-                <div id="dailyAgendaContent" class="p-6 overflow-y-auto space-y-4 custom-scrollbar flex-1"></div>
-            </div>
+            <div id="dailyAgendaContent" class="p-4 sm:p-6 overflow-y-auto space-y-3 sm:space-y-4 custom-scrollbar flex-1"
+                style="background-color: var(--bg-card);"></div>
 
         </div>
     </div>
 
     <div id="detalleCitaModal"
-        class="hidden fixed inset-0 bg-gray-900/40 backdrop-blur-sm items-center justify-center z-[100]"
+        class="hidden fixed inset-0 bg-gray-900/40 backdrop-blur-sm items-center justify-center p-3 sm:p-4 z-[100]"
         onclick="if(event.target===this){cerrarDetalleCita()}">
         <div style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
-            class="rounded-2xl border shadow-2xl w-full max-w-lg mx-4 overflow-hidden p-6 sm:p-8">
+            class="rounded-2xl border shadow-2xl w-full max-w-lg mx-3 max-h-[90dvh] overflow-y-auto custom-scrollbar p-5 sm:p-8">
 
-            <div class="flex items-center justify-between mb-6">
-                <h4 class="text-xl sm:text-2xl font-extrabold tracking-tight" style="color: var(--text-main);">
+            <div class="flex items-center justify-between mb-5 sm:mb-6">
+                <h4 class="text-lg sm:text-2xl font-extrabold tracking-tight" style="color: var(--text-main);">
                     Detalle de la Cita
                 </h4>
                 <button onclick="cerrarDetalleCita()"
-                    class="w-9 h-9 rounded-xl border border-gray-200 dark:border-gray-700/60 text-gray-400 hover:text-{{ $themeColor ?? 'indigo' }}-600 hover:border-{{ $themeColor ?? 'indigo' }}-300 inline-flex items-center justify-center transition-all active:scale-95"
+                    class="w-10 h-10 rounded-xl border border-gray-200 dark:border-gray-700/60 text-gray-400 hover:text-red-700 hover:border-red-300 inline-flex items-center justify-center transition-all active:scale-95"
                     style="background-color: rgba(0,0,0,0.02);">
                     <i class="fas fa-xmark text-sm"></i>
                 </button>
             </div>
 
-            <div class="space-y-6">
-                <div class="flex items-center gap-3 p-4 rounded-xl border border-{{ $themeColor ?? 'indigo' }}-200 dark:border-{{ $themeColor ?? 'indigo' }}-800/40"
+            <div class="space-y-4 sm:space-y-6">
+                <div class="flex items-center gap-3 p-4 rounded-xl border border-red-200 dark:border-red-800/40"
                     style="background-color: rgba(0,0,0,0.02);">
                     <div id="modalCitaInitial"
-                        class="w-10 h-10 text-{{ $themeColor ?? 'indigo' }}-600 dark:text-{{ $themeColor ?? 'indigo' }}-400 border border-{{ $themeColor ?? 'indigo' }}-200 dark:border-{{ $themeColor ?? 'indigo' }}-800/40 rounded-xl flex items-center justify-center text-sm font-black uppercase"
+                        class="w-10 h-10 shrink-0 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800/40 rounded-xl flex items-center justify-center text-sm font-black uppercase"
                         style="background-color: rgba(0,0,0,0.02);">—</div>
-                    <div>
+                    <div class="min-w-0">
                         <span class="block text-[10px] font-black uppercase tracking-wider text-gray-400 mb-0.5">
                             Paciente
                         </span>
-                        <p id="modalCitaPaciente" class="text-sm font-bold" style="color: var(--text-main);">—</p>
+                        <p id="modalCitaPaciente" class="text-sm font-bold truncate" style="color: var(--text-main);">—</p>
                     </div>
                 </div>
 
@@ -2896,10 +3181,10 @@
                 </div>
             </div>
 
-            <div class="mt-8 pt-6 border-t border-gray-100 dark:border-gray-800 flex items-center justify-end gap-3"
+            <div class="mt-6 sm:mt-8 pt-5 sm:pt-6 border-t border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2.5 sm:gap-3"
                 id="detalleCitaActions">
                 <button onclick="cerrarDetalleCita()"
-                    class="px-5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-xs font-bold text-gray-600 dark:text-gray-300 transition-all active:scale-95">
+                    class="w-full sm:w-auto min-h-[42px] px-5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-xs font-bold text-gray-600 dark:text-gray-300 transition-all active:scale-95">
                     Cerrar
                 </button>
             </div>
@@ -2907,15 +3192,15 @@
     </div>
 
     <div id="filterModal"
-        class="fixed inset-0 z-[150] hidden items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4 transition-all">
+        class="fixed inset-0 z-[150] hidden items-center justify-center bg-gray-900/40 backdrop-blur-sm p-3 sm:p-4 transition-all">
         <div style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
-            class="w-full max-w-md rounded-2xl shadow-sm border flex flex-col max-h-[85vh] overflow-hidden">
-            <div class="p-6 flex justify-between items-center border-b border-gray-100 dark:border-gray-800">
-                <h3 class="text-xl sm:text-2xl font-extrabold tracking-tight" style="color: var(--text-main);">Filtrar
+            class="w-full max-w-lg mx-3 rounded-2xl shadow-sm border flex flex-col max-h-[90dvh] overflow-hidden">
+            <div class="p-4 sm:p-6 flex justify-between items-center border-b border-gray-100 dark:border-gray-800 shrink-0">
+                <h3 class="text-lg sm:text-2xl font-extrabold tracking-tight" style="color: var(--text-main);">Filtrar
                     Historial</h3>
                 <button type="button"
                     onclick="document.getElementById('filterModal').classList.add('hidden'); document.getElementById('filterModal').classList.remove('flex');"
-                    class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
+                    class="w-10 h-10 flex items-center justify-center rounded-xl text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M6 18L18 6M6 6l12 12" />
@@ -2923,7 +3208,7 @@
                 </button>
             </div>
             <form method="GET" action="{{ route('admin.psicologia.maestros.agenda.index') }}"
-                class="p-6 overflow-y-auto space-y-6 custom-scrollbar flex-1">
+                class="p-4 sm:p-6 overflow-y-auto space-y-5 sm:space-y-6 custom-scrollbar flex-1">
                 <input type="hidden" name="view" value="list">
                 <input type="hidden" name="psicologo_id" value="{{ $psicologoId }}">
                 <div>
@@ -2931,21 +3216,21 @@
                         Desde</label>
                     <input type="date" name="from_date" value="{{ request('from_date') }}"
                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                        class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 {{ $focusRingClass }} text-sm font-medium transition-all">
+                        class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 {{ $focusRingClass }} text-base sm:text-sm font-medium transition-all">
                 </div>
                 <div>
                     <label class="block text-[10px] font-black uppercase tracking-wider text-gray-400 mb-2">Fecha
                         Hasta</label>
                     <input type="date" name="to_date" value="{{ request('to_date') }}"
                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                        class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 {{ $focusRingClass }} text-sm font-medium transition-all">
+                        class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 {{ $focusRingClass }} text-base sm:text-sm font-medium transition-all">
                 </div>
                 <div>
                     <label
                         class="block text-[10px] font-black uppercase tracking-wider text-gray-400 mb-2">Estado</label>
                     <select name="estado"
                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                        class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 {{ $focusRingClass }} text-sm font-medium transition-all">
+                        class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 {{ $focusRingClass }} text-base sm:text-sm font-medium transition-all">
                         <option value="">Todos los estados</option>
                         <option value="confirmada" {{ request('estado') === 'confirmada' ? 'selected' : '' }}>
                             Confirmada</option>
@@ -2958,12 +3243,12 @@
                     </select>
                 </div>
                 <div
-                    class="mt-8 pt-6 border-t border-gray-100 dark:border-gray-800 flex items-center justify-end gap-3">
+                    class="mt-6 pt-5 border-t border-gray-100 dark:border-gray-800 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3">
                     <button type="button"
                         onclick="document.getElementById('filterModal').classList.add('hidden'); document.getElementById('filterModal').classList.remove('flex');"
-                        class="px-5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-xs font-bold text-gray-600 dark:text-gray-300 transition-all">Cancelar</button>
+                        class="w-full sm:w-auto min-h-[42px] px-5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-xs font-bold text-gray-600 dark:text-gray-300 transition-all">Cancelar</button>
                     <button type="submit"
-                        class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl {{ $btnClass }} text-white text-xs font-bold shadow-md active:scale-95 transition-all">Aplicar
+                        class="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-bold shadow-md active:scale-95 transition-all">Aplicar
                         Filtros</button>
                 </div>
             </form>
@@ -2971,46 +3256,46 @@
     </div>
 
     <div id="confirmModal"
-        class="fixed inset-0 z-[150] hidden items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4">
+        class="fixed inset-0 z-[150] hidden items-center justify-center bg-gray-900/40 backdrop-blur-sm p-3 sm:p-4">
         <div style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
-            class="rounded-2xl p-6 sm:p-8 max-w-sm w-full shadow-sm border">
+            class="rounded-2xl p-5 sm:p-8 max-w-lg sm:max-w-sm w-full mx-3 max-h-[90dvh] overflow-y-auto shadow-sm border">
             <div id="confirmIconBox"
-                class="w-16 h-16 bg-{{ $themeColor }}-50 dark:bg-{{ $themeColor }}-950/40 text-{{ $themeColor }}-600 dark:text-{{ $themeColor }}-400 border border-{{ $themeColor }}-100 dark:border-{{ $themeColor }}-900/30 rounded-2xl flex items-center justify-center mb-6 mx-auto">
+                class="w-16 h-16 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-100 dark:border-red-900/30 rounded-2xl flex items-center justify-center mb-5 sm:mb-6 mx-auto">
                 <svg id="confirmIconSvg" class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
             </div>
-            <h3 id="confirmTitle" class="text-xl font-extrabold text-center mb-2 tracking-tight"
+            <h3 id="confirmTitle" class="text-lg sm:text-xl font-extrabold text-center mb-2 tracking-tight"
                 style="color: var(--text-main);"></h3>
             <p id="confirmText"
-                class="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 text-center mb-6 leading-relaxed">
+                class="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 text-center mb-5 sm:mb-6 leading-relaxed">
             </p>
-            <div id="confirmInputArea" class="hidden mb-6">
+            <div id="confirmInputArea" class="hidden mb-5 sm:mb-6">
                 <label id="confirmInputLabel"
                     class="block text-[10px] font-black uppercase tracking-wider text-gray-400 mb-2">Motivo</label>
                 <textarea id="confirmInputField" rows="3"
                     style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                    class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 {{ $focusRingClass }} text-sm font-medium transition-all resize-none"></textarea>
+                    class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 {{ $focusRingClass }} text-base sm:text-sm font-medium transition-all resize-none"></textarea>
             </div>
             <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">
                 <button id="confirmNoBtn"
-                    class="flex-1 px-5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-xs font-bold text-gray-600 dark:text-gray-300 transition-all">Cancelar</button>
+                    class="flex-1 min-h-[42px] px-5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-xs font-bold text-gray-600 dark:text-gray-300 transition-all">Cancelar</button>
                 <button id="confirmYesBtn"
-                    class="flex-1 px-6 py-2.5 rounded-xl {{ $btnClass }} text-white text-xs font-bold shadow-md active:scale-95 transition-all">Aceptar</button>
+                    class="flex-1 min-h-[42px] px-6 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-bold shadow-md active:scale-95 transition-all">Aceptar</button>
             </div>
         </div>
     </div>
 
     {{-- MODAL: Agendar cita manual --}}
     <div id="manualCitaModal"
-        class="fixed inset-0 z-[160] hidden items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4">
+        class="fixed inset-0 z-[160] hidden items-center justify-center bg-gray-900/40 backdrop-blur-sm p-3 sm:p-4">
         <div style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
-            class="w-full max-w-md rounded-2xl shadow-2xl border overflow-hidden">
+            class="w-full max-w-lg mx-3 max-h-[90dvh] flex flex-col rounded-2xl shadow-2xl border overflow-hidden">
 
-            <div class="p-5 flex justify-between items-center border-b border-gray-100 dark:border-gray-800">
+            <div class="p-4 sm:p-5 flex justify-between items-center border-b border-gray-100 dark:border-gray-800 shrink-0">
                 <div>
-                    <h3 class="text-lg font-black tracking-tight" style="color: var(--text-main);">
+                    <h3 class="text-base sm:text-lg font-black tracking-tight" style="color: var(--text-main);">
                         Agendar Cita Manual
                     </h3>
                     <p class="text-[10px] font-black uppercase tracking-wider text-gray-400 mt-0.5">
@@ -3018,7 +3303,7 @@
                     </p>
                 </div>
                 <button type="button" onclick="closeManualCitaModal()"
-                    class="w-9 h-9 rounded-xl border border-gray-200 dark:border-gray-700/60 text-gray-400 hover:text-rose-500 hover:border-rose-300 inline-flex items-center justify-center transition-all active:scale-95"
+                    class="w-10 h-10 rounded-xl border border-gray-200 dark:border-gray-700/60 text-gray-400 hover:text-rose-500 hover:border-rose-300 inline-flex items-center justify-center transition-all active:scale-95"
                     style="background-color: rgba(0,0,0,0.02);">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
@@ -3027,7 +3312,7 @@
                 </button>
             </div>
 
-            <form id="manualCitaForm" class="p-5 space-y-4">
+            <form id="manualCitaForm" class="p-4 sm:p-5 space-y-4 overflow-y-auto custom-scrollbar flex-1">
 
                 <div>
                     <label class="block text-[10px] font-black uppercase tracking-wider text-gray-400 mb-1.5">
@@ -3035,7 +3320,7 @@
                     </label>
                     <input type="hidden" id="manualPacienteId">
                     <input type="text" id="manualPacienteName" readonly
-                        class="w-full h-11 px-4 border rounded-xl text-sm font-bold focus:outline-none cursor-not-allowed"
+                        class="w-full h-11 px-4 border rounded-xl text-base sm:text-sm font-bold focus:outline-none cursor-not-allowed"
                         style="background-color: rgba(0,0,0,0.04); border-color: var(--border-color); color: var(--text-main);">
                 </div>
 
@@ -3044,7 +3329,7 @@
                         Fecha <span class="text-rose-500">*</span>
                     </label>
                     <input type="date" id="manualFecha" required
-                        class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 text-sm font-medium transition-all"
+                        class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 text-base sm:text-sm font-medium transition-all"
                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);">
                 </div>
 
@@ -3053,7 +3338,7 @@
                         Bloque horario <span class="text-rose-500">*</span>
                     </label>
                     <select id="manualBloque" required
-                        class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 text-sm font-medium transition-all"
+                        class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 text-base sm:text-sm font-medium transition-all"
                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);">
                         <option value="">Selecciona un bloque</option>
                     </select>
@@ -3067,7 +3352,7 @@
                         Prioridad
                     </label>
                     <select id="manualPrioridad"
-                        class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 text-sm font-medium transition-all"
+                        class="w-full h-11 px-4 border rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 text-base sm:text-sm font-medium transition-all"
                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);">
                         <option value="baja">Baja</option>
                         <option value="media" selected>Media</option>
@@ -3076,13 +3361,13 @@
                     </select>
                 </div>
 
-                <div class="flex justify-end gap-2 pt-4 border-t border-gray-100 dark:border-gray-800">
+                <div class="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-4 border-t border-gray-100 dark:border-gray-800">
                     <button type="button" onclick="closeManualCitaModal()"
-                        class="px-5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-xs font-bold text-gray-600 dark:text-gray-300 transition-all">
+                        class="w-full sm:w-auto min-h-[42px] px-5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-xs font-bold text-gray-600 dark:text-gray-300 transition-all">
                         Cancelar
                     </button>
                     <button type="submit"
-                        class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-bold shadow-md active:scale-95 transition-all">
+                        class="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-bold shadow-md active:scale-95 transition-all">
                         <i class="fas fa-calendar-check text-xs"></i>
                         <span>Agendar</span>
                     </button>

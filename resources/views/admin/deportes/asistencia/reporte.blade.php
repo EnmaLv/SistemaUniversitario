@@ -64,7 +64,7 @@
                     </p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto shrink-0">
                     @canRoute('admin.deportes.asistencia.show')
                     <a href="{{ route('admin.deportes.asistencia.show', $sesion->id_sad) }}"
                         class="inline-flex items-center gap-2 rounded-xl {{ $reporte['cerrada'] ? 'border' : 'bg-red-800 text-white hover:bg-red-900' }} px-3.5 py-2.5 text-sm font-bold transition-colors"
@@ -78,7 +78,7 @@
                         <a href="{{ route('admin.deportes.asistencia.historial', $actividad->id_acb) }}"
                             class="inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-bold transition-colors hover:opacity-80"
                             style="background-color:var(--bg-card);border-color:var(--border-color);color:var(--text-main);">
-                            <i class="fas fa-chart-bar text-xs text-sky-600 dark:text-sky-400"></i> Historial
+                            <i class="fas fa-chart-bar text-xs text-red-700 dark:text-red-400"></i> Historial
                         </a>
                         @endcanRoute
                     @endif
@@ -151,7 +151,7 @@
                         @endif
                     </div>
 
-                    <div class="relative sm:w-64">
+                    <div class="relative w-full sm:w-64">
                         <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
                             <i class="fas fa-search text-xs"></i>
                         </span>

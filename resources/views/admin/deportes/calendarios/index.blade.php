@@ -8,7 +8,7 @@
             @include('components.alert')
 
             {{-- Encabezado de la página --}}
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-5">
                 <div>
                     <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
                         Actividades y jornadas
@@ -18,17 +18,17 @@
                     </p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2.5">
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                     @canRoute('admin.deportes.inscripciones.index')
                         <a href="{{ route('admin.deportes.inscripciones.index', ['tab' => 'preinscripciones']) }}"
-                            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-bold text-sm shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 active:scale-95 transition-all">
+                            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 min-h-[40px] px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-bold text-sm shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 active:scale-95 transition-all">
                             <i class="fas fa-user-clock text-xs text-amber-600 dark:text-amber-400"></i>
                             <span>Preinscripciones</span>
                         </a>
                     @endcanRoute
                     @canRoute('admin.deportes.calendarios.create')
                         <a href="{{ route('admin.deportes.calendarios.create') }}"
-                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 min-h-[40px] px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                             <i class="fas fa-plus text-xs"></i>
                             <span>Crear actividad</span>
                         </a>
@@ -45,8 +45,8 @@
             <div x-data="{ filtrosAbiertos: {{ $filtrosActivos ? 'true' : 'false' }} }">
                 {{-- Card de Buscador + Filtros --}}
                 <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-                    class="p-2.5 rounded-2xl border shadow-sm mb-3 flex flex-col lg:flex-row lg:items-center gap-4">
-                    <form action="{{ route('admin.deportes.calendarios.index') }}" method="GET" class="relative w-full">
+                    class="p-2.5 rounded-2xl border shadow-sm mb-3 flex items-center gap-2">
+                    <form action="{{ route('admin.deportes.calendarios.index') }}" method="GET" class="relative flex-1 min-w-0">
                         <input type="hidden" name="tipo" value="{{ $tipo }}">
                         <input type="hidden" name="estado" value="{{ $estado }}">
                         <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
@@ -55,10 +55,10 @@
                         <input type="text" name="q" value="{{ $buscar }}"
                             placeholder="Buscar por nombre o sección..."
                             style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                            class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all">
+                            class="w-full min-h-[40px] pl-10 pr-4 py-2 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-700 transition-all">
                     </form>
 
-                    <div class="flex items-center gap-3 shrink-0">
+                    <div class="flex items-center gap-2 shrink-0">
                         <button type="button" @click="filtrosAbiertos = !filtrosAbiertos"
                             class="w-10 h-10 flex items-center justify-center rounded-xl border border-gray-200 dark:border-gray-800/50 text-gray-600 dark:text-gray-300 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-600 hover:border-red-300 dark:hover:border-red-800 shadow-sm active:scale-95 transition-all"
                             title="Filtros">
@@ -72,14 +72,14 @@
                     style="background-color: var(--bg-card); border-color: var(--border-color);"
                     class="p-3 rounded-2xl border shadow-sm mb-3">
                     <form action="{{ route('admin.deportes.calendarios.index') }}" method="GET"
-                        class="flex flex-col sm:flex-row sm:items-end gap-4">
+                        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:items-end">
                         <input type="hidden" name="q" value="{{ $buscar }}">
 
-                        <div class="flex-1">
+                        <div>
                             <label class="block text-[13px] font-black uppercase tracking-wider mb-2 ml-1 text-gray-500 dark:text-gray-400">
                                 Tipo
                             </label>
-                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                                 style="border-color: var(--border-color);">
                                 <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
                                     style="border-color: var(--border-color);">
@@ -87,7 +87,7 @@
                                 </span>
                                 <select name="tipo"
                                     style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
-                                    class="w-full px-3 py-2 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
+                                    class="w-full min-h-[40px] px-3 py-2 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
                                     <option value="" @selected($tipo === '')>Todos los tipos</option>
                                     <option value="esporadica" @selected($tipo === 'esporadica')>Una sola vez</option>
                                     <option value="recurrente" @selected($tipo === 'recurrente')>Se repite cada semana</option>
@@ -95,11 +95,11 @@
                             </div>
                         </div>
 
-                        <div class="flex-1">
+                        <div>
                             <label class="block text-[13px] font-black uppercase tracking-wider mb-2 ml-1 text-gray-500 dark:text-gray-400">
                                 Estado
                             </label>
-                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                                 style="border-color: var(--border-color);">
                                 <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
                                     style="border-color: var(--border-color);">
@@ -107,7 +107,7 @@
                                 </span>
                                 <select name="estado"
                                     style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
-                                    class="w-full px-3 py-2 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
+                                    class="w-full min-h-[40px] px-3 py-2 text-sm font-medium border-none focus:ring-0 focus:outline-none transition-all">
                                     <option value="1" @selected($estado === '1')>Vigentes</option>
                                     <option value="2" @selected($estado === '2')>Canceladas</option>
                                     <option value="todas" @selected($estado === 'todas')>Todas</option>
@@ -115,13 +115,13 @@
                             </div>
                         </div>
 
-                        <div class="flex gap-2 mb-0.5">
+                        <div class="flex gap-2 sm:col-span-2 lg:col-span-2 lg:justify-end">
                             <button type="submit"
-                                class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white font-extrabold text-xs shadow-md shadow-red-600/20 active:scale-95 transition-all">
+                                class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-red-800 hover:bg-red-900 text-white font-extrabold text-xs shadow-md shadow-red-600/20 active:scale-95 transition-all">
                                 <i class="fas fa-check text-[10px]"></i> Aplicar
                             </button>
                             <a href="{{ route('admin.deportes.calendarios.index') }}"
-                                class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800/80 text-gray-700 dark:text-gray-300 font-extrabold text-xs hover:bg-gray-200 dark:hover:bg-gray-700 active:scale-95 transition-all">
+                                class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800/80 text-gray-700 dark:text-gray-300 font-extrabold text-xs hover:bg-gray-200 dark:hover:bg-gray-700 active:scale-95 transition-all">
                                 <i class="fas fa-times text-[10px]"></i> Limpiar
                             </a>
                         </div>
@@ -156,7 +156,7 @@
                                     <td class="px-6 py-4 text-center">
                                         <div class="font-bold" style="color: var(--text-main);">{{ $actividad->nombre_acb }}</div>
                                         <div class="mt-1 flex flex-wrap justify-center gap-1">
-                                            <span class="rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase {{ $actividad->esRecurrente() ? 'bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300' }}">
+                                            <span class="rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase {{ $actividad->esRecurrente() ? 'bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300' }}">
                                                 {{ $actividad->tipoLegible() }}
                                             </span>
                                             @if ($actividad->lapso)

@@ -5,7 +5,7 @@
             @include('components.alert')
 
             {{-- Encabezado de la página --}}
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-5">
                 <div>
                     <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
                         Catálogo de Enfermedades
@@ -16,10 +16,10 @@
                     </p>
                 </div>
 
-                <div class="flex items-center gap-3">
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                     @canRoute('admin.enfermedades.store')
                         <button type="button" onclick="abrirModalCrearEnfermedad('modal-create-edit')"
-                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                            class="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                             <i class="fas fa-plus text-xs"></i>
                             <span>Nueva Enfermedad</span>
                         </button>
@@ -60,7 +60,7 @@
                             <input type="checkbox" id="estadoToggle" class="sr-only peer"
                                 {{ request('activo', 1) == 1 ? 'checked' : '' }}>
                             <div
-                                class="w-10 h-6 bg-gray-300 dark:bg-gray-700 rounded-full peer peer-checked:bg-sky-600 transition-colors relative after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4">
+                                class="w-10 h-6 bg-gray-300 dark:bg-gray-700 rounded-full peer peer-checked:bg-red-800 transition-colors relative after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4">
                             </div>
                         </label>
                     </div>
@@ -98,7 +98,7 @@
                                     {{-- Código CIE-10 --}}
                                     <td class="px-6 py-4 text-center whitespace-nowrap">
                                         <span
-                                            class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono font-bold bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-100 dark:border-blue-900/40">
+                                            class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono font-bold bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-900/40">
                                             {{ $enfermedad->codigo_efm ?: 'S/C' }}
                                         </span>
                                     </td>

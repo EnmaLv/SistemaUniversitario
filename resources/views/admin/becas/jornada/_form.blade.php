@@ -33,7 +33,7 @@
                         <label class="block text-[15px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
                             Nombre de la jornada
                         </label>
-                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                             style="border-color: var(--border-color);">
                             <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
                                 style="border-color: var(--border-color);">
@@ -82,7 +82,7 @@
                     <textarea name="descripcion_jornada" rows="2"
                         placeholder="Descripción breve de la convocatoria"
                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                        class="w-full px-3 py-2.5 rounded-xl border text-sm font-medium focus:ring-2 focus:ring-sky-500 focus:outline-none">{{ old('descripcion_jornada', $modelo?->descripcion_jornada_jnb) }}</textarea>
+                        class="w-full px-3 py-2.5 rounded-xl border text-sm font-medium focus:ring-2 focus:ring-red-500/30 focus:border-red-700 focus:outline-none">{{ old('descripcion_jornada', $modelo?->descripcion_jornada_jnb) }}</textarea>
                     @error('descripcion_jornada')
                         <p class="mt-1.5 text-xs font-semibold text-rose-500">{{ $message }}</p>
                     @enderror
@@ -94,7 +94,7 @@
                         <label class="block text-[15px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
                             Beneficio
                         </label>
-                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                             style="border-color: var(--border-color);">
                             <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
                                 style="border-color: var(--border-color);">
@@ -123,7 +123,7 @@
                         <label class="block text-[15px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
                             Lapso académico
                         </label>
-                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                             style="border-color: var(--border-color);">
                             <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
                                 style="border-color: var(--border-color);">
@@ -155,7 +155,7 @@
                         <label class="block text-[15px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
                             Inicio solicitud
                         </label>
-                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                             style="border-color: var(--border-color);">
                             <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
                                 style="border-color: var(--border-color);">
@@ -175,7 +175,7 @@
                         <label class="block text-[15px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
                             Fin solicitud
                         </label>
-                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                             style="border-color: var(--border-color);">
                             <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
                                 style="border-color: var(--border-color);">
@@ -195,7 +195,7 @@
                         <label class="block text-[15px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
                             Cupos máximos
                         </label>
-                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                             style="border-color: var(--border-color);">
                             <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
                                 style="border-color: var(--border-color);">
@@ -245,7 +245,7 @@
                     </div>
 
                     <button type="button" id="btnRecargarPlantilla"
-                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-sky-200 dark:border-sky-900 text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/30 hover:bg-sky-100 font-bold text-xs active:scale-95 transition-all">
+                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 font-bold text-xs active:scale-95 transition-all">
                         <i class="fas fa-rotate text-[10px]"></i> Recargar de plantilla
                     </button>
                 </div>
@@ -321,7 +321,7 @@
             </div>
 
             <div class="col-span-6 lg:col-span-2">
-                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500"
+                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700"
                     style="border-color: var(--border-color);">
                     <select name="criterios[${idx}][operador]"
                         style="background-color: rgba(0,0,0,0.02); color: var(--text-main);"
@@ -333,7 +333,7 @@
             </div>
 
             <div class="col-span-6 lg:col-span-2">
-                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500"
+                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700"
                     style="border-color: var(--border-color);">
                     <input type="text" name="criterios[${idx}][valor_esperado]"
                         value="${c.valor_esperado ?? ''}"
@@ -362,7 +362,7 @@
                 <input type="number" name="criterios[${idx}][peso]" step="0.01" min="0"
                     value="${c.peso ?? 0}"
                     style="background-color: rgba(0,0,0,0.02); color: var(--text-main); border-color: var(--border-color);"
-                    class="w-full px-2 py-2 rounded-xl border text-xs font-medium focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                    class="w-full px-2 py-2 rounded-xl border text-xs font-medium focus:ring-2 focus:ring-red-500/30 focus:border-red-700 focus:outline-none">
             </div>
 
             <div class="col-span-2 lg:col-span-1 flex justify-end">

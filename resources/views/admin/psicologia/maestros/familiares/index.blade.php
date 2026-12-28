@@ -274,10 +274,10 @@
         </div>
 
         <div x-show="modalRechazo" x-cloak
-            class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4">
             <div @click.away="modalRechazo = false"
                 style="background-color: var(--bg-card); border-color: var(--border-color);"
-                class="w-full max-w-md rounded-2xl border p-6 shadow-xl">
+                class="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl border p-5 sm:p-6 shadow-xl">
                 <div class="flex items-center justify-between mb-4 pb-3 border-b" style="border-color: var(--border-color);">
                     <h3 class="text-sm font-black uppercase tracking-wider" style="color: var(--text-main);">
                         <i class="fas fa-times-circle text-rose-600 mr-1.5"></i> Rechazar vínculo familiar
@@ -302,14 +302,14 @@
                         style="background-color: var(--input-bg, rgba(0,0,0,0.02)); border-color: var(--input-border, var(--border-color)); color: var(--text-main);"
                         class="w-full px-3 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 {{ $focusRingClass ?? 'focus:ring-red-500' }}"></textarea>
 
-                    <div class="mt-5 flex items-center justify-end gap-3">
+                    <div class="mt-5 flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2 sm:gap-3">
                         <button type="button" @click="modalRechazo = false"
                             style="border-color: var(--border-color); color: var(--text-main);"
-                            class="px-4 py-2 rounded-xl border text-xs font-bold">
+                            class="min-h-[42px] px-4 py-2 rounded-xl border text-xs font-bold">
                             Cancelar
                         </button>
                         <button type="submit"
-                            class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold">
+                            class="min-h-[42px] px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold">
                             Confirmar rechazo
                         </button>
                     </div>

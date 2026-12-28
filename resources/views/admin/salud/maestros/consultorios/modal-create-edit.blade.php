@@ -7,7 +7,7 @@
 ])
 
 <div id="{{ $modalId }}"
-    class="fixed inset-0 z-50 {{ $errors->has('nombre') || $errors->has('sed_id') ? 'flex' : 'hidden' }} items-center justify-center p-4">
+    class="fixed inset-0 z-50 {{ $errors->has('nombre') || $errors->has('sed_id') ? 'flex' : 'hidden' }} items-center justify-center p-3 sm:p-4">
 
     {{-- Backdrop --}}
     <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="closeModalConsultorio('{{ $modalId }}')">
@@ -15,7 +15,7 @@
 
     {{-- Dialog --}}
     <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-        class="relative w-full max-w-lg rounded-2xl border shadow-xl overflow-hidden">
+        class="relative w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl border shadow-xl">
 
         {{-- Header --}}
         <div class="flex items-center justify-between px-5 py-4 border-b" style="border-color: var(--border-color);">
@@ -24,7 +24,7 @@
                 <span id="{{ $modalId }}Title">Nuevo Consultorio</span>
             </h3>
             <button type="button" onclick="closeModalConsultorio('{{ $modalId }}')"
-                class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors">
+                class="w-10 h-10 flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors">
                 <i class="fas fa-times text-sm"></i>
             </button>
         </div>
@@ -119,12 +119,12 @@
             <div class="flex items-center justify-end gap-2 px-5 py-4 border-t"
                 style="border-color: var(--border-color);">
                 <button type="button" onclick="closeModalConsultorio('{{ $modalId }}')"
-                    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
+                    class="min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
                     style="border-color: var(--border-color); color: var(--text-main);">
                     Cancelar
                 </button>
                 <button type="submit"
-                    class="rd-submit-btn inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                    class="rd-submit-btn min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                     <i class="fas fa-check text-xs"></i> <span id="{{ $modalId }}BtnText">Guardar</span>
                 </button>
             </div>

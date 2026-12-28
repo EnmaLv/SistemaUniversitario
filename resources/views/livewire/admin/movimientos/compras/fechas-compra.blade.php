@@ -74,7 +74,7 @@
                                     No aplica (producto sin vencimiento)
                                 </span>
                             @else
-                            <div class="max-w-xs">
+                            <div class="w-full sm:max-w-xs">
                                 <div class="relative">
                                     <i
                                         class="fas fa-calendar-day absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs pointer-events-none">

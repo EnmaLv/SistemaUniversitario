@@ -5,10 +5,11 @@
         x-data="chatComponent"
         style="background-color: var(--bg-card);">
 
-        <aside class="w-80 md:w-96 flex flex-col h-full shrink-0 border-r"
+        <aside class="flex-col h-full shrink-0 border-r"
+            :class="(selectedContact && mobileChatOpen) ? 'hidden md:flex md:w-80 lg:w-96' : 'w-full md:w-80 lg:w-96 flex'"
             style="background-color: var(--bg-card); border-color: var(--border-color);">
 
-            <div class="px-5 pt-4 pb-3 border-b" style="border-color: var(--border-color);">
+            <div class="px-4 sm:px-5 pt-4 pb-3 border-b" style="border-color: var(--border-color);">
                 <div class="flex items-center justify-between gap-2 mb-3">
                     <h1 class="text-2xl font-black tracking-tight" style="color: var(--text-main);">
                         Chats
@@ -18,7 +19,7 @@
                         <div class="flex items-center gap-1.5">
                             <button type="button"
                                 @click="showStaffFilters = !showStaffFilters"
-                                class="px-2.5 py-2 rounded-xl border text-xs font-bold transition-colors flex items-center gap-1.5"
+                                class="min-h-[40px] min-w-[40px] px-2.5 py-2 rounded-xl border text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
                                 :class="hasActiveStaffFilters || showStaffFilters
                                     ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-300 dark:border-red-800'
                                     : 'hover:bg-gray-100 dark:hover:bg-gray-800'"
@@ -30,7 +31,7 @@
 
                             <button type="button"
                                 @click="openCreateGroupModal()"
-                                class="px-3 py-2 bg-red-800 hover:bg-red-900 text-white rounded-xl font-extrabold text-xs transition-all flex items-center gap-1.5 shadow-sm">
+                                class="min-h-[40px] px-3 py-2 bg-red-800 hover:bg-red-900 text-white rounded-xl font-extrabold text-xs transition-all flex items-center gap-1.5 shadow-sm">
                                 <i class="fas fa-users"></i>
                                 <span>Nuevo grupo</span>
                             </button>
@@ -43,17 +44,17 @@
                         type="text"
                         x-model="searchQuery"
                         placeholder="{{ $esStaff ? 'Buscar por nombre, cédula, área o sede...' : 'Buscar en mis conversaciones...' }}"
-                        class="w-full pl-10 pr-4 py-2.5 rounded-full border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-500 transition-all placeholder-gray-400"
+                        class="w-full min-h-[42px] pl-10 pr-4 py-2 rounded-full border text-base sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-500 transition-all placeholder-gray-400"
                         style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
-                    <i class="fas fa-search text-xs absolute left-3.5 top-3.5" style="color: var(--text-muted);"></i>
+                    <i class="fas fa-search text-xs absolute left-3.5 top-1/2 -translate-y-1/2" style="color: var(--text-muted);"></i>
                 </div>
 
                 @if ($esStaff)
                     <div x-show="showStaffFilters" x-collapse x-cloak class="mt-3 pt-3 border-t space-y-2"
                         style="border-color: var(--border-color);">
-                        <div class="grid grid-cols-2 gap-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <select x-model="staffFilters.sed_id" @change="onStaffFilterChange()"
-                                class="w-full rounded-xl border px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-red-500/30"
+                                class="w-full min-h-[40px] rounded-xl border px-2.5 py-2 sm:py-1.5 text-sm sm:text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-red-500/30"
                                 style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
                                 <option value="">Todas las Sedes</option>
                                 @foreach ($sedes as $sede)
@@ -62,7 +63,7 @@
                             </select>
 
                             <select x-model="staffFilters.mod_id" @change="onStaffFilterChange()"
-                                class="w-full rounded-xl border px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-red-500/30"
+                                class="w-full min-h-[40px] rounded-xl border px-2.5 py-2 sm:py-1.5 text-sm sm:text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-red-500/30"
                                 style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
                                 <option value="">Todos los Módulos</option>
                                 @foreach ($modulos as $modulo)
@@ -71,7 +72,7 @@
                             </select>
 
                             <select x-model="staffFilters.perfil_id" @change="onStaffFilterChange()"
-                                class="w-full rounded-xl border px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-red-500/30"
+                                class="w-full min-h-[40px] rounded-xl border px-2.5 py-2 sm:py-1.5 text-sm sm:text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-red-500/30"
                                 style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
                                 <option value="">Todos los Perfiles</option>
                                 @foreach ($perfiles as $perfil)
@@ -80,7 +81,7 @@
                             </select>
 
                             <select x-model="staffFilters.rol_id" @change="onStaffFilterChange()"
-                                class="w-full rounded-xl border px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-red-500/30"
+                                class="w-full min-h-[40px] rounded-xl border px-2.5 py-2 sm:py-1.5 text-sm sm:text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-red-500/30"
                                 style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
                                 <option value="">Todos los Roles</option>
                                 @foreach ($roles as $rol)
@@ -94,7 +95,7 @@
                                 Filtros activos en directorio
                             </span>
                             <button type="button" @click="clearStaffFilters()"
-                                class="text-[11px] font-bold text-red-700 dark:text-red-400 hover:underline">
+                                class="min-h-[36px] px-2 text-[11px] font-bold text-red-700 dark:text-red-400 hover:underline">
                                 <i class="fas fa-times mr-1"></i>Limpiar filtros
                             </button>
                         </div>
@@ -102,7 +103,7 @@
                 @endif
             </div>
 
-            <div class="px-5 pt-2.5 flex gap-2 mb-2 overflow-x-auto no-scrollbar shrink-0">
+            <div class="px-4 sm:px-5 pt-2.5 flex gap-2 mb-2 overflow-x-auto no-scrollbar shrink-0">
                 <button type="button" @click="filter = 'todos'"
                     :class="filter === 'todos'
                         ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800/60'
@@ -208,15 +209,26 @@
             </div>
         </aside>
 
-        <main class="flex-1 flex flex-col overflow-hidden relative"
+        <main class="flex-1 overflow-hidden relative"
+            :class="(selectedContact && mobileChatOpen) ? 'w-full flex flex-col h-full' : 'hidden md:flex md:flex-1 flex-col'"
             style="background-color: rgba(0,0,0,0.015);">
 
             <template x-if="selectedContact">
-                <div class="flex-1 flex flex-col h-full">
+                <div class="flex-1 flex flex-col h-full min-w-0">
 
-                    <header class="h-16 px-5 border-b flex items-center justify-between shrink-0 backdrop-blur-sm z-10"
+                    <header class="h-16 px-3 sm:px-5 border-b flex items-center justify-between gap-2 shrink-0 backdrop-blur-sm z-10"
                         style="background-color: var(--bg-card); border-color: var(--border-color);">
-                        <div class="flex items-center gap-3 min-w-0">
+                        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+                            <button type="button"
+                                @click="mobileChatOpen = false; activeTouchMessageId = null"
+                                class="md:hidden relative w-10 h-10 -ml-1 rounded-full flex items-center justify-center shrink-0 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors active:scale-95"
+                                style="color: var(--text-main);"
+                                title="Volver a la lista de chats">
+                                <i class="fas fa-arrow-left text-base"></i>
+                                <span x-show="otherUnreadCount > 0"
+                                    class="absolute top-0.5 right-0.5 min-w-[16px] h-[16px] px-1 flex items-center justify-center bg-red-600 text-white text-[9px] font-bold rounded-full shadow-sm"
+                                    x-text="otherUnreadCount > 99 ? '99+' : otherUnreadCount"></span>
+                            </button>
                             <div class="relative w-10 h-10 shrink-0">
                                 <template x-if="selectedContact.es_grupo">
                                     <div class="w-10 h-10 rounded-full bg-gradient-to-br from-red-700 to-red-900 text-white flex items-center justify-center font-black text-sm ring-2 ring-red-100 dark:ring-red-950/40">
@@ -236,15 +248,16 @@
                             </div>
                         </div>
 
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-2 shrink-0">
                             <template x-if="selectedContact.es_grupo">
                                 <button type="button"
                                     @click="openGroupMembersModal()"
-                                    class="px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/30 transition-colors"
+                                    class="min-h-[40px] px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/30 transition-colors"
                                     style="border-color: var(--border-color); color: var(--text-main);"
                                     title="Ver integrantes del grupo">
                                     <i class="fas fa-user-friends text-xs"></i>
-                                    <span x-text="(groupParticipants.length || selectedContact.participantes_count || 0) + ' miembros'"></span>
+                                    <span class="hidden sm:inline" x-text="(groupParticipants.length || selectedContact.participantes_count || 0) + ' miembros'"></span>
+                                    <span class="sm:hidden" x-text="groupParticipants.length || selectedContact.participantes_count || 0"></span>
                                 </button>
                             </template>
                         </div>
@@ -292,8 +305,8 @@
                                             <div class="w-8 h-8 rounded-full bg-gradient-to-br from-red-600 to-red-800 shrink-0 flex items-center justify-center text-[10px] font-black text-white shadow-sm"
                                                 x-text="selectedContact.es_grupo ? (msg.sender_avatar || 'US') : selectedContact.avatar"></div>
 
-                                            <div class="flex flex-col items-start gap-1 max-w-[75%]">
-                                                <div class="px-4 py-2.5 rounded-3xl rounded-bl-md text-[14px] leading-relaxed break-words"
+                                            <div class="flex flex-col items-start gap-1 max-w-[85%] sm:max-w-[72%] min-w-0">
+                                                <div class="max-w-full px-4 py-2.5 rounded-3xl rounded-bl-md text-[14px] leading-relaxed break-words"
                                                     style="background-color: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main);">
                                                     <template x-if="selectedContact.es_grupo && msg.sender_name">
                                                         <div class="flex flex-wrap items-center gap-1.5 mb-1 pb-1 border-b text-[11px]"
@@ -325,20 +338,22 @@
                                         <div class="flex flex-col items-end gap-1 group/msg">
                                             <div class="flex items-center justify-end gap-1.5 w-full">
                                                 <div x-show="!msg.is_deleted && msg.status !== 'sending' && msg.status !== 'failed' && editingMessageId !== msg.id"
-                                                    class="opacity-0 group-hover/msg:opacity-100 focus-within:opacity-100 transition-opacity flex items-center gap-1">
-                                                    <button type="button" @click="startEditMessage(msg)"
-                                                        class="w-7 h-7 rounded-full flex items-center justify-center text-gray-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/30 transition-colors"
+                                                    :class="activeTouchMessageId === msg.id ? 'opacity-100' : 'opacity-0 group-hover/msg:opacity-100 focus-within:opacity-100'"
+                                                    class="transition-opacity flex items-center gap-1 shrink-0">
+                                                    <button type="button" @click="startEditMessage(msg); activeTouchMessageId = null"
+                                                        class="w-9 h-9 sm:w-7 sm:h-7 rounded-full flex items-center justify-center text-gray-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/30 transition-colors"
                                                         title="Editar mensaje">
-                                                        <i class="fas fa-pen text-[11px]"></i>
+                                                        <i class="fas fa-pen text-xs sm:text-[11px]"></i>
                                                     </button>
-                                                    <button type="button" @click="deleteMessage(msg)"
-                                                        class="w-7 h-7 rounded-full flex items-center justify-center text-gray-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
+                                                    <button type="button" @click="deleteMessage(msg); activeTouchMessageId = null"
+                                                        class="w-9 h-9 sm:w-7 sm:h-7 rounded-full flex items-center justify-center text-gray-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
                                                         title="Eliminar mensaje">
-                                                        <i class="fas fa-trash text-[11px]"></i>
+                                                        <i class="fas fa-trash text-xs sm:text-[11px]"></i>
                                                     </button>
                                                 </div>
 
-                                                <div class="max-w-[75%] px-4 py-2.5 rounded-3xl rounded-br-md text-[14px] leading-relaxed break-words shadow-md transition-opacity"
+                                                <div @click="if (!msg.is_deleted && msg.status !== 'sending' && msg.status !== 'failed' && editingMessageId !== msg.id) activeTouchMessageId = (activeTouchMessageId === msg.id ? null : msg.id)"
+                                                    class="max-w-[85%] sm:max-w-[72%] px-4 py-2.5 rounded-3xl rounded-br-md text-[14px] leading-relaxed break-words shadow-md transition-opacity cursor-pointer sm:cursor-default"
                                                     :class="msg.is_deleted
                                                         ? 'bg-gray-200 dark:bg-gray-800 text-gray-500 dark:text-gray-400 shadow-none border border-gray-300 dark:border-gray-700'
                                                         : (msg.status === 'sending'
@@ -346,18 +361,18 @@
                                                             : 'bg-gradient-to-br from-red-700 to-red-900 text-white shadow-red-900/15')">
 
                                                     <template x-if="editingMessageId === msg.id">
-                                                        <div class="space-y-2 min-w-[220px]">
+                                                        <div class="space-y-2 min-w-[200px] sm:min-w-[220px]" @click.stop>
                                                             <input type="text" x-model="editingText"
                                                                 @keydown.enter.prevent="saveEditMessage(msg)"
                                                                 @keydown.escape.prevent="cancelEditMessage()"
-                                                                class="w-full rounded-xl px-3 py-1.5 text-sm bg-white/95 text-gray-900 border border-white/40 focus:outline-none">
+                                                                class="w-full rounded-xl px-3 py-2 sm:py-1.5 text-base sm:text-sm bg-white/95 text-gray-900 border border-white/40 focus:outline-none">
                                                             <div class="flex items-center justify-end gap-1.5 text-[11px] font-bold">
                                                                 <button type="button" @click="cancelEditMessage()"
-                                                                    class="px-2.5 py-1 rounded-lg bg-black/20 hover:bg-black/30 text-white">
+                                                                    class="min-h-[34px] px-3 py-1 rounded-lg bg-black/20 hover:bg-black/30 text-white">
                                                                     Cancelar
                                                                 </button>
                                                                 <button type="button" @click="saveEditMessage(msg)" :disabled="isSavingEdit"
-                                                                    class="px-2.5 py-1 rounded-lg bg-white text-red-900 hover:bg-gray-100 disabled:opacity-60">
+                                                                    class="min-h-[34px] px-3 py-1 rounded-lg bg-white text-red-900 hover:bg-gray-100 disabled:opacity-60">
                                                                     <span x-show="!isSavingEdit">Guardar</span>
                                                                     <span x-show="isSavingEdit">Guardando...</span>
                                                                 </button>
@@ -396,7 +411,7 @@
                                                 </template>
 
                                                 <template x-if="msg.status === 'read'">
-                                                    <span class="inline-flex items-center text-sky-500" title="Leído">
+                                                    <span class="inline-flex items-center text-emerald-500" title="Leído">
                                                         <i class="fas fa-check-double text-[10px]"></i>
                                                     </span>
                                                 </template>
@@ -419,14 +434,14 @@
                         </div>
                     </div>
 
-                    <div class="px-4 md:px-8 py-3.5 border-t shrink-0"
+                    <div class="px-3 sm:px-4 md:px-8 pt-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] border-t shrink-0"
                         style="background-color: var(--bg-card); border-color: var(--border-color);">
                         <div class="flex items-end gap-2 max-w-4xl mx-auto">
                             <div class="flex-1 relative" @click.outside="showEmojiPicker = false">
                                 <div x-show="showEmojiPicker"
                                     x-transition.opacity.duration.150ms
                                     x-cloak
-                                    class="absolute bottom-full mb-2 right-0 w-[300px] rounded-2xl border shadow-xl p-3 z-50"
+                                    class="absolute bottom-full mb-2 right-0 w-[min(300px,calc(100vw-2rem))] rounded-2xl border shadow-xl p-3 z-50"
                                     style="background-color: var(--bg-card); border-color: var(--border-color);">
                                     <div class="text-[10px] font-black uppercase tracking-wider mb-2 px-1" style="color: var(--text-muted);">Emojis frecuentes</div>
                                     <div class="grid grid-cols-8 gap-0.5 max-h-52 overflow-y-auto custom-scrollbar">
@@ -442,12 +457,12 @@
 
                                 <input type="text" x-model="newMessage" @keydown.enter="sendMessage"
                                     placeholder="Escribe un mensaje..."
-                                    class="w-full rounded-3xl border py-3 pl-4 pr-12 text-[14px] font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-500 transition-all placeholder-gray-400"
+                                    class="w-full min-h-[44px] rounded-3xl border py-2.5 pl-4 pr-12 text-base sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-500 transition-all placeholder-gray-400"
                                     style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
 
                                 <button type="button"
                                     @click="showEmojiPicker = !showEmojiPicker"
-                                    class="absolute right-3 top-2.5 w-8 h-8 rounded-full flex items-center justify-center transition-colors"
+                                    class="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full flex items-center justify-center transition-colors"
                                     :class="showEmojiPicker ? 'text-red-600 bg-red-50 dark:bg-red-950/30' : 'text-gray-400 hover:text-red-600'"
                                     title="Emojis">
                                     <i class="far fa-smile text-lg"></i>
@@ -495,30 +510,30 @@
 
         @if ($esStaff)
             <div x-show="showCreateGroupModal" x-cloak
-                class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+                class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-sm">
                 <div @click.outside="showCreateGroupModal = false"
-                    class="w-full max-w-2xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+                    class="w-full max-w-2xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]"
                     style="background-color: var(--bg-card); border-color: var(--border-color);">
 
-                    <div class="px-6 py-4 border-b flex items-center justify-between" style="border-color: var(--border-color);">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-9 rounded-xl bg-red-800 text-white flex items-center justify-center">
+                    <div class="px-4 sm:px-6 py-3.5 sm:py-4 border-b flex items-center justify-between shrink-0" style="border-color: var(--border-color);">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-9 h-9 rounded-xl bg-red-800 text-white flex items-center justify-center shrink-0">
                                 <i class="fas fa-users"></i>
                             </div>
-                            <div>
-                                <h3 class="text-base font-black" style="color: var(--text-main);">Crear grupo de chat</h3>
-                                <p class="text-xs" style="color: var(--text-muted);">Filtra por sede, módulo, perfil o rol para agregar integrantes.</p>
+                            <div class="min-w-0">
+                                <h3 class="text-base font-black truncate" style="color: var(--text-main);">Crear grupo de chat</h3>
+                                <p class="text-xs truncate" style="color: var(--text-muted);">Filtra por sede, módulo, perfil o rol para agregar integrantes.</p>
                             </div>
                         </div>
                         <button type="button" @click="showCreateGroupModal = false"
-                            class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800"
+                            class="w-10 h-10 rounded-xl flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800 shrink-0"
                             style="color: var(--text-muted);">
                             <i class="fas fa-times"></i>
                         </button>
                     </div>
 
-                    <div class="p-6 overflow-y-auto custom-scrollbar space-y-4">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="p-4 sm:p-6 overflow-y-auto custom-scrollbar space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-bold mb-1" style="color: var(--text-main);">
                                     Nombre del grupo <span class="text-red-600">*</span>
@@ -600,14 +615,14 @@
                                 </template>
                             </div>
 
-                            <div class="grid grid-cols-1 md:grid-cols-5 gap-2 mb-2">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2 mb-2">
                                 <input type="text" x-model="groupSearch.q" @input.debounce.300ms="searchUsersForGroup()"
                                     placeholder="Buscar nombre o cédula..."
-                                    class="md:col-span-2 rounded-xl border px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-red-500/30"
+                                    class="sm:col-span-2 min-h-[40px] rounded-xl border px-3 py-2 sm:py-1.5 text-sm sm:text-xs focus:outline-none focus:ring-2 focus:ring-red-500/30"
                                     style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
 
                                 <select x-model="groupSearch.sed_id" @change="searchUsersForGroup()"
-                                    class="rounded-xl border px-2 py-1.5 text-xs"
+                                    class="min-h-[40px] rounded-xl border px-2 py-2 sm:py-1.5 text-sm sm:text-xs"
                                     style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
                                     <option value="">Sede</option>
                                     @foreach ($sedes as $sede)
@@ -616,7 +631,7 @@
                                 </select>
 
                                 <select x-model="groupSearch.mod_id" @change="searchUsersForGroup()"
-                                    class="rounded-xl border px-2 py-1.5 text-xs"
+                                    class="min-h-[40px] rounded-xl border px-2 py-2 sm:py-1.5 text-sm sm:text-xs"
                                     style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
                                     <option value="">Módulo</option>
                                     @foreach ($modulos as $modulo)
@@ -625,7 +640,7 @@
                                 </select>
 
                                 <select x-model="groupSearch.rol_id" @change="searchUsersForGroup()"
-                                    class="rounded-xl border px-2 py-1.5 text-xs"
+                                    class="min-h-[40px] rounded-xl border px-2 py-2 sm:py-1.5 text-sm sm:text-xs"
                                     style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
                                     <option value="">Rol</option>
                                     @foreach ($roles as $rol)
@@ -634,9 +649,9 @@
                                 </select>
                             </div>
 
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 mb-2">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
                                 <select x-model="groupSearch.perfil_id" @change="searchUsersForGroup()"
-                                    class="rounded-xl border px-2 py-1.5 text-xs"
+                                    class="min-h-[40px] rounded-xl border px-2 py-2 sm:py-1.5 text-sm sm:text-xs"
                                     style="background-color: var(--input-bg); border-color: var(--input-border); color: var(--text-main);">
                                     <option value="">Todos los perfiles</option>
                                     @foreach ($perfiles as $perfil)
@@ -647,7 +662,7 @@
                                 <button type="button"
                                     @click="selectAllFilteredForGroup()"
                                     x-show="groupSearchResults.length > 0"
-                                    class="px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-red-50 dark:hover:bg-red-950/30 text-red-800 dark:text-red-300"
+                                    class="min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-red-50 dark:hover:bg-red-950/30 text-red-800 dark:text-red-300"
                                     style="border-color: var(--border-color);">
                                     <i class="fas fa-check-double"></i>
                                     <span>Seleccionar todos los filtrados (<span x-text="groupSearchResults.length"></span>)</span>
@@ -692,14 +707,14 @@
                         <p x-show="groupError" class="text-xs font-bold text-red-600" x-text="groupError"></p>
                     </div>
 
-                    <div class="px-6 py-4 border-t flex items-center justify-end gap-2" style="border-color: var(--border-color);">
+                    <div class="px-4 sm:px-6 py-3.5 sm:py-4 border-t flex items-center justify-end gap-2 shrink-0" style="border-color: var(--border-color);">
                         <button type="button" @click="showCreateGroupModal = false"
-                            class="px-4 py-2 rounded-xl border text-xs font-bold"
+                            class="min-h-[42px] px-4 py-2 rounded-xl border text-xs font-bold"
                             style="border-color: var(--border-color); color: var(--text-main);">
                             Cancelar
                         </button>
                         <button type="button" @click="submitCreateGroup()" :disabled="isCreatingGroup"
-                            class="px-5 py-2 bg-red-800 hover:bg-red-900 text-white rounded-xl font-extrabold text-xs transition-all disabled:opacity-50 flex items-center gap-2">
+                            class="min-h-[42px] px-5 py-2 bg-red-800 hover:bg-red-900 text-white rounded-xl font-extrabold text-xs transition-all disabled:opacity-50 flex items-center gap-2">
                             <i class="fas fa-spinner fa-spin" x-show="isCreatingGroup"></i>
                             <span>Crear grupo</span>
                         </button>
@@ -709,26 +724,26 @@
         @endif
 
         <div x-show="showGroupMembersModal" x-cloak
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+            class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-sm">
             <div @click.outside="showGroupMembersModal = false"
-                class="w-full max-w-lg rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+                class="w-full max-w-lg rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]"
                 style="background-color: var(--bg-card); border-color: var(--border-color);">
 
-                <div class="px-5 py-4 border-b flex items-center justify-between" style="border-color: var(--border-color);">
-                    <div>
-                        <h3 class="text-base font-black" style="color: var(--text-main);"
+                <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b flex items-center justify-between shrink-0" style="border-color: var(--border-color);">
+                    <div class="min-w-0">
+                        <h3 class="text-base font-black truncate" style="color: var(--text-main);"
                             x-text="selectedContact ? selectedContact.name : 'Integrantes'"></h3>
                         <p class="text-xs" style="color: var(--text-muted);"
                             x-text="groupParticipants.length + ' integrantes en el grupo'"></p>
                     </div>
                     <button type="button" @click="showGroupMembersModal = false"
-                        class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800"
+                        class="w-10 h-10 rounded-xl flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800 shrink-0"
                         style="color: var(--text-muted);">
                         <i class="fas fa-times"></i>
                     </button>
                 </div>
 
-                <div class="p-5 overflow-y-auto custom-scrollbar space-y-4">
+                <div class="p-4 sm:p-5 overflow-y-auto custom-scrollbar space-y-4">
                     @if ($esStaff)
                         <template x-if="selectedContact && selectedContact.es_admin_grupo">
                             <div class="p-3 rounded-xl border space-y-2" style="border-color: var(--border-color);">
@@ -829,6 +844,8 @@
             authUserId: {{ auth()->id() ?? 'null' }},
             esStaff: @json($esStaff),
             selectedContact: null,
+            mobileChatOpen: false,
+            activeTouchMessageId: null,
             searchQuery: '',
             contacts: @json($contactsData),
             filter: 'todos',
@@ -888,6 +905,14 @@
                     this.staffFilters.perfil_id ||
                     this.staffFilters.rol_id
                 );
+            },
+
+            get otherUnreadCount() {
+                const activeUid = this.selectedContact ? String(this.selectedContact.uid) : null;
+                return this.contacts.reduce((sum, c) => {
+                    if (activeUid && String(c.uid) === activeUid) return sum;
+                    return sum + (Number(c.unreadCount) || 0);
+                }, 0);
             },
 
             get filteredContacts() {
@@ -1126,6 +1151,8 @@
 
             selectContact(contact) {
                 this.selectedContact = contact;
+                this.mobileChatOpen = true;
+                this.activeTouchMessageId = null;
                 contact.unreadCount = 0;
                 this.messages = [];
                 this.groupParticipants = [];
@@ -1493,6 +1520,7 @@
                         if (res.data.left) {
                             this.contacts = this.contacts.filter(c => c.uid !== this.selectedContact.uid);
                             this.selectedContact = null;
+                            this.mobileChatOpen = false;
                             this.showGroupMembersModal = false;
                             return;
                         }

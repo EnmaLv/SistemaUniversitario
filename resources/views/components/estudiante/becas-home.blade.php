@@ -97,8 +97,8 @@
                                 @foreach($misSolicitudesBecas->take(2) as $solicitud)
                                     <div
                                         class="flex flex-col p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700 w-full transition-all hover:bg-gray-100 dark:hover:bg-gray-800">
-                                        <div class="flex items-center justify-between w-full">
-                                            <div class="flex items-center gap-3">
+                                        <div class="flex flex-wrap items-center justify-between gap-2 w-full">
+                                            <div class="flex items-center gap-3 min-w-0">
                                                 @php
                                                     $estadoConfig = match ((int) $solicitud->estado_solicitud_sob) {
                                                         0 => ['icon' => 'fa-clock', 'text' => 'Pendiente', 'icon_bg' => 'bg-amber-100 dark:bg-amber-900/30', 'icon_text' => 'text-amber-600 dark:text-amber-400', 'badge_bg' => 'bg-amber-50 dark:bg-amber-950', 'badge_border' => 'border-amber-200 dark:border-amber-800', 'badge_text' => 'text-amber-700 dark:text-amber-400'],
@@ -229,7 +229,7 @@
                 <div>
                     <div class="flex items-center gap-2.5 mb-3">
                         <div
-                            class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 border border-indigo-100 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                            class="w-8 h-8 rounded-xl bg-red-50 dark:bg-red-900/30 border border-red-100 dark:border-red-800 flex items-center justify-center text-red-600 dark:text-red-400">
                             <i class="fas fa-bullhorn text-xs"></i>
                         </div>
                         <h3 class="text-sm font-extrabold uppercase tracking-wider" style="color: var(--text-main);">
@@ -240,8 +240,8 @@
                     @if(isset($jornadasActivas) && $jornadasActivas->count() > 0)
                         <div class="space-y-3 mt-4">
                             @foreach($jornadasActivas as $jornada)
-                                <div class="p-4 rounded-xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-black/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-indigo-200 dark:hover:border-indigo-800/50 transition-colors">
-                                    <div>
+                                <div class="p-4 rounded-xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-black/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-red-200 dark:hover:border-red-800/50 transition-colors">
+                                    <div class="min-w-0">
                                         <h4 class="text-sm font-bold text-gray-800 dark:text-gray-200">
                                             {{ $jornada->nombre_jornada_jnb }}
                                         </h4>
@@ -254,7 +254,7 @@
                                             <i class="fas fa-calendar-check"></i> Hasta {{ \Carbon\Carbon::parse($jornada->fecha_fin_solicitud_jnb)->format('d/m/Y') }}
                                         </span>
                                         @canMenu('solicitar')
-                                        <a href="{{ route('admin.becas.solicitar') }}" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 underline underline-offset-2">Solicitar ahora</a>
+                                        <a href="{{ route('admin.becas.solicitar') }}" class="text-[11px] font-bold text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 underline underline-offset-2">Solicitar ahora</a>
                                         @endcanMenu
                                     </div>
                                 </div>
@@ -433,13 +433,13 @@
                     </div>
                 </div>
 
-                <div class="flex justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-700/50">
+                <div class="flex flex-col-reverse sm:flex-row justify-end gap-2.5 sm:gap-3 pt-4 border-t border-gray-100 dark:border-gray-700/50">
                     <button type="button" @click="showRenovacionModal = false"
-                        class="px-5 py-2.5 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-bold text-sm rounded-xl hover:bg-gray-200 dark:hover:bg-gray-700 transition-all active:scale-95">
+                        class="w-full sm:w-auto min-h-[40px] px-5 py-2.5 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-bold text-sm rounded-xl hover:bg-gray-200 dark:hover:bg-gray-700 transition-all active:scale-95">
                         Cancelar
                     </button>
                     <button type="submit"
-                        class="px-6 py-2.5 bg-amber-500 text-white font-bold text-sm rounded-xl hover:bg-amber-600 shadow-md transition-all active:scale-95 inline-flex items-center gap-2">
+                        class="w-full sm:w-auto min-h-[40px] px-6 py-2.5 bg-amber-500 text-white font-bold text-sm rounded-xl hover:bg-amber-600 shadow-md transition-all active:scale-95 inline-flex items-center justify-center gap-2">
                         <i class="fas fa-paper-plane text-xs"></i> Enviar Renovación
                     </button>
                 </div>

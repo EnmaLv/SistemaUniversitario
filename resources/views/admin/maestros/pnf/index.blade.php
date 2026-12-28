@@ -27,7 +27,7 @@
             <input type="hidden" name="status_id" value="{{ request('status_id', 1) }}">
             <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400"><i class="fas fa-search text-sm"></i></div>
             <input type="text" name="buscar" value="{{ request('buscar') }}" placeholder="Buscar programa de formación..."
-                class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-700 transition-all"
                 style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);">
         </form>
         <div class="flex items-center gap-3 shrink-0">
@@ -116,7 +116,7 @@
         <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="cerrarModalPnf()"></div>
 
         <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-            class="relative w-full max-w-md rounded-2xl border shadow-xl overflow-hidden">
+            class="relative w-full max-w-md mx-3 max-h-[90dvh] overflow-y-auto rounded-2xl border shadow-xl">
 
             <div class="flex items-center justify-between px-5 py-4 border-b" style="border-color: var(--border-color);">
                 <h3 class="flex items-center gap-2 text-base font-extrabold tracking-tight" style="color: var(--text-main);">

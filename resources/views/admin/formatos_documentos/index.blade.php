@@ -61,10 +61,10 @@
                     </p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full md:w-auto shrink-0">
                     @if ($esAdmin && ! $esPsicologiaModulo)
                         <a href="{{ route('admin.configuracion.formato_impresion.index') }}"
-                            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
+                            class="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
                             style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);">
                             <i class="fas fa-sliders text-red-800 dark:text-red-300"></i>
                             <span>Cintillo y márgenes globales</span>
@@ -72,7 +72,7 @@
                     @endif
 
                     <button type="button" @click="abrirModalNuevo()"
-                        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs sm:text-sm font-bold shadow-md active:scale-95 transition-all">
+                        class="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs sm:text-sm font-bold shadow-md active:scale-95 transition-all">
                         <i class="fas fa-plus"></i>
                         <span>+ Nuevo formato desde cero</span>
                     </button>
@@ -224,9 +224,9 @@
                                         <span>Emitir reporte (PDF / Word)</span>
                                     </button>
 
-                                    <div class="grid grid-cols-3 gap-1.5">
+                                    <div class="flex flex-wrap gap-1.5">
                                         <a href="{{ $rutaEdit }}"
-                                            class="inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl border text-[11px] font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
+                                            class="flex-1 min-w-[100px] min-h-[38px] inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl border text-[11px] font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
                                             style="border-color: var(--border-color); color: var(--text-main);">
                                             <i class="fas fa-pen-nib text-red-800"></i>
                                             <span>Editar diseño</span>
@@ -235,7 +235,7 @@
                                         <form action="{{ $rutaDuplicar }}" method="POST" class="contents">
                                             @csrf
                                             <button type="submit"
-                                                class="inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl border text-[11px] font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
+                                                class="flex-1 min-w-[88px] min-h-[38px] inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl border text-[11px] font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
                                                 style="border-color: var(--border-color); color: var(--text-main);">
                                                 <i class="fas fa-copy text-gray-500"></i>
                                                 <span>Duplicar</span>
@@ -247,7 +247,7 @@
                                             @method('DELETE')
                                             <button type="button"
                                                 @click="confirmarEliminar({{ $plantilla->id_pld }}, @js($plantilla->nombre_pld))"
-                                                class="inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 text-[11px] font-bold hover:bg-red-50 dark:hover:bg-red-950/30 transition-all">
+                                                class="flex-1 min-w-[88px] min-h-[38px] inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 text-[11px] font-bold hover:bg-red-50 dark:hover:bg-red-950/30 transition-all">
                                                 <i class="fas fa-trash-alt"></i>
                                                 <span>Eliminar</span>
                                             </button>
@@ -367,15 +367,15 @@
                                 </div>
 
                                 <div class="space-y-2 pt-1">
-                                    <div class="flex items-center gap-2">
+                                    <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2">
                                         <a href="{{ $rutaEdit }}"
-                                            class="flex-1 inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-bold shadow-sm active:scale-95 transition-all">
+                                            class="flex-1 min-h-[40px] inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-bold shadow-sm active:scale-95 transition-all">
                                             <i class="fas fa-pen-nib"></i>
                                             <span>Personalizar formato</span>
                                         </a>
 
                                         <a href="{{ $rutaPreview }}" target="_blank"
-                                            class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
+                                            class="w-full sm:w-auto min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
                                             style="border-color: var(--border-color); color: var(--text-main);"
                                             title="Abrir vista previa PDF en una pestaña nueva">
                                             <i class="fas fa-file-pdf text-red-700"></i>
@@ -386,7 +386,7 @@
                                     <form action="{{ $rutaDuplicar }}" method="POST">
                                         @csrf
                                         <button type="submit"
-                                            class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
+                                            class="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
                                             style="border-color: var(--border-color); color: var(--text-main);">
                                             <i class="fas fa-copy text-gray-500"></i>
                                             <span>Usar como base (Duplicar)</span>
@@ -408,7 +408,7 @@
             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
 
             <div @click.outside="modalNuevoAbierto = false"
-                class="w-full max-w-xl rounded-2xl border shadow-2xl overflow-hidden"
+                class="w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-2xl border shadow-2xl"
                 style="background-color: var(--bg-card); border-color: var(--border-color);">
 
                 {{-- Cabecera estilo Categorías --}}
@@ -481,7 +481,7 @@
                         <span class="block text-xs font-extrabold uppercase tracking-wide mb-1.5" style="color: var(--text-main);">
                             Orientación de la hoja <span class="text-red-700">*</span>
                         </span>
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <label class="flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-all"
                                 :class="orientacionCrear === 'portrait' ? 'border-red-700 bg-red-50/60 dark:bg-red-950/30 ring-1 ring-red-700' : ''"
                                 style="border-color: var(--border-color);">
@@ -516,14 +516,14 @@
                             style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);">{{ old('descripcion_pld') }}</textarea>
                     </div>
 
-                    <div class="pt-3 border-t flex items-center justify-end gap-2.5" style="border-color: var(--border-color);">
+                    <div class="pt-3 border-t flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5" style="border-color: var(--border-color);">
                         <button type="button" @click="modalNuevoAbierto = false"
-                            class="px-4 py-2.5 rounded-xl border text-xs font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
+                            class="w-full sm:w-auto min-h-[40px] px-4 py-2.5 rounded-xl border text-xs font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
                             style="border-color: var(--border-color); color: var(--text-main);">
                             Cancelar
                         </button>
                         <button type="submit"
-                            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-extrabold shadow-md active:scale-95 transition-all">
+                            class="w-full sm:w-auto min-h-[40px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-extrabold shadow-md active:scale-95 transition-all">
                             <i class="fas fa-wand-magic-sparkles"></i>
                             <span>Crear y diseñar formato</span>
                         </button>
@@ -540,7 +540,7 @@
             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
 
             <div @click.outside="modalEmitirAbierto = false"
-                class="w-full max-w-lg rounded-2xl border shadow-2xl overflow-hidden"
+                class="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-2xl border shadow-2xl"
                 style="background-color: var(--bg-card); border-color: var(--border-color);">
 
                 <div class="px-6 py-4 bg-red-800 text-white flex items-center justify-between gap-3">
@@ -579,7 +579,7 @@
                                 </select>
                             </div>
 
-                            <div x-show="filtrosEmitir.rango === 'personalizado'" class="grid grid-cols-2 gap-3">
+                            <div x-show="filtrosEmitir.rango === 'personalizado'" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label class="block text-[11px] font-bold mb-1" style="color: var(--text-main);">Desde</label>
                                     <input type="date" x-model="filtrosEmitir.fecha_desde"

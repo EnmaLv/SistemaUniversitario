@@ -39,7 +39,7 @@
                     <input type="text" name="buscar" value="{{ request('buscar') }}"
                         placeholder="Buscar por cédula, nombre o apellido..."
                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all">
+                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-700 transition-all">
                 </form>
 
                 <div class="flex items-center gap-3 shrink-0">
@@ -61,7 +61,7 @@
                         <label class="block text-[13px] font-black uppercase tracking-wider mb-2 ml-1 text-gray-500 dark:text-gray-400">
                             Beneficio
                         </label>
-                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                             style="border-color: var(--border-color);">
                             <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
                                 style="border-color: var(--border-color);">
@@ -85,7 +85,7 @@
                         <label class="block text-[13px] font-black uppercase tracking-wider mb-2 ml-1 text-gray-500 dark:text-gray-400">
                             Estado
                         </label>
-                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                             style="border-color: var(--border-color);">
                             <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
                                 style="border-color: var(--border-color);">
@@ -199,8 +199,8 @@
                                     <td class="px-6 py-4 text-center whitespace-nowrap">
                                         @if ($solicitud->tipo_solicitud_sob === 'nueva')
                                             <span class="inline-flex items-center px-3 py-1 text-[10px] font-black rounded-lg uppercase tracking-wider
-                                                bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400
-                                                border border-blue-200 dark:border-blue-900">
+                                                bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400
+                                                border border-amber-200 dark:border-amber-900">
                                                 Nueva
                                             </span>
                                         @else

@@ -760,7 +760,7 @@
                     @keydown.escape.window="showModal = false" role="dialog" aria-modal="true"
                     aria-labelledby="modal-titulo">
 
-                    <div class="relative w-full max-w-md cx-card shadow-2xl p-6" @click.outside="showModal = false">
+                    <div class="relative w-full max-w-md max-h-[90dvh] overflow-y-auto cx-card shadow-2xl p-5 sm:p-6" @click.outside="showModal = false">
 
                         <div class="flex items-start gap-4">
                             <span class="w-11 h-11 rounded-full flex items-center justify-center shrink-0"

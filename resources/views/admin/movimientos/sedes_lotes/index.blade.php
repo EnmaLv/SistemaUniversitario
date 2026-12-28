@@ -53,7 +53,7 @@
                                         {{ $sede->nombre_sed }}
                                     </td>
                                     <td class="px-6 py-4 text-center whitespace-nowrap">
-                                        <span class="inline-flex items-center px-3 py-1 text-[11px] font-black rounded-lg bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-900">
+                                        <span class="inline-flex items-center px-3 py-1 text-[11px] font-black rounded-lg bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-900">
                                             {{ number_format($sede->totalInventarioSedeLotes ?? 0, 0, ',', '.') }} unidades
                                         </span>
                                     </td>
@@ -61,7 +61,7 @@
                                     <x-table-actions :id="$sede->id_sed" :show="false" :edit="false" :toggle="false">
                                         <a href="{{ route('admin.movimientos.sedes_lotes.show', [$sede->id_sed, \App\Support\Inventario\FiltroTipoProducto::PARAMETRO => \App\Support\Inventario\FiltroTipoProducto::valorUrl($tipoProducto)]) }}"
                                             onclick="event.stopPropagation()"
-                                            class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-sky-500 hover:bg-sky-100 dark:hover:bg-sky-950/50 transition-colors"
+                                            class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/50 transition-colors"
                                             title="Ver inventario de la sede">
                                             <i class="fas fa-eye text-xs"></i>
                                         </a>

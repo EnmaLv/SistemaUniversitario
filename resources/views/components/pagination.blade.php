@@ -1,12 +1,20 @@
 @if ($paginator->hasPages())
-    <nav>
+    <nav aria-label="Paginación" class="flex flex-col items-center gap-2.5 mt-5 w-full">
+        @if (method_exists($paginator, 'total'))
+            <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 text-center">
+                Mostrando <span class="font-semibold text-gray-700 dark:text-gray-200">{{ $paginator->firstItem() ?? 0 }}</span>
+                a <span class="font-semibold text-gray-700 dark:text-gray-200">{{ $paginator->lastItem() ?? 0 }}</span>
+                de <span class="font-semibold text-gray-700 dark:text-gray-200">{{ $paginator->total() }}</span>
+            </p>
+        @endif
+
         <ul class="rd-pagination">
 
             {{-- Botón Anterior --}}
             @if ($paginator->onFirstPage())
-                <li class="disabled"><span>&laquo;</span></li>
+                <li class="disabled"><span aria-disabled="true">&laquo;</span></li>
             @else
-                <li><a href="{{ $paginator->previousPageUrl() }}" rel="prev">&laquo;</a></li>
+                <li><a href="{{ $paginator->previousPageUrl() }}" rel="prev" aria-label="Anterior">&laquo;</a></li>
             @endif
 
             {{-- Números --}}
@@ -20,7 +28,7 @@
                 @if (is_array($element))
                     @foreach ($element as $page => $url)
                         @if ($page == $paginator->currentPage())
-                            <li class="active"><span>{{ $page }}</span></li>
+                            <li class="active"><span aria-current="page">{{ $page }}</span></li>
                         @else
                             <li><a href="{{ $url }}">{{ $page }}</a></li>
                         @endif
@@ -30,9 +38,9 @@
 
             {{-- Botón Siguiente --}}
             @if ($paginator->hasMorePages())
-                <li><a href="{{ $paginator->nextPageUrl() }}" rel="next">&raquo;</a></li>
+                <li><a href="{{ $paginator->nextPageUrl() }}" rel="next" aria-label="Siguiente">&raquo;</a></li>
             @else
-                <li class="disabled"><span>&raquo;</span></li>
+                <li class="disabled"><span aria-disabled="true">&raquo;</span></li>
             @endif
         </ul>
     </nav>
@@ -41,21 +49,27 @@
 <style>
     .rd-pagination {
         display: flex;
+        flex-wrap: wrap;
         justify-content: center;
         gap: 6px;
         list-style: none;
         padding-left: 0;
-        margin-top: 25px;
+        margin: 0;
+        max-width: 100%;
     }
 
     .rd-pagination li {
-        display: inline-block;
+        display: inline-flex;
     }
 
     .rd-pagination a,
     .rd-pagination span {
-        display: block;
-        padding: 8px 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 38px;
+        min-height: 38px;
+        padding: 6px 12px;
         font-size: 14px;
         border-radius: 10px;
         background: var(--bg-card, #ffffff);
@@ -68,19 +82,19 @@
     }
 
     .rd-pagination a:hover {
-        background: var(--color-bg-light-dark-red);
+        background: var(--color-bg-light-dark-red, #991b1b);
         color: #fff !important;
         transform: translateY(-2px);
-        box-shadow: 0 4px 10px var(--color-bg-light-dark-red);
+        box-shadow: 0 4px 10px rgba(153, 27, 27, 0.25);
     }
 
     .rd-pagination .active span {
-        background: var(--color-bg-light-dark-red);
+        background: var(--color-bg-light-dark-red, #991b1b);
         color: white;
-        border-color: var(--color-bg-light-dark-red);
+        border-color: var(--color-bg-light-dark-red, #991b1b);
         font-weight: 600;
         cursor: default;
-        box-shadow: 0 4px 10px var(--color-bg-light-dark-red);
+        box-shadow: 0 4px 10px rgba(153, 27, 27, 0.25);
     }
 
     .rd-pagination .disabled span {

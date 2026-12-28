@@ -29,7 +29,7 @@
             @if ($sedePrincipal ?? null)
                 <div class="mb-4 p-4 rounded-2xl border flex items-start gap-3 text-xs"
                     style="background-color: rgba(59,130,246,0.06); border-color: rgba(59,130,246,0.25); color: var(--text-main);">
-                    <i class="fas fa-store-alt text-sky-600 mt-0.5"></i>
+                    <i class="fas fa-store-alt text-red-700 mt-0.5"></i>
                     <span>
                         La compra se registra a nombre de la sede principal (<strong>{{ $sedePrincipal->nombre_sed }}</strong>).
                         Al recibirla, los productos se reparten en partes iguales entre todas las sedes activas.
@@ -60,7 +60,7 @@
                                     </a>
                                 @endcanRoute
                             </div>
-                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                                 style="border-color: var(--border-color);">
                                 <span
                                     class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
@@ -89,7 +89,7 @@
                                 class="block text-[16px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
                                 Módulo / Área
                             </label>
-                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                                 style="border-color: var(--border-color);">
                                 <span
                                     class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
@@ -140,7 +140,7 @@
                                 class="block text-[16px] font-black uppercase tracking-wider dark:text-gray-400 mb-1.5">
                                 Observaciones
                             </label>
-                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                                 style="border-color: var(--border-color);">
                                 <span
                                     class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"

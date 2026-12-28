@@ -184,7 +184,7 @@
                     return {
                         marcada: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-900/50',
                         no_inscrita: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/30 dark:text-amber-300 dark:border-amber-900/50',
-                        ya_marcada: 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/30 dark:text-sky-300 dark:border-sky-900/50',
+                        ya_marcada: 'bg-gray-100 text-gray-800 border-gray-300 dark:bg-gray-800/60 dark:text-gray-200 dark:border-gray-700',
                         no_encontrada: 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/30 dark:text-rose-300 dark:border-rose-900/50',
                         invalida: 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/30 dark:text-rose-300 dark:border-rose-900/50'
                     }[resultado] || 'bg-gray-50 text-gray-700 border-gray-200';
@@ -217,13 +217,13 @@
                     </p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto shrink-0">
                     @if (! $sesion->cerrada_sad)
                         @canRoute('admin.deportes.asistencia.store_presentes')
                         <button type="button" @click="modalLista = true"
-                            class="inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-bold transition-colors hover:opacity-80"
+                            class="inline-flex items-center justify-center gap-2 min-h-[40px] rounded-xl border px-3.5 py-2 text-sm font-bold transition-colors hover:opacity-80"
                             style="background-color:var(--bg-card);border-color:var(--border-color);color:var(--text-main);">
-                            <i class="fas fa-paste text-xs text-sky-600 dark:text-sky-400"></i> Pegar cédulas
+                            <i class="fas fa-paste text-xs text-red-700 dark:text-red-400"></i> Pegar cédulas
                         </button>
                         @endcanRoute
 
@@ -371,28 +371,28 @@
                 {{-- MODO TORNEO: Agrupado por equipos + sección separada de público --}}
                 <div class="space-y-5">
                     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div class="inline-flex rounded-xl border p-1 self-start" style="background-color:var(--bg-card);border-color:var(--border-color);">
+                        <div class="flex flex-wrap sm:inline-flex gap-1 rounded-xl border p-1 w-full sm:w-auto" style="background-color:var(--bg-card);border-color:var(--border-color);">
                             <button type="button" @click="filtroEquipoEstado = 'todos'"
-                                class="rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors"
+                                class="flex-1 sm:flex-initial min-h-[38px] rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-extrabold transition-colors whitespace-nowrap"
                                 :class="filtroEquipoEstado === 'todos' ? 'bg-red-800 text-white' : ''"
                                 :style="filtroEquipoEstado !== 'todos' ? 'color:var(--text-muted);' : ''">
                                 Todos los equipos
                             </button>
                             <button type="button" @click="filtroEquipoEstado = 'pendientes'"
-                                class="rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors"
+                                class="flex-1 sm:flex-initial min-h-[38px] rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-extrabold transition-colors whitespace-nowrap"
                                 :class="filtroEquipoEstado === 'pendientes' ? 'bg-red-800 text-white' : ''"
                                 :style="filtroEquipoEstado !== 'pendientes' ? 'color:var(--text-muted);' : ''">
                                 Por marcar (<span x-text="(estado.pendientes || []).length"></span>)
                             </button>
                             <button type="button" @click="filtroEquipoEstado = 'presentes'"
-                                class="rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors"
+                                class="flex-1 sm:flex-initial min-h-[38px] rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-extrabold transition-colors whitespace-nowrap"
                                 :class="filtroEquipoEstado === 'presentes' ? 'bg-red-800 text-white' : ''"
                                 :style="filtroEquipoEstado !== 'presentes' ? 'color:var(--text-muted);' : ''">
                                 Presentes (<span x-text="estado.presentes_inscritos"></span>)
                             </button>
                         </div>
 
-                        <div class="relative sm:w-72">
+                        <div class="relative w-full sm:w-72">
                             <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
                                 <i class="fas fa-search text-xs"></i>
                             </span>
@@ -423,7 +423,7 @@
                                                 <template x-if="!jugador.presente && !estado.cerrada">
                                                     @canRoute('admin.deportes.asistencia.store_presentes')
                                                     <button type="button" @click="enviar(jugador.cedula, true)" :disabled="enviando"
-                                                        class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                                        class="inline-flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
                                                         <i class="fas fa-check text-[10px]"></i>
                                                         <span x-text="marcandoCedula === jugador.cedula ? '...' : 'Presente'"></span>
                                                     </button>
@@ -436,7 +436,7 @@
                                                     <div class="flex items-center gap-1.5">
                                                         <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">Presente</span>
                                                         <button type="button" x-show="!estado.cerrada && puedeQuitar" @click="quitar(jugador.id, jugador.nombre)"
-                                                            class="w-7 h-7 flex items-center justify-center rounded-lg text-gray-400 hover:bg-rose-100 hover:text-rose-600 dark:hover:bg-rose-950/50 transition-colors"
+                                                            class="w-9 h-9 flex items-center justify-center rounded-lg text-gray-400 hover:bg-rose-100 hover:text-rose-600 dark:hover:bg-rose-950/50 transition-colors"
                                                             title="Quitar de presentes">
                                                             <i class="fas fa-times text-[11px]"></i>
                                                         </button>
@@ -523,7 +523,7 @@
                                     </div>
                                     @canRoute('admin.deportes.asistencia.store_presentes')
                                     <button type="button" @click="enviar(persona.cedula, true)" :disabled="enviando"
-                                        class="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                        class="inline-flex shrink-0 items-center justify-center gap-1.5 min-h-[40px] rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
                                         <i class="fas fa-check text-[10px]"></i>
                                         <span x-text="marcandoCedula === persona.cedula ? 'Marcando...' : 'Presente'"></span>
                                     </button>
@@ -580,7 +580,7 @@
         @if (! $sesion->cerrada_sad)
             @canRoute('admin.deportes.asistencia.store_presentes')
             <div x-show="modalLista" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs" @click.self="modalLista = false">
-                <div class="w-full max-w-lg rounded-2xl border shadow-2xl overflow-hidden" style="background-color:var(--bg-card);border-color:var(--border-color);">
+                <div class="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl border shadow-2xl" style="background-color:var(--bg-card);border-color:var(--border-color);">
                     <div class="flex items-center justify-between border-b px-5 py-4" style="border-color:var(--border-color);">
                         <h2 class="text-base font-extrabold" style="color:var(--text-main);">Pegar varias cédulas</h2>
                         <button type="button" @click="modalLista = false" class="p-1" style="color:var(--text-muted);"><i class="fas fa-times"></i></button>
@@ -607,7 +607,7 @@
         @if ($sesion->cerrada_sad)
             @canRoute('admin.deportes.asistencia.reabrir')
             <div x-show="modalReabrir" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs" @click.self="modalReabrir = false">
-                <div class="w-full max-w-md rounded-2xl border shadow-2xl overflow-hidden" style="background-color:var(--bg-card);border-color:var(--border-color);">
+                <div class="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl border shadow-2xl" style="background-color:var(--bg-card);border-color:var(--border-color);">
                     <div class="flex items-center justify-between border-b px-5 py-4" style="border-color:var(--border-color);">
                         <h2 class="text-base font-extrabold" style="color:var(--text-main);">Reabrir asistencia</h2>
                         <button type="button" @click="modalReabrir = false" class="p-1" style="color:var(--text-muted);"><i class="fas fa-times"></i></button>

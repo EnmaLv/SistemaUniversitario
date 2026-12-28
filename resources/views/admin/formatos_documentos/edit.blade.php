@@ -86,9 +86,36 @@
         .editor-richtext p {
             margin: 0.15rem 0;
         }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @media (max-width: 767px) {
+            .hoja-edicion-comoda {
+                width: 100% !important;
+                min-width: 0 !important;
+                max-width: 100% !important;
+                min-height: 460px !important;
+            }
+            .hoja-edicion-comoda .hoja-area-interior,
+            .hoja-edicion-comoda .hoja-pie-pagina {
+                padding: 14px !important;
+            }
+            .hoja-vista-real-portrait {
+                width: 560px !important;
+                min-width: 560px !important;
+            }
+            .hoja-vista-real-landscape {
+                width: 760px !important;
+                min-width: 760px !important;
+            }
+        }
     </style>
 
-    <div class="pt-5 pb-14 min-h-[calc(100vh-4rem)]" x-data="editorWordDocumento(@js($editorConfig))" @keydown.escape.window="modalEmitirAbierto = false">
+    <div class="pt-5 pb-14 min-h-[calc(100vh-4rem)]" x-data="editorWordDocumento(@js($editorConfig))" @keydown.escape.window="modalEmitirAbierto = false" @resize.window="esMovil = window.innerWidth < 768">
         <div class="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8">
 
             @include('components.alert')
@@ -144,20 +171,20 @@
             </div>
 
             {{-- BARRA SUPERIOR CONTEXTUAL ESTILO CINTA DE WORD (STICKY) --}}
-            <div class="sticky top-16 z-30 rounded-2xl border p-2.5 mb-5 shadow-md backdrop-blur-md space-y-2"
+            <div class="sticky top-14 sm:top-16 z-30 rounded-2xl border p-2 sm:p-2.5 mb-5 shadow-md backdrop-blur-md space-y-2"
                 style="background-color: var(--bg-card); border-color: var(--border-color);">
 
                 {{-- Fila 1: Navegación, Indicador de bloque activo, Hoja y Acciones principales --}}
-                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b" style="border-color: var(--border-color);">
-                    <div class="flex flex-wrap items-center gap-2">
+                <div class="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 pb-2 border-b" style="border-color: var(--border-color);">
+                    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
                         <a href="{{ $rutaVolver }}"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
+                            class="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
                             style="border-color: var(--border-color); color: var(--text-main);">
                             <i class="fas fa-arrow-left"></i>
-                            <span>Volver</span>
+                            <span class="hidden xs:inline sm:inline">Volver</span>
                         </a>
 
-                        <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-800 dark:text-red-300 text-xs font-extrabold">
+                        <div class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-800 dark:text-red-300 text-xs font-extrabold">
                             <span class="w-2 h-2 rounded-full bg-red-700 animate-pulse"></span>
                             <span x-text="'Editando: ' + etiquetaCortaBloque(bloqueActivo())"></span>
                         </div>
@@ -166,58 +193,66 @@
                         <div class="inline-flex rounded-xl border p-0.5" style="border-color: var(--border-color);">
                             <button type="button" @click="orientacion = 'portrait'"
                                 :class="orientacion === 'portrait' ? 'bg-red-800 text-white' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10'"
-                                class="px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 transition-all">
+                                class="min-h-[32px] px-2 sm:px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 transition-all"
+                                title="Vertical">
                                 <i class="fas fa-file"></i>
                                 <span class="hidden sm:inline">Vertical</span>
                             </button>
                             <button type="button" @click="orientacion = 'landscape'"
                                 :class="orientacion === 'landscape' ? 'bg-red-800 text-white' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10'"
-                                class="px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 transition-all">
+                                class="min-h-[32px] px-2 sm:px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 transition-all"
+                                title="Horizontal">
                                 <i class="fas fa-file-alt fa-rotate-90"></i>
                                 <span class="hidden sm:inline">Horizontal</span>
                             </button>
                         </div>
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
                         @if ($esPersonalizada)
                             <button type="button" @click="abrirModalEmitir()"
-                                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-extrabold shadow-sm active:scale-95 transition-all">
+                                class="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-extrabold shadow-sm active:scale-95 transition-all">
                                 <i class="fas fa-print"></i>
-                                <span>Emitir PDF / Word</span>
+                                <span class="sm:hidden">Emitir</span>
+                                <span class="hidden sm:inline">Emitir PDF / Word</span>
                             </button>
                         @else
                             <a href="{{ $rutaPreview }}" target="_blank"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
-                                style="border-color: var(--border-color); color: var(--text-main);">
+                                class="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
+                                style="border-color: var(--border-color); color: var(--text-main);"
+                                title="Vista previa PDF real">
                                 <i class="fas fa-file-pdf text-red-700"></i>
-                                <span>Vista previa PDF real</span>
+                                <span class="sm:hidden">PDF</span>
+                                <span class="hidden sm:inline">Vista previa PDF real</span>
                             </a>
 
                             <button type="button" @click="confirmarRestaurar()"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold hover:bg-red-50 dark:hover:bg-red-950/30 transition-all"
-                                style="border-color: var(--border-color); color: var(--text-main);">
+                                class="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-bold hover:bg-red-50 dark:hover:bg-red-950/30 transition-all"
+                                style="border-color: var(--border-color); color: var(--text-main);"
+                                title="Restaurar original">
                                 <i class="fas fa-rotate-left text-gray-500"></i>
-                                <span>Restaurar original</span>
+                                <span class="hidden md:inline">Restaurar original</span>
                             </button>
                         @endif
 
                         <button type="button" @click="enviarFormulario()"
-                            class="inline-flex items-center gap-2 px-4 py-1.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs sm:text-sm font-bold shadow-md active:scale-95 transition-all">
+                            class="min-h-[36px] inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs sm:text-sm font-bold shadow-md active:scale-95 transition-all">
                             <i class="fas fa-save"></i>
-                            <span>Guardar formato</span>
+                            <span class="sm:hidden">Guardar</span>
+                            <span class="hidden sm:inline">Guardar formato</span>
                         </button>
                     </div>
                 </div>
 
-                {{-- Fila 2: Cinta de Formato Tipo Word (actúa sobre palabras seleccionadas o bloque activo) --}}
-                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                {{-- Fila 2: Cinta de Formato Tipo Word (deslizable horizontalmente en móvil + botón Insertar siempre visible) --}}
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                <div class="flex-1 min-w-0 flex flex-nowrap md:flex-wrap items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5 pr-2">
 
                     {{-- 1. Fuente del bloque activo --}}
-                    <div class="flex items-center gap-1" title="Tipo de letra del elemento seleccionado">
+                    <div class="flex items-center gap-1 shrink-0" title="Tipo de letra del elemento seleccionado">
                         <select :value="bloqueActivo()?.fuente || ''"
                             @change="cambiarFuenteActiva($event.target.value)"
-                            class="rounded-xl border px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-red-700/30"
+                            class="rounded-xl border px-2 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-red-700/30"
                             style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);">
                             <option value="">Fuente: Global</option>
                             <option value="Helvetica">Arial / Helvetica</option>
@@ -228,7 +263,7 @@
                     </div>
 
                     {{-- 2. Tamaño de letra (A- / selector / A+) --}}
-                    <div class="inline-flex items-center rounded-xl border p-0.5 gap-0.5" style="border-color: var(--border-color);"
+                    <div class="inline-flex items-center rounded-xl border p-0.5 gap-0.5 shrink-0" style="border-color: var(--border-color);"
                         title="Tamaño de letra (actúa sobre el texto sombreado o sobre el bloque seleccionado)">
                         <button type="button" @mousedown.prevent="ajustarTamano(-1)"
                             class="px-2 py-1 rounded-lg text-xs font-extrabold hover:bg-gray-100 dark:hover:bg-white/10" style="color: var(--text-main);">
@@ -248,7 +283,7 @@
                     </div>
 
                     {{-- 3. Negrita, Cursiva, Subrayado y Color --}}
-                    <div class="inline-flex items-center rounded-xl border p-0.5 gap-0.5" style="border-color: var(--border-color);">
+                    <div class="inline-flex items-center rounded-xl border p-0.5 gap-0.5 shrink-0" style="border-color: var(--border-color);">
                         <button type="button" @mousedown.prevent="aplicarFormatoTexto('bold')"
                             :class="estadoFormatoActivo('bold') ? 'bg-red-800 text-white' : 'hover:bg-gray-100 dark:hover:bg-white/10 text-gray-700 dark:text-gray-200'"
                             class="w-7 h-7 rounded-lg text-xs font-black flex items-center justify-center transition-all" title="Negrita (palabras seleccionadas o bloque)">
@@ -279,7 +314,7 @@
                     </div>
 
                     {{-- 4. Alineación --}}
-                    <div class="inline-flex rounded-xl border p-0.5" style="border-color: var(--border-color);" title="Alineación del bloque activo">
+                    <div class="inline-flex rounded-xl border p-0.5 shrink-0" style="border-color: var(--border-color);" title="Alineación del bloque activo">
                         <button type="button" @mousedown.prevent="aplicarAlineacion('left')"
                             :class="alineacionActiva() === 'left' ? 'bg-red-800 text-white' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10'"
                             class="px-2 py-1 rounded-lg text-xs transition-all" title="Alinear a la izquierda">
@@ -305,7 +340,7 @@
 
                     {{-- 5. Listas (en bloques de texto rico) --}}
                     <div x-show="esBloqueTextoRico(bloqueActivo())"
-                        class="inline-flex rounded-xl border p-0.5" style="border-color: var(--border-color);" title="Listas">
+                        class="inline-flex rounded-xl border p-0.5 shrink-0" style="border-color: var(--border-color);" title="Listas">
                         <button type="button" @mousedown.prevent="aplicarLista('insertUnorderedList')"
                             class="px-2 py-1 rounded-lg text-xs text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10 transition-all" title="Lista con viñetas">
                             <i class="fas fa-list-ul"></i>
@@ -317,7 +352,7 @@
                     </div>
 
                     {{-- 6. Interlineado --}}
-                    <div class="flex items-center" title="Espacio entre líneas (interlineado)">
+                    <div class="flex items-center shrink-0" title="Espacio entre líneas (interlineado)">
                         <select :value="String(bloqueActivo()?.interlineado ?? 1.45)"
                             @change="cambiarInterlineadoActivo(Number($event.target.value))"
                             class="rounded-xl border px-2 py-1.5 text-xs font-semibold focus:outline-none"
@@ -330,18 +365,19 @@
                             <option value="2">Interlineado: 2.0</option>
                         </select>
                     </div>
+                </div>
 
-                    {{-- 7. Menú desplegable + Insertar (estilo Word) --}}
-                    <div class="relative ml-auto sm:ml-0" @click.outside="menuInsertarAbierto = false">
+                    {{-- 7. Menú desplegable + Insertar (estilo Word, fuera del scroll horizontal para no recortar dropdown) --}}
+                    <div class="relative shrink-0 pl-2 border-l z-10" style="border-color: var(--border-color); background-color: var(--bg-card);" @click.outside="menuInsertarAbierto = false">
                         <button type="button" @click="menuInsertarAbierto = !menuInsertarAbierto"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-bold shadow-sm transition-all">
+                            class="min-h-[34px] inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-bold shadow-sm transition-all">
                             <i class="fas fa-plus"></i>
-                            <span>Insertar</span>
+                            <span class="hidden sm:inline">Insertar</span>
                             <i class="fas fa-chevron-down text-[10px]"></i>
                         </button>
 
                         <div x-show="menuInsertarAbierto" x-transition
-                            class="absolute left-0 mt-1.5 w-64 rounded-2xl border shadow-xl p-1.5 z-50 space-y-0.5"
+                            class="absolute right-0 md:left-0 md:right-auto mt-1.5 w-64 rounded-2xl border shadow-xl p-1.5 z-50 space-y-0.5"
                             style="background-color: var(--bg-card); border-color: var(--border-color); display: none;">
                             <button type="button" @click="insertarBloque('parrafo'); menuInsertarAbierto = false"
                                 class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold hover:bg-red-50 dark:hover:bg-red-950/40 flex items-center gap-2.5 transition-all"
@@ -890,16 +926,52 @@
                     </div>
 
                     {{-- LIENZO DERECHO: LA HOJA BLANCA INTERACTIVA TIPO WORD --}}
-                    <div class="lg:col-span-8">
-                        <div class="rounded-2xl border p-4 sm:p-8 bg-stone-200/80 dark:bg-stone-900/70 shadow-inner overflow-x-auto"
-                            style="border-color: var(--border-color);">
+                    <div class="lg:col-span-8 min-w-0">
+                        {{-- Conmutador de modo de hoja exclusivo para celular (< 768px) --}}
+                        <div class="md:hidden mb-3 flex items-center justify-between gap-2 p-2 rounded-2xl border shadow-sm"
+                            style="background-color: var(--bg-card); border-color: var(--border-color);">
+                            <div class="grid grid-cols-2 w-full gap-1.5">
+                                <button type="button" @click="modoHojaMovil = 'comodo'"
+                                    :class="modoHojaMovil === 'comodo'
+                                        ? 'bg-red-800 text-white shadow-sm'
+                                        : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5'"
+                                    class="min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-all">
+                                    <i class="fas fa-mobile-screen-button"></i>
+                                    <span>Modo Edición Cómoda</span>
+                                </button>
+                                <button type="button" @click="modoHojaMovil = 'real'"
+                                    :class="modoHojaMovil === 'real'
+                                        ? 'bg-red-800 text-white shadow-sm'
+                                        : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5'"
+                                    class="min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-all">
+                                    <i class="fas fa-file-lines"></i>
+                                    <span>Vista Hoja Real</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div x-show="esMovil && modoHojaMovil === 'real'" x-cloak
+                            class="md:hidden mb-2 px-3 py-1.5 rounded-xl bg-red-50/80 dark:bg-red-950/30 border border-red-200 dark:border-red-900/60 text-[11px] font-bold text-red-800 dark:text-red-300 flex items-center gap-2">
+                            <i class="fas fa-arrows-left-right"></i>
+                            <span>Desliza horizontalmente para revisar la proporción real de la hoja.</span>
+                        </div>
+
+                        <div class="rounded-2xl border p-2.5 sm:p-8 bg-stone-200/80 dark:bg-stone-900/70 shadow-inner overflow-x-auto"
+                            style="border-color: var(--border-color);"
+                            data-no-mobile-cards="true">
 
                             {{-- Hoja Blanca --}}
-                            <div class="mx-auto bg-white text-gray-900 shadow-2xl border border-stone-300 flex flex-col justify-between transition-all duration-200"
+                            <div class="no-mobile-cards mx-auto bg-white text-gray-900 shadow-2xl border border-stone-300 flex flex-col justify-between transition-all duration-200"
+                                data-no-mobile-cards="true"
+                                :class="{
+                                    'hoja-edicion-comoda': modoHojaMovil === 'comodo',
+                                    'hoja-vista-real-portrait': modoHojaMovil === 'real' && orientacion !== 'landscape',
+                                    'hoja-vista-real-landscape': modoHojaMovil === 'real' && orientacion === 'landscape'
+                                }"
                                 :style="estiloHoja()">
 
                                 {{-- Área interior respetando márgenes --}}
-                                <div class="flex-1 flex flex-col"
+                                <div class="hoja-area-interior flex-1 flex flex-col"
                                     style="padding: {{ (int) ($formatoGlobal->margen_superior_mm_fig ?? 18) * 1.9 }}px {{ (int) ($formatoGlobal->margen_derecho_mm_fig ?? 18) * 1.9 }}px 12px {{ (int) ($formatoGlobal->margen_izquierdo_mm_fig ?? 18) * 1.9 }}px;">
 
                                     {{-- Encabezado Institucional Real (Solo lectura) --}}
@@ -1069,7 +1141,7 @@
                                                                 </template>
 
                                                                 <template x-if="columnasVisibles().length > 0 || configColumnas.mostrar_indice">
-                                                                    <table class="w-full border-collapse text-[10.5px]">
+                                                                    <table class="no-mobile-cards w-full border-collapse text-[10.5px]">
                                                                         <thead>
                                                                             <tr class="text-white" :style="`background-color: ${colorAcento};`">
                                                                                 <th x-show="configColumnas.mostrar_indice"
@@ -1146,7 +1218,7 @@
                                                 {{-- 4. BLOQUE TABLA PERSONALIZADA --}}
                                                 <template x-if="bloque.tipo === 'tabla_custom'">
                                                     <div class="overflow-x-auto">
-                                                        <table class="w-full border-collapse border border-stone-300"
+                                                        <table class="no-mobile-cards w-full border-collapse border border-stone-300"
                                                             :style="estiloTextoBloque(bloque)">
                                                             <tbody>
                                                                 <template x-for="(fila, rIdx) in bloque.tabla.filas" :key="rIdx + '_' + bloque.tabla.filas.length">
@@ -1229,7 +1301,7 @@
                                 </div>
 
                                 {{-- Pie de Página Institucional Real (Solo lectura) --}}
-                                <div class="border-t border-gray-200 pt-2 text-center"
+                                <div class="hoja-pie-pagina border-t border-gray-200 pt-2 text-center"
                                     style="padding: 8px {{ (int) ($formatoGlobal->margen_derecho_mm_fig ?? 18) * 1.9 }}px {{ (int) ($formatoGlobal->margen_inferior_mm_fig ?? 18) * 1.9 }}px {{ (int) ($formatoGlobal->margen_izquierdo_mm_fig ?? 18) * 1.9 }}px;">
                                     @if (in_array($formatoGlobal->modo_pie_fig ?? 'ambos', ['imagen', 'ambos'], true) && $urlPieImg)
                                         <div class="mb-1 flex justify-center">
@@ -1266,7 +1338,7 @@
                 class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
 
                 <div @click.outside="modalEmitirAbierto = false"
-                    class="w-full max-w-lg rounded-2xl border shadow-2xl overflow-hidden"
+                    class="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-2xl border shadow-2xl"
                     style="background-color: var(--bg-card); border-color: var(--border-color);">
 
                     <div class="px-6 py-4 bg-red-800 text-white flex items-center justify-between gap-3">
@@ -1308,7 +1380,7 @@
                                     </select>
                                 </div>
 
-                                <div x-show="filtrosEmitir.rango === 'personalizado'" class="grid grid-cols-2 gap-3">
+                                <div x-show="filtrosEmitir.rango === 'personalizado'" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div>
                                         <label class="block text-[11px] font-bold mb-1" style="color: var(--text-main);">Desde</label>
                                         <input type="date" x-model="filtrosEmitir.fecha_desde"
@@ -1413,6 +1485,8 @@
                 firmas: [],
                 bloqueActivoId: 'encabezado_titulo',
                 menuInsertarAbierto: false,
+                modoHojaMovil: 'comodo',
+                esMovil: window.innerWidth < 768,
 
                 editableActivoEl: null,
                 editableActivoBloqueId: null,

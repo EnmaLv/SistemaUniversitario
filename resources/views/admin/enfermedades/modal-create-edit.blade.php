@@ -5,28 +5,28 @@
     'returnTo' => request('return_to', ''),
     'editing' => request('editing', ''),
     'categoriaTexto' => $categoriaTexto ?? 'Enfermedad / Diagnóstico',
-    'btnClass' => $btnClass ?? 'bg-sky-600 hover:bg-sky-700',
-    'focusRingClass' => $focusRingClass ?? 'focus:ring-sky-500',
+    'btnClass' => $btnClass ?? 'bg-red-800 hover:bg-red-900',
+    'focusRingClass' => $focusRingClass ?? 'focus:ring-red-500/30 focus:border-red-700',
 ])
 
 <div id="{{ $modalId }}"
-    class="fixed inset-0 z-50 {{ $errors->has('nombre') || $errors->has('codigo') || $errors->has('nivel') ? 'flex' : 'hidden' }} items-center justify-center p-4">
+    class="fixed inset-0 z-50 {{ $errors->has('nombre') || $errors->has('codigo') || $errors->has('nivel') ? 'flex' : 'hidden' }} items-center justify-center p-3 sm:p-4">
 
     {{-- Backdrop --}}
     <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="closeModal('{{ $modalId }}')"></div>
 
     {{-- Dialog --}}
     <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-        class="relative w-full max-w-lg rounded-2xl border shadow-xl overflow-hidden">
+        class="relative w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl border shadow-xl">
 
         {{-- Header --}}
         <div class="flex items-center justify-between px-5 py-4 border-b" style="border-color: var(--border-color);">
             <h3 class="flex items-center gap-2 text-base font-extrabold tracking-tight" style="color: var(--text-main);">
-                <i id="{{ $modalId }}Icon" class="fas fa-plus-circle text-sky-600"></i>
+                <i id="{{ $modalId }}Icon" class="fas fa-plus-circle text-red-700 dark:text-red-400"></i>
                 <span id="{{ $modalId }}Title">Nueva Enfermedad</span>
             </h3>
             <button type="button" onclick="closeModal('{{ $modalId }}')"
-                class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors">
+                class="w-10 h-10 flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors">
                 <i class="fas fa-times text-sm"></i>
             </button>
         </div>
@@ -43,10 +43,10 @@
 
                 {{-- Nombre --}}
                 <div>
-                    <label class="block text-[16px] font-black uppercase tracking-wider text-gray-400 mb-1.5">
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
                         Nombre del Diagnóstico / Enfermedad <span class="text-rose-500">*</span>
                     </label>
-                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                    <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                         style="border-color: var(--border-color);">
                         <span
                             class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
@@ -70,10 +70,10 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {{-- Código --}}
                     <div>
-                        <label class="block text-[16px] font-black uppercase tracking-wider text-gray-400 mb-1.5">
+                        <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
                             Código CIE-10 / DSM-5
                         </label>
-                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                             style="border-color: var(--border-color);">
                             <span
                                 class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
@@ -94,10 +94,10 @@
 
                     {{-- Nivel de Gravedad --}}
                     <div>
-                        <label class="block text-[16px] font-black uppercase tracking-wider text-gray-400 mb-1.5">
+                        <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
                             Nivel Gravedad (0 - 5)
                         </label>
-                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                             style="border-color: var(--border-color);">
                             <span
                                 class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
@@ -124,12 +124,12 @@
             <div class="flex items-center justify-end gap-2 px-5 py-4 border-t"
                 style="border-color: var(--border-color);">
                 <button type="button" onclick="closeModal('{{ $modalId }}')"
-                    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
+                    class="min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
                     style="border-color: var(--border-color); color: var(--text-main);">
                     Cancelar
                 </button>
                 <button type="submit"
-                    class="rd-submit-btn inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                    class="rd-submit-btn min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                     <i class="fas fa-check text-xs"></i> <span id="{{ $modalId }}BtnText">Guardar</span>
                 </button>
             </div>
@@ -139,7 +139,7 @@
 
 <script>
     const DEFAULT_STORE_ROUTE_ENFERMEDAD = "{{ $storeRoute }}";
-    const ICON_COLOR_CLASS_ENFERMEDAD = "text-sky-600";
+    const ICON_COLOR_CLASS_ENFERMEDAD = "text-red-700 dark:text-red-400";
 
     function abrirModalCrearEnfermedad(modalId = '{{ $modalId }}') {
         const form = document.getElementById(modalId + 'Form');

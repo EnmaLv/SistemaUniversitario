@@ -8,12 +8,9 @@
     $moduloActivo = session('modulo_activo');
     $modulosPermitidos = session('modulos_permitidos', []);
 
-    $isPsico = false;
-    $sidebarHover = $isPsico ? 'hover:bg-indigo-600/30' : 'hover:bg-[#623739]';
-    $btnSelectBg = $isPsico
-        ? 'bg-indigo-600/20 hover:bg-indigo-600/40 border-indigo-500/30'
-        : 'bg-white/20 hover:bg-[#623739] border-white/20';
-    $activeItemBg = $isPsico ? 'bg-indigo-600/40 ring-1 ring-indigo-400/40' : 'bg-[#623739] ring-1 ring-white/20';
+    $sidebarHover = 'hover:bg-[#623739]';
+    $btnSelectBg = 'bg-white/20 hover:bg-[#623739] border-white/20';
+    $activeItemBg = 'bg-[#623739] ring-1 ring-white/20';
     $moduloConfig = [
         'administracion' => ['icon' => 'fas fa-cog', 'label' => 'Administración'],
         'comedor' => ['icon' => 'fas fa-utensils', 'label' => 'Comedor'],
@@ -43,13 +40,13 @@
         mobileSidebarOpen ? 'flex translate-x-0' : 'hidden lg:flex lg:translate-x-0'
     ]"
     @click="if ($event.target.closest('a') && window.innerWidth < 1024) mobileSidebarOpen = false"
-    class="fixed inset-y-0 left-0 z-50 w-64 lg:static lg:inset-auto lg:z-20 flex-col h-full border-r shadow-2xl lg:shadow-sm py-3 flex-shrink-0 transition-all duration-300 ease-in-out overflow-y-auto invisible-scrollbar"
+    class="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] lg:max-w-none lg:static lg:inset-auto lg:z-20 flex-col h-full border-r shadow-2xl lg:shadow-sm pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] flex-shrink-0 transition-all duration-300 ease-in-out overflow-y-auto invisible-scrollbar"
     x-data="{ activeSection: '{{ request()->segment(2) ?? request()->segment(1) }}' }">
 
-    <div class="flex items-center px-3 h-12 mb-2" :class="sidebarOpen ? 'justify-between' : 'justify-center'">
+    <div class="flex items-center px-3 h-12 mb-2" :class="(sidebarOpen || mobileSidebarOpen) ? 'justify-between' : 'justify-center'">
         <a href="{{ Route::has('home') ? route('home') : url('/') }}"
             class="flex items-center gap-3 transition-colors overflow-hidden group rounded-lg p-1.5 {{ $sidebarHover }}"
-            :class="sidebarOpen ? 'flex' : 'hidden'" title="Inicio">
+            :class="(sidebarOpen || mobileSidebarOpen) ? 'flex' : 'hidden'" title="Inicio">
             <div
                 class="h-8 w-8 rounded-lg bg-white/10 flex items-center justify-center text-white flex-shrink-0 group-hover:bg-white/20 transition-all">
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -60,16 +57,16 @@
         </a>
 
         <button type="button" @click="window.innerWidth < 1024 ? (mobileSidebarOpen = false) : (sidebarOpen = !sidebarOpen)"
-            class="h-8 w-8 flex items-center justify-center rounded-lg text-white/80 hover:text-white {{ $sidebarHover }} transition-colors flex-shrink-0"
-            title="Alternar menú">
-            <svg class="h-4 w-4 transition-transform duration-300" :class="sidebarOpen ? 'rotate-180' : ''"
+            class="h-10 w-10 lg:h-8 lg:w-8 flex items-center justify-center rounded-lg text-white/80 hover:text-white {{ $sidebarHover }} transition-colors flex-shrink-0"
+            title="Alternar menú" aria-label="Alternar menú">
+            <svg class="h-4 w-4 transition-transform duration-300" :class="(sidebarOpen || mobileSidebarOpen) ? 'rotate-180' : ''"
                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polyline points="9 18 15 12 9 6"></polyline>
             </svg>
         </button>
     </div>
 
-    <div class="px-3 mb-3 md:hidden" x-show="sidebarOpen">
+    <div class="px-3 mb-3 md:hidden w-full" x-show="sidebarOpen || mobileSidebarOpen">
         <x-selector-sede />
     </div>
 

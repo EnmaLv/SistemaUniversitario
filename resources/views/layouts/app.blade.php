@@ -8,7 +8,7 @@
 
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="pusher-app-key" content="{{ config('broadcasting.connections.pusher.key') }}">
@@ -433,6 +433,259 @@
         html.dark main [class~="bg-emerald-100"] span {
             color: inherit !important;
         }
+
+        /* =========================================================
+         * Adaptación Móvil Global (360px - 430px) y Tablas → Tarjetas
+         * ========================================================= */
+        main h1 {
+            text-wrap: balance;
+            word-break: break-word;
+        }
+
+        @media (pointer: coarse) {
+            main button:not(.no-touch-min):not(.mobile-more-btn),
+            main a.btn,
+            main input:not([type="radio"]):not([type="checkbox"]):not([type="hidden"]):not([type="file"]),
+            main select {
+                min-height: 2.5rem;
+            }
+        }
+
+        @media (max-width: 639.98px) {
+            main input:not([type="radio"]):not([type="checkbox"]):not([type="hidden"]):not([type="file"]),
+            main select,
+            main textarea,
+            .fixed input:not([type="radio"]):not([type="checkbox"]):not([type="hidden"]):not([type="file"]),
+            .fixed select,
+            .fixed textarea {
+                font-size: max(16px, 0.875rem);
+            }
+        }
+
+        @media (min-width: 768px) {
+            .mobile-more-cell,
+            .mobile-more-btn {
+                display: none !important;
+            }
+        }
+
+        @media (max-width: 767.98px) {
+            div.fixed.inset-0:not(.swal2-container) {
+                padding-left: 0.75rem;
+                padding-right: 0.75rem;
+                padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+            }
+
+            div.fixed.inset-0:not(.swal2-container) > div:not(.fixed):not(.absolute),
+            div.fixed.inset-0:not(.swal2-container) > form {
+                max-height: 90dvh !important;
+                overflow-y: auto !important;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            table.mobile-cards-enabled {
+                display: block !important;
+                width: 100% !important;
+                min-width: 0 !important;
+                border-collapse: separate !important;
+            }
+
+            table.mobile-cards-enabled > thead {
+                display: none !important;
+            }
+
+            table.mobile-cards-enabled > tbody {
+                display: flex !important;
+                flex-direction: column !important;
+                gap: 0.75rem !important;
+                width: 100% !important;
+            }
+
+            table.mobile-cards-enabled > tbody > tr:not(.mobile-card-empty) {
+                display: grid !important;
+                grid-template-columns: auto minmax(0, 1fr) auto !important;
+                align-items: start !important;
+                gap: 0.375rem 0.5rem !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+                background-color: var(--bg-card, #ffffff) !important;
+                border: 1px solid var(--border-color, #e2e8f0) !important;
+                border-radius: 0.875rem !important;
+                padding: 0.875rem !important;
+                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+            }
+
+            table.mobile-cards-enabled > tbody > tr:not(.mobile-card-empty) > td {
+                width: auto !important;
+                max-width: 100% !important;
+                min-width: 0 !important;
+                white-space: normal !important;
+                word-break: normal !important;
+                overflow-wrap: break-word !important;
+                border: none !important;
+            }
+
+            table.mobile-cards-enabled > tbody > tr > td[data-mobile-role="index"] {
+                grid-column: 1;
+                grid-row: 1;
+                order: 1;
+                padding: 0.15rem 0.45rem !important;
+                font-size: 0.7rem !important;
+                font-weight: 700 !important;
+                line-height: 1.3 !important;
+                border-radius: 0.375rem !important;
+                background-color: rgba(148, 163, 184, 0.16) !important;
+                color: #475569 !important;
+                align-self: center !important;
+            }
+
+            html.dark table.mobile-cards-enabled > tbody > tr > td[data-mobile-role="index"] {
+                background-color: rgba(255, 255, 255, 0.08) !important;
+                color: #cbd5e1 !important;
+            }
+
+            table.mobile-cards-enabled > tbody > tr > td[data-mobile-role="title"] {
+                grid-column: 2;
+                grid-row: 1;
+                order: 2;
+                padding: 0 !important;
+                font-weight: 700 !important;
+                font-size: 0.9375rem !important;
+                line-height: 1.35 !important;
+                text-align: left !important;
+                align-self: center !important;
+            }
+
+            table.mobile-cards-enabled > tbody > tr[data-has-index="0"][data-has-status="1"] > td[data-mobile-role="title"] {
+                grid-column: 1 / 3;
+            }
+
+            table.mobile-cards-enabled > tbody > tr[data-has-index="1"][data-has-status="0"] > td[data-mobile-role="title"] {
+                grid-column: 2 / -1;
+            }
+
+            table.mobile-cards-enabled > tbody > tr[data-has-index="0"][data-has-status="0"] > td[data-mobile-role="title"] {
+                grid-column: 1 / -1;
+            }
+
+            table.mobile-cards-enabled > tbody > tr > td[data-mobile-role="status"] {
+                grid-column: 3;
+                grid-row: 1;
+                order: 3;
+                justify-self: end !important;
+                align-self: center !important;
+                padding: 0 !important;
+            }
+
+            table.mobile-cards-enabled > tbody > tr > td[data-mobile-role="field"] {
+                grid-column: 1 / -1;
+                order: 10;
+                display: flex !important;
+                justify-content: space-between !important;
+                align-items: baseline !important;
+                gap: 0.75rem !important;
+                padding: 0.4rem 0 !important;
+                border-top: 1px solid var(--border-color, #e2e8f0) !important;
+                font-size: 0.8125rem !important;
+                text-align: right !important;
+            }
+
+            table.mobile-cards-enabled > tbody > tr > td[data-mobile-role="field"]::before {
+                content: attr(data-mobile-label);
+                font-size: 0.6875rem;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.03em;
+                color: #64748b;
+                text-align: left;
+                flex-shrink: 0;
+                white-space: nowrap;
+                word-break: normal;
+                max-width: 55%;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            html.dark table.mobile-cards-enabled > tbody > tr > td[data-mobile-role="field"]::before {
+                color: #94a3b8;
+            }
+
+            table.mobile-cards-enabled > tbody > tr > td[data-mobile-extra="1"] {
+                display: none !important;
+            }
+
+            table.mobile-cards-enabled > tbody > tr.mobile-card-expanded > td[data-mobile-extra="1"] {
+                display: flex !important;
+                order: 20;
+                border-top: 1px dashed var(--border-color, #e2e8f0) !important;
+            }
+
+            table.mobile-cards-enabled > tbody > tr > td.mobile-more-cell {
+                grid-column: 1 / -1;
+                order: 25;
+                display: block !important;
+                padding: 0.35rem 0 0 0 !important;
+            }
+
+            .mobile-more-btn {
+                width: 100%;
+                min-height: 38px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 0.375rem;
+                padding: 0.4rem 0.75rem;
+                border-radius: 0.625rem;
+                border: 1px dashed var(--border-color, #cbd5e1);
+                background-color: var(--input-bg, #f8fafc);
+                color: #991b1b;
+                font-size: 0.75rem;
+                font-weight: 700;
+                cursor: pointer;
+                transition: background-color 0.15s ease, border-color 0.15s ease;
+            }
+
+            .mobile-more-btn:active {
+                background-color: rgba(153, 27, 27, 0.08);
+            }
+
+            html.dark .mobile-more-btn {
+                background-color: rgba(255, 255, 255, 0.03);
+                border-color: rgba(255, 255, 255, 0.14);
+                color: #fca5a5;
+            }
+
+            table.mobile-cards-enabled > tbody > tr > td[data-mobile-role="actions"] {
+                grid-column: 1 / -1;
+                order: 30;
+                display: flex !important;
+                justify-content: flex-end !important;
+                align-items: center !important;
+                flex-wrap: wrap !important;
+                gap: 0.5rem !important;
+                padding: 0.625rem 0 0 0 !important;
+                margin-top: 0.2rem !important;
+                border-top: 1px solid var(--border-color, #e2e8f0) !important;
+            }
+
+            table.mobile-cards-enabled > tbody > tr.mobile-card-empty {
+                display: block !important;
+                width: 100% !important;
+                background-color: var(--bg-card, #ffffff) !important;
+                border: 1px solid var(--border-color, #e2e8f0) !important;
+                border-radius: 0.875rem !important;
+                padding: 1.5rem 1rem !important;
+                text-align: center !important;
+            }
+
+            table.mobile-cards-enabled > tbody > tr.mobile-card-empty > td {
+                display: block !important;
+                width: 100% !important;
+                padding: 0 !important;
+                text-align: center !important;
+                border: none !important;
+            }
+        }
     </style>
 </head>
 
@@ -455,7 +708,12 @@
                 document.documentElement.classList.remove('sidebar-expanded');
                 document.documentElement.classList.add('sidebar-collapsed');
             }
-        })">
+        });
+        $watch('mobileSidebarOpen', val => {
+            if (val && window.innerWidth < 1024) {
+                sidebarOpen = true;
+            }
+        });">
 
         <header
             class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shadow-sm z-40 flex-shrink-0 relative">
@@ -465,7 +723,7 @@
         <div class="flex flex-1 overflow-hidden relative" style="min-height: 0;">
             @include('layouts.sidebar')
 
-            <main class="flex-1 {{ request()->routeIs('chat.*') ? 'flex flex-col overflow-hidden p-0' : 'overflow-y-auto invisible-scrollbar p-6 scroll-smooth' }}">
+            <main class="flex-1 {{ request()->routeIs('chat.*') ? 'flex flex-col overflow-hidden p-0' : 'overflow-y-auto overflow-x-hidden invisible-scrollbar p-3 sm:p-5 lg:p-6 pb-8 scroll-smooth' }}">
                 @hasSection('content_header')
                     <div class="max-w-7xl mx-auto">
                         @yield('content_header')
@@ -576,6 +834,216 @@
         });
 
         window.addEventListener('load', () => setTimeout(() => document.body.classList.remove('preload'), 150));
+
+        (function() {
+            const EXCLUDE_SELECTOR = '.no-mobile-cards, [data-no-mobile-cards], #hoja-documento-preview, .hoja-preview-word, .fc, [data-calendar], .calendar-grid';
+            const INDEX_RE = /^(#|n°|nº|no\.?|id)$/i;
+            const STATUS_RE = /(estado|estatus|condici[oó]n|vigencia)/i;
+            const ACTIONS_RE = /(acciones|acci[oó]n|opciones)/i;
+            const TITLE_RE = /(nombre|paciente|estudiante|beneficiario|producto|proveedor|receta|t[ií]tulo|actividad|torneo|placa|unidad|ruta|beneficio|jornada|concepto|c[oó]digo|usuario|rol|sede|categor[ií]a|descripci[oó]n|asunto|materia|curso|servicio|personal|docente|m[eé]dico|especialidad)/i;
+
+            function shouldSkipTable(table) {
+                if (!table || table.matches(EXCLUDE_SELECTOR)) return true;
+                if (table.closest(EXCLUDE_SELECTOR)) return true;
+                if (table.parentElement && table.parentElement.closest('table')) return true;
+                const thead = table.querySelector(':scope > thead');
+                const tbody = table.querySelector(':scope > tbody');
+                if (!thead || !tbody) return true;
+                const ths = thead.querySelectorAll('tr:last-child th');
+                if (!ths || ths.length < 2) return true;
+                return false;
+            }
+
+            function classifyHeaders(ths) {
+                const labels = Array.from(ths).map(th => (th.textContent || '').replace(/\s+/g, ' ').trim());
+                let indexCol = -1;
+                let statusCol = -1;
+                let actionsCol = -1;
+                let titleCol = -1;
+
+                labels.forEach((label, idx) => {
+                    if (indexCol === -1 && INDEX_RE.test(label)) {
+                        indexCol = idx;
+                    } else if (actionsCol === -1 && ACTIONS_RE.test(label)) {
+                        actionsCol = idx;
+                    } else if (statusCol === -1 && STATUS_RE.test(label)) {
+                        statusCol = idx;
+                    }
+                });
+
+                labels.forEach((label, idx) => {
+                    if (titleCol !== -1) return;
+                    if (idx === indexCol || idx === statusCol || idx === actionsCol) return;
+                    if (TITLE_RE.test(label)) {
+                        titleCol = idx;
+                    }
+                });
+
+                if (titleCol === -1) {
+                    for (let idx = 0; idx < labels.length; idx++) {
+                        if (idx !== indexCol && idx !== statusCol && idx !== actionsCol) {
+                            titleCol = idx;
+                            break;
+                        }
+                    }
+                }
+
+                return { labels, indexCol, statusCol, actionsCol, titleCol };
+            }
+
+            function enhanceTable(table) {
+                if (shouldSkipTable(table)) return;
+
+                const thead = table.querySelector(':scope > thead');
+                const tbody = table.querySelector(':scope > tbody');
+                const ths = thead.querySelectorAll('tr:last-child th');
+                const meta = classifyHeaders(ths);
+
+                table.classList.add('mobile-cards-enabled');
+
+                const rows = tbody.querySelectorAll(':scope > tr');
+                rows.forEach(tr => {
+                    const tds = Array.from(tr.children).filter(el => el.tagName === 'TD' && el.dataset.mobileInjected !== '1');
+                    if (tds.length === 0) return;
+
+                    if (tds.length === 1 && parseInt(tds[0].getAttribute('colspan') || '1', 10) > 1) {
+                        tr.classList.add('mobile-card-empty');
+                        const existingMore = tr.querySelector(':scope > td.mobile-more-cell');
+                        if (existingMore) existingMore.remove();
+                        return;
+                    }
+
+                    tr.classList.remove('mobile-card-empty');
+
+                    let rowActionsCol = meta.actionsCol;
+                    if (rowActionsCol === -1) {
+                        tds.forEach((td, idx) => {
+                            if (rowActionsCol === -1 && td.querySelector('.acciones-wrap')) {
+                                rowActionsCol = idx;
+                            }
+                        });
+                    }
+
+                    let hasIndex = false;
+                    let hasStatus = false;
+                    let fieldOrder = 0;
+                    let extraCount = 0;
+
+                    tds.forEach((td, idx) => {
+                        td.removeAttribute('data-mobile-extra');
+                        const label = meta.labels[idx] || '';
+
+                        if (idx === meta.indexCol) {
+                            td.setAttribute('data-mobile-role', 'index');
+                            hasIndex = true;
+                        } else if (idx === meta.titleCol) {
+                            td.setAttribute('data-mobile-role', 'title');
+                        } else if (idx === meta.statusCol) {
+                            td.setAttribute('data-mobile-role', 'status');
+                            hasStatus = true;
+                        } else if (idx === rowActionsCol) {
+                            td.setAttribute('data-mobile-role', 'actions');
+                            td.classList.add('card-actions-footer');
+                        } else {
+                            td.setAttribute('data-mobile-role', 'field');
+                            td.setAttribute('data-mobile-label', label);
+                            if (fieldOrder < 2) {
+                                td.setAttribute('data-mobile-extra', '0');
+                            } else {
+                                td.setAttribute('data-mobile-extra', '1');
+                                extraCount++;
+                            }
+                            fieldOrder++;
+                        }
+                    });
+
+                    tr.setAttribute('data-has-index', hasIndex ? '1' : '0');
+                    tr.setAttribute('data-has-status', hasStatus ? '1' : '0');
+
+                    let moreCell = tr.querySelector(':scope > td.mobile-more-cell');
+                    if (extraCount > 0) {
+                        const labelMore = extraCount === 1
+                            ? 'Ver 1 detalle más \u25BE'
+                            : 'Ver ' + extraCount + ' detalles más \u25BE';
+                        const labelLess = 'Ocultar detalles \u25B4';
+
+                        if (!moreCell) {
+                            moreCell = document.createElement('td');
+                            moreCell.className = 'mobile-more-cell';
+                            moreCell.dataset.mobileInjected = '1';
+
+                            const btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.className = 'mobile-more-btn';
+                            btn.setAttribute('aria-expanded', 'false');
+                            btn.textContent = labelMore;
+
+                            btn.addEventListener('click', function(e) {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                const expanded = tr.classList.toggle('mobile-card-expanded');
+                                btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+                                btn.textContent = expanded ? labelLess : labelMore;
+                            });
+
+                            moreCell.appendChild(btn);
+                            tr.appendChild(moreCell);
+                        } else {
+                            const btn = moreCell.querySelector('.mobile-more-btn');
+                            if (btn) {
+                                const expanded = tr.classList.contains('mobile-card-expanded');
+                                btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+                                btn.textContent = expanded ? labelLess : labelMore;
+                            }
+                        }
+                    } else if (moreCell) {
+                        moreCell.remove();
+                    }
+                });
+            }
+
+            let rafId = null;
+            function scheduleEnhance() {
+                if (rafId !== null) return;
+                rafId = requestAnimationFrame(() => {
+                    rafId = null;
+                    const mainEl = document.querySelector('main');
+                    if (!mainEl) return;
+                    mainEl.querySelectorAll('table').forEach(enhanceTable);
+                });
+            }
+
+            function initMobileTables() {
+                scheduleEnhance();
+
+                const mainEl = document.querySelector('main');
+                if (mainEl && !mainEl.dataset.mobileTableObserver) {
+                    mainEl.dataset.mobileTableObserver = '1';
+                    const observer = new MutationObserver((mutations) => {
+                        for (let i = 0; i < mutations.length; i++) {
+                            const m = mutations[i];
+                            if (m.type === 'childList' && (m.addedNodes.length > 0 || m.removedNodes.length > 0)) {
+                                const target = m.target;
+                                if (target && target.classList && target.classList.contains('mobile-more-cell')) {
+                                    continue;
+                                }
+                                scheduleEnhance();
+                                break;
+                            }
+                        }
+                    });
+                    observer.observe(mainEl, { childList: true, subtree: true });
+                }
+            }
+
+            document.addEventListener('DOMContentLoaded', initMobileTables);
+            document.addEventListener('livewire:navigated', initMobileTables);
+            document.addEventListener('livewire:init', () => {
+                if (window.Livewire && typeof window.Livewire.hook === 'function') {
+                    window.Livewire.hook('morph.updated', () => scheduleEnhance());
+                }
+            });
+        })();
     </script>
 
     @stack('scripts')

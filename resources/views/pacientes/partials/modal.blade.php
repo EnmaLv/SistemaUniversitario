@@ -1,24 +1,24 @@
-<div id="patientModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm p-4 items-center justify-center">
+<div id="patientModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm p-3 sm:p-4 items-center justify-center">
     <div style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
-        class="w-full max-w-3xl overflow-hidden rounded-2xl border shadow-xl flex flex-col">
-        <div class="flex items-start justify-between gap-4 border-b border-gray-100 dark:border-gray-800 px-6 sm:px-8 py-5">
-            <div>
-                <label class="block text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1">
+        class="w-full max-w-3xl max-h-[90dvh] overflow-hidden rounded-2xl border shadow-xl flex flex-col">
+        <div class="flex items-start justify-between gap-3 border-b border-gray-100 dark:border-gray-800 px-4 sm:px-8 py-4 sm:py-5 shrink-0">
+            <div class="min-w-0">
+                <label class="block text-[10px] font-black uppercase tracking-wider text-red-700 dark:text-red-400 mb-1">
                     Perfil del paciente
                 </label>
-                <h2 id="patientModalName" class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);"></h2>
+                <h2 id="patientModalName" class="text-xl sm:text-3xl font-extrabold tracking-tight break-words" style="color: var(--text-main);"></h2>
                 <p id="patientModalSubtitle" class="mt-1 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400"></p>
             </div>
             <button id="closePatientModal" type="button"
-                class="w-9 h-9 inline-flex items-center justify-center rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400 transition-all active:scale-95"
+                class="w-10 h-10 shrink-0 inline-flex items-center justify-center rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400 transition-all active:scale-95"
                 aria-label="Cerrar">
                 <i class="fas fa-xmark text-sm"></i>
             </button>
         </div>
-        <div id="patientModalContent" class="max-h-[70vh] overflow-y-auto space-y-8 p-6 sm:p-8">
+        <div id="patientModalContent" class="flex-1 overflow-y-auto space-y-6 sm:space-y-8 p-4 sm:p-8">
             <section>
                 <div class="flex items-center gap-2 mb-4">
-                    <i class="fas fa-user-circle text-indigo-600 dark:text-indigo-400 text-sm"></i>
+                    <i class="fas fa-user-circle text-red-700 dark:text-red-400 text-sm"></i>
                     <h3 class="text-[10px] font-black uppercase tracking-wider text-gray-400">Información Personal</h3>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -77,7 +77,7 @@
                 </div>
             </section>
         </div>
-        <div class="border-t border-gray-100 dark:border-gray-800 px-6 sm:px-8 py-4 flex justify-between items-center text-xs text-gray-500 dark:text-gray-400">
+        <div class="border-t border-gray-100 dark:border-gray-800 px-4 sm:px-8 py-4 flex flex-col sm:flex-row justify-between sm:items-center gap-2 text-xs text-gray-500 dark:text-gray-400 shrink-0">
             <span>Primera cita realizada: <span id="patientModalRegistered" class="font-bold" style="color: var(--text-main);"></span></span>
             <div class="flex gap-4">
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold border border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">

@@ -40,7 +40,7 @@
 {{-- ============================================================
      HERO DE BIENVENIDA
      ============================================================ --}}
-<div class="rounded-3xl p-8 md:p-10 mb-8 text-white shadow-xl relative overflow-hidden"
+<div class="rounded-3xl p-5 sm:p-8 md:p-10 mb-6 sm:mb-8 text-white shadow-xl relative overflow-hidden"
     style="background: linear-gradient(135deg, var(--color-primary, #dc2626), var(--color-tertiary, #7f1d1d));">
 
     <div class="absolute -top-1/2 -right-10 w-72 h-72 bg-white/10 rounded-full blur-3xl pointer-events-none"></div>
@@ -51,7 +51,7 @@
             <p class="text-sm font-medium opacity-90 mb-2 tracking-wide">
                 {{ $saludo }},
             </p>
-            <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight mb-4 leading-tight">
+            <h1 class="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight mb-3 sm:mb-4 leading-tight break-words">
                 {{ $nombre }}
             </h1>
             <p class="text-sm md:text-base opacity-90 max-w-2xl leading-relaxed">
@@ -182,7 +182,7 @@
 
     {{-- Consejos --}}
     <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-        class="lg:col-span-2 rounded-2xl border shadow-sm p-6">
+        class="lg:col-span-2 rounded-2xl border shadow-sm p-4 sm:p-6">
         <div class="flex items-center gap-3 mb-5">
             <div class="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 flex items-center justify-center">
                 <i class="fas fa-lightbulb"></i>
@@ -214,7 +214,7 @@
     </div>
 
     {{-- Soporte --}}
-    <div class="rounded-2xl border shadow-sm p-6 text-white relative overflow-hidden"
+    <div class="rounded-2xl border shadow-sm p-4 sm:p-6 text-white relative overflow-hidden"
         style="background: linear-gradient(160deg, var(--color-primary, #dc2626), var(--color-tertiary, #7f1d1d)); border-color: transparent;">
 
         <div class="absolute -top-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>

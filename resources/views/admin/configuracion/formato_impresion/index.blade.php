@@ -56,18 +56,18 @@
                     </p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2.5">
+                <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
                     <a href="{{ route('admin.configuracion.formato_impresion.preview_pdf') }}" target="_blank"
-                        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-bold shadow-sm hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
+                        class="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-bold shadow-sm hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
                         style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);">
                         <i class="fas fa-file-pdf text-red-700"></i>
                         <span>Ver PDF de prueba</span>
                     </a>
 
-                    <form id="form-restaurar-global" action="{{ route('admin.configuracion.formato_impresion.restaurar') }}" method="POST" class="inline">
+                    <form id="form-restaurar-global" action="{{ route('admin.configuracion.formato_impresion.restaurar') }}" method="POST" class="w-full sm:w-auto">
                         @csrf
                         <button type="button" @click="confirmarRestaurar()"
-                            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-bold shadow-sm hover:bg-red-50 dark:hover:bg-red-950/30 transition-all"
+                            class="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-bold shadow-sm hover:bg-red-50 dark:hover:bg-red-950/30 transition-all"
                             style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);">
                             <i class="fas fa-rotate-left text-gray-500"></i>
                             <span>Restaurar valores originales</span>
@@ -75,7 +75,7 @@
                     </form>
 
                     <button type="button" @click="$refs.formGlobal.submit()"
-                        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-sm font-bold shadow-md active:scale-95 transition-all">
+                        class="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs sm:text-sm font-bold shadow-md active:scale-95 transition-all">
                         <i class="fas fa-save"></i>
                         <span>Guardar formato institucional</span>
                     </button>
@@ -170,7 +170,7 @@
 
                             {{-- Modo Membrete --}}
                             <div x-show="modoEncabezado === 'membrete'" class="space-y-4 p-3.5 rounded-xl border" style="border-color: var(--border-color);">
-                                <div class="grid grid-cols-2 gap-3">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div>
                                         <label class="block text-xs font-bold mb-1.5" style="color: var(--text-main);">Logo izquierdo</label>
                                         <div class="rounded-lg border bg-white p-2 flex items-center justify-center h-16 mb-2" style="border-color: var(--border-color);">
@@ -411,8 +411,8 @@
                 </form>
 
                 {{-- Columna Derecha: Hoja en Vivo --}}
-                <div class="lg:col-span-7">
-                    <div class="rounded-2xl border p-4 sm:p-6 bg-stone-200/80 dark:bg-stone-900/70 shadow-inner"
+                <div class="lg:col-span-7 min-w-0">
+                    <div class="rounded-2xl border p-3 sm:p-6 bg-stone-200/80 dark:bg-stone-900/70 shadow-inner overflow-hidden"
                         style="border-color: var(--border-color);">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-4 text-xs text-stone-600 dark:text-stone-300">
                             <span class="inline-flex items-center gap-1.5 font-bold">
@@ -425,8 +425,10 @@
                             </span>
                         </div>
 
+                        {{-- Wrapper seguro para celular sin scroll horizontal de toda la página --}}
+                        <div class="w-full overflow-x-auto pb-2" data-no-mobile-cards="true">
                         {{-- Hoja Blanca Realista --}}
-                        <div class="mx-auto bg-white text-gray-900 shadow-2xl border border-stone-300 relative transition-all duration-200 flex flex-col justify-between"
+                        <div class="no-mobile-cards mx-auto bg-white text-gray-900 shadow-2xl border border-stone-300 relative transition-all duration-200 flex flex-col justify-between"
                             :style="estiloHoja()">
 
                             {{-- Guía visual de márgenes --}}
@@ -537,6 +539,7 @@
                                     </span>
                                 </div>
                             </div>
+                        </div>
                         </div>
                     </div>
                 </div>

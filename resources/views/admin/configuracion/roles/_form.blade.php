@@ -186,9 +186,9 @@
         </div>
 
         @if ($isAdminRole)
-            <div class="mb-6 p-4 rounded-xl border border-sky-200 dark:border-sky-800/60 bg-sky-50 dark:bg-sky-950/30 flex items-start gap-3">
-                <i class="fas fa-info-circle text-sky-600 dark:text-sky-400 mt-0.5"></i>
-                <div class="text-sm text-sky-800 dark:text-sky-300">
+            <div class="mb-6 p-4 rounded-xl border border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/30 flex items-start gap-3">
+                <i class="fas fa-info-circle text-red-700 dark:text-red-400 mt-0.5"></i>
+                <div class="text-sm text-red-800 dark:text-red-300">
                     El rol <strong>Administrador</strong> tiene acceso total por diseño del sistema.
                     Sus módulos y permisos no pueden modificarse.
                 </div>

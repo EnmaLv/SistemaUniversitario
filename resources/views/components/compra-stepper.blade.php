@@ -23,10 +23,10 @@
 @endphp
 
 <div
-    class="rounded-2xl border shadow-sm px-4 sm:px-8 py-5 mb-8"
+    class="rounded-2xl border shadow-sm px-3 sm:px-8 py-4 sm:py-5 mb-6 sm:mb-8"
     style="background-color: var(--bg-card); border-color: var(--border-color);">
 
-    <div class="flex items-center">
+    <div class="flex items-start sm:items-center">
 
         @foreach ($steps as $n => $info)
 
@@ -39,19 +39,19 @@
             <div class="flex items-center {{ $n < $total ? 'flex-1' : '' }}">
 
                 {{-- Paso --}}
-                <div class="flex items-center gap-3 shrink-0">
+                <div class="flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3 shrink-0">
 
                     {{-- Círculo --}}
                     <div
                         @class([
-                            'w-11 h-11 rounded-full flex items-center justify-center shrink-0 border-2 transition-all duration-300',
+                            'w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 border-2 transition-all duration-300',
 
                             // Completado
                             'bg-emerald-500 border-emerald-500 text-white shadow-md shadow-emerald-500/25'
                                 => $estado === 'completado',
 
                             // Activo
-                            'bg-red-800 border-red-800 text-white shadow-lg shadow-red-800/30 scale-110'
+                            'bg-red-800 border-red-800 text-white shadow-lg shadow-red-800/30 sm:scale-110'
                                 => $estado === 'activo',
                         ])
                         style="{{ $estado === 'pendiente'
@@ -61,16 +61,16 @@
                         @if ($estado === 'completado')
                             <i class="fas fa-check text-xs"></i>
                         @else
-                            <i class="fas {{ $info['icono'] }} text-sm"></i>
+                            <i class="fas {{ $info['icono'] }} text-xs sm:text-sm"></i>
                         @endif
                     </div>
 
                     {{-- Texto --}}
-                    <div class="hidden sm:block leading-tight">
+                    <div class="leading-tight text-center sm:text-left">
 
                         <p
                             @class([
-                                'text-xs font-extrabold tracking-tight',
+                                'text-[10px] sm:text-xs font-extrabold tracking-tight',
                                 'text-emerald-600 dark:text-emerald-400'
                                     => $estado === 'completado',
                                 'text-red-800 dark:text-red-400'
@@ -82,7 +82,7 @@
                         </p>
 
                         <p
-                            class="text-[11px] font-medium
+                            class="hidden sm:block text-[11px] font-medium
                             {{ $estado === 'pendiente'
                                 ? 'text-gray-400 dark:text-gray-600'
                                 : 'text-gray-500 dark:text-gray-400' }}">
@@ -95,7 +95,7 @@
                 {{-- Conector --}}
                 @if ($n < $total)
                     <div
-                        class="flex-1 h-[2px] mx-3 sm:mx-5 rounded-full transition-colors duration-300
+                        class="flex-1 h-[2px] mx-2 sm:mx-5 -mt-4 sm:mt-0 rounded-full transition-colors duration-300
                         {{ $n < $step
                             ? 'bg-emerald-500'
                             : 'bg-gray-200 dark:bg-gray-800' }}">

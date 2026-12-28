@@ -111,7 +111,7 @@
         class="fixed inset-0 z-50 {{ $errors->hasAny(['mod_id', 'nombre_tab', 'codigo_tab']) ? 'flex' : 'hidden' }} items-center justify-center p-4">
         <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="cerrarModalTipo()"></div>
         <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-            class="relative w-full max-w-md rounded-2xl border shadow-xl overflow-hidden">
+            class="relative w-full max-w-md mx-3 max-h-[90dvh] overflow-y-auto rounded-2xl border shadow-xl">
             <div class="flex items-center justify-between px-5 py-4 border-b" style="border-color: var(--border-color);">
                 <h3 id="modalTipoTitle" class="text-base font-extrabold tracking-tight" style="color: var(--text-main);">
                     Nuevo tipo de actividad

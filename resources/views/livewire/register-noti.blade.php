@@ -135,7 +135,7 @@
 
                         @canAction(['registro_diario', 'comedor_registro_diario'], 'crear')
                             <button type="submit" @disabled(!$enableInput)
-                                class="inline-flex items-center justify-center rounded-xl bg-red-800 hover:bg-red-900 text-white text-sm font-extrabold px-4 shadow-md transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+                                class="min-w-[48px] min-h-[48px] inline-flex items-center justify-center rounded-xl bg-red-800 hover:bg-red-900 text-white text-sm font-extrabold px-4 shadow-md transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
                                 title="Registrar estudiante">
                                 <i class="fas fa-check"></i>
                             </button>
@@ -408,7 +408,7 @@
         style="background-color: rgba(0,0,0,0.45); backdrop-filter: blur(4px);" @click.self="cerrarModal()"
         @keydown.escape.window="cerrarModal()">
 
-        <div class="w-full max-w-md rounded-2xl border shadow-xl overflow-hidden"
+        <div class="w-full max-w-md mx-3 max-h-[90dvh] overflow-y-auto rounded-2xl border shadow-xl"
             x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95"
             x-transition:enter-end="opacity-100 scale-100"
             style="background-color: var(--bg-card); border-color: var(--border-color);">

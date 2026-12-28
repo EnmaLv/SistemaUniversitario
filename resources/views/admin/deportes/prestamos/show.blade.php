@@ -23,7 +23,7 @@
             @include('components.alert')
 
             {{-- Encabezado --}}
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-5">
                 <div>
                     <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
                         Préstamo #{{ $prestamo->id_prd }}
@@ -68,7 +68,7 @@
 
                 <div class="p-6 space-y-6">
                     {{-- Cuadrícula de fechas y responsables --}}
-                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                         <div class="rounded-xl border p-4 bg-gray-50 dark:bg-black/20" style="border-color: var(--border-color);">
                             <p class="text-[11px] font-black uppercase tracking-wider text-gray-500">Entregado</p>
                             <p class="mt-1 text-sm font-extrabold" style="color: var(--text-main);">{{ $prestamo->fecha_prestamo_prd?->format('d/m/Y h:i A') ?? '—' }}</p>
@@ -169,7 +169,7 @@
                         <template x-for="linea in lineas" :key="linea.id">
                             <div class="rounded-xl border p-4" style="border-color: var(--border-color); background-color: rgba(0,0,0,0.015);">
                                 <p class="mb-3 text-sm font-extrabold" style="color: var(--text-main);"><span x-text="linea.nombre"></span> · prestado: <span x-text="linea.prestada"></span></p>
-                                <div class="grid grid-cols-2 gap-3" :class="oficina ? 'sm:grid-cols-4' : 'sm:grid-cols-3'">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" :class="oficina ? 'lg:grid-cols-4' : 'lg:grid-cols-3'">
                                     <label class="text-xs font-bold uppercase tracking-wider text-gray-500">Volvió bien
                                         <input type="number" min="0" step="1" :max="linea.prestada" :name="`lineas[${linea.id}][devuelta]`" x-model="linea.devuelta" class="mt-1 {{ $claseInput }}" style="{{ $estiloInput }}">
                                     </label>

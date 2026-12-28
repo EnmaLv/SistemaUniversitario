@@ -1,14 +1,22 @@
 @props(['paginator'])
 
 @if ($paginator->hasPages())
-    <nav>
+    <nav aria-label="Paginación" class="flex flex-col items-center gap-2.5 mt-5 w-full">
+        @if (method_exists($paginator, 'total'))
+            <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 text-center">
+                Mostrando <span class="font-semibold text-gray-700 dark:text-gray-200">{{ $paginator->firstItem() ?? 0 }}</span>
+                a <span class="font-semibold text-gray-700 dark:text-gray-200">{{ $paginator->lastItem() ?? 0 }}</span>
+                de <span class="font-semibold text-gray-700 dark:text-gray-200">{{ $paginator->total() }}</span>
+            </p>
+        @endif
+
         <ul class="rd-pagination">
 
             {{-- Botón Anterior --}}
             @if ($paginator->onFirstPage())
-                <li class="disabled"><span>&laquo;</span></li>
+                <li class="disabled"><span aria-disabled="true">&laquo;</span></li>
             @else
-                <li><a type="button" wire:click="gotoPage({{ $paginator->currentPage() - 1 }})" rel="prev">&laquo;</a>
+                <li><a type="button" wire:click="gotoPage({{ $paginator->currentPage() - 1 }})" rel="prev" aria-label="Anterior" class="cursor-pointer">&laquo;</a>
                 </li>
             @endif
 
@@ -26,11 +34,11 @@
                     @foreach ($element as $page => $url)
                         @if ($page == $paginator->currentPage())
                             <li class="active">
-                                <span>{{ $page }}</span>
+                                <span aria-current="page">{{ $page }}</span>
                             </li>
                         @else
                             <li>
-                                <a type="button" wire:click="gotoPage({{ $page }})">
+                                <a type="button" wire:click="gotoPage({{ $page }})" class="cursor-pointer">
                                     {{ $page }}
                                 </a>
                             </li>
@@ -43,11 +51,11 @@
             @if ($paginator->hasMorePages())
                 <li>
                     <a type="button" wire:click="gotoPage({{ $paginator->currentPage() + 1 }})"
-                        rel="next">&raquo;</a>
+                        rel="next" aria-label="Siguiente" class="cursor-pointer">&raquo;</a>
                 </li>
             @else
                 <li class="disabled">
-                    <span>&raquo;</span>
+                    <span aria-disabled="true">&raquo;</span>
                 </li>
             @endif
         </ul>
@@ -58,21 +66,27 @@
 <style>
     .rd-pagination {
         display: flex;
+        flex-wrap: wrap;
         justify-content: center;
         gap: 6px;
         list-style: none;
         padding-left: 0;
-        margin-top: 25px;
+        margin: 0;
+        max-width: 100%;
     }
 
     .rd-pagination li {
-        display: inline-block;
+        display: inline-flex;
     }
 
     .rd-pagination a,
     .rd-pagination span {
-        display: block;
-        padding: 8px 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 38px;
+        min-height: 38px;
+        padding: 6px 12px;
         font-size: 14px;
         border-radius: 10px;
         background: var(--bg-card);

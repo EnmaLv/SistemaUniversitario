@@ -65,7 +65,7 @@
                         </div>
                         <input type="hidden" name="rct_id" value="{{ $receta->id_rct }}">
                     @else
-                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                        <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                             style="border-color: var(--border-color);">
                             <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
                                 style="border-color: var(--border-color);">
@@ -109,7 +109,7 @@
 
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-3">
                         <div class="md:col-span-6">
-                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                                 style="border-color: var(--border-color);">
                                 <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
                                     style="border-color: var(--border-color);">
@@ -129,7 +129,7 @@
                         </div>
 
                         <div class="md:col-span-3">
-                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                                 style="border-color: var(--border-color);">
                                 <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
                                     style="border-color: var(--border-color);">
@@ -142,7 +142,7 @@
                         </div>
 
                         <div class="md:col-span-3">
-                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                                 style="border-color: var(--border-color);">
                                 <span class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
                                     style="border-color: var(--border-color);">
@@ -218,15 +218,15 @@
             </div>
         </div>
 
-        <div class="mt-8 pt-6 border-t flex items-center justify-end gap-3"
+        <div class="mt-8 pt-6 border-t flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3"
             style="border-color: var(--border-color);">
             <a href="{{ $rutaVolver }}"
-                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border text-sm font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
+                class="w-full sm:w-auto min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border text-sm font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
                 style="border-color: var(--border-color); color: var(--text-main);">
                 Cancelar
             </a>
             <button type="submit"
-                class="rd-submit-btn inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-white font-bold text-sm shadow-md active:scale-95 transition-all bg-red-800 hover:bg-red-900">
+                class="rd-submit-btn w-full sm:w-auto min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-white font-bold text-sm shadow-md active:scale-95 transition-all bg-red-800 hover:bg-red-900">
                 <i class="fas fa-save text-xs"></i> {{ $esEdicion ? 'Guardar cambios' : 'Guardar' }}
             </button>
         </div>

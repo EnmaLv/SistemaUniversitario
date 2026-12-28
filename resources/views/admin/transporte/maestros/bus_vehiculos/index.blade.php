@@ -5,7 +5,7 @@
             @include('components.alert')
 
             {{-- Encabezado de la página --}}
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-5">
                 <div>
                     <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
                         Vehículos
@@ -16,10 +16,10 @@
                     </p>
                 </div>
 
-                <div class="flex items-center gap-3">
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                     @canRoute('admin.transporte.maestros.bus_vehiculos.create')
                         <a href="{{ route('admin.transporte.maestros.bus_vehiculos.create') }}"
-                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 min-h-[40px] px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                             <i class="fas fa-plus text-xs"></i>
                             <span>Nuevo Vehículo</span>
                         </a>
@@ -37,7 +37,7 @@
                     <div class="relative w-full lg:w-48 shrink-0">
                         <select name="estado" onchange="this.form.submit()"
                             style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                            class="w-full py-2.5 px-3 rounded-xl border text-xs font-bold focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all">
+                            class="w-full min-h-[40px] py-2 px-3 rounded-xl border text-xs font-bold focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-700 transition-all">
                             <option value="todos" {{ request('estado') == 'todos' || !request('estado') ? 'selected' : '' }}>
                                 Todos los estados</option>
                             <option value="disponible" {{ request('estado') == 'disponible' ? 'selected' : '' }}>Disponible</option>
@@ -53,7 +53,7 @@
                         <input type="text" name="buscar" value="{{ request('buscar') }}"
                             placeholder="Buscar placa, unidad, serial, color o caucho..."
                             style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                            class="w-full pl-10 pr-10 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all">
+                            class="w-full min-h-[40px] pl-10 pr-10 py-2 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-700 transition-all">
                         <button type="submit"
                             class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-red-600 transition-colors">
                             <i class="fas fa-arrow-right text-xs"></i>
@@ -161,7 +161,7 @@
                                         </span>
                                         @if($vehiculo->tiene_aire_acondicionado_vtr)
                                             <div class="mt-1">
-                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-900">
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700">
                                                     <i class="fas fa-snowflake"></i> A/A +{{ number_format((float) ($vehiculo->recargo_consumo_aa_pct_vtr > 0 ? $vehiculo->recargo_consumo_aa_pct_vtr : 8), 0) }}%
                                                 </span>
                                             </div>

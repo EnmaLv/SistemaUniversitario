@@ -40,7 +40,7 @@
                     </p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto shrink-0">
                     @canRoute('admin.deportes.calendarios.cartel_pdf')
                     <a href="{{ route('admin.deportes.calendarios.cartel_pdf', $actividad->id_acb) }}" target="_blank"
                         class="inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-bold transition-colors hover:opacity-80"
@@ -54,7 +54,7 @@
                         <a href="{{ route('admin.deportes.asistencia.historial', $actividad->id_acb) }}"
                             class="inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-bold transition-colors hover:opacity-80"
                             style="background-color:var(--bg-card);border-color:var(--border-color);color:var(--text-main);">
-                            <i class="fas fa-chart-bar text-xs text-sky-600 dark:text-sky-400"></i> Historial
+                            <i class="fas fa-chart-bar text-xs text-red-700 dark:text-red-400"></i> Historial
                         </a>
                         @endcanRoute
                     @endif
@@ -140,9 +140,9 @@
 
             {{-- Pestañas de gestión --}}
             <div class="rounded-2xl border shadow-sm overflow-hidden" style="background-color:var(--bg-card);border-color:var(--border-color);">
-                <div class="flex items-center gap-1 border-b px-4 pt-3" style="border-color:var(--border-color);">
+                <div class="flex items-center gap-1 border-b px-4 pt-3 overflow-x-auto" style="border-color:var(--border-color);">
                     <button type="button" @click="tab = 'bloques'"
-                        class="relative px-4 py-2.5 text-sm font-bold transition-colors border-b-2 -mb-px"
+                        class="relative shrink-0 whitespace-nowrap px-4 py-2.5 text-sm font-bold transition-colors border-b-2 -mb-px"
                         :class="tab === 'bloques' ? 'border-red-800 text-red-800 dark:border-red-400 dark:text-red-400' : 'border-transparent hover:opacity-80'"
                         :style="tab !== 'bloques' ? 'color:var(--text-muted);' : ''">
                         Bloques{{ $actividad->con_inscripcion_acb ? ' e inscripciones' : '' }}
@@ -150,7 +150,7 @@
                     </button>
 
                     <button type="button" @click="tab = 'asistencia'"
-                        class="relative px-4 py-2.5 text-sm font-bold transition-colors border-b-2 -mb-px"
+                        class="relative shrink-0 whitespace-nowrap px-4 py-2.5 text-sm font-bold transition-colors border-b-2 -mb-px"
                         :class="tab === 'asistencia' ? 'border-red-800 text-red-800 dark:border-red-400 dark:text-red-400' : 'border-transparent hover:opacity-80'"
                         :style="tab !== 'asistencia' ? 'color:var(--text-muted);' : ''">
                         Sesiones y asistencia
@@ -185,7 +185,7 @@
                                 <a href="{{ route('admin.deportes.inscripciones.index', ['hde_id' => $bloque->id_bab]) }}"
                                     class="inline-flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors hover:opacity-80"
                                     style="border-color:var(--border-color);color:var(--text-main);">
-                                    <i class="fas fa-users text-[11px] text-sky-600 dark:text-sky-400"></i> Gestionar inscritos
+                                    <i class="fas fa-users text-[11px] text-red-700 dark:text-red-400"></i> Gestionar inscritos
                                 </a>
                                 @endcanRoute
                             @endif

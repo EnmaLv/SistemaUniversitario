@@ -28,37 +28,37 @@
             class="rounded-2xl border shadow-sm overflow-hidden mb-6">
 
             {{-- INDICADOR DE PASOS --}}
-            <div class="border-b px-8 py-5"
+            <div class="border-b px-4 sm:px-8 py-4 sm:py-5"
                 style="border-color: var(--border-color); background-color: rgba(0,0,0,0.015);">
                 <div class="flex items-center justify-between max-w-xl mx-auto">
                     <button type="button" onclick="goToStep(1)"
-                        class="flex flex-col items-center text-center gap-2 focus:outline-none">
+                        class="flex flex-col items-center text-center gap-1.5 sm:gap-2 focus:outline-none">
                         <span id="step-circle-1"
-                            class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm border-2 transition-all bg-red-700 border-red-700 text-white shadow-md">1</span>
+                            class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-bold text-sm border-2 transition-all bg-red-700 border-red-700 text-white shadow-md">1</span>
                         <span id="step-text-1"
-                            class="text-xs font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider">Académico</span>
+                            class="text-[10px] sm:text-xs font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider">Académico</span>
                     </button>
-                    <div class="flex-1 h-0.5 mx-4 mb-6" style="background-color: var(--border-color);"></div>
+                    <div class="flex-1 h-0.5 mx-2 sm:mx-4 mb-5 sm:mb-6" style="background-color: var(--border-color);"></div>
                     <button type="button" onclick="goToStep(2)"
-                        class="flex flex-col items-center text-center gap-2 focus:outline-none">
+                        class="flex flex-col items-center text-center gap-1.5 sm:gap-2 focus:outline-none">
                         <span id="step-circle-2"
-                            class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm border-2 transition-all bg-white border-slate-200 text-slate-400 dark:bg-gray-800 dark:border-gray-700">2</span>
+                            class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-bold text-sm border-2 transition-all bg-white border-slate-200 text-slate-400 dark:bg-gray-800 dark:border-gray-700">2</span>
                         <span id="step-text-2"
-                            class="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Formulario</span>
+                            class="text-[10px] sm:text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Formulario</span>
                     </button>
-                    <div class="flex-1 h-0.5 mx-4 mb-6" style="background-color: var(--border-color);"></div>
+                    <div class="flex-1 h-0.5 mx-2 sm:mx-4 mb-5 sm:mb-6" style="background-color: var(--border-color);"></div>
                     <button type="button" onclick="goToStep(3)"
-                        class="flex flex-col items-center text-center gap-2 focus:outline-none">
+                        class="flex flex-col items-center text-center gap-1.5 sm:gap-2 focus:outline-none">
                         <span id="step-circle-3"
-                            class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm border-2 transition-all bg-white border-slate-200 text-slate-400 dark:bg-gray-800 dark:border-gray-700">3</span>
+                            class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-bold text-sm border-2 transition-all bg-white border-slate-200 text-slate-400 dark:bg-gray-800 dark:border-gray-700">3</span>
                         <span id="step-text-3"
-                            class="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Confirmar</span>
+                            class="text-[10px] sm:text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Confirmar</span>
                     </button>
                 </div>
             </div>
 
             <form id="solicitudForm" action="{{ $action }}" method="POST" enctype="multipart/form-data"
-            class="p-6 sm:p-8" novalidate>
+            class="p-4 sm:p-8" novalidate>
                 @csrf
 
                 {{-- PASO 1: DATOS BASE --}}
@@ -98,7 +98,7 @@
                                 <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">
                                     Estudiante *
                                 </label>
-                                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                                <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                                     style="border-color: var(--border-color);">
                                     <span
                                         class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
@@ -130,7 +130,7 @@
                             <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">
                                 Jornada activa *
                             </label>
-                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-sky-500 transition-all"
+                            <div class="flex items-stretch rounded-xl border overflow-hidden focus-within:ring-2 focus-within:ring-red-500/30 focus-within:border-red-700 transition-all"
                                 style="border-color: var(--border-color);">
                                 <span
                                     class="flex items-center justify-center px-3.5 bg-gray-50 dark:bg-black/20 text-gray-400 border-r"
@@ -193,7 +193,7 @@
                             </label>
                             <select name="tipo_solicitud" required
                                 style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                                class="w-full text-sm px-4 py-2.5 rounded-xl border focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                                class="w-full text-sm px-4 py-2.5 rounded-xl border focus:ring-2 focus:ring-red-500/30 focus:border-red-700 focus:outline-none">
                                 <option value="nueva" {{ old('tipo_solicitud') === 'nueva' ? 'selected' : '' }}>
                                     Nueva
                                 </option>
@@ -235,12 +235,12 @@
 
                             <div class="w-full md:w-7/12 lg:w-3/5">
                                 <div
-                                    class="rounded-xl border p-4 bg-sky-50/50 border-sky-100 dark:bg-sky-950/20 dark:border-sky-900/50">
+                                    class="rounded-xl border p-4 bg-red-50/50 border-red-100 dark:bg-red-950/20 dark:border-red-900/50">
                                     <h5
-                                        class="text-[11px] font-black text-sky-800 dark:text-sky-300 uppercase tracking-wider mb-2">
+                                        class="text-[11px] font-black text-red-800 dark:text-red-300 uppercase tracking-wider mb-2">
                                         <i class="fas fa-info-circle mr-1"></i> Origen del Documento
                                     </h5>
-                                    <p class="text-[11px] text-sky-700 dark:text-sky-400 leading-relaxed font-medium">
+                                    <p class="text-[11px] text-red-700 dark:text-red-400 leading-relaxed font-medium">
                                         Este documento oficial lo puedes descargar directamente desde el sistema <span
                                             class="font-bold">SOGAC</span> de la universidad. Asegúrate de adjuntar el
                                         archivo original sin alteraciones.
@@ -329,14 +329,14 @@
                         <ul id="resumenRespuestasList" class="space-y-2 text-sm"></ul>
                     </div>
 
-                    <div class="flex justify-between mt-8">
+                    <div class="flex flex-col-reverse sm:flex-row sm:justify-between gap-3 mt-8">
                         <button type="button" onclick="goToStep(2)"
-                            class="px-6 py-2.5 rounded-xl border text-sm font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
+                            class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-6 py-2.5 rounded-xl border text-sm font-bold hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
                             style="border-color: var(--border-color); color: var(--text-main);">
                             <i class="fas fa-arrow-left mr-2 text-xs"></i> Anterior
                         </button>
                         <button type="submit"
-                            class="rd-submit-btn inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                            class="rd-submit-btn w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                             <i class="fas fa-paper-plane text-xs"></i> Enviar solicitud
                         </button>
                     </div>
@@ -480,13 +480,13 @@
             inputHtml = `<textarea name="${nameValor}" rows="3" ${p.obligatoria ? 'required' : ''}
                             placeholder="${p.placeholder ?? ''}"
                             style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                            class="w-full text-sm px-4 py-2.5 rounded-xl border focus:ring-2 focus:ring-sky-500 focus:outline-none"></textarea>`;
+                            class="w-full text-sm px-4 py-2.5 rounded-xl border focus:ring-2 focus:ring-red-500/30 focus:border-red-700 focus:outline-none"></textarea>`;
         } else if (tipo === 'select') {
             const opts = (p.opciones || []).map(o =>
                 `<option value="${o.valor}">${o.etiqueta}</option>`).join('');
             inputHtml = `<select name="${nameValor}" ${p.obligatoria ? 'required' : ''}
                             style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                            class="w-full text-sm px-4 py-2.5 rounded-xl border focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                            class="w-full text-sm px-4 py-2.5 rounded-xl border focus:ring-2 focus:ring-red-500/30 focus:border-red-700 focus:outline-none">
                             <option value="">Seleccione...</option>${opts}
                         </select>`;
         } else if (tipo === 'radio') {
@@ -552,7 +552,7 @@
                             ${inputType === 'number' ? `step="${step}" ${min} ${max}` : ''}
                             ${minL} ${maxL} ${pat} ${dataRegex} ${inputMode}
                             style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                            class="w-full text-sm px-4 py-2.5 rounded-xl border focus:ring-2 focus:ring-sky-500 focus:outline-none">`;
+                            class="w-full text-sm px-4 py-2.5 rounded-xl border focus:ring-2 focus:ring-red-500/30 focus:border-red-700 focus:outline-none">`;
         }
 
         wrap.innerHTML = `

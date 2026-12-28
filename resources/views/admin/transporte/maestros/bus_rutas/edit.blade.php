@@ -183,7 +183,8 @@
                             <div class="grid grid-cols-1 gap-4">
                                 <div>
                                     <div id="mapa-constructor"
-                                        style="height:292px; border-radius:12px; border:2px solid var(--border-color); box-shadow: inset 0 2px 4px rgba(0,0,0,0.06);">
+                                        class="h-64 sm:h-80 lg:h-[320px] w-full rounded-2xl"
+                                        style="border:2px solid var(--border-color); box-shadow: inset 0 2px 4px rgba(0,0,0,0.06);">
                                     </div>
                                     <p class="mt-2 text-xs" style="color:var(--text-muted);">
                                         <i class="fas fa-info-circle mr-1"></i>

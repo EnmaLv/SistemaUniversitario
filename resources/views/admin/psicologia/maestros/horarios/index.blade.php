@@ -297,7 +297,7 @@
             <div id="groupModal"
                 class="fixed inset-0 hidden items-center justify-center bg-black/60 backdrop-blur-xs z-50 p-4">
                 <div style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);"
-                    class="rounded-2xl border shadow-2xl w-full max-w-md p-6 transition-all">
+                    class="rounded-2xl border shadow-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto p-5 sm:p-6 transition-all">
 
                     <div
                         class="flex justify-between items-center pb-4 mb-4 border-b border-gray-100 dark:border-gray-800">

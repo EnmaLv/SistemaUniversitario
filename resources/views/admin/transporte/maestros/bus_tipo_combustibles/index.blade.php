@@ -4,7 +4,7 @@
             @include('components.alert')
 
             {{-- Encabezado de la página --}}
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-5">
                 <div>
                     <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--text-main);">
                         Tipos de combustible
@@ -15,10 +15,10 @@
                     </p>
                 </div>
 
-                <div class="flex items-center gap-3">
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                     @canRoute('admin.transporte.maestros.bus_tipo_combustibles.store')
                         <button type="button" onclick="openModal('modalCrear')"
-                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
+                            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 min-h-[40px] px-5 py-2.5 rounded-xl {{ $btnClass ?? 'bg-red-800 hover:bg-red-900 hover:text-white' }} text-white font-bold text-sm shadow-md active:scale-95 transition-all">
                             <i class="fas fa-plus text-xs"></i>
                             <span>Nuevo tipo</span>
                         </button>
@@ -28,9 +28,9 @@
 
             {{-- Card de Buscador + Estado --}}
             <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-                class="p-2.5 rounded-2xl border shadow-sm mb-3 flex flex-col lg:flex-row lg:items-center gap-4">
+                class="p-2.5 rounded-2xl border shadow-sm mb-3 flex items-center gap-2">
                 <form action="{{ route('admin.transporte.maestros.bus_tipo_combustibles.index') }}" method="GET"
-                    class="relative w-full">
+                    class="relative flex-1 min-w-0">
                     <input type="hidden" name="estado" value="{{ request('estado', 1) }}">
                     <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
                         <i class="fas fa-search text-sm"></i>
@@ -38,7 +38,7 @@
                     <input type="text" name="buscar" value="{{ request('buscar') }}"
                         placeholder="Buscar tipo de combustible..."
                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all">
+                        class="w-full min-h-[40px] pl-10 pr-4 py-2 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-700 transition-all">
                 </form>
 
                 <div class="flex items-center gap-3 shrink-0">
@@ -156,7 +156,7 @@
 
     <div class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4" id="modalCrear" tabindex="-1"
         aria-labelledby="modalCrearLabel" aria-hidden="true">
-        <div class="w-full max-w-lg overflow-hidden rounded-2xl border shadow-2xl"
+        <div class="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl border shadow-2xl"
             style="background-color:var(--bg-card);border-color:var(--border-color);">
             <div class="flex items-center justify-between border-b px-5 py-4" style="border-color:var(--border-color);">
                 <h5 class="text-lg font-black" style="color:var(--text-main);" id="modalCrearLabel">
@@ -214,7 +214,7 @@
 
     <div class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4" id="modalEditar"
         tabindex="-1" aria-labelledby="modalEditarLabel" aria-hidden="true">
-        <div class="w-full max-w-lg overflow-hidden rounded-2xl border shadow-2xl"
+        <div class="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl border shadow-2xl"
             style="background-color:var(--bg-card);border-color:var(--border-color);">
             <div class="flex items-center justify-between border-b px-5 py-4"
                 style="border-color:var(--border-color);">
@@ -406,8 +406,8 @@
                 text: `¿Desea ${accion} el ${entidad}?`,
                 icon: 'warning',
                 showCancelButton: true,
-                confirmButtonColor: '#3085d6',
-                cancelButtonColor: '#d33',
+                confirmButtonColor: '#991b1b',
+                cancelButtonColor: '#4b5563',
                 confirmButtonText: `Sí, ${accion}`,
                 cancelButtonText: 'Cancelar'
             }).then((result) => {

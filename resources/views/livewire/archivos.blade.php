@@ -461,7 +461,7 @@
                                     @if ($archivo->ruta_archivo && auth()->user()->puedeRuta('admin.configuracion.archivos.ver'))
                                         <a href="{{ route('admin.configuracion.archivos.ver', $archivo->id) }}"
                                             onclick="event.stopPropagation()"
-                                            class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-sky-600 hover:bg-sky-50 dark:hover:bg-sky-950/50 transition-colors"
+                                            class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/50 transition-colors"
                                             title="Descargar archivo">
                                             <i class="fas fa-download text-xs"></i>
                                         </a>

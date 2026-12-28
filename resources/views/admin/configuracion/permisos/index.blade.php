@@ -34,7 +34,7 @@
                     <input type="text" name="q" value="{{ request('q') }}"
                         placeholder="Buscar por nombre o usuario..."
                         style="background-color: rgba(0,0,0,0.02); border-color: var(--border-color); color: var(--text-main);"
-                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all">
+                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-700 transition-all">
                 </form>
             </div>
 
@@ -78,7 +78,7 @@
                                             <i class="fas fa-briefcase text-[10px]"></i> {{ $rolNombre }}
                                         </span>
                                         @if ($usuario->permisos_directos_count > 0)
-                                            <span class="ml-1 inline-flex items-center gap-1 rounded-lg border border-sky-200 dark:border-sky-900 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-sky-700 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/30">
+                                            <span class="ml-1 inline-flex items-center gap-1 rounded-lg border border-red-200 dark:border-red-900 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/30">
                                                 <i class="fas fa-sliders-h"></i> {{ $usuario->permisos_directos_count }} excepciones
                                             </span>
                                         @endif

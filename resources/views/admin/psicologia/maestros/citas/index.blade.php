@@ -393,21 +393,21 @@
 
     @if (!auth()->user()->tieneRol('psicologo'))
         <div id="historyDetailModal"
-            class="fixed inset-0 z-[150] hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 transition-all animate-in fade-in duration-200">
+            class="fixed inset-0 z-[150] hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-3 sm:p-4 transition-all animate-in fade-in duration-200">
             <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-                class="bg-white dark:bg-gray-800 w-full max-w-lg rounded-[15px] shadow-2xl shadow-slate-200/50 dark:shadow-gray-900/50 flex flex-col overflow-hidden border border-slate-100 dark:border-gray-700">
-                <div class="p-6 border-b border-slate-50 dark:border-gray-700 flex justify-between items-center">
+                class="bg-white dark:bg-gray-800 w-full max-w-lg max-h-[90dvh] rounded-[15px] shadow-2xl shadow-slate-200/50 dark:shadow-gray-900/50 flex flex-col overflow-hidden border border-slate-100 dark:border-gray-700">
+                <div class="p-4 sm:p-6 border-b border-slate-50 dark:border-gray-700 flex justify-between items-center shrink-0">
                     <h3 class="text-lg font-black text-slate-800 dark:text-white tracking-tight uppercase">Detalle de
                         Sesión</h3>
                     <button type="button" onclick="closeHistoryDetail()"
-                        class="w-9 h-9 rounded-xl border border-gray-200 dark:border-gray-700/60 text-gray-400 hover:text-rose-600 hover:border-rose-300 inline-flex items-center justify-center transition-all active:scale-95">
+                        class="w-10 h-10 rounded-xl border border-gray-200 dark:border-gray-700/60 text-gray-400 hover:text-rose-600 hover:border-rose-300 inline-flex items-center justify-center transition-all active:scale-95">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
                                 d="M6 18L18 6M6 6l12 12"></path>
                         </svg>
                     </button>
                 </div>
-                <div id="historyDetailContent" class="p-8 space-y-6 bg-white dark:bg-gray-800/30">
+                <div id="historyDetailContent" class="p-5 sm:p-8 overflow-y-auto flex-1 space-y-6 bg-white dark:bg-gray-800/30">
                 </div>
             </div>
         </div>
@@ -466,9 +466,9 @@
     </div>
 
     <div id="patientCancelModal"
-        class="fixed inset-0 z-[150] hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 transition-all animate-in fade-in duration-200">
+        class="fixed inset-0 z-[150] hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-3 sm:p-4 transition-all animate-in fade-in duration-200">
         <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-            class="bg-white dark:bg-gray-800 w-full max-w-lg rounded-[15px] shadow-2xl shadow-slate-200/50 dark:shadow-gray-900/50 flex flex-col overflow-hidden border border-slate-100 dark:border-gray-700">
+            class="bg-white dark:bg-gray-800 w-full max-w-lg max-h-[90dvh] rounded-[15px] shadow-2xl shadow-slate-200/50 dark:shadow-gray-900/50 flex flex-col overflow-y-auto border border-slate-100 dark:border-gray-700">
             <form id="patientCancelForm" method="POST" action="" data-ajax="true" data-ajax-remove="true"
                 data-ajax-close-modal="patientCancelModal" data-ajax-success-message="Cita cancelada correctamente.">
                 @csrf
@@ -492,11 +492,11 @@
                         class="w-full bg-white dark:bg-gray-800/30 border border-slate-200 dark:border-gray-700 rounded-xl p-3 text-sm focus:ring-2 focus:ring-rose-500 outline-none resize-none"
                         rows="2" placeholder="Me surgió un imprevisto... (máx 50 carac.)"></textarea>
                 </div>
-                <div class="p-6 flex justify-end gap-3 border-t border-slate-50 dark:border-gray-700">
+                <div class="p-4 sm:p-6 flex flex-col-reverse sm:flex-row justify-end gap-2 sm:gap-3 border-t border-slate-50 dark:border-gray-700">
                     <button type="button" onclick="closePatientCancelModal()"
-                        class="px-5 py-2.5 text-xs font-black bg-slate-100 dark:bg-gray-700 text-slate-600 dark:text-gray-300 rounded-xl transition-all">Volver</button>
+                        class="min-h-[42px] px-5 py-2.5 text-xs font-black bg-slate-100 dark:bg-gray-700 text-slate-600 dark:text-gray-300 rounded-xl transition-all">Volver</button>
                     <button type="submit"
-                        class="px-5 py-2.5 text-xs font-black text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition-all shadow-md shadow-rose-200 dark:shadow-none">Confirmar</button>
+                        class="min-h-[42px] px-5 py-2.5 text-xs font-black text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition-all shadow-md shadow-rose-200 dark:shadow-none">Confirmar</button>
                 </div>
             </form>
         </div>

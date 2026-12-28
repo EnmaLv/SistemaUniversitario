@@ -163,12 +163,12 @@
 
     {{-- Modal para crear y editar estado de ánimo --}}
     <div id="modalEstadoAnimo"
-        class="fixed inset-0 z-50 {{ $errors->has('nombre') || $errors->has('valor') ? 'flex' : 'hidden' }} items-center justify-center p-4">
+        class="fixed inset-0 z-50 {{ $errors->has('nombre') || $errors->has('valor') ? 'flex' : 'hidden' }} items-center justify-center p-3 sm:p-4">
 
         <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="cerrarModalEstadoAnimo()"></div>
 
         <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-            class="relative w-full max-w-md rounded-2xl border shadow-xl overflow-hidden">
+            class="relative w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl border shadow-xl">
 
             <div class="flex items-center justify-between px-5 py-4 border-b" style="border-color: var(--border-color);">
                 <h3 class="flex items-center gap-2 text-base font-extrabold tracking-tight" style="color: var(--text-main);">
@@ -176,7 +176,7 @@
                     <span id="modalEstadoAnimoTitle">Nuevo Estado de Ánimo</span>
                 </h3>
                 <button type="button" onclick="cerrarModalEstadoAnimo()"
-                    class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors">
+                    class="w-10 h-10 flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors">
                     <i class="fas fa-times text-sm"></i>
                 </button>
             </div>

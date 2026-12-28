@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="mx-auto max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+    <div class="mx-4 sm:mx-auto max-w-md rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 shadow-xl dark:border-slate-700 dark:bg-slate-900">
         <h2 class="mb-6 text-center text-2xl font-bold text-slate-900 dark:text-slate-100">Confirmar contraseña</h2>
         <p class="mb-6 text-sm text-slate-600 dark:text-slate-300">Por favor confirma tu contraseña antes de continuar.</p>
 

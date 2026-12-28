@@ -25,7 +25,7 @@
     $sectionColors = [
         'fa-database'                => ['bg' => 'bg-red-50 dark:bg-red-950/40',           'text' => 'text-red-600 dark:text-red-400'],
         'fa-arrow-right-arrow-left'  => ['bg' => 'bg-amber-50 dark:bg-amber-950/40',       'text' => 'text-amber-600 dark:text-amber-400'],
-        'fa-sliders'                 => ['bg' => 'bg-sky-50 dark:bg-sky-950/40',           'text' => 'text-sky-600 dark:text-sky-400'],
+        'fa-sliders'                 => ['bg' => 'bg-stone-100 dark:bg-stone-800',         'text' => 'text-stone-700 dark:text-stone-300'],
         'fa-heart-pulse'             => ['bg' => 'bg-emerald-50 dark:bg-emerald-950/40',   'text' => 'text-emerald-600 dark:text-emerald-400'],
     ];
 @endphp
@@ -37,7 +37,7 @@
         @endphp
 
         <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-            class="rounded-2xl border shadow-sm p-6 hover:shadow-md hover:border-red-500/30 transition-all">
+            class="rounded-2xl border shadow-sm p-4 sm:p-6 hover:shadow-md hover:border-red-500/30 transition-all">
 
             <div class="flex items-start gap-3 mb-5">
                 <div class="w-12 h-12 rounded-xl {{ $color['bg'] }} {{ $color['text'] }} flex items-center justify-center flex-shrink-0">
@@ -78,7 +78,7 @@
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
     <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-        class="lg:col-span-2 rounded-2xl border shadow-sm p-6">
+        class="lg:col-span-2 rounded-2xl border shadow-sm p-4 sm:p-6">
         <div class="flex items-center gap-3 mb-5">
             <div class="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 flex items-center justify-center">
                 <i class="fas fa-triangle-exclamation"></i>
@@ -103,7 +103,7 @@
         </ul>
     </div>
 
-    <div class="rounded-2xl border shadow-sm p-6 text-white relative overflow-hidden"
+    <div class="rounded-2xl border shadow-sm p-4 sm:p-6 text-white relative overflow-hidden"
         style="background: linear-gradient(160deg, var(--color-primary, #dc2626), var(--color-tertiary, #7f1d1d)); border-color: transparent;">
 
         <div class="absolute -top-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>

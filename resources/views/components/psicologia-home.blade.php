@@ -19,8 +19,8 @@
 
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
     <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-        class="rounded-2xl border shadow-sm overflow-hidden flex flex-col">
-        <div class="p-5 border-b flex items-center justify-between" style="border-color: var(--border-color);">
+        class="rounded-2xl border shadow-sm overflow-hidden flex flex-col min-w-0">
+        <div class="p-4 sm:p-5 border-b flex items-center justify-between gap-2" style="border-color: var(--border-color);">
             <div class="flex items-center gap-3">
                 <div class="w-9 h-9 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 flex items-center justify-center">
                     <i class="fas fa-calendar-check text-sm"></i>
@@ -80,8 +80,8 @@
 
     {{-- ─────── SOLICITUDES PENDIENTES ─────── --}}
     <div style="background-color: var(--bg-card); border-color: var(--border-color);"
-        class="rounded-2xl border shadow-sm overflow-hidden flex flex-col">
-        <div class="p-5 border-b flex items-center justify-between" style="border-color: var(--border-color);">
+        class="rounded-2xl border shadow-sm overflow-hidden flex flex-col min-w-0">
+        <div class="p-4 sm:p-5 border-b flex items-center justify-between gap-2" style="border-color: var(--border-color);">
             <div class="flex items-center gap-3">
                 <div class="w-9 h-9 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
                     <i class="fas fa-hourglass-half text-sm"></i>

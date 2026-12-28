@@ -1,16 +1,10 @@
 @props(['id', 'tipo' => null])
 
 @php
-    // Detectar si el contexto actual pertenece a salud o psicología
-    $moduloActual = strtolower($tipo ?? (session('modulo_activo') ?? (request()->segment(2) ?? '')));
-
-    $esSaludOPsicologia =
-        in_array($moduloActual, ['salud', 'psicologia', 'psicología']) || request()->is('*salud*', '*psicologia*');
-
-    // Configuración de colores (Azul para Salud/Psicología, Rojo para el resto)
-    $bgHighlight = $esSaludOPsicologia ? 'rgba(2, 132, 199, 0.08)' : 'rgba(239, 68, 68, 0.02)';
-    $borderHighlight = $esSaludOPsicologia ? '#0284c7' : '#ef4444';
-    $borderHighlightDark = $esSaludOPsicologia ? '#38bdf8' : '#f87171';
+    // Paleta institucional uniforme (rojo/rose) en todos los módulos
+    $bgHighlight = 'rgba(220, 38, 38, 0.04)';
+    $borderHighlight = '#dc2626';
+    $borderHighlightDark = '#f87171';
 @endphp
 
 <tr {{ $attributes->merge([
@@ -70,6 +64,54 @@
             .dark .fila-tabla.is-open td:first-child {
                 box-shadow: inset 4px 0 0 0 var(--highlight-border-dark);
             }
+
+            @media (max-width: 767.98px) {
+                .acciones-wrap {
+                    height: auto !important;
+                    width: 100% !important;
+                    justify-content: flex-end !important;
+                }
+
+                .acciones-trigger {
+                    display: none !important;
+                }
+
+                .acciones-panel {
+                    max-width: none !important;
+                    width: 100% !important;
+                    opacity: 1 !important;
+                    visibility: visible !important;
+                    pointer-events: auto !important;
+                    overflow: visible !important;
+                    justify-content: flex-end !important;
+                    flex-wrap: wrap !important;
+                    gap: 0.5rem !important;
+                }
+
+                .acciones-panel > a,
+                .acciones-panel > button,
+                .acciones-panel > form > button {
+                    min-width: 38px !important;
+                    min-height: 38px !important;
+                    width: 38px;
+                    height: 38px;
+                    border: 1px solid var(--border-color, #e2e8f0) !important;
+                    background-color: var(--input-bg, #f8fafc) !important;
+                    border-radius: 0.625rem !important;
+                }
+
+                html.dark .acciones-panel > a,
+                html.dark .acciones-panel > button,
+                html.dark .acciones-panel > form > button {
+                    background-color: rgba(255, 255, 255, 0.04) !important;
+                    border-color: rgba(255, 255, 255, 0.12) !important;
+                }
+
+                .fila-tabla.is-open td:first-child,
+                .dark .fila-tabla.is-open td:first-child {
+                    box-shadow: none !important;
+                }
+            }
         </style>
     @endpush
 
@@ -79,6 +121,9 @@
                 var filaAccionesAbierta = null;
 
                 function toggleAccionesTabla(event, id) {
+                    if (window.innerWidth < 768) {
+                        return;
+                    }
                     const filaClickeada = event.currentTarget;
                     const yaEstabaAbierta = filaClickeada.classList.contains('is-open');
 

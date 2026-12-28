@@ -16,7 +16,7 @@
                 </div>
                 @canRoute('admin.deportes.asistencia.historial_pdf')
                 <a href="{{ route('admin.deportes.asistencia.historial_pdf', $actividad->id_acb) }}" target="_blank"
-                    class="inline-flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-bold transition-colors hover:opacity-80"
+                    class="w-full sm:w-auto inline-flex shrink-0 items-center justify-center gap-2 min-h-[40px] rounded-xl border px-3.5 py-2.5 text-sm font-bold transition-colors hover:opacity-80"
                     style="background-color:var(--bg-card);border-color:var(--border-color);color:var(--text-main);">
                     <i class="fas fa-file-pdf text-xs text-rose-600 dark:text-rose-400"></i> Descargar PDF
                 </a>
@@ -44,7 +44,7 @@
             <div class="rounded-2xl border shadow-sm overflow-hidden" style="background-color:var(--bg-card);border-color:var(--border-color);">
                 <div class="flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between" style="border-color:var(--border-color);">
                     <p class="text-xs font-bold uppercase tracking-wider" style="color:var(--text-muted);">Consolidado de asistencia</p>
-                    <div class="relative sm:w-64">
+                    <div class="relative w-full sm:w-64">
                         <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
                             <i class="fas fa-search text-xs"></i>
                         </span>
@@ -63,7 +63,7 @@
                                 <th class="px-4 py-3">Participante</th>
                                 <th class="w-24 px-4 py-3 text-center">Asistió</th>
                                 <th class="w-24 px-4 py-3 text-center">Faltó</th>
-                                <th class="w-56 px-4 py-3">Cumplimiento</th>
+                                <th class="sm:w-56 px-4 py-3">Cumplimiento</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y text-sm" style="border-color:var(--border-color);color:var(--text-main);">
