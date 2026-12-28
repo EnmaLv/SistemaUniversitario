@@ -59,7 +59,8 @@ return [
             'engine' => "InnoDB",
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+                PDO::ATTR_PERSISTENT => filter_var(env('DB_PERSISTENT', PHP_SAPI !== 'cli'), FILTER_VALIDATE_BOOL),
+            ], fn ($v) => $v !== null && $v !== false) : [],
         ],
 
         'mariadb' => [
@@ -79,7 +80,8 @@ return [
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+                PDO::ATTR_PERSISTENT => filter_var(env('DB_PERSISTENT', PHP_SAPI !== 'cli'), FILTER_VALIDATE_BOOL),
+            ], fn ($v) => $v !== null && $v !== false) : [],
         ],
 
         'pgsql' => [
@@ -95,6 +97,9 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'options' => extension_loaded('pdo_pgsql') ? array_filter([
+                PDO::ATTR_PERSISTENT => filter_var(env('DB_PERSISTENT', PHP_SAPI !== 'cli'), FILTER_VALIDATE_BOOL),
+            ], fn ($v) => $v !== null && $v !== false) : [],
         ],
 
         'sqlsrv' => [

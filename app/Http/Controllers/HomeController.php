@@ -43,23 +43,16 @@ class HomeController extends Controller
 
     public function index()
     {
-        $user = Usuario::query()->findOrFail(Auth::id());
-        $user->load(['persona', 'roles']);
-        Auth::guard()->setUser($user);
+        /** @var Usuario $user */
+        $user = Auth::user();
+        if (! $user instanceof Usuario) {
+            $user = Usuario::query()->findOrFail(Auth::id());
+            Auth::guard()->setUser($user);
+        }
+        $user->loadMissing(['persona', 'roles']);
         $userId = $user->id_use;
 
         (new \App\AdminLTE\Filters\ModuleFilter())->asegurarSesion($userId);
-
-        $psicologiaData = $this->psicologiaService->getPacienteData();
-        $saludData      = $this->saludService->getDashboardData();
-        $transporteData = $this->transporteService->getDashboardData();
-        $comedorData    = $this->comedorService->getDashboardData();
-        $becasData      = $this->becasService->getDashboardData();
-        $psicologiaAdminData = null;
-        if ($user->tieneRol(['administrador', 'secretaria de bienestar'])) {
-            $psicologiaAdminData = $this->construirPsicologiaAdminData();
-        }
-        $administracionData = ['secciones' => $this->construirResumenAdministracion()];
 
         $roleName = $this->resolveRoleName($user);
 
@@ -67,37 +60,93 @@ class HomeController extends Controller
             return redirect()->route('admin.movimientos.registro_comida.index');
         }
 
-        $visibleModules = $this->construirModulosVisibles($roleName);
+        $moduloActivo = session('modulo_activo');
 
-        $hoy             = Carbon::now();
-        $jornadasActivas = JornadaBeca::where('status_id', 1)
-            ->whereDate('fecha_inicio_solicitud_jnb', '<=', $hoy)
-            ->whereDate('fecha_fin_solicitud_jnb', '>=', $hoy)
-            ->with(['beneficio', 'lapso'])
-            ->get();
+        // Carga perezosa: solo consultar los datos del módulo activo en pantalla
+        $psicologiaData      = [];
+        $psicologiaAdminData = null;
+        $saludData           = null;
+        $transporteData      = null;
+        $comedorData         = null;
+        $becasData           = null;
+        $administracionData  = null;
+        $deportesData        = null;
+        $visibleModules      = [];
+        $jornadasActivas     = collect();
+        $jornadasRenovables  = collect();
+        $ultimaTasa          = null;
+        $resumenGeneral      = null;
 
-        $jornadasRenovables = $this->obtenerJornadasRenovables($user, $jornadasActivas);
+        switch ($moduloActivo) {
+            case 'comedor':
+                if (! $user->tieneRol('paciente')) {
+                    $comedorData = $this->comedorService->getDashboardData();
+                }
+                break;
 
-        $ultimaTasa = ExchangeRates::latest()->first();
+            case 'salud':
+                $saludData = $this->saludService->getDashboardData();
+                break;
 
-        $resumenGeneral = is_null(session('modulo_activo'))
-            ? $this->construirResumenGeneral()
-            : null;
+            case 'transporte':
+                if (! $user->tieneRol('paciente')) {
+                    $transporteData = $this->transporteService->getDashboardData();
+                }
+                break;
+
+            case 'psicologia':
+                if ($user->tieneRol(['administrador', 'secretaria de bienestar'])) {
+                    $psicologiaAdminData = $this->construirPsicologiaAdminData();
+                } else {
+                    $psicologiaData = $this->psicologiaService->getPacienteData();
+                }
+                break;
+
+            case 'beca':
+                if ($user->tieneRol(['paciente', 'becario', 'estudiante'])) {
+                    $hoy             = Carbon::now();
+                    $jornadasActivas = JornadaBeca::where('status_id', 1)
+                        ->whereDate('fecha_inicio_solicitud_jnb', '<=', $hoy)
+                        ->whereDate('fecha_fin_solicitud_jnb', '>=', $hoy)
+                        ->with(['beneficio', 'lapso'])
+                        ->get();
+                    $jornadasRenovables = $this->obtenerJornadasRenovables($user, $jornadasActivas);
+                } else {
+                    $becasData = $this->becasService->getDashboardData();
+                }
+                break;
+
+            case 'administracion':
+                if (! $user->tieneRol('paciente')) {
+                    $administracionData = ['secciones' => $this->construirResumenAdministracion()];
+                    $visibleModules     = $this->construirModulosVisibles($roleName);
+                    $ultimaTasa         = ExchangeRates::latest()->first();
+                }
+                break;
+
+            case 'deporte':
+                $deportesData = app(\App\Services\Deporte\DeporteHomeService::class)->datos();
+                break;
+
+            default:
+                $resumenGeneral = $this->construirResumenGeneral();
+                break;
+        }
 
         return view('home', array_merge([
-            'variacion_dolar' => $ultimaTasa?->variacion_tca,
-            'tasa_actual'     => $ultimaTasa?->promedio_tca,
-            'visibleModules'  => $visibleModules,
-            'saludData'       => $saludData,
-            'resumenGeneral'  => $resumenGeneral,
-            'transporteData'  => $transporteData,
-            'comedorData'     => $comedorData,
-            'becasData'       => $becasData,
-            'jornadasActivas'    => $jornadasActivas,
-            'jornadasRenovables' => $jornadasRenovables,
+            'variacion_dolar'     => $ultimaTasa?->variacion_tca,
+            'tasa_actual'         => $ultimaTasa?->promedio_tca,
+            'visibleModules'      => $visibleModules,
+            'saludData'           => $saludData,
+            'resumenGeneral'      => $resumenGeneral,
+            'transporteData'      => $transporteData,
+            'comedorData'         => $comedorData,
+            'becasData'           => $becasData,
+            'jornadasActivas'     => $jornadasActivas,
+            'jornadasRenovables'  => $jornadasRenovables,
             'psicologiaAdminData' => $psicologiaAdminData,
-            'administracionData' => $administracionData,
-            'deportesData'       => session('modulo_activo') === 'deporte' ? app(\App\Services\Deporte\DeporteHomeService::class)->datos() : null,
+            'administracionData'  => $administracionData,
+            'deportesData'        => $deportesData,
         ], $psicologiaData));
     }
 

@@ -109,22 +109,25 @@ class ModuleFilter implements FilterInterface
 
     public function inicializarSesion($userId)
     {
-        $modulesTable = Schema::hasTable('modulo') ? 'modulo' : null;
+        $modulesTable = 'modulo';
 
-        $usuario = Usuario::find($userId);
+        $usuario = Auth::user();
+        if (! $usuario instanceof Usuario || (int) $usuario->id_use !== (int) $userId) {
+            $usuario = Usuario::with('roles')->find($userId);
+        } else {
+            $usuario->loadMissing('roles');
+        }
 
-        if (! $modulesTable || ! $usuario) {
+        if (! $usuario) {
             $this->guardarSesion($userId, [], [], false);
             return;
         }
 
         $esAdmin = $usuario->esSuperAdmin();
 
-        $roleIds = DB::table('usuario_rol')
-            ->join('rol', 'rol.id_rol', '=', 'usuario_rol.rol_id')
-            ->where('usuario_rol.use_id', $userId)
-            ->whereNull('rol.deleted_at')
-            ->pluck('rol.id_rol')
+        $roleIds = $usuario->roles
+            ->whereNull('deleted_at')
+            ->pluck('id_rol')
             ->all();
 
         if ($esAdmin) {
@@ -141,14 +144,16 @@ class ModuleFilter implements FilterInterface
                 ->pluck($modulesTable . '.key_mod')
                 ->toArray();
 
-            $extra = Schema::hasTable('usuario_modulo')
-                ? DB::table('usuario_modulo')
+            try {
+                $extra = DB::table('usuario_modulo')
                     ->join($modulesTable, $modulesTable . '.id_mod', '=', 'usuario_modulo.mod_id')
                     ->where('usuario_modulo.use_id', $userId)
                     ->where($modulesTable . '.status_id', 1)
                     ->pluck($modulesTable . '.key_mod')
-                    ->toArray()
-                : [];
+                    ->toArray();
+            } catch (\Throwable $e) {
+                $extra = [];
+            }
 
             $permitidos = array_values(array_unique(array_merge($deRol, $extra)));
         }

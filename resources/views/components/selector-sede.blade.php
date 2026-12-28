@@ -2,11 +2,22 @@
     $usuarioSede = auth()->user();
     $puedeElegirSede = \App\Support\Sedes\SedeActiva::puedeElegir($usuarioSede);
     $sedeActualId = $usuarioSede ? \App\Support\Sedes\SedeActiva::id() : null;
-    $sedesDisponibles = $puedeElegirSede
-        ? \Illuminate\Support\Facades\DB::table('sede')->where('status_id', 1)->whereNull('deleted_at')->orderBy('nombre_sed')->get(['id_sed', 'nombre_sed'])
-        : collect();
+
+    if (! app()->bound('ui.sedes_activas')) {
+        app()->instance(
+            'ui.sedes_activas',
+            \Illuminate\Support\Facades\DB::table('sede')
+                ->where('status_id', 1)
+                ->whereNull('deleted_at')
+                ->orderBy('nombre_sed')
+                ->get(['id_sed', 'nombre_sed'])
+        );
+    }
+
+    $todasSedesActivas = app('ui.sedes_activas');
+    $sedesDisponibles = $puedeElegirSede ? $todasSedesActivas : collect();
     $nombreSedeActual = $sedeActualId
-        ? (\Illuminate\Support\Facades\DB::table('sede')->where('id_sed', $sedeActualId)->value('nombre_sed') ?? 'Sede')
+        ? ($todasSedesActivas->firstWhere('id_sed', (int) $sedeActualId)->nombre_sed ?? 'Sede')
         : 'Todas las sedes';
 @endphp
 

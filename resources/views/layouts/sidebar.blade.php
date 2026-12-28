@@ -21,10 +21,12 @@
     ];
     $fallbackConf = ['icon' => 'fas fa-cubes', 'label' => 'Módulo'];
 
-    $modulosDisponibles = \App\Models\Modulo::where('status_id', 1)
-        ->whereIn('key_mod', $modulosPermitidos)
-        ->orderBy('nombre_mod')
-        ->get();
+    $modulosDisponibles = !$moduloActivo
+        ? \App\Models\Modulo::where('status_id', 1)
+            ->whereIn('key_mod', $modulosPermitidos)
+            ->orderBy('nombre_mod')
+            ->get()
+        : collect();
 @endphp
 
 <div x-show="mobileSidebarOpen" x-cloak @click="mobileSidebarOpen = false"
@@ -265,8 +267,10 @@
                         .finally(() => { pollingChatResumen = false; });
                 };
 
-                revisarResumenChat();
-                setInterval(revisarResumenChat, 5000);
+                if (!enPantallaChat()) {
+                    setTimeout(revisarResumenChat, 4000);
+                    setInterval(revisarResumenChat, 15000);
+                }
             });
         </script>
     </nav>
