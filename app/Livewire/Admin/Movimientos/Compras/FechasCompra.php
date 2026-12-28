@@ -17,6 +17,7 @@ class FechasCompra extends Component
 
     public function mount(Compra $compra)
     {
+        $compra->loadMissing(['detalleCompras.producto', 'detalleCompras.lote']);
         $this->compra = $compra;
         $this->sinVencimiento = TipoProducto::idsProductosSinVencimiento(
             $compra->detalleCompras->pluck('pdt_id')->map(fn ($id) => (int) $id)->unique()->values()->all()

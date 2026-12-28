@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Mail;
 use App\Mail\CompraProveedorMail;
 use App\Utilities\PdfGeneratorUtil;
 use App\Support\Inventario\RepartoCompra;
+use App\Support\Inventario\UnidadCompra;
 use App\Support\Sedes\SedeCompradora;
 
 class CompraController extends Controller
@@ -104,8 +105,9 @@ class CompraController extends Controller
     {
         $compra = Compra::obtenerCompra($id);
         abort_unless($compra, 404);
-        $reparto = $compra->estado_compra_cmp === Compra::ESTADO_FINALIZADA ? Compra::obtenerRepartoAplicado($id) : null;
         $detalles = Compra::obtenerDetallesCompra($id);
+        UnidadCompra::precargar($detalles->pluck('pdt_id')->all());
+        $reparto = $compra->estado_compra_cmp === Compra::ESTADO_FINALIZADA ? Compra::obtenerRepartoAplicado($id) : null;
 
         return view('admin.movimientos.compras.show', compact('compra', 'reparto', 'detalles'));
     }

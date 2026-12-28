@@ -18,10 +18,10 @@ class BusViajeController extends Controller
     public function index(Request $request)
     {
         $query = BusViaje::with([
-            'vehiculo',
+            'vehiculo.modelo.busMarca',
             'ruta',
             'conductor.persona'
-        ]);
+        ])->withCount('pasajerosRegistrados');
 
         if ($request->filled('estado') && $request->estado !== 'todos') {
             $query->where('estado_viaje_vjt', $request->estado);
@@ -52,18 +52,19 @@ class BusViajeController extends Controller
 
     public function create()
     {
-        $vehiculosOcupados = BusViaje::whereIn('estado_viaje_vjt', ['programado', 'en_curso'])
-            ->pluck('vtr_id');
+        $viajesActivos = BusViaje::whereIn('estado_viaje_vjt', ['programado', 'en_curso'])
+            ->get(['vtr_id', 'conductor_use_id']);
+
+        $vehiculosOcupados = $viajesActivos->pluck('vtr_id')->filter()->unique()->values();
+        $conductoresOcupados = $viajesActivos->pluck('conductor_use_id')->filter()->unique()->values();
 
         $vehiculos = BusVehiculo::activos()
+            ->with('modelo')
             ->where('estado_operativo_vtr', 'disponible')
             ->whereNotIn('id_vtr', $vehiculosOcupados)
             ->get();
 
         $rutas = BusRuta::activos()->with(['horarios', 'paradas'])->get();
-        $conductoresOcupados = BusViaje::whereIn('estado_viaje_vjt', ['programado', 'en_curso'])
-            ->whereNotNull('conductor_use_id')
-            ->pluck('conductor_use_id');
 
         $conductores = Usuario::with('persona')
             ->whereNotIn('id_use', $conductoresOcupados)
@@ -97,21 +98,20 @@ class BusViajeController extends Controller
                 ->with('error', "El vehículo seleccionado no está disponible para viajes (estado actual: {$estadoLabel}).");
         }
 
-        $vehiculoEnUso = BusViaje::where('vtr_id', $request->vehiculo_id)
-            ->whereIn('estado_viaje_vjt', ['programado', 'en_curso'])
-            ->exists();
+        $conflicto = BusViaje::whereIn('estado_viaje_vjt', ['programado', 'en_curso'])
+            ->where(function ($q) use ($request) {
+                $q->where('vtr_id', $request->vehiculo_id)
+                    ->orWhere('conductor_use_id', $request->conductor_id);
+            })
+            ->get(['vtr_id', 'conductor_use_id']);
 
-        if ($vehiculoEnUso) {
+        if ($conflicto->contains('vtr_id', (int) $request->vehiculo_id)) {
             return redirect()->back()
                 ->withInput()
                 ->with('error', 'El vehículo seleccionado ya cuenta con un viaje activo o programado.');
         }
 
-        $conductorEnUso = BusViaje::where('conductor_use_id', $request->conductor_id)
-            ->whereIn('estado_viaje_vjt', ['programado', 'en_curso'])
-            ->exists();
-
-        if ($conductorEnUso) {
+        if ($conflicto->contains('conductor_use_id', (int) $request->conductor_id)) {
             return redirect()->back()
                 ->withInput()
                 ->with('error', 'El conductor seleccionado ya tiene un viaje activo o programado asignado.');
@@ -141,21 +141,20 @@ class BusViajeController extends Controller
 
     public function edit(BusViaje $busViaje)
     {
-        $vehiculosOcupados = BusViaje::where('id_vjt', '!=', $busViaje->id_vjt)
+        $viajesActivos = BusViaje::where('id_vjt', '!=', $busViaje->id_vjt)
             ->whereIn('estado_viaje_vjt', ['programado', 'en_curso'])
-            ->pluck('vtr_id');
+            ->get(['vtr_id', 'conductor_use_id']);
+
+        $vehiculosOcupados = $viajesActivos->pluck('vtr_id')->filter()->unique()->values();
+        $conductoresOcupados = $viajesActivos->pluck('conductor_use_id')->filter()->unique()->values();
 
         $vehiculos = BusVehiculo::activos()
+            ->with('modelo')
             ->where(fn ($q) => $q->where('estado_operativo_vtr', 'disponible')->orWhere('id_vtr', $busViaje->vtr_id))
             ->whereNotIn('id_vtr', $vehiculosOcupados)
             ->get();
 
         $rutas = BusRuta::activos()->with(['horarios', 'paradas'])->get();
-
-        $conductoresOcupados = BusViaje::where('id_vjt', '!=', $busViaje->id_vjt)
-            ->whereIn('estado_viaje_vjt', ['programado', 'en_curso'])
-            ->whereNotNull('conductor_use_id')
-            ->pluck('conductor_use_id');
 
         $conductores = Usuario::with('persona')
             ->whereNotIn('id_use', $conductoresOcupados)
@@ -192,23 +191,21 @@ class BusViajeController extends Controller
                 ->with('error', "El vehículo seleccionado no está disponible para viajes (estado actual: {$estadoLabel}).");
         }
 
-        $vehiculoEnUso = BusViaje::where('id_vjt', '!=', $busViaje->id_vjt)
-            ->where('vtr_id', $request->vehiculo_id)
+        $conflicto = BusViaje::where('id_vjt', '!=', $busViaje->id_vjt)
             ->whereIn('estado_viaje_vjt', ['programado', 'en_curso'])
-            ->exists();
+            ->where(function ($q) use ($request) {
+                $q->where('vtr_id', $request->vehiculo_id)
+                    ->orWhere('conductor_use_id', $request->conductor_id);
+            })
+            ->get(['vtr_id', 'conductor_use_id']);
 
-        if ($vehiculoEnUso) {
+        if ($conflicto->contains('vtr_id', (int) $request->vehiculo_id)) {
             return redirect()->back()
                 ->withInput()
                 ->with('error', 'El vehículo seleccionado ya cuenta con otro viaje activo o programado.');
         }
 
-        $conductorEnUso = BusViaje::where('id_vjt', '!=', $busViaje->id_vjt)
-            ->where('conductor_use_id', $request->conductor_id)
-            ->whereIn('estado_viaje_vjt', ['programado', 'en_curso'])
-            ->exists();
-
-        if ($conductorEnUso) {
+        if ($conflicto->contains('conductor_use_id', (int) $request->conductor_id)) {
             return redirect()->back()
                 ->withInput()
                 ->with('error', 'El conductor seleccionado ya tiene otro viaje activo o programado asignado.');

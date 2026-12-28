@@ -18,6 +18,7 @@
         'psicologia' => ['icon' => 'fas fa-brain', 'label' => 'Psicología'],
         'beca' => ['icon' => 'fas fa-graduation-cap', 'label' => 'Beca'],
         'transporte' => ['icon' => 'fas fa-bus', 'label' => 'Transporte'],
+        'deporte' => ['icon' => 'fas fa-running', 'label' => 'Deportes'],
     ];
     $fallbackConf = ['icon' => 'fas fa-cubes', 'label' => 'Módulo'];
 

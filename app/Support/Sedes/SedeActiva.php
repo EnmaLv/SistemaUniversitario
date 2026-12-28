@@ -4,6 +4,7 @@ namespace App\Support\Sedes;
 
 use App\Models\Usuario;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class SedeActiva
@@ -69,7 +70,7 @@ class SedeActiva
 
         return static::id()
             ?? ($usuario ? static::sedeDe($usuario) : null)
-            ?? DB::table('sede')->orderBy('id_sed')->value('id_sed');
+            ?? Cache::remember('ui.primera_sede_id', 600, fn () => DB::table('sede')->orderBy('id_sed')->value('id_sed'));
     }
 
     public static function fijar(?int $sedeId): void

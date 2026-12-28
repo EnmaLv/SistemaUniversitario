@@ -6,6 +6,7 @@ use App\Traits\RegistraAutoria;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class TipoProducto extends Model
@@ -96,37 +97,64 @@ class TipoProducto extends Model
             ->all();
     }
 
+    public static function limpiarCache(): void
+    {
+        Cache::forget('catalogo.tipos_producto_mapa');
+        Cache::forget('catalogo.tipos_producto_activos');
+        Cache::forget('catalogo.tipos_producto_por_modulo');
+        Cache::forget('catalogo.unidad_del_area');
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private static function mapaNombres(): array
+    {
+        return Cache::remember('catalogo.tipos_producto_mapa', 600, function () {
+            $filas = DB::table('tipo_producto')
+                ->whereNull('deleted_at')
+                ->get(['id_tpr', 'nombre_tpr']);
+
+            $mapa = [];
+            foreach ($filas as $fila) {
+                $mapa[mb_strtolower((string) $fila->nombre_tpr)] = (int) $fila->id_tpr;
+            }
+
+            return $mapa;
+        });
+    }
+
     public static function idsParaModulo(?int $moduloId): array
     {
         if ($moduloId === null) {
             return [];
         }
 
-        $clave = DB::table('modulo')->where('id_mod', $moduloId)->value('key_mod');
-        $adicionales = array_map('mb_strtolower', self::ADICIONALES_POR_MODULO[$clave] ?? []);
+        return Cache::remember("catalogo.tipos_producto_modulo_{$moduloId}", 600, function () use ($moduloId) {
+            $clave = DB::table('modulo')->where('id_mod', $moduloId)->value('key_mod');
+            $adicionales = array_map('mb_strtolower', self::ADICIONALES_POR_MODULO[$clave] ?? []);
 
-        return DB::table('tipo_producto')
-            ->whereNull('deleted_at')
-            ->where(function ($consulta) use ($moduloId, $adicionales) {
-                $consulta->where('mod_id', $moduloId);
+            return DB::table('tipo_producto')
+                ->whereNull('deleted_at')
+                ->where(function ($consulta) use ($moduloId, $adicionales) {
+                    $consulta->where('mod_id', $moduloId);
 
-                if ($adicionales !== []) {
-                    $consulta->orWhereIn(DB::raw('LOWER(nombre_tpr)'), $adicionales);
-                }
-            })
-            ->pluck('id_tpr')
-            ->map(fn ($id) => (int) $id)
-            ->all();
+                    if ($adicionales !== []) {
+                        $consulta->orWhereIn(DB::raw('LOWER(nombre_tpr)'), $adicionales);
+                    }
+                })
+                ->pluck('id_tpr')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+        });
     }
 
     public static function idPorNombre(string $nombre): ?int
     {
-        $id = DB::table('tipo_producto')
-            ->whereNull('deleted_at')
-            ->where(DB::raw('LOWER(nombre_tpr)'), mb_strtolower($nombre))
-            ->value('id_tpr');
+        $clave = mb_strtolower($nombre);
+        $mapa = static::mapaNombres();
 
-        return $id === null ? null : (int) $id;
+        return $mapa[$clave] ?? null;
     }
 
     public static function cuentaPorUnidad(?string $nombre): bool
@@ -136,10 +164,12 @@ class TipoProducto extends Model
 
     public static function idUnidadDelArea(): ?int
     {
-        $id = DB::table('unidad_medida')
-            ->whereNull('deleted_at')
-            ->where(DB::raw('LOWER(nombre_unm)'), mb_strtolower(self::UNIDAD_DEL_AREA))
-            ->value('id_unm');
+        $id = Cache::remember('catalogo.unidad_del_area', 600, function () {
+            return DB::table('unidad_medida')
+                ->whereNull('deleted_at')
+                ->where(DB::raw('LOWER(nombre_unm)'), mb_strtolower(self::UNIDAD_DEL_AREA))
+                ->value('id_unm');
+        });
 
         return $id === null ? null : (int) $id;
     }

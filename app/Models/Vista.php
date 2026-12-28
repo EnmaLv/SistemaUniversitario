@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Support\Permisos\MapaRutas;
 use App\Traits\RegistraAutoria;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
 
 class Vista extends Model
 {
@@ -29,6 +31,18 @@ class Vista extends Model
     protected $casts = [
         'orden_vis' => 'integer',
     ];
+
+    protected static function booted(): void
+    {
+        $limpiar = static function (): void {
+            Cache::forget('ui.vistas_activas');
+            MapaRutas::limpiar();
+        };
+
+        static::saved($limpiar);
+        static::deleted($limpiar);
+        static::restored($limpiar);
+    }
 
     public function modulo()
     {

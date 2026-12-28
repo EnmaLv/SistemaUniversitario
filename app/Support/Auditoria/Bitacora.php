@@ -7,12 +7,10 @@ use App\Models\Usuario;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class Bitacora
 {
-    protected static bool $tablaConfirmada = false;
 
     public static function registrar(
         string $accion,
@@ -38,7 +36,7 @@ class Bitacora
 
             $request = static::peticionActual();
             $usuario ??= static::usuarioActual();
-            $agente = $request ? AgenteUsuario::analizar($request->userAgent()) : ['navegador' => 'Consola', 'sistema_operativo_bis' => PHP_OS_FAMILY];
+            $agente = $request ? AgenteUsuario::analizar($request->userAgent()) : ['navegador' => 'Consola', 'sistema_operativo' => PHP_OS_FAMILY];
 
             if ($registroId !== null && ! ctype_digit((string) $registroId)) {
                 $observacion = trim(($observacion ?? '') . ' [clave: ' . $registroId . ']');

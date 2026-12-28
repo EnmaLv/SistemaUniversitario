@@ -6,7 +6,7 @@
 
             @php
                 $finalizada = $compra->estado_compra_cmp === \App\Models\Compra::ESTADO_FINALIZADA;
-                $sedeCompra = $compra->sed_id ? \Illuminate\Support\Facades\DB::table('sede')->where('id_sed', $compra->sed_id)->value('nombre_sed') : null;
+                $sedeCompra = $compra->sede_nombre ?? null;
                 $datosCompra = [
                     ['fa-user-tie', 'Proveedor', $compra->proveedor_empresa ?: $compra->proveedor_nombre],
                     ['fa-calendar-alt', 'Fecha', \Carbon\Carbon::parse($compra->fecha_compra_cmp)->format('d/m/Y H:i')],

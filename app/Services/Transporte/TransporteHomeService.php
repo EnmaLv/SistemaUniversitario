@@ -71,14 +71,17 @@ class TransporteHomeService
      */
     protected function conductoresElegibles()
     {
-        return Usuario::whereHas('roles', function ($q) {
-            $q->whereIn('nombre_rol', ['conductor', 'chofer']);
-        })->get()->map(function ($u) {
-            $u->nombre_completo = trim(
-                ($u->persona->nombres_per ?? '') . ' ' . ($u->persona->apellidos_per ?? '')
-            ) ?: ('Usuario #' . $u->id_use);
-            return $u;
-        });
+        return Usuario::with('persona:id_per,nombres_per,apellidos_per')
+            ->whereHas('roles', function ($q) {
+                $q->whereIn('nombre_rol', ['conductor', 'chofer']);
+            })
+            ->get()
+            ->map(function ($u) {
+                $u->nombre_completo = trim(
+                    ($u->persona->nombres_per ?? '') . ' ' . ($u->persona->apellidos_per ?? '')
+                ) ?: ('Usuario #' . $u->id_use);
+                return $u;
+            });
     }
 
     /**
@@ -222,11 +225,20 @@ class TransporteHomeService
         $resumen['vehiculos']   = $vehiculosSet;
         $resumen['conductores'] = $conductoresSet;
 
-        // Mantenimientos (fuera del rango de viajes)
-        $resumen['mantenimientos']['pendiente']  = BusMantenimiento::where('estado_mnv', 'pendiente')->count();
-        $resumen['mantenimientos']['en_proceso'] = BusMantenimiento::where('estado_mnv', 'en_proceso')->count();
-        $resumen['mantenimientos']['completado'] = BusMantenimiento::where('estado_mnv', 'completado')->count();
-        $resumen['total_costo_mantenimiento']    = (float) BusMantenimiento::sum('costo_mnv');
+        // Mantenimientos (consolidado en 1 sola consulta agregada PostgreSQL)
+        $statsMant = BusMantenimiento::query()
+            ->selectRaw("
+                COUNT(*) FILTER (WHERE estado_mnv = 'pendiente') AS pendiente,
+                COUNT(*) FILTER (WHERE estado_mnv = 'en_proceso') AS en_proceso,
+                COUNT(*) FILTER (WHERE estado_mnv = 'completado') AS completado,
+                COALESCE(SUM(costo_mnv), 0) AS total_costo
+            ")
+            ->first();
+
+        $resumen['mantenimientos']['pendiente']  = (int) ($statsMant->pendiente ?? 0);
+        $resumen['mantenimientos']['en_proceso'] = (int) ($statsMant->en_proceso ?? 0);
+        $resumen['mantenimientos']['completado'] = (int) ($statsMant->completado ?? 0);
+        $resumen['total_costo_mantenimiento']    = (float) ($statsMant->total_costo ?? 0);
 
         // Promedio semanal
         $semanas = 1;

@@ -10,9 +10,9 @@ use App\Support\Sedes\SedeActiva;
 use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class FuentesDatosReporteService
 {
@@ -524,10 +524,6 @@ class FuentesDatosReporteService
 
     private static function queryComedorPlatosServidos(?string $desde, ?string $hasta, ?int $sedeId, string $turno, ?string $likeBuscar): array
     {
-        if (!Schema::hasTable('detalle_registro_comedor')) {
-            return [];
-        }
-
         $q = DB::table('detalle_registro_comedor as drc')
             ->leftJoin('receta as r', 'r.id_rct', '=', 'drc.rct_id')
             ->leftJoin('sede as s', 's.id_sed', '=', 'drc.sed_id')
@@ -583,10 +579,6 @@ class FuentesDatosReporteService
 
     private static function queryComedorPlatosResumen(?string $desde, ?string $hasta, ?int $sedeId, string $turno, ?string $likeBuscar): array
     {
-        if (!Schema::hasTable('detalle_registro_comedor')) {
-            return [];
-        }
-
         $q = DB::table('detalle_registro_comedor as drc')
             ->leftJoin('receta as r', 'r.id_rct', '=', 'drc.rct_id')
             ->whereNull('drc.deleted_at')
@@ -631,10 +623,6 @@ class FuentesDatosReporteService
 
     private static function queryComedorRecetasCatalogo(?string $likeBuscar): array
     {
-        if (!Schema::hasTable('receta')) {
-            return [];
-        }
-
         $q = DB::table('receta as r')
             ->whereNull('r.deleted_at')
             ->select('r.id_rct', 'r.nombre_rct', 'r.descripcion_rct', 'r.status_id');
@@ -652,23 +640,21 @@ class FuentesDatosReporteService
         }
 
         $ingredientesPorReceta = [];
-        if (Schema::hasTable('receta_ingrediente') && Schema::hasTable('producto') && Schema::hasTable('unidad_medida')) {
-            $ids = $recetas->pluck('id_rct')->all();
-            $ings = DB::table('receta_ingrediente as ri')
-                ->join('producto as p', 'p.id_pdt', '=', 'ri.pdt_id')
-                ->leftJoin('unidad_medida as u', 'u.id_unm', '=', 'ri.unm_id')
-                ->whereIn('ri.rct_id', $ids)
-                ->whereNull('ri.deleted_at')
-                ->select('ri.rct_id', 'p.nombre_pdt', 'ri.cantidad_porcion_rci', 'u.abreviatura_unm', 'u.nombre_unm')
-                ->orderBy('p.nombre_pdt')
-                ->get();
+        $ids = $recetas->pluck('id_rct')->all();
+        $ings = DB::table('receta_ingrediente as ri')
+            ->join('producto as p', 'p.id_pdt', '=', 'ri.pdt_id')
+            ->leftJoin('unidad_medida as u', 'u.id_unm', '=', 'ri.unm_id')
+            ->whereIn('ri.rct_id', $ids)
+            ->whereNull('ri.deleted_at')
+            ->select('ri.rct_id', 'p.nombre_pdt', 'ri.cantidad_porcion_rci', 'u.abreviatura_unm', 'u.nombre_unm')
+            ->orderBy('p.nombre_pdt')
+            ->get();
 
-            foreach ($ings as $ing) {
-                $cant = self::formatearCantidadCompacta((float) ($ing->cantidad_porcion_rci ?? 0));
-                $um = $ing->abreviatura_unm ?: ($ing->nombre_unm ?: '');
-                $texto = trim($ing->nombre_pdt . ' (' . trim($cant . ' ' . $um) . ')');
-                $ingredientesPorReceta[$ing->rct_id][] = $texto;
-            }
+        foreach ($ings as $ing) {
+            $cant = self::formatearCantidadCompacta((float) ($ing->cantidad_porcion_rci ?? 0));
+            $um = $ing->abreviatura_unm ?: ($ing->nombre_unm ?: '');
+            $texto = trim($ing->nombre_pdt . ' (' . trim($cant . ' ' . $um) . ')');
+            $ingredientesPorReceta[$ing->rct_id][] = $texto;
         }
 
         return $recetas->map(function ($r) use ($ingredientesPorReceta) {
@@ -686,10 +672,6 @@ class FuentesDatosReporteService
 
     private static function queryComedorAsistenciaEstudiantes(?string $desde, ?string $hasta, ?int $sedeId, string $turno, ?string $likeBuscar): array
     {
-        if (!Schema::hasTable('registro_comedor') || !Schema::hasTable('persona')) {
-            return [];
-        }
-
         $q = DB::table('registro_comedor as rc')
             ->join('persona as p', 'p.id_per', '=', 'rc.per_id')
             ->leftJoin('sede as s', 's.id_sed', '=', 'rc.sed_id')
@@ -741,10 +723,6 @@ class FuentesDatosReporteService
 
     private static function queryComedorSobrantes(?string $desde, ?string $hasta, ?int $sedeId, ?string $likeBuscar): array
     {
-        if (!Schema::hasTable('sobrante_comedor')) {
-            return [];
-        }
-
         $q = DB::table('sobrante_comedor as sc')
             ->leftJoin('sede as s', 's.id_sed', '=', 'sc.sed_id')
             ->whereNull('sc.deleted_at')
@@ -795,10 +773,6 @@ class FuentesDatosReporteService
 
     private static function queryDeportesActividadesTorneos(?string $desde, ?string $hasta, ?int $sedeId, ?string $likeBuscar): array
     {
-        if (!Schema::hasTable('actividad_bienestar')) {
-            return [];
-        }
-
         $q = DB::table('actividad_bienestar as ab')
             ->leftJoin('tipo_actividad_bienestar as tab', 'tab.id_tab', '=', 'ab.tab_id')
             ->leftJoin('modulo as m', 'm.id_mod', '=', 'ab.mod_id')
@@ -846,15 +820,6 @@ class FuentesDatosReporteService
 
     private static function queryDeportesAsistencias(?string $desde, ?string $hasta, ?int $sedeId, ?string $likeBuscar): array
     {
-        if (
-            !Schema::hasTable('asistencia_actividad_bienestar')
-            || !Schema::hasTable('sesion_actividad_bienestar')
-            || !Schema::hasTable('bloque_actividad_bienestar')
-            || !Schema::hasTable('actividad_bienestar')
-        ) {
-            return [];
-        }
-
         $q = DB::table('asistencia_actividad_bienestar as aab')
             ->join('sesion_actividad_bienestar as sab', 'sab.id_sab', '=', 'aab.sab_id')
             ->join('bloque_actividad_bienestar as bab', 'bab.id_bab', '=', 'sab.bab_id')
@@ -907,10 +872,6 @@ class FuentesDatosReporteService
 
     private static function queryDeportesPrestamos(?string $desde, ?string $hasta, ?int $sedeId, ?string $likeBuscar): array
     {
-        if (!Schema::hasTable('prestamo_deportivo')) {
-            return [];
-        }
-
         $q = DB::table('prestamo_deportivo as prd')
             ->leftJoin('producto as prod', 'prod.id_pdt', '=', 'prd.pdt_id')
             ->leftJoin('persona as p', 'p.id_per', '=', 'prd.per_id')
@@ -926,12 +887,10 @@ class FuentesDatosReporteService
                 'p.apellidos_per'
             );
 
-        if (Schema::hasColumn('prestamo_deportivo', 'tipo_prd')) {
-            $q->where(function (Builder $sub) {
-                $sub->where('prd.tipo_prd', 'deportivo')
-                    ->orWhereNull('prd.tipo_prd');
-            });
-        }
+        $q->where(function (Builder $sub) {
+            $sub->where('prd.tipo_prd', 'deportivo')
+                ->orWhereNull('prd.tipo_prd');
+        });
 
         self::aplicarFiltroFecha($q, 'prd.fecha_prestamo_prd', $desde, $hasta, true);
 
@@ -971,10 +930,6 @@ class FuentesDatosReporteService
 
     private static function queryDeportesSanciones(?string $desde, ?string $hasta, ?int $sedeId, ?string $likeBuscar): array
     {
-        if (!Schema::hasTable('sancion_deportiva')) {
-            return [];
-        }
-
         $q = DB::table('sancion_deportiva as sn')
             ->leftJoin('persona as p', 'p.id_per', '=', 'sn.per_id')
             ->whereNull('sn.deleted_at')
@@ -1023,10 +978,6 @@ class FuentesDatosReporteService
 
     private static function querySaludConsultas(?string $desde, ?string $hasta, ?int $sedeId, ?string $likeBuscar): array
     {
-        if (!Schema::hasTable('consulta_medica')) {
-            return [];
-        }
-
         $q = DB::table('consulta_medica as cm')
             ->leftJoin('persona as pac', 'pac.id_per', '=', 'cm.paciente_per_id')
             ->leftJoin('persona as med', 'med.id_per', '=', 'cm.medico_per_id')
@@ -1080,10 +1031,6 @@ class FuentesDatosReporteService
 
     private static function querySaludDispensaciones(?string $desde, ?string $hasta, ?int $sedeId, ?string $likeBuscar): array
     {
-        if (!Schema::hasTable('detalle_receta_medica') || !Schema::hasTable('receta_medica')) {
-            return [];
-        }
-
         $q = DB::table('detalle_receta_medica as drm')
             ->join('receta_medica as rm', 'rm.id_rme', '=', 'drm.rme_id')
             ->leftJoin('producto as prod', 'prod.id_pdt', '=', 'drm.pdt_id')
@@ -1156,10 +1103,6 @@ class FuentesDatosReporteService
 
     private static function querySaludConsultoriosHorarios(?int $sedeId, ?string $likeBuscar): array
     {
-        if (!Schema::hasTable('horario_consultorio') || !Schema::hasTable('consultorio')) {
-            return [];
-        }
-
         $q = DB::table('horario_consultorio as hc')
             ->join('consultorio as cs', 'cs.id_csr', '=', 'hc.csr_id')
             ->whereNull('hc.deleted_at')
@@ -1208,10 +1151,6 @@ class FuentesDatosReporteService
 
     private static function queryPsicologiaCitasAtenciones(?string $desde, ?string $hasta, ?int $sedeId, string $estadoCita, ?string $likeBuscar): array
     {
-        if (!Schema::hasTable('cita_psicologica')) {
-            return [];
-        }
-
         $q = DB::table('cita_psicologica as cp')
             ->leftJoin('user as u', 'u.id_use', '=', 'cp.paciente_use_id')
             ->leftJoin('persona as p', 'p.id_per', '=', 'u.per_id')
@@ -1267,10 +1206,6 @@ class FuentesDatosReporteService
 
     private static function queryPsicologiaTalleresCharlas(?string $desde, ?string $hasta, ?int $sedeId, ?string $likeBuscar): array
     {
-        if (!Schema::hasTable('actividad_bienestar')) {
-            return [];
-        }
-
         $q = DB::table('actividad_bienestar as ab')
             ->leftJoin('modulo as m', 'm.id_mod', '=', 'ab.mod_id')
             ->leftJoin('programa as prg', 'prg.id_prg', '=', 'ab.prg_id')
@@ -1320,10 +1255,6 @@ class FuentesDatosReporteService
 
     private static function queryPsicologiaCambiosPnf(?string $desde, ?string $hasta, ?int $sedeId, ?string $likeBuscar): array
     {
-        if (!Schema::hasTable('orientacion_cambio_pnf')) {
-            return [];
-        }
-
         $q = DB::table('orientacion_cambio_pnf as ocp')
             ->leftJoin('user as u', 'u.id_use', '=', 'ocp.estudiante_use_id')
             ->leftJoin('persona as p', 'p.id_per', '=', 'u.per_id')
@@ -1380,10 +1311,6 @@ class FuentesDatosReporteService
 
     private static function queryPsicologiaInformesEmitidos(?string $desde, ?string $hasta, ?int $sedeId, ?string $likeBuscar): array
     {
-        if (!Schema::hasTable('informe_psicologico')) {
-            return [];
-        }
-
         $q = DB::table('informe_psicologico as ip')
             ->leftJoin('user as u', 'u.id_use', '=', 'ip.paciente_use_id')
             ->leftJoin('persona as p', 'p.id_per', '=', 'u.per_id')
@@ -1435,10 +1362,6 @@ class FuentesDatosReporteService
 
     private static function queryPsicologiaFamiliares(?string $desde, ?string $hasta, ?int $sedeId, ?string $likeBuscar): array
     {
-        if (!Schema::hasTable('familiar_comunidad') || !Schema::hasTable('persona')) {
-            return [];
-        }
-
         $q = DB::table('familiar_comunidad as fc')
             ->leftJoin('persona as pf', 'pf.id_per', '=', 'fc.familiar_per_id')
             ->leftJoin('persona as pt', 'pt.id_per', '=', 'fc.titular_per_id')
@@ -1502,10 +1425,6 @@ class FuentesDatosReporteService
 
     private static function queryAdminCompras(?string $desde, ?string $hasta, ?int $sedeId, ?string $likeBuscar): array
     {
-        if (!Schema::hasTable('compra')) {
-            return [];
-        }
-
         $q = DB::table('compra as c')
             ->leftJoin('proveedor as pr', 'pr.id_prv', '=', 'c.prv_id')
             ->leftJoin('modulo as m', 'm.id_mod', '=', 'c.mod_id')
@@ -1555,10 +1474,6 @@ class FuentesDatosReporteService
 
     private static function queryAdminInventarioGeneral(?string $likeBuscar): array
     {
-        if (!Schema::hasTable('producto')) {
-            return [];
-        }
-
         $q = DB::table('producto as p')
             ->leftJoin('categoria_producto as cp', 'cp.id_cap', '=', 'p.cap_id')
             ->leftJoin('unidad_medida as u', 'u.id_unm', '=', 'p.unm_id')
@@ -1603,10 +1518,6 @@ class FuentesDatosReporteService
 
     private static function queryAdminLotesVencimientos(?string $desde, ?string $hasta, ?int $sedeId, ?string $likeBuscar): array
     {
-        if (!Schema::hasTable('lote')) {
-            return [];
-        }
-
         $q = DB::table('lote as l')
             ->leftJoin('producto as p', 'p.id_pdt', '=', 'l.pdt_id')
             ->leftJoin('proveedor as pr', 'pr.id_prv', '=', 'l.prv_id')
@@ -1623,7 +1534,7 @@ class FuentesDatosReporteService
 
         self::aplicarFiltroFecha($q, 'l.fecha_entrada_lot', $desde, $hasta);
 
-        if ($sedeId && Schema::hasTable('inventario_sede_lote')) {
+        if ($sedeId) {
             $q->whereExists(function (Builder $sub) use ($sedeId) {
                 $sub->select(DB::raw(1))
                     ->from('inventario_sede_lote as isl')
@@ -1663,10 +1574,6 @@ class FuentesDatosReporteService
 
     private static function queryAdminProveedores(?string $likeBuscar): array
     {
-        if (!Schema::hasTable('proveedor')) {
-            return [];
-        }
-
         $q = DB::table('proveedor as pr')
             ->whereNull('pr.deleted_at')
             ->select(
@@ -1705,10 +1612,6 @@ class FuentesDatosReporteService
 
     private static function queryBecasSolicitudes(?string $desde, ?string $hasta, ?int $sedeId, string $estadoFiltro, ?string $likeBuscar): array
     {
-        if (!Schema::hasTable('solicitud_beneficio') || !Schema::hasTable('persona')) {
-            return [];
-        }
-
         $q = DB::table('solicitud_beneficio as sb')
             ->join('persona as p', 'p.id_per', '=', 'sb.per_id')
             ->leftJoin('beneficio_estudiantil as be', 'be.id_bes', '=', 'sb.bes_id')
@@ -1776,14 +1679,6 @@ class FuentesDatosReporteService
 
     private static function queryBecasAsignadas(?string $desde, ?string $hasta, ?int $sedeId, string $estadoFiltro, ?string $likeBuscar): array
     {
-        if (
-            !Schema::hasTable('beneficio_asignado')
-            || !Schema::hasTable('solicitud_beneficio')
-            || !Schema::hasTable('persona')
-        ) {
-            return [];
-        }
-
         $q = DB::table('beneficio_asignado as ba')
             ->join('solicitud_beneficio as sb', 'sb.id_sob', '=', 'ba.sob_id')
             ->join('persona as p', 'p.id_per', '=', 'sb.per_id')
@@ -1840,10 +1735,6 @@ class FuentesDatosReporteService
 
     private static function queryBecasJornadas(?string $desde, ?string $hasta, ?string $likeBuscar): array
     {
-        if (!Schema::hasTable('jornada_beneficio')) {
-            return [];
-        }
-
         $q = DB::table('jornada_beneficio as jb')
             ->leftJoin('beneficio_estudiantil as be', 'be.id_bes', '=', 'jb.bes_id')
             ->whereNull('jb.deleted_at')
@@ -1905,10 +1796,6 @@ class FuentesDatosReporteService
 
     private static function queryTransporteViajes(?string $desde, ?string $hasta, ?int $sedeId, string $estadoFiltro, ?string $likeBuscar): array
     {
-        if (!Schema::hasTable('viaje_transporte')) {
-            return [];
-        }
-
         $q = DB::table('viaje_transporte as vj')
             ->leftJoin('vehiculo_transporte as vt', 'vt.id_vtr', '=', 'vj.vtr_id')
             ->leftJoin('ruta_transporte as rt', 'rt.id_rtr', '=', 'vj.rtr_id')
@@ -1976,10 +1863,6 @@ class FuentesDatosReporteService
 
     private static function queryTransporteCombustible(?string $desde, ?string $hasta, ?int $sedeId, ?string $likeBuscar): array
     {
-        if (!Schema::hasTable('carga_combustible')) {
-            return [];
-        }
-
         $q = DB::table('carga_combustible as cc')
             ->leftJoin('vehiculo_transporte as vt', 'vt.id_vtr', '=', 'cc.vtr_id')
             ->leftJoin('tipo_combustible as tc', 'tc.id_tcb', '=', 'cc.tcb_id')
@@ -2036,10 +1919,6 @@ class FuentesDatosReporteService
 
     private static function queryTransporteMantenimientos(?string $desde, ?string $hasta, ?int $sedeId, string $tipoFiltro, ?string $likeBuscar): array
     {
-        if (!Schema::hasTable('mantenimiento_vehiculo')) {
-            return [];
-        }
-
         $q = DB::table('mantenimiento_vehiculo as mv')
             ->leftJoin('vehiculo_transporte as vt', 'vt.id_vtr', '=', 'mv.vtr_id')
             ->whereNull('mv.deleted_at')
@@ -2106,10 +1985,6 @@ class FuentesDatosReporteService
 
     private static function queryTransporteFlota(?int $sedeId, string $estadoFiltro, ?string $likeBuscar): array
     {
-        if (!Schema::hasTable('vehiculo_transporte')) {
-            return [];
-        }
-
         $q = DB::table('vehiculo_transporte as vt')
             ->leftJoin('modelo_vehiculo as mv', 'mv.id_mov', '=', 'vt.mov_id')
             ->leftJoin('marca_vehiculo as ma', 'ma.id_mav', '=', 'mv.mav_id')
@@ -2327,11 +2202,13 @@ class FuentesDatosReporteService
     {
         if ($sedeId) {
             try {
-                if (Schema::hasTable('sede')) {
-                    $nombre = DB::table('sede')->where('id_sed', $sedeId)->value('nombre_sed');
-                    if (filled($nombre)) {
-                        return (string) $nombre;
-                    }
+                $nombre = Cache::remember(
+                    "sede.nombre.{$sedeId}",
+                    600,
+                    fn () => DB::table('sede')->where('id_sed', $sedeId)->value('nombre_sed')
+                );
+                if (filled($nombre)) {
+                    return (string) $nombre;
                 }
             } catch (\Throwable $e) {
             }

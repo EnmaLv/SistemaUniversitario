@@ -9,6 +9,7 @@ use App\Models\salud\EnvasePrimario;
 use App\Support\Inventario\PrecioVigente;
 use App\Support\Sedes\SedeActiva;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
@@ -28,8 +29,14 @@ abstract class ProductoPorTipoController extends Controller
         )));
     }
 
+    private ?array $tiposRegistradosCache = null;
+
     protected function tiposRegistrados(): array
     {
+        if ($this->tiposRegistradosCache !== null) {
+            return $this->tiposRegistradosCache;
+        }
+
         $tipos = [];
 
         foreach ($this->tipos() as $clave => $datos) {
@@ -42,7 +49,7 @@ abstract class ProductoPorTipoController extends Controller
 
         abort_if($tipos === [], 404, 'Los tipos de producto de esta pantalla no están registrados.');
 
-        return $tipos;
+        return $this->tiposRegistradosCache = $tipos;
     }
 
     protected function tipoIds(): array
@@ -101,7 +108,9 @@ abstract class ProductoPorTipoController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        $sedeNombre = $sedeId === null ? 'todas las sedes' : DB::table('sede')->where('id_sed', $sedeId)->value('nombre_sed');
+        $sedeNombre = $sedeId === null
+            ? 'todas las sedes'
+            : Cache::remember("sede.nombre.{$sedeId}", 600, fn () => DB::table('sede')->where('id_sed', $sedeId)->value('nombre_sed'));
         $tasa = PrecioVigente::tasa();
 
         return view('admin.maestros.productos_tipo.index', $this->datosVista(compact('productos', 'categorias', 'sedeNombre', 'tasa', 'tipoElegido', 'categoriaElegida')));

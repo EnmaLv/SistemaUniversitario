@@ -56,9 +56,17 @@ class PrestamoService
 
     public static function moduloDeporteId(): ?int
     {
-        $id = DB::table('modulo')->where('key_mod', 'deporte')->value('id_mod');
+        static $cache = null;
+        static $resuelto = false;
 
-        return $id === null ? null : (int) $id;
+        if ($resuelto) {
+            return $cache;
+        }
+
+        $id = DB::table('modulo')->where('key_mod', 'deporte')->value('id_mod');
+        $resuelto = true;
+
+        return $cache = ($id === null ? null : (int) $id);
     }
 
     public static function tipoDeProducto(int $productoId): ?string
@@ -98,15 +106,34 @@ class PrestamoService
     {
         $oficina = mb_strtolower(TipoProducto::MATERIAL_OFICINA);
 
-        return TipoProducto::productosDeTipos(array_values(PrestamoDeportivo::TIPOS_PRODUCTO))
+        $productos = TipoProducto::productosDeTipos(array_values(PrestamoDeportivo::TIPOS_PRODUCTO))
             ->where('producto.status_id', 1)
             ->orderBy('producto.nombre_pdt')
-            ->get(['producto.id_pdt', 'producto.codigo_pdt', 'producto.nombre_pdt', 'tipo_producto.nombre_tpr'])
-            ->map(function ($producto) use ($sedeId, $oficina) {
+            ->get(['producto.id_pdt', 'producto.codigo_pdt', 'producto.nombre_pdt', 'tipo_producto.nombre_tpr']);
+
+        if ($productos->isEmpty()) {
+            return collect();
+        }
+
+        $disponibles = DB::table('inventario_sede_lote as existencia')
+            ->join('lote', 'lote.id_lot', '=', 'existencia.lot_id')
+            ->whereIn('lote.pdt_id', $productos->pluck('id_pdt')->all())
+            ->where('existencia.sed_id', $sedeId)
+            ->where('lote.status_id', 1)
+            ->whereNull('lote.deleted_at')
+            ->where('existencia.cantidad_convertida_isl', '>', 0)
+            ->where(fn ($consulta) => $consulta->whereNull('lote.fecha_vencimiento_lot')->orWhereDate('lote.fecha_vencimiento_lot', '>=', now()->toDateString()))
+            ->groupBy('lote.pdt_id')
+            ->select('lote.pdt_id')
+            ->selectRaw('SUM(FLOOR(existencia.cantidad_convertida_isl + ?)) AS total', [self::TOLERANCIA])
+            ->pluck('total', 'pdt_id');
+
+        return $productos
+            ->map(function ($producto) use ($disponibles, $oficina) {
                 $producto->tipo = mb_strtolower((string) $producto->nombre_tpr) === $oficina
                     ? PrestamoDeportivo::TIPO_OFICINA
                     : PrestamoDeportivo::TIPO_DEPORTIVO;
-                $producto->disponible = $this->disponible((int) $producto->id_pdt, $sedeId);
+                $producto->disponible = (float) ($disponibles[$producto->id_pdt] ?? 0);
 
                 return $producto;
             })

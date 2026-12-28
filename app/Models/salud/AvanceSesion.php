@@ -36,7 +36,7 @@ class AvanceSesion
 
         if ($search) {
             $query->where(function ($q) use ($search) {
-                $q->where('nombre_avs', 'like', '%' . $search . '%')
+                $q->where('nombre_avs', 'ilike', '%' . $search . '%')
                     ->when(ctype_digit((string) $search), fn ($s) => $s->orWhere('valor_avs', (int) $search));
             });
         }
@@ -183,43 +183,50 @@ class AvanceSesion
             ]);
     }
 
-    public static function enUsoUltimaNota($id, $psicologoId = null)
+    public static function idsEnUsoUltimaNota(array $ids, ?int $psicologoId = null): array
     {
-        $query = DB::table('cita_psicologica')
-            ->where('estado_cita_cps', 'realizada')
-            ->where('status_id', 1)
-            ->whereNull('cita_psicologica.deleted_at')
-            ->where('notas_cps', 'like', '%"avance_estado":"' . $id . '"%');
-
-        if ($psicologoId) {
-            $query->where('psicologo_use_id', $psicologoId);
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        if (empty($ids)) {
+            return [];
         }
 
-        $userIds = $query->pluck('paciente_use_id')->unique();
+        $ultimasNotas = DB::table('cita_psicologica')
+            ->selectRaw('DISTINCT ON (paciente_use_id) id_cps, paciente_use_id, notas_cps')
+            ->where('estado_cita_cps', 'realizada')
+            ->where('status_id', 1)
+            ->whereNull('deleted_at')
+            ->when($psicologoId, fn ($q) => $q->where('psicologo_use_id', $psicologoId))
+            ->orderBy('paciente_use_id')
+            ->orderByDesc('fecha_cps')
+            ->orderByDesc('hora_cps')
+            ->orderByDesc('id_cps')
+            ->get();
 
-        foreach ($userIds as $userId) {
-            $latestQuery = DB::table('cita_psicologica')
-                ->where('paciente_use_id', $userId)
-                ->where('estado_cita_cps', 'realizada')
-                ->where('status_id', 1)
-                ->whereNull('cita_psicologica.deleted_at')
-                ->orderBy('fecha_cps', 'desc')
-                ->orderBy('hora_cps', 'desc');
+        $idsLookup = array_flip($ids);
+        $enUso = [];
 
-            if ($psicologoId) {
-                $latestQuery->where('psicologo_use_id', $psicologoId);
+        foreach ($ultimasNotas as $cita) {
+            if (empty($cita->notas_cps)) {
+                continue;
             }
 
-            $latestCita = $latestQuery->first();
+            Cita::desencriptarItem($cita);
+            $notas = is_string($cita->notas_cps) ? json_decode($cita->notas_cps, true) : $cita->notas_cps;
 
-            if ($latestCita && $latestCita->notas_cps) {
-                $notas = json_decode($latestCita->notas_cps, true);
-                if (isset($notas['avance_estado']) && $notas['avance_estado'] == $id) {
-                    return true;
+            if (json_last_error() === JSON_ERROR_NONE && is_array($notas) && isset($notas['avance_estado'])) {
+                $avanceId = (int) $notas['avance_estado'];
+                if (isset($idsLookup[$avanceId])) {
+                    $enUso[$avanceId] = true;
                 }
             }
         }
-        return false;
+
+        return array_keys($enUso);
+    }
+
+    public static function enUsoUltimaNota($id, $psicologoId = null)
+    {
+        return in_array((int) $id, self::idsEnUsoUltimaNota([(int) $id], $psicologoId ? (int) $psicologoId : null), true);
     }
 
     public static function obtenerNombrePorId($id)

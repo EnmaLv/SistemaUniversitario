@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Traits\RegistraAutoria;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
 
 class Modulo extends Model
 {
@@ -16,6 +17,13 @@ class Modulo extends Model
     protected $primaryKey = 'id_mod';
 
     protected $fillable = ['key_mod', 'nombre_mod', 'descripcion_mod', 'icono_mod', 'orden_mod', 'status_id'];
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => Cache::forget('ui.modulos_activos'));
+        static::deleted(fn () => Cache::forget('ui.modulos_activos'));
+        static::restored(fn () => Cache::forget('ui.modulos_activos'));
+    }
 
     public function roles()
     {

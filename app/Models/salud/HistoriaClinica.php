@@ -215,7 +215,7 @@ class HistoriaClinica extends Model
                     $subquery->havingRaw('MIN(sub_citas.fecha_cps) <= ?', [$fechaHasta]);
                 }
 
-                $query->whereIn('user.id_use', $subquery->pluck('paciente_use_id'));
+                $query->whereIn('user.id_use', $subquery);
             } elseif ($tipoFiltroFecha === 'ultima_cita') {
                 $subquery = DB::table('cita_psicologica as sub_citas')
                     ->select('sub_citas.paciente_use_id')
@@ -231,7 +231,7 @@ class HistoriaClinica extends Model
                     $subquery->havingRaw('MAX(sub_citas.fecha_cps) <= ?', [$fechaHasta]);
                 }
 
-                $query->whereIn('user.id_use', $subquery->pluck('paciente_use_id'));
+                $query->whereIn('user.id_use', $subquery);
             } else {
                 if (!empty($fechaDesde)) {
                     $query->whereDate('cita_psicologica.fecha_cps', '>=', $fechaDesde);
@@ -281,15 +281,48 @@ class HistoriaClinica extends Model
             });
         }
 
-        return $historiasBase->map(function ($item) use ($psicologoId) {
-            $h = self::obtenerPorPaciente($item->id, $psicologoId);
-            $citasRealizadas = DB::table('cita_psicologica')
-                ->where('paciente_use_id', $item->id)
-                ->where('psicologo_use_id', $psicologoId)
-                ->where('estado_cita_cps', 'realizada')
-                ->where('status_id', 1)
-                ->whereNull('deleted_at')
-                ->get(['id_cps', 'motivo_cps']);
+        if ($historiasBase->isEmpty()) {
+            return collect();
+        }
+
+        $pacienteIds = $historiasBase->pluck('id')->map(fn ($id) => (int) $id)->unique()->values()->all();
+
+        $historiasPorPaciente = self::where('psicologo_use_id', $psicologoId)
+            ->whereIn('paciente_use_id', $pacienteIds)
+            ->get()
+            ->keyBy('paciente_use_id');
+
+        $citasRealizadasPorPaciente = DB::table('cita_psicologica')
+            ->whereIn('paciente_use_id', $pacienteIds)
+            ->where('psicologo_use_id', $psicologoId)
+            ->where('estado_cita_cps', 'realizada')
+            ->where('status_id', 1)
+            ->whereNull('deleted_at')
+            ->get(['id_cps', 'paciente_use_id', 'motivo_cps'])
+            ->groupBy('paciente_use_id');
+
+        $pacientesMap = Usuario::with(['persona.personaPnf.pnf'])
+            ->whereIn('id_use', $pacienteIds)
+            ->get()
+            ->keyBy('id_use');
+
+        $hclIds = $historiasPorPaciente->pluck('id_hcl')->filter()->values()->all();
+        $diagnosticosPorHcl = !empty($hclIds)
+            ? DB::table('historia_seccion_personalizada')
+                ->join('historia_segmento_personalizado', 'historia_seccion_personalizada.id_hsp', '=', 'historia_segmento_personalizado.hsp_id')
+                ->whereIn('historia_seccion_personalizada.hcl_id', $hclIds)
+                ->whereNull('historia_seccion_personalizada.deleted_at')
+                ->whereNull('historia_segmento_personalizado.deleted_at')
+                ->where('historia_seccion_personalizada.titulo_hsp', 'Diagnóstico')
+                ->where('historia_segmento_personalizado.titulo_hsm', 'Diagnóstico Inicial (Resumen)')
+                ->select('historia_seccion_personalizada.hcl_id', 'historia_segmento_personalizado.contenido_hsm')
+                ->get()
+                ->keyBy('hcl_id')
+            : collect();
+
+        return $historiasBase->map(function ($item) use ($historiasPorPaciente, $citasRealizadasPorPaciente, $pacientesMap, $diagnosticosPorHcl) {
+            $h = $historiasPorPaciente->get($item->id);
+            $citasRealizadas = $citasRealizadasPorPaciente->get($item->id, collect());
 
             $countCitas = $citasRealizadas->filter(function ($cita) {
                 try {
@@ -299,7 +332,7 @@ class HistoriaClinica extends Model
                 }
             })->count();
 
-            $paciente = self::obtenerPaciente($item->id);
+            $paciente = $pacientesMap->get($item->id);
             if ($paciente && $paciente->persona) {
                 $p = $paciente->persona;
                 $paciente->name = trim(($p->nombres_per ?? '') . ' ' . ($p->apellidos_per ?? ''));
@@ -309,18 +342,9 @@ class HistoriaClinica extends Model
             }
 
             $diagnosticoText = 'Sin diagnóstico';
-            if ($h) {
-                $segmento = DB::table('historia_seccion_personalizada')
-                    ->join('historia_segmento_personalizado', 'historia_seccion_personalizada.id_hsp', '=', 'historia_segmento_personalizado.hsp_id')
-                    ->where('historia_seccion_personalizada.hcl_id', $h->id_hcl)
-                    ->whereNull('historia_seccion_personalizada.deleted_at')
-                    ->whereNull('historia_segmento_personalizado.deleted_at')
-                    ->where('historia_seccion_personalizada.titulo_hsp', 'Diagnóstico')
-                    ->where('historia_segmento_personalizado.titulo_hsm', 'Diagnóstico Inicial (Resumen)')
-                    ->select('historia_segmento_personalizado.*')
-                    ->first();
-
-                if ($segmento && !empty($segmento->contenido_hsm)) {
+            if ($h && $diagnosticosPorHcl->has($h->id_hcl)) {
+                $segmento = $diagnosticosPorHcl->get($h->id_hcl);
+                if (!empty($segmento->contenido_hsm)) {
                     try {
                         $diagnosticoText = Crypt::decryptString($segmento->contenido_hsm);
                     } catch (Exception $e) {
@@ -457,22 +481,30 @@ class HistoriaClinica extends Model
             ->orderBy('orden_hsp')
             ->get();
 
-        foreach ($secciones as $seccion) {
-            $seccion->segmentos = DB::table('historia_segmento_personalizado')
-                ->where('hsp_id', $seccion->id_hsp)
-                ->whereNull('deleted_at')
-                ->orderBy('orden_hsm')
-                ->orderBy('id_hsm')
-                ->get()
-                ->map(function ($segmento) {
-                    if (!empty($segmento->contenido_hsm)) {
-                        try {
-                            $segmento->contenido_hsm = Crypt::decryptString($segmento->contenido_hsm);
-                        } catch (Exception $e) {
-                        }
+        if ($secciones->isEmpty()) {
+            return $secciones;
+        }
+
+        $hspIds = $secciones->pluck('id_hsp')->all();
+        $segmentosPorSeccion = DB::table('historia_segmento_personalizado')
+            ->whereIn('hsp_id', $hspIds)
+            ->whereNull('deleted_at')
+            ->orderBy('orden_hsm')
+            ->orderBy('id_hsm')
+            ->get()
+            ->map(function ($segmento) {
+                if (!empty($segmento->contenido_hsm)) {
+                    try {
+                        $segmento->contenido_hsm = Crypt::decryptString($segmento->contenido_hsm);
+                    } catch (Exception $e) {
                     }
-                    return $segmento;
-                });
+                }
+                return $segmento;
+            })
+            ->groupBy('hsp_id');
+
+        foreach ($secciones as $seccion) {
+            $seccion->segmentos = $segmentosPorSeccion->get($seccion->id_hsp, collect())->values();
         }
 
         return $secciones;

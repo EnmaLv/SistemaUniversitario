@@ -8,6 +8,8 @@ use App\Models\RecetaIngrediente;
 use App\Models\TipoProducto;
 use App\Models\Unidad;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
@@ -52,7 +54,7 @@ class RecetaController extends Controller
     public function create()
     {
         $productos = $this->productosAlimento();
-        $unidades = Unidad::orderBy('nombre_unm')->get();
+        $unidades = Cache::remember('catalogo.unidades_medida', 600, fn () => Unidad::orderBy('nombre_unm')->get());
 
         return view('admin.maestros.recetas.create', compact('productos', 'unidades'));
     }
@@ -98,6 +100,9 @@ class RecetaController extends Controller
             $receta->save();
 
             $unidadesMap = Unidad::whereIn('id_unm', $validated['unidad_id'])->get()->keyBy('id_unm');
+            $ahora = now();
+            $usuarioId = Auth::id();
+            $filas = [];
 
             foreach ($validated['producto_id'] as $index => $productoId) {
                 $cantidad = (float) ($validated['cantidad_porcion_rci'][$index] ?? 0);
@@ -108,13 +113,22 @@ class RecetaController extends Controller
                     continue;
                 }
 
-                RecetaIngrediente::create([
-                    'rct_id' => $receta->id_rct,
-                    'pdt_id' => $productoId,
-                    'cantidad_porcion_rci' => $cantidad,
+                $filas[] = [
+                    'rct_id'                  => $receta->id_rct,
+                    'pdt_id'                  => $productoId,
+                    'cantidad_porcion_rci'    => $cantidad,
                     'cantidad_convertida_rci' => $cantidad * $unidad->factor_conversion_unm,
-                    'unm_id' => $unidadId,
-                ]);
+                    'unm_id'                  => $unidadId,
+                    'status_id'               => RecetaIngrediente::STATUS_ACTIVO,
+                    'created_id'              => $usuarioId,
+                    'updated_id'              => $usuarioId,
+                    'created_at'              => $ahora,
+                    'updated_at'              => $ahora,
+                ];
+            }
+
+            if ($filas !== []) {
+                DB::table('receta_ingrediente')->insert($filas);
             }
 
             DB::commit();
@@ -141,7 +155,7 @@ class RecetaController extends Controller
         $receta = Receta::with(['recetaIngredientes.producto', 'recetaIngredientes.unidad'])
             ->findOrFail($id);
         $productos = $this->productosAlimento();
-        $unidades = Unidad::orderBy('nombre_unm')->get();
+        $unidades = Cache::remember('catalogo.unidades_medida', 600, fn () => Unidad::orderBy('nombre_unm')->get());
 
         return view('admin.maestros.recetas.edit', compact('receta', 'productos', 'unidades'));
     }
@@ -187,6 +201,9 @@ class RecetaController extends Controller
             RecetaIngrediente::where('rct_id', $receta->id_rct)->delete();
 
             $unidadesMap = Unidad::whereIn('id_unm', $validated['unidad_id'])->get()->keyBy('id_unm');
+            $ahora = now();
+            $usuarioId = Auth::id();
+            $filas = [];
 
             foreach ($validated['producto_id'] as $index => $productoId) {
                 $cantidad = (float) ($validated['cantidad_porcion_rci'][$index] ?? 0);
@@ -197,13 +214,22 @@ class RecetaController extends Controller
                     continue;
                 }
 
-                RecetaIngrediente::create([
-                    'rct_id' => $receta->id_rct,
-                    'pdt_id' => $productoId,
-                    'cantidad_porcion_rci' => $cantidad,
+                $filas[] = [
+                    'rct_id'                  => $receta->id_rct,
+                    'pdt_id'                  => $productoId,
+                    'cantidad_porcion_rci'    => $cantidad,
                     'cantidad_convertida_rci' => $cantidad * $unidad->factor_conversion_unm,
-                    'unm_id' => $unidadId,
-                ]);
+                    'unm_id'                  => $unidadId,
+                    'status_id'               => RecetaIngrediente::STATUS_ACTIVO,
+                    'created_id'              => $usuarioId,
+                    'updated_id'              => $usuarioId,
+                    'created_at'              => $ahora,
+                    'updated_at'              => $ahora,
+                ];
+            }
+
+            if ($filas !== []) {
+                DB::table('receta_ingrediente')->insert($filas);
             }
 
             DB::commit();

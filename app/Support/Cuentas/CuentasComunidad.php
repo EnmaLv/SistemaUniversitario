@@ -8,6 +8,7 @@ use App\Models\Rol;
 use App\Models\Usuario;
 use App\Support\Auditoria\Bitacora;
 use App\Support\Permisos\VersionPermisos;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use RuntimeException;
@@ -26,9 +27,12 @@ class CuentasComunidad
 
     public static function idsRolesPorDefecto(): array
     {
-        $ids = Rol::whereIn('slug_rol', self::ROLES_POR_DEFECTO)->pluck('id_rol', 'slug_rol')->all();
+        $ids = Cache::remember('cuentas.roles_por_defecto', 600, function () {
+            return Rol::whereIn('slug_rol', self::ROLES_POR_DEFECTO)->pluck('id_rol', 'slug_rol')->all();
+        });
 
         if (count($ids) !== count(self::ROLES_POR_DEFECTO)) {
+            Cache::forget('cuentas.roles_por_defecto');
             throw new RuntimeException('No existen los roles Paciente y Becario; ejecuta las migraciones de roles.');
         }
 
@@ -207,7 +211,8 @@ class CuentasComunidad
             return $resultado;
         }
 
-        $idBecario = Rol::where('slug_rol', self::ROL_BECARIO)->value('id_rol');
+        $roles = self::idsRolesPorDefecto();
+        $idBecario = $roles[self::ROL_BECARIO] ?? null;
 
         if (! $idBecario) {
             throw new RuntimeException('No existe el rol Becario; ejecuta las migraciones de roles.');

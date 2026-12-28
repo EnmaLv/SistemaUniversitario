@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\Hash;
 use App\Models\Rol;
@@ -54,6 +55,33 @@ class Usuario extends Authenticatable
     protected ?bool $esSuperAdminCache = null;
 
     protected ?bool $esPsicologoCache = null;
+
+    protected static function booted(): void
+    {
+        static::saved(function (self $usuario): void {
+            self::olvidarCacheHidratacion((int) $usuario->id_use);
+        });
+
+        static::deleted(function (self $usuario): void {
+            self::olvidarCacheHidratacion((int) $usuario->id_use);
+        });
+    }
+
+    public static function claveCacheHidratacion(int $userId): string
+    {
+        $version = \App\Support\Permisos\VersionPermisos::actual();
+
+        return "auth_user_hidratacion_u{$userId}_v{$version}";
+    }
+
+    public static function olvidarCacheHidratacion(?int $userId): void
+    {
+        if (! $userId) {
+            return;
+        }
+
+        Cache::forget(self::claveCacheHidratacion($userId));
+    }
 
     public function canAccessMenu($keys): bool
     {
@@ -252,6 +280,10 @@ class Usuario extends Authenticatable
         $this->permisosEfectivosCache = null;
         $this->esSuperAdminCache = null;
         $this->esPsicologoCache = null;
+
+        if ($this->id_use) {
+            self::olvidarCacheHidratacion((int) $this->id_use);
+        }
     }
 
     public function permisosDirectos()
@@ -367,14 +399,25 @@ class Usuario extends Authenticatable
 
     public function tieneRol(array|string $roles): bool
     {
-        $roles = (array) $roles;
+        $roles = array_values(array_filter(array_map('strval', (array) $roles), fn ($r) => $r !== ''));
 
-        return $this->roles()
-            ->where(function ($query) use ($roles) {
-                $query->whereIn('slug_rol', $roles)
-                    ->orWhereIn('nombre_rol', $roles);
-            })
-            ->exists();
+        if ($roles === []) {
+            return false;
+        }
+
+        $this->loadMissing('roles');
+
+        $rolesLower = array_map('mb_strtolower', $roles);
+
+        return $this->roles->contains(function ($rol) use ($roles, $rolesLower): bool {
+            $slug = (string) ($rol->slug_rol ?? '');
+            $nombre = (string) ($rol->nombre_rol ?? '');
+
+            return in_array($slug, $roles, true)
+                || in_array($nombre, $roles, true)
+                || in_array(mb_strtolower($slug), $rolesLower, true)
+                || in_array(mb_strtolower($nombre), $rolesLower, true);
+        });
     }
 
     public function verifyPassword($candidate)
@@ -498,13 +541,20 @@ class Usuario extends Authenticatable
         });
     }
 
+    public static function olvidarCacheMensajesNoLeidos(?int $userId): void
+    {
+        if ($userId) {
+            Cache::forget("chat_unread_u{$userId}");
+        }
+    }
+
     public static function contarMensajesNoLeidos($userId)
     {
         if (! $userId) {
             return 0;
         }
 
-        return (int) \Illuminate\Support\Facades\Cache::remember("chat_unread_u{$userId}", 10, function () use ($userId) {
+        return (int) Cache::remember("chat_unread_u{$userId}", 45, function () use ($userId) {
             $row = DB::selectOne(
                 "SELECT
                     (SELECT COUNT(*)
@@ -559,8 +609,8 @@ class Usuario extends Authenticatable
             ->where(function ($query) {
                 $query->where('rol.slug_rol', 'psicologo')
                     ->orWhere('rol.slug_rol', 'administrador')
-                    ->orWhere('rol.nombre_rol', 'like', '%psicologo%')
-                    ->orWhere('rol.nombre_rol', 'like', '%administrador%');
+                    ->orWhere('rol.nombre_rol', 'ilike', '%psicologo%')
+                    ->orWhere('rol.nombre_rol', 'ilike', '%administrador%');
             })
             ->where('grupo_horario_atencion.status_id', 1)
             ->whereNull('grupo_horario_atencion.deleted_at')
@@ -581,24 +631,40 @@ class Usuario extends Authenticatable
             ->distinct()
             ->get();
 
+        if ($psicologos->isEmpty()) {
+            return $psicologos;
+        }
+
+        $psicologoIds = $psicologos->pluck('id_use')->unique()->values()->all();
+
+        $gruposPorPsicologo = DB::table('grupo_horario_atencion')
+            ->whereIn('psicologo_use_id', $psicologoIds)
+            ->where('status_id', 1)
+            ->whereNull('deleted_at')
+            ->get()
+            ->groupBy('psicologo_use_id');
+
+        $ghaIds = $gruposPorPsicologo->flatten(1)->pluck('id_gha')->unique()->values()->all();
+
+        $horariosPorGrupo = empty($ghaIds)
+            ? collect()
+            : DB::table('horario_profesional')
+                ->whereIn('gha_id', $ghaIds)
+                ->where('status_id', 1)
+                ->whereNull('deleted_at')
+                ->get()
+                ->groupBy('gha_id');
+
         $diasMapSort = ['Lunes' => 1, 'Martes' => 2, 'Miércoles' => 3, 'Miercoles' => 3, 'Jueves' => 4, 'Viernes' => 5];
 
         foreach ($psicologos as $psicologo) {
-            $psicologo->gruposHorarios = DB::table('grupo_horario_atencion')
-                ->where('psicologo_use_id', $psicologo->id_use)
-                ->where('status_id', 1)
-                ->whereNull('deleted_at')
-                ->get();
+            $psicologo->gruposHorarios = $gruposPorPsicologo->get($psicologo->id_use, collect());
 
             $slots = [];
             $diasLaborables = [];
 
             foreach ($psicologo->gruposHorarios as $grupo) {
-                $horarios = DB::table('horario_profesional')
-                    ->where('gha_id', $grupo->id_gha)
-                    ->where('status_id', 1)
-                    ->whereNull('deleted_at')
-                    ->get();
+                $horarios = $horariosPorGrupo->get($grupo->id_gha, collect());
 
                 $horariosSorted = $horarios->sortBy(function ($h) use ($diasMapSort) {
                     return ($diasMapSort[$h->dia_hpr] ?? 9) . '-' . $h->hora_inicio_hpr;
@@ -627,7 +693,13 @@ class Usuario extends Authenticatable
 
     public static function obtenerContactosParaChat($userId, $isPsicologo)
     {
-        $user = self::with('roles')->find($userId);
+        $authUser = Auth::user();
+        if ($authUser instanceof self && (int) $authUser->id_use === (int) $userId) {
+            $user = $authUser;
+            $user->loadMissing('roles');
+        } else {
+            $user = self::with('roles')->find($userId);
+        }
         if (!$user) {
             return collect();
         }

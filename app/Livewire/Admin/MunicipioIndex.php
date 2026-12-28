@@ -6,6 +6,7 @@ use Livewire\Component;
 use Livewire\WithPagination;
 use App\Models\Estado;
 use App\Models\Municipio;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\On;
 
 class MunicipioIndex extends Component
@@ -38,15 +39,18 @@ class MunicipioIndex extends Component
 
     public function render()
     {
-        $estados = Estado::where('status_id', 1)->get();
+        $estados = Cache::remember('catalogo.estados_activos', 600, function () {
+            return Estado::where('status_id', 1)->orderBy('nombre_esd')->get(['id_esd', 'nombre_esd']);
+        });
 
-        $municipios = Municipio::where('status_id', $this->filtroEstado ? 1 : 2)
+        $municipios = Municipio::with('estado')
+            ->where('status_id', $this->filtroEstado ? 1 : 2)
             ->when($this->search, function ($query) {
                 // Encapsulamos el buscador en un sub-bloque para que el OR no rompa el filtro de status
                 $query->where(function ($q) {
-                    $q->where('nombre_mun', 'like', '%' . $this->search . '%')
+                    $q->where('nombre_mun', 'ilike', '%' . $this->search . '%')
                       ->orWhereHas('estado', function ($subQ) {
-                          $subQ->where('nombre_esd', 'like', '%' . $this->search . '%');
+                          $subQ->where('nombre_esd', 'ilike', '%' . $this->search . '%');
                       });
                 });
             })

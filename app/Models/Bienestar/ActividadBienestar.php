@@ -166,12 +166,19 @@ class ActividadBienestar extends Model
 
     public static function moduloIdPorClave(string $keyMod): ?int
     {
+        static $cache = [];
+        $clave = mb_strtolower($keyMod);
+
+        if (array_key_exists($clave, $cache)) {
+            return $cache[$clave];
+        }
+
         $id = DB::table('modulo')
-            ->whereRaw('LOWER(key_mod) = ?', [mb_strtolower($keyMod)])
+            ->whereRaw('LOWER(key_mod) = ?', [$clave])
             ->whereNull('deleted_at')
             ->value('id_mod');
 
-        return $id === null ? null : (int) $id;
+        return $cache[$clave] = ($id === null ? null : (int) $id);
     }
 
     public function esEsporadica(): bool

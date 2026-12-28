@@ -8,6 +8,7 @@ use App\Models\Usuario;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class FiltroTipoProducto
@@ -27,10 +28,12 @@ class FiltroTipoProducto
 
     public static function opciones(): Collection
     {
-        return TipoProducto::query()
-            ->where('status_id', TipoProducto::STATUS_ACTIVO)
-            ->orderBy('id_tpr')
-            ->get(['id_tpr', 'nombre_tpr']);
+        return Cache::remember('catalogo.tipos_producto_activos', 600, function () {
+            return TipoProducto::query()
+                ->where('status_id', TipoProducto::STATUS_ACTIVO)
+                ->orderBy('id_tpr')
+                ->get(['id_tpr', 'nombre_tpr']);
+        });
     }
 
     public static function valorUrl(?int $tipo): string
@@ -42,6 +45,11 @@ class FiltroTipoProducto
     {
         if ($tipo === null) {
             return 'Todos';
+        }
+
+        $encontrado = self::opciones()->firstWhere('id_tpr', $tipo);
+        if ($encontrado) {
+            return (string) $encontrado->nombre_tpr;
         }
 
         return (string) (TipoProducto::query()->whereKey($tipo)->value('nombre_tpr') ?? 'Todos');
@@ -59,12 +67,15 @@ class FiltroTipoProducto
             return null;
         }
 
-        $asociados = DB::table('tipo_producto')
-            ->join('modulo', 'modulo.id_mod', '=', 'tipo_producto.mod_id')
-            ->whereIn('modulo.key_mod', $modulos)
-            ->where('tipo_producto.status_id', TipoProducto::STATUS_ACTIVO)
-            ->whereNull('tipo_producto.deleted_at')
-            ->get(['modulo.key_mod', 'tipo_producto.id_tpr']);
+        $todosAsociados = Cache::remember('catalogo.tipos_producto_por_modulo', 600, function () {
+            return DB::table('tipo_producto')
+                ->join('modulo', 'modulo.id_mod', '=', 'tipo_producto.mod_id')
+                ->where('tipo_producto.status_id', TipoProducto::STATUS_ACTIVO)
+                ->whereNull('tipo_producto.deleted_at')
+                ->get(['modulo.key_mod', 'tipo_producto.id_tpr']);
+        });
+
+        $asociados = $todosAsociados->whereIn('key_mod', $modulos)->values();
 
         if ($asociados->pluck('key_mod')->unique()->count() !== 1 || $asociados->count() !== 1) {
             return null;

@@ -9,6 +9,7 @@ use App\Support\Auditoria\CambiosPermisos;
 use App\Support\Permisos\CatalogoPermisos;
 use App\Support\Permisos\VersionPermisos;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class PermisosController extends Controller
@@ -27,10 +28,10 @@ class PermisosController extends Controller
             ->withCount('permisosDirectos')
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
-                    $q->where('username_use', 'like', "%{$search}%")
+                    $q->where('username_use', 'ilike', "%{$search}%")
                     ->orWhereHas('persona', function ($subQ) use ($search) {
-                        $subQ->where('nombres_per', 'like', "%{$search}%")
-                            ->orWhere('apellidos_per', 'like', "%{$search}%");
+                        $subQ->where('nombres_per', 'ilike', "%{$search}%")
+                            ->orWhere('apellidos_per', 'ilike', "%{$search}%");
                     });
                 });
             })
@@ -53,7 +54,9 @@ class PermisosController extends Controller
 
         $roleIds = $usuario->roles->pluck('id_rol')->all();
 
-        $modulos      = Modulo::where('status_id', 1)->orderBy('nombre_mod')->get();
+        $modulos = Cache::remember('ui.modulos_activos', 600, function () {
+            return Modulo::where('status_id', 1)->orderBy('nombre_mod')->get(['id_mod', 'key_mod', 'nombre_mod']);
+        });
         $roleModules  = DB::table('rol_modulo')->whereIn('rol_id', $roleIds)->pluck('mod_id')->unique()->values()->all();
         $modulosExtra = DB::table('usuario_modulo')->where('use_id', $usuario->id_use)->pluck('mod_id')->all();
 

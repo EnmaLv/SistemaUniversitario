@@ -7,6 +7,7 @@ use App\Models\PlantillaDocumento;
 use App\Services\FormatoDocumentoService;
 use App\Services\FuentesDatosReporteService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class PlantillaDocumentoController extends Controller
@@ -795,8 +796,14 @@ class PlantillaDocumentoController extends Controller
             return;
         }
 
-        $rolesUsuario = $user->roles()
-            ->get(['slug_rol', 'nombre_rol'])
+        if ($user instanceof \App\Models\Usuario) {
+            $user->loadMissing('roles');
+            $rolesColeccion = $user->roles;
+        } else {
+            $rolesColeccion = $user->roles()->get(['id_rol', 'slug_rol', 'nombre_rol']);
+        }
+
+        $rolesUsuario = $rolesColeccion
             ->flatMap(fn ($rol) => [
                 mb_strtolower((string) $rol->slug_rol),
                 mb_strtolower((string) $rol->nombre_rol),
@@ -832,8 +839,11 @@ class PlantillaDocumentoController extends Controller
 
         if (isset($permisosPorModulo[$modulo])) {
             $tienePermiso = $user->puedeAlguna($permisosPorModulo[$modulo], 'ver');
-            $tieneModuloRol = $user->roles()
-                ->whereHas('modulos', fn ($q) => $q->whereIn('key_mod', $clavesModuloDb[$modulo] ?? [$modulo]))
+            $rolIds = $rolesColeccion->pluck('id_rol')->filter()->all();
+            $tieneModuloRol = ! empty($rolIds) && DB::table('rol_modulo')
+                ->join('modulo', 'modulo.id_mod', '=', 'rol_modulo.mod_id')
+                ->whereIn('rol_modulo.rol_id', $rolIds)
+                ->whereIn('modulo.key_mod', $clavesModuloDb[$modulo] ?? [$modulo])
                 ->exists();
 
             if (! $tienePermiso && ! $tieneModuloRol) {

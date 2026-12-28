@@ -43,17 +43,11 @@ class PublicacionReaccionController extends Controller
             ->where('publicacion_id', $publicacionId)
             ->count();
 
-        $notificacionesPrevias = DB::table('notifications')
+        DB::table('notifications')
             ->where('notifiable_id', $publicacion->psicologo_id)
             ->where('type', 'App\\Notifications\\ReaccionPublicacionNotification')
-            ->get();
-
-        foreach ($notificacionesPrevias as $notif) {
-            $data = json_decode($notif->data, true);
-            if (isset($data['publicacion_id']) && $data['publicacion_id'] == $publicacionId) {
-                DB::table('notifications')->where('id', $notif->id)->delete();
-            }
-        }
+            ->whereRaw("(CASE WHEN data LIKE '{%' THEN (data::jsonb->>'publicacion_id') ELSE NULL END) = ?", [(string) $publicacionId])
+            ->delete();
 
         if ($totalLikes > 0) {
             $ultimaReaccion = DB::table('publicacion_reacciones')
@@ -87,6 +81,8 @@ class PublicacionReaccionController extends Controller
                 'updated_at' => Carbon::now(),
             ]);
         }
+
+        \App\Models\salud\Notification::olvidarCacheUsuario($publicacion->psicologo_id);
 
         return response()->json([
             'status' => $status,

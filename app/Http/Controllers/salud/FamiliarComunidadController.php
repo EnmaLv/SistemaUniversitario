@@ -40,11 +40,25 @@ class FamiliarComunidadController extends Controller
                 $q->whereHas('familiar', fn ($sub) => $sub->where('sed_id', (int) $sede));
             });
 
+        $statsConteos = (clone $baseQuery)
+            ->selectRaw(
+                "COUNT(*) AS todos,
+                 COUNT(*) FILTER (WHERE estado_autorizacion_fco = ?) AS pendiente,
+                 COUNT(*) FILTER (WHERE estado_autorizacion_fco = ?) AS autorizado,
+                 COUNT(*) FILTER (WHERE estado_autorizacion_fco = ?) AS rechazado",
+                [
+                    FamiliarComunidad::ESTADO_PENDIENTE,
+                    FamiliarComunidad::ESTADO_AUTORIZADO,
+                    FamiliarComunidad::ESTADO_RECHAZADO,
+                ]
+            )
+            ->first();
+
         $conteos = [
-            'todos'      => (clone $baseQuery)->count(),
-            'pendiente'  => (clone $baseQuery)->where('estado_autorizacion_fco', FamiliarComunidad::ESTADO_PENDIENTE)->count(),
-            'autorizado' => (clone $baseQuery)->where('estado_autorizacion_fco', FamiliarComunidad::ESTADO_AUTORIZADO)->count(),
-            'rechazado'  => (clone $baseQuery)->where('estado_autorizacion_fco', FamiliarComunidad::ESTADO_RECHAZADO)->count(),
+            'todos'      => (int) ($statsConteos->todos ?? 0),
+            'pendiente'  => (int) ($statsConteos->pendiente ?? 0),
+            'autorizado' => (int) ($statsConteos->autorizado ?? 0),
+            'rechazado'  => (int) ($statsConteos->rechazado ?? 0),
         ];
 
         $query = clone $baseQuery;

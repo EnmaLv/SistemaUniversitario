@@ -36,14 +36,17 @@ class MessageSent implements ShouldBroadcastNow
 
         if (!empty($conversation->es_grupo)) {
             $canales = [new PrivateChannel('chat.' . $this->message->conversation_id)];
-            if (\Illuminate\Support\Facades\Schema::hasTable('conversation_participants')) {
+            try {
                 $miembros = \Illuminate\Support\Facades\DB::table('conversation_participants')
                     ->where('conversation_id', $this->message->conversation_id)
                     ->where('use_id', '!=', $this->message->sender_id)
                     ->pluck('use_id');
                 foreach ($miembros as $miembroId) {
+                    \App\Models\Usuario::olvidarCacheMensajesNoLeidos((int) $miembroId);
                     $canales[] = new PrivateChannel('App.Models.Usuario.' . $miembroId);
                 }
+            } catch (\Throwable $e) {
+                // Ignorar si la tabla o partición no está disponible
             }
             return $canales;
         }
@@ -51,6 +54,8 @@ class MessageSent implements ShouldBroadcastNow
         $recipientId = ((int)$conversation->user_one_id === (int)$this->message->sender_id)
             ? $conversation->user_two_id
             : $conversation->user_one_id;
+
+        \App\Models\Usuario::olvidarCacheMensajesNoLeidos((int) $recipientId);
 
         return [
             new PrivateChannel('chat.' . $this->message->conversation_id),

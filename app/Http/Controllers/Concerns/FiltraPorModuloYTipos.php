@@ -11,13 +11,23 @@ trait FiltraPorModuloYTipos
 {
     private const MODULOS_SIN_RESTRICCION = ['administracion'];
 
+    private ?Modulo $moduloActualCache = null;
+
+    private bool $moduloActualResuelto = false;
+
     protected function moduloActual(): ?Modulo
     {
+        if ($this->moduloActualResuelto) {
+            return $this->moduloActualCache;
+        }
+
+        $this->moduloActualResuelto = true;
+
         $key = session('modulo_activo');
         if ($key !== null && $key !== '') {
             $modulo = Modulo::where('key_mod', $key)->whereNull('deleted_at')->first();
             if ($modulo) {
-                return $modulo;
+                return $this->moduloActualCache = $modulo;
             }
         }
 
@@ -25,7 +35,7 @@ trait FiltraPorModuloYTipos
             $valor = session($clave);
 
             if ($valor instanceof Modulo) {
-                return $valor;
+                return $this->moduloActualCache = $valor;
             }
 
             if ($valor !== null && $valor !== '') {
@@ -34,7 +44,7 @@ trait FiltraPorModuloYTipos
                     : Modulo::where('key_mod', $valor)->whereNull('deleted_at')->first();
 
                 if ($modulo) {
-                    return $modulo;
+                    return $this->moduloActualCache = $modulo;
                 }
             }
         }
@@ -46,7 +56,7 @@ trait FiltraPorModuloYTipos
                 : Modulo::where('key_mod', $param)->whereNull('deleted_at')->first();
 
             if ($modulo) {
-                return $modulo;
+                return $this->moduloActualCache = $modulo;
             }
         }
 
@@ -56,12 +66,12 @@ trait FiltraPorModuloYTipos
             if (($partes[0] ?? null) === 'admin' && !empty($partes[1])) {
                 $modulo = Modulo::where('key_mod', $partes[1])->whereNull('deleted_at')->first();
                 if ($modulo) {
-                    return $modulo;
+                    return $this->moduloActualCache = $modulo;
                 }
             }
         }
 
-        return null;
+        return $this->moduloActualCache = null;
     }
 
     protected function tiposDelModulo(): ?array

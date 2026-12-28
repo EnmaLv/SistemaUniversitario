@@ -8,6 +8,7 @@ use App\Models\DetalleRegistroDiario;
 use App\Models\ConsumoDiario;
 use App\Models\ConsumoDiarioDetalle;
 use App\Models\InventarioSedeLote;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Exception;
 
@@ -134,17 +135,13 @@ class RegistroComida extends Component
         $this->desayunos_agregados = [];
 
         if ($tipo) {
-            $registroActual = DetalleRegistroDiario::whereDate('created_at', $hoy)
+            $detalles = DetalleRegistroDiario::whereBetween('created_at', [now()->startOfDay(), now()->endOfDay()])
                 ->where('tipo_comida_drc', $tipo)
-                ->exists();
+                ->get(['rct_id', 'cantidad_servida_drc']);
 
-            $this->desayuno_registrado = $registroActual;
+            $this->desayuno_registrado = $detalles->isNotEmpty();
 
-            if ($registroActual) {
-                $detalles = DetalleRegistroDiario::whereDate('created_at', $hoy)
-                    ->where('tipo_comida_drc', $tipo)
-                    ->get(['rct_id', 'cantidad_servida_drc']);
-
+            if ($this->desayuno_registrado) {
                 $this->desayunos_agregados = $detalles->map(function ($item) {
                     return ['receta_id' => $item->rct_id, 'cantidad' => $item->cantidad_servida_drc];
                 })->toArray();
@@ -208,9 +205,9 @@ class RegistroComida extends Component
         return 0.0;
     }
 
-    protected function verificarInventario(int $recetaId, int $cantidadServido, int $sedeId): array
+    protected function verificarInventario(int $recetaId, int $cantidadServido, int $sedeId, ?Receta $receta = null): array
     {
-        $receta = Receta::with('recetaIngredientes.producto')->find($recetaId);
+        $receta ??= Receta::with('recetaIngredientes.producto')->find($recetaId);
 
         if (!$receta) {
             throw new Exception("La receta seleccionada no existe.");
@@ -225,9 +222,10 @@ class RegistroComida extends Component
 
         $faltantes    = [];
         $advertencias = [];
+        $cantidadesPorProducto = [];
+        $pdtIds = [];
 
         foreach ($receta->recetaIngredientes as $ingrediente) {
-
             $producto = $ingrediente->producto;
 
             if (!$producto) {
@@ -242,23 +240,41 @@ class RegistroComida extends Component
                 continue;
             }
 
-            $totalNecesario = $cantidadPorUnidad * $cantidadServido;
+            $pdtId = (int) $ingrediente->pdt_id;
+            $pdtIds[] = $pdtId;
+            $cantidadesPorProducto[] = [
+                'pdt_id'    => $pdtId,
+                'producto'  => $producto->nombre_pdt,
+                'necesario' => $cantidadPorUnidad * $cantidadServido,
+            ];
+        }
 
-            $disponibleTotal = (float) InventarioSedeLote::where('sed_id', $sedeId)
-                ->whereHas('lote', function ($q) use ($ingrediente) {
-                    $q->where('pdt_id', $ingrediente->pdt_id)
-                        ->where(function ($vencimiento) {
-                            $vencimiento->whereNull('fecha_vencimiento_lot')
-                                ->orWhereDate('fecha_vencimiento_lot', '>=', now()->toDateString());
-                        })
-                        ->where('status_id', 1);
+        $pdtIds = array_values(array_unique($pdtIds));
+        $disponiblePorProducto = empty($pdtIds)
+            ? []
+            : InventarioSedeLote::query()
+                ->join('lote', 'lote.id_lot', '=', 'inventario_sede_lote.lot_id')
+                ->where('inventario_sede_lote.sed_id', $sedeId)
+                ->where('inventario_sede_lote.cantidad_convertida_isl', '>', 0)
+                ->whereIn('lote.pdt_id', $pdtIds)
+                ->where('lote.status_id', 1)
+                ->whereNull('lote.deleted_at')
+                ->where(function ($vencimiento) {
+                    $vencimiento->whereNull('lote.fecha_vencimiento_lot')
+                        ->orWhere('lote.fecha_vencimiento_lot', '>=', now()->toDateString());
                 })
-                ->where('cantidad_convertida_isl', '>', 0)
-                ->sum('cantidad_convertida_isl');
+                ->groupBy('lote.pdt_id')
+                ->selectRaw('lote.pdt_id, SUM(inventario_sede_lote.cantidad_convertida_isl) as total_disponible')
+                ->pluck('total_disponible', 'lote.pdt_id')
+                ->all();
+
+        foreach ($cantidadesPorProducto as $item) {
+            $disponibleTotal = (float) ($disponiblePorProducto[$item['pdt_id']] ?? 0);
+            $totalNecesario = $item['necesario'];
 
             if ($disponibleTotal < $totalNecesario) {
                 $faltantes[] = [
-                    'producto'   => $producto->nombre_pdt,
+                    'producto'   => $item['producto'],
                     'necesario'  => round($totalNecesario, 2),
                     'disponible' => round($disponibleTotal, 2),
                     'faltante'   => round($totalNecesario - $disponibleTotal, 2),
@@ -300,7 +316,7 @@ class RegistroComida extends Component
         $this->tipoComidaActual = $tipo;
         $this->tipoComidaLabel  = $this->getVentanas()[$tipo]['label'];
 
-        $yaRegistrado = DetalleRegistroDiario::whereDate('created_at', now()->toDateString())
+        $yaRegistrado = DetalleRegistroDiario::whereBetween('created_at', [now()->startOfDay(), now()->endOfDay()])
             ->where('tipo_comida_drc', $tipo)
             ->exists();
 
@@ -337,13 +353,19 @@ class RegistroComida extends Component
 
         $sedeId = \App\Support\Sedes\SedeActiva::idParaCrear();
         $advertencias = [];
+        $recetasCargadas = Receta::with('recetaIngredientes.producto')
+            ->whereIn('id_rct', array_map('intval', $recetaIds))
+            ->get()
+            ->keyBy('id_rct');
 
         try {
             foreach ($this->desayunos_agregados as $registro) {
+                $recetaId = (int) $registro['receta_id'];
                 $adv = $this->verificarInventario(
-                    (int) $registro['receta_id'],
+                    $recetaId,
                     (int) $registro['cantidad'],
-                    $sedeId
+                    $sedeId,
+                    $recetasCargadas->get($recetaId)
                 );
                 $advertencias = array_merge($advertencias, $adv);
             }
@@ -359,7 +381,7 @@ class RegistroComida extends Component
         try {
             foreach ($this->desayunos_agregados as $registro) {
 
-                $recetaId = $registro['receta_id'];
+                $recetaId = (int) $registro['receta_id'];
                 $cantidadServido = $registro['cantidad'];
 
                 DetalleRegistroDiario::create([
@@ -369,7 +391,7 @@ class RegistroComida extends Component
                     'fecha_drc'            => now()->toDateString(),
                 ]);
 
-                $receta = Receta::with('recetaIngredientes.producto')->find($recetaId);
+                $receta = $recetasCargadas->get($recetaId) ?? Receta::with('recetaIngredientes.producto')->find($recetaId);
 
                 $consumo = ConsumoDiario::create([
                     'rct_id'                 => $recetaId,
@@ -471,12 +493,16 @@ class RegistroComida extends Component
 
         if ($buscar) {
             $query->whereHas('receta', function ($q) use ($buscar) {
-                $q->where('nombre_rct', 'like', "%{$buscar}%");
+                $q->where('nombre_rct', 'ilike', "%{$buscar}%");
             });
         }
 
         $data = $query->paginate(10);
-        $comidas = Receta::orderBy('id_rct', 'desc')->where('status_id', Receta::STATUS_ACTIVO)->get();
+        $comidas = Cache::remember('catalogo.recetas_activas', 120, function () {
+            return Receta::orderBy('id_rct', 'desc')
+                ->where('status_id', Receta::STATUS_ACTIVO)
+                ->get(['id_rct', 'nombre_rct']);
+        });
 
         return view('livewire.registro-comida', [
             'data'                => $data,

@@ -159,6 +159,49 @@ class ServicioAsistencia
             $marcas = AsistenciaDeportiva::query()->todasLasSedes()->where('sab_id', $sesion->id_sab)->get()->keyBy('per_id');
             $resultados = [];
             $procesadas = [];
+            $cedulasValidas = [];
+
+            foreach ($cedulas as $cedula) {
+                $normalizada = Cedula::normalizar($cedula);
+                if ($normalizada !== null && ! isset($cedulasValidas[$normalizada])) {
+                    $cedulasValidas[$normalizada] = true;
+                }
+            }
+
+            $variantesBusqueda = [];
+            foreach (array_keys($cedulasValidas) as $norm) {
+                $variantesBusqueda[] = $norm;
+                foreach (['V', 'E'] as $prefijo) {
+                    $variantesBusqueda[] = $prefijo . $norm;
+                    $variantesBusqueda[] = $prefijo . '-' . $norm;
+                }
+            }
+
+            $personasPorCedula = [];
+            if ($variantesBusqueda !== []) {
+                $personas = Persona::query()
+                    ->whereIn('cedula_per', $variantesBusqueda)
+                    ->orderBy('id_per')
+                    ->get();
+
+                foreach ($personas as $p) {
+                    $norm = Cedula::normalizar($p->cedula_per);
+                    if ($norm !== null && ! isset($personasPorCedula[$norm])) {
+                        $personasPorCedula[$norm] = $p;
+                    }
+                }
+            }
+
+            $personaIds = collect($personasPorCedula)->pluck('id_per')->unique()->values()->all();
+            $prgPorPersona = $personaIds !== []
+                ? DB::table('persona_programa')
+                    ->whereIn('per_id', $personaIds)
+                    ->whereNull('deleted_at')
+                    ->orderByDesc('id_pep')
+                    ->get(['per_id', 'prg_id'])
+                    ->unique('per_id')
+                    ->pluck('prg_id', 'per_id')
+                : collect();
 
             foreach ($cedulas as $cedula) {
                 $normalizada = Cedula::normalizar($cedula);
@@ -174,7 +217,7 @@ class ServicioAsistencia
                 }
 
                 $procesadas[$normalizada] = true;
-                $persona = ServicioInscripcion::buscarPersona($normalizada);
+                $persona = $personasPorCedula[$normalizada] ?? null;
 
                 if (! $persona) {
                     $resultados[] = ['cedula' => $normalizada, 'resultado' => self::RESULTADO_NO_ENCONTRADA, 'nombre' => null, 'mensaje' => 'No hay ninguna persona registrada con esta cédula.'];
@@ -192,7 +235,9 @@ class ServicioAsistencia
                 }
 
                 $esperado = $esperados[(int) $persona->id_per] ?? null;
-                [$prgId, $semestre] = static::snapshotAcademico($persona);
+                $prgRaw = $prgPorPersona[$persona->id_per] ?? null;
+                $prgId = $prgRaw === null ? null : (int) $prgRaw;
+                $semestre = trim((string) ($persona->semestre_per ?? '')) ?: null;
 
                 if ($marca) {
                     $marca->update([
@@ -251,14 +296,31 @@ class ServicioAsistencia
             $bloque = static::bloque($sesion);
             $esperados = static::esperados($sesion, $bloque);
             $marcados = AsistenciaDeportiva::query()->todasLasSedes()->where('sab_id', $sesion->id_sab)->pluck('per_id')->map(fn ($id) => (int) $id)->all();
+            $marcadosSet = array_flip($marcados);
+            $faltantesIds = [];
+            foreach ($esperados as $personaId => $esperado) {
+                if (! isset($marcadosSet[(int) $personaId])) {
+                    $faltantesIds[] = (int) $personaId;
+                }
+            }
+
+            $prgPorPersona = $faltantesIds !== []
+                ? DB::table('persona_programa')
+                    ->whereIn('per_id', $faltantesIds)
+                    ->whereNull('deleted_at')
+                    ->orderByDesc('id_pep')
+                    ->get(['per_id', 'prg_id'])
+                    ->unique('per_id')
+                    ->pluck('prg_id', 'per_id')
+                : collect();
+
             $faltantes = 0;
 
-            foreach ($esperados as $personaId => $esperado) {
-                if (in_array((int) $personaId, $marcados, true)) {
-                    continue;
-                }
-
-                [$prgId, $semestre] = static::snapshotAcademico($esperado->persona);
+            foreach ($faltantesIds as $personaId) {
+                $esperado = $esperados[$personaId];
+                $prgRaw = $prgPorPersona[$personaId] ?? null;
+                $prgId = $prgRaw === null ? null : (int) $prgRaw;
+                $semestre = trim((string) ($esperado->persona?->semestre_per ?? '')) ?: null;
 
                 AsistenciaDeportiva::create([
                     'sab_id'       => $sesion->id_sab,
@@ -280,9 +342,29 @@ class ServicioAsistencia
             ])->save();
 
             if ($bloque->calendario?->esEsporadica() && $bloque->calendario->con_inscripcion_acb) {
+                $iabAsistio = [];
+                $iabNoAsistio = [];
+
                 foreach ($esperados as $personaId => $esperado) {
-                    InscripcionDeportiva::query()->todasLasSedes()->whereKey($esperado->iab_id)->update([
-                        'estado_iab' => in_array((int) $personaId, $marcados, true) ? InscripcionDeportiva::ESTADO_ASISTIO : InscripcionDeportiva::ESTADO_NO_ASISTIO,
+                    if (! $esperado->iab_id) {
+                        continue;
+                    }
+                    if (isset($marcadosSet[(int) $personaId])) {
+                        $iabAsistio[] = $esperado->iab_id;
+                    } else {
+                        $iabNoAsistio[] = $esperado->iab_id;
+                    }
+                }
+
+                if ($iabAsistio !== []) {
+                    InscripcionDeportiva::query()->todasLasSedes()->whereIn('id_iab', $iabAsistio)->update([
+                        'estado_iab' => InscripcionDeportiva::ESTADO_ASISTIO,
+                    ]);
+                }
+
+                if ($iabNoAsistio !== []) {
+                    InscripcionDeportiva::query()->todasLasSedes()->whereIn('id_iab', $iabNoAsistio)->update([
+                        'estado_iab' => InscripcionDeportiva::ESTADO_NO_ASISTIO,
                     ]);
                 }
             }
@@ -318,11 +400,20 @@ class ServicioAsistencia
             }
 
             $bloque = static::bloque($bloqueada);
+            $conteos = AsistenciaDeportiva::query()
+                ->todasLasSedes()
+                ->where('sab_id', $bloqueada->id_sab)
+                ->selectRaw("COUNT(*) FILTER (WHERE estado_aab = ?) AS presentes, COUNT(*) FILTER (WHERE estado_aab = ?) AS inasistentes", [
+                    AsistenciaDeportiva::ESTADO_PRESENTE,
+                    AsistenciaDeportiva::ESTADO_INASISTENTE,
+                ])
+                ->first();
+
             $anteriores = [
                 'cerrada_en_sab'     => $bloqueada->cerrada_en_sab?->format('Y-m-d H:i:s'),
                 'cerrada_por_use_id' => $bloqueada->cerrada_por_use_id,
-                'presentes'          => AsistenciaDeportiva::query()->todasLasSedes()->where('sab_id', $bloqueada->id_sab)->where('estado_aab', AsistenciaDeportiva::ESTADO_PRESENTE)->count(),
-                'inasistentes'       => AsistenciaDeportiva::query()->todasLasSedes()->where('sab_id', $bloqueada->id_sab)->where('estado_aab', AsistenciaDeportiva::ESTADO_INASISTENTE)->count(),
+                'presentes'          => (int) ($conteos->presentes ?? 0),
+                'inasistentes'       => (int) ($conteos->inasistentes ?? 0),
             ];
 
             AsistenciaDeportiva::query()->todasLasSedes()

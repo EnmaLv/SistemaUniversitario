@@ -3,7 +3,9 @@
 namespace App\Livewire;
 
 use Livewire\Component;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use App\Models\Sede;
 use App\Models\CondicionAtencionPersona;
 use App\Models\FamiliarComunidad;
 use App\Models\Perfil;
@@ -518,7 +520,9 @@ class RegistroPersona extends Component
         $this->municipiosVE = DB::table('municipio')
             ->where('esd_id', $value)
             ->where('status_id', 1)
-            ->get();
+            ->whereNull('deleted_at')
+            ->orderBy('nombre_mun')
+            ->get(['id_mun', 'nombre_mun']);
 
         $this->enabledMunicipio = ($value && $this->formHabilitado);
     }
@@ -527,7 +531,12 @@ class RegistroPersona extends Component
     {
         $this->validateOnly('municipiosId');
 
-        $this->parroquiasVE = DB::table('parroquia')->where('mun_id', $value)->where('status_id', 1)->get();
+        $this->parroquiasVE = DB::table('parroquia')
+            ->where('mun_id', $value)
+            ->where('status_id', 1)
+            ->whereNull('deleted_at')
+            ->orderBy('nombre_par')
+            ->get(['id_par', 'nombre_par']);
 
         $this->enabledParroquia = ($value && $this->formHabilitado);
     }
@@ -596,12 +605,16 @@ class RegistroPersona extends Component
                     $this->municipiosVE = DB::table('municipio')
                         ->where('esd_id', $this->estadosVeId)
                         ->where('status_id', 1)
-                        ->get();
+                        ->whereNull('deleted_at')
+                        ->orderBy('nombre_mun')
+                        ->get(['id_mun', 'nombre_mun']);
 
                     $this->parroquiasVE = DB::table('parroquia')
                         ->where('mun_id', $this->municipiosId)
                         ->where('status_id', 1)
-                        ->get();
+                        ->whereNull('deleted_at')
+                        ->orderBy('nombre_par')
+                        ->get(['id_par', 'nombre_par']);
 
                     $this->enabledMunicipio = true;
                     $this->enabledParroquia = true;
@@ -784,6 +797,24 @@ class RegistroPersona extends Component
     {
         $this->esSaludPsico = Persona::esContextoSaludPsicologia();
 
+        $this->pnfs = Cache::remember('catalogo.programas_activos', 600, function () {
+            return DB::table('programa')
+                ->where('status_id', 1)
+                ->whereNull('deleted_at')
+                ->orderBy('nombre_prg')
+                ->get(['id_prg', 'nombre_prg']);
+        });
+
+        $this->estadosVE = Cache::remember('catalogo.estados_activos', 600, function () {
+            return DB::table('estado')
+                ->where('status_id', 1)
+                ->whereNull('deleted_at')
+                ->orderBy('nombre_esd')
+                ->get(['id_esd', 'nombre_esd']);
+        });
+
+        $this->sede = Sede::obtenerSedesActivas();
+
         if ($this->isEdit) {
             $this->formHabilitado = true;
             $this->enabledMunicipio = true;
@@ -807,7 +838,7 @@ class RegistroPersona extends Component
                 ->join('municipio', 'parroquia.mun_id', '=', 'municipio.id_mun')
                 ->join('estado', 'municipio.esd_id', '=', 'estado.id_esd')
                 ->where('direccion.per_id', $id)
-                ->select('direccion.*', 'parroquia.*', 'municipio.*', 'estado.*')
+                ->select('direccion.*', 'parroquia.mun_id', 'municipio.esd_id')
                 ->first();
 
             $this->cedula = $persona->cedula_per;
@@ -821,8 +852,6 @@ class RegistroPersona extends Component
             $this->genero = $persona->genero_per;
             $this->telefono = $persona->telefono_per;
             $this->email = $persona->correo_per;
-            $this->pnfs = DB::table('programa')->where('status_id', 1)->get();
-            $this->sede = DB::table('sede')->get();
             $this->semestreId = $persona->semestre_per;
             $this->showPnf = Perfil::esEstudiante($persona->id_perfil);
             $this->pnfId = $personaPnf?->prg_id;
@@ -833,7 +862,6 @@ class RegistroPersona extends Component
             if (!$direccion) {
                 $this->enabledMunicipio = false;
                 $this->enabledParroquia = false;
-                $this->estadosVE = DB::table('estado')->get();
 
                 $this->dispatch(
                     'alert',
@@ -846,29 +874,25 @@ class RegistroPersona extends Component
             $this->estadosVeId = $direccion->esd_id;
             $this->municipiosVE = DB::table('municipio')
                 ->where('esd_id', $this->estadosVeId)
-                ->get();
+                ->orderBy('nombre_mun')
+                ->get(['id_mun', 'nombre_mun']);
 
             $this->municipiosId = $direccion->mun_id;
 
             $this->parroquiasVE = DB::table('parroquia')
                 ->where('mun_id', $this->municipiosId)
-                ->get();
+                ->orderBy('nombre_par')
+                ->get(['id_par', 'nombre_par']);
 
             $this->parroquiaId = $direccion->par_id;
             $this->calle = $direccion->calle_dir;
             $this->sector = $direccion->sector_dir;
-        }
-
-        if (! $this->isEdit) {
+        } else {
             $this->perfilId = $this->esSaludPsico
                 ? (Perfil::idPorNombre(Perfil::COMUNIDAD) ?? Perfil::idPorNombre(Perfil::OBRERO))
                 : Perfil::idEstudiante();
             $this->cargarPerfiles();
         }
-
-        $this->pnfs = DB::table('programa')->where('status_id', 1)->get();
-        $this->estadosVE = DB::table('estado')->where('status_id', 1)->get();
-        $this->sede = DB::table('sede')->where('status_id', 1)->get();
     }
 
     public function render()

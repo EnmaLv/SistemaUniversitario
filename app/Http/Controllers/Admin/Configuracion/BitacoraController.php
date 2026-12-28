@@ -7,6 +7,7 @@ use App\Models\Bitacora as BitacoraModelo;
 use App\Support\Auditoria\Bitacora;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BitacoraController extends Controller
@@ -35,8 +36,8 @@ class BitacoraController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        $modulos  = BitacoraModelo::query()->distinct()->orderBy('modulo_bis')->pluck('modulo_bis');
-        $acciones = BitacoraModelo::query()->distinct()->orderBy('tipo_evento_bis')->pluck('tipo_evento_bis');
+        $modulos  = Cache::remember('bitacora.filtros_modulos', 120, fn () => BitacoraModelo::query()->distinct()->orderBy('modulo_bis')->pluck('modulo_bis'));
+        $acciones = Cache::remember('bitacora.filtros_acciones', 120, fn () => BitacoraModelo::query()->distinct()->orderBy('tipo_evento_bis')->pluck('tipo_evento_bis'));
         $niveles  = [BitacoraModelo::NIVEL_INFO, BitacoraModelo::NIVEL_ADVERTENCIA, BitacoraModelo::NIVEL_CRITICO];
 
         return view('admin.configuracion.bitacora.index', compact('registros', 'filtros', 'modulos', 'acciones', 'niveles'));
@@ -113,7 +114,9 @@ class BitacoraController extends Controller
         );
 
         $registros = BitacoraModelo::query()->filtrar($filtros)->orderByDesc('id_bis')->limit($limite)->get();
-        $total = BitacoraModelo::query()->filtrar($filtros)->count();
+        $total = $registros->count() < $limite
+            ? $registros->count()
+            : BitacoraModelo::query()->filtrar($filtros)->count();
 
         $pdf = Pdf::loadView('admin.configuracion.bitacora.pdf', array_merge([
             'registros' => $registros,

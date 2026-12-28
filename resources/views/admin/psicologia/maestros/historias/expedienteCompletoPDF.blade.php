@@ -278,7 +278,7 @@
                 <div class="timeline-body">
                     @if($notasData && is_array($notasData))
                         @php
-                            $camposDinamicos = \App\Models\salud\CitaNotaEvolucion::obtenerPorCita($cita->id_cps);
+                            $camposDinamicos = $cita->campos_dinamicos ?? \App\Models\salud\CitaNotaEvolucion::obtenerPorCita($cita->id_cps);
                         @endphp
                         
                         @foreach($camposDinamicos as $campo)

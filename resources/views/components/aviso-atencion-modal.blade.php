@@ -1,6 +1,8 @@
-@if (request()->has('avisoAtencionCita'))
+@if (request()->filled('avisoAtencionCita'))
     @php
-        $citaAviso = \App\Models\salud\Cita::where('psicologo_use_id', auth()->id())->find(request('avisoAtencionCita'));
+        $citaAviso = \App\Models\salud\Cita::with('paciente.persona')
+            ->where('psicologo_use_id', auth()->id())
+            ->find(request('avisoAtencionCita'));
     @endphp
     @if ($citaAviso && $citaAviso->paciente)
         <div id="avisoAtencionModal"

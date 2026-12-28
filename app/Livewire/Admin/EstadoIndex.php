@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use Livewire\Component;
 use Livewire\WithPagination;
 use App\Models\Estado;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\On;
 
 class EstadoIndex extends Component
@@ -32,7 +33,7 @@ class EstadoIndex extends Component
     {
         $estados = Estado::where('status_id', $this->filtroEstado ? 1 : 2)
             ->when($this->search, function ($query) {
-                $query->where('nombre_esd', 'like', '%' . $this->search . '%');
+                $query->where('nombre_esd', 'ilike', '%' . $this->search . '%');
             })
             ->orderBy('nombre_esd', 'asc')
             ->paginate(10);
@@ -88,6 +89,8 @@ class EstadoIndex extends Component
             'status_id' => 1,
         ]);
 
+        Cache::forget('catalogo.estados_activos');
+
         if ($this->from) {
             return redirect()->to(
                 $this->from . '?esd_id=' . $estado->id_esd
@@ -121,6 +124,8 @@ class EstadoIndex extends Component
         Estado::findOrFail($this->esd_id)
             ->update(['nombre_esd' => $this->nombre_esd]);
 
+        Cache::forget('catalogo.estados_activos');
+
         $this->resetInputFields();
 
         $this->dispatch(
@@ -148,6 +153,8 @@ class EstadoIndex extends Component
             'status_id' => 2
         ]);
 
+        Cache::forget('catalogo.estados_activos');
+
         $this->dispatch(
             'swal',
             icon: 'success',
@@ -162,6 +169,8 @@ class EstadoIndex extends Component
         Estado::findOrFail($id)->update([
             'status_id' => 1
         ]);
+
+        Cache::forget('catalogo.estados_activos');
 
         $this->dispatch(
             'swal',

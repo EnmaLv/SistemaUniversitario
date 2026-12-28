@@ -6,7 +6,6 @@ use App\Models\Pnf;
 use App\Models\Usuario;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class Publicacion extends Model
 {
@@ -166,7 +165,7 @@ class Publicacion extends Model
     private static function adjuntarDatosTaller($items, ?Usuario $viewer = null)
     {
         $acbIds = $items->pluck('acb_id')->filter()->unique()->values()->all();
-        if (empty($acbIds) || ! Schema::hasTable('actividad_bienestar') || ! Schema::hasTable('bloque_actividad_bienestar')) {
+        if (empty($acbIds)) {
             return $items;
         }
 
@@ -192,7 +191,7 @@ class Publicacion extends Model
             ->groupBy('acb_id');
 
         $preinscritosBabIds = [];
-        if ($viewer && $viewer->per_id && Schema::hasTable('inscripcion_actividad_bienestar')) {
+        if ($viewer && $viewer->per_id) {
             $allBabIds = $bloques->flatten(1)->pluck('id_bab')->all();
             if (! empty($allBabIds)) {
                 $preinscritosBabIds = DB::table('inscripcion_actividad_bienestar')

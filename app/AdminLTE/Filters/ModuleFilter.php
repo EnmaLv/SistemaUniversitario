@@ -2,12 +2,13 @@
 
 namespace App\AdminLTE\Filters;
 
+use App\Models\Modulo;
 use App\Models\Usuario;
 use App\Support\Permisos\VersionPermisos;
 use JeroenNoten\LaravelAdminLte\Menu\Filters\FilterInterface;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class ModuleFilter implements FilterInterface
 {
@@ -131,10 +132,8 @@ class ModuleFilter implements FilterInterface
             ->all();
 
         if ($esAdmin) {
-            $permitidos = \Illuminate\Support\Facades\Cache::remember('ui.modulos_activos', 600, function () use ($modulesTable) {
-                return DB::table($modulesTable)
-                    ->where('status_id', 1)
-                    ->whereNull('deleted_at')
+            $permitidos = Cache::remember('ui.modulos_activos', 600, function () {
+                return Modulo::where('status_id', 1)
                     ->orderBy('nombre_mod')
                     ->get(['id_mod', 'key_mod', 'nombre_mod']);
             })->pluck('key_mod')->all();

@@ -271,14 +271,17 @@ class ImportadorDelegacionTorneo
                 'status_id'            => 1,
             ]);
 
-            foreach ($atletasIds as $personaId) {
-                IntegranteEquipo::create([
-                    'etd_id'    => $equipoCreado->id_etd,
-                    'per_id'    => $personaId,
-                    'status_id' => 1,
-                ]);
-                $resumen['importados']++;
-            }
+            $ahora = now();
+            $filasIntegrantes = array_map(fn (int $personaId) => [
+                'etd_id'     => $equipoCreado->id_etd,
+                'per_id'     => $personaId,
+                'status_id'  => 1,
+                'created_at' => $ahora,
+                'updated_at' => $ahora,
+            ], $atletasIds);
+
+            IntegranteEquipo::insert($filasIntegrantes);
+            $resumen['importados'] = count($filasIntegrantes);
         });
 
         Bitacora::registrar(

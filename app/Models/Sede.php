@@ -10,6 +10,7 @@ use App\Traits\RegistraAutoria;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class Sede extends Model
@@ -39,14 +40,31 @@ class Sede extends Model
         'es_principal_sed' => 'boolean',
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(fn () => self::limpiarCache());
+        static::deleted(fn () => self::limpiarCache());
+        static::restored(fn () => self::limpiarCache());
+    }
+
+    public static function limpiarCache(): void
+    {
+        Cache::forget('catalogo.sede_principal');
+        Cache::forget('catalogo.sedes_activas');
+        Cache::forget('ui.sedes_activas');
+        Cache::forget('ui.primera_sede_id');
+    }
+
     public static function principal(): ?self
     {
-        return static::query()->where('es_principal_sed', true)->orderBy('id_sed')->first();
+        return Cache::remember('catalogo.sede_principal', 600, function () {
+            return static::query()->where('es_principal_sed', true)->orderBy('id_sed')->first();
+        });
     }
 
     public static function idPrincipal(): ?int
     {
-        $id = static::query()->where('es_principal_sed', true)->orderBy('id_sed')->value('id_sed');
+        $id = static::principal()?->id_sed;
 
         return $id === null ? null : (int) $id;
     }
@@ -83,9 +101,9 @@ class Sede extends Model
 
         if ($buscar) {
             $query->where(function ($q) use ($buscar) {
-                $q->where('nombre_sed', 'like', "%{$buscar}%")
-                    ->orWhere('direccion_sed', 'like', "%{$buscar}%")
-                    ->orWhere('telefono_sed', 'like', "%{$buscar}%");
+                $q->where('nombre_sed', 'ilike', "%{$buscar}%")
+                    ->orWhere('direccion_sed', 'ilike', "%{$buscar}%")
+                    ->orWhere('telefono_sed', 'ilike', "%{$buscar}%");
             });
         }
 
@@ -122,7 +140,7 @@ class Sede extends Model
 
     public static function actualizarSede($id, array $data)
     {
-        return DB::table('sede')
+        $updated = DB::table('sede')
             ->where('id_sed', $id)
             ->update([
                 'nombre_sed'    => $data['nombre'],
@@ -132,28 +150,40 @@ class Sede extends Model
                 'updated_id'    => auth()->id(),
                 'updated_at'    => now()
             ]);
+
+        self::limpiarCache();
+
+        return $updated;
     }
 
     public static function eliminarSede($id)
     {
-        return DB::table('sede')
+        $updated = DB::table('sede')
             ->where('id_sed', $id)
             ->update([
                 'status_id' => self::STATUS_INACTIVO,
                 'updated_id' => auth()->id(),
                 'updated_at' => now()
             ]);
+
+        self::limpiarCache();
+
+        return $updated;
     }
 
     public static function activarSede($id)
     {
-        return DB::table('sede')
+        $updated = DB::table('sede')
             ->where('id_sed', $id)
             ->update([
                 'status_id' => self::STATUS_ACTIVO,
                 'updated_id' => auth()->id(),
                 'updated_at' => now()
             ]);
+
+        self::limpiarCache();
+
+        return $updated;
     }
 
     public static function obtenerSedeConInventario($id)
@@ -204,15 +234,21 @@ class Sede extends Model
 
     public static function obtenerSedesActivas()
     {
-        return DB::table('sede')
-            ->where('status_id', self::STATUS_ACTIVO)
-            ->select('id_sed', 'nombre_sed', 'direccion_sed', 'telefono_sed')
-            ->orderBy('nombre_sed', 'asc')
-            ->get();
+        return Cache::remember('catalogo.sedes_activas', 600, function () {
+            return DB::table('sede')
+                ->where('status_id', self::STATUS_ACTIVO)
+                ->whereNull('deleted_at')
+                ->select('id_sed', 'nombre_sed', 'direccion_sed', 'telefono_sed')
+                ->orderBy('nombre_sed', 'asc')
+                ->get();
+        });
     }
 
     public static function obtenerEstadisticas($id)
     {
+        $inicioMes = now()->startOfMonth()->toDateString();
+        $finMes = now()->endOfMonth()->toDateString();
+
         return [
             'total_productos' => DB::table('inventario_sede_lote as isl')
                 ->join('lote', 'lote.id_lot', '=', 'isl.lot_id')
@@ -231,8 +267,7 @@ class Sede extends Model
             'movimientos_mes' => DB::table('movimiento_inventario')
                 ->where('sed_id', $id)
                 ->whereNull('deleted_at')
-                ->whereMonth('fecha_movimiento_moi', date('m'))
-                ->whereYear('fecha_movimiento_moi', date('Y'))
+                ->whereBetween('fecha_movimiento_moi', [$inicioMes, $finMes])
                 ->count(),
         ];
     }
@@ -244,9 +279,9 @@ class Sede extends Model
 
         if ($buscar) {
             $query->where(function ($q) use ($buscar) {
-                $q->where('nombre_sed', 'like', "%{$buscar}%")
-                    ->orWhere('direccion_sed', 'like', "%{$buscar}%")
-                    ->orWhere('telefono_sed', 'like', "%{$buscar}%");
+                $q->where('nombre_sed', 'ilike', "%{$buscar}%")
+                    ->orWhere('direccion_sed', 'ilike', "%{$buscar}%")
+                    ->orWhere('telefono_sed', 'ilike', "%{$buscar}%");
             });
         }
 

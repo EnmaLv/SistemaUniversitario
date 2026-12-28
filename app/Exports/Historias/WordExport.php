@@ -182,6 +182,15 @@ class WordExport
 
     private static function fillCronologiaSection($section, $citasSeleccionadas)
     {
+        $citasCol = collect($citasSeleccionadas);
+        $sinPrecargaIds = $citasCol
+            ->filter(fn ($c) => !isset($c->campos_dinamicos) && !empty($c->id_cps))
+            ->pluck('id_cps')
+            ->all();
+        $camposPorCita = !empty($sinPrecargaIds)
+            ? CitaNotaEvolucion::obtenerPorCitas($sinPrecargaIds)
+            : collect();
+
         $sesionNum = 0;
         foreach ($citasSeleccionadas as $cita) {
             $sesionNum++;
@@ -208,7 +217,7 @@ class WordExport
             $bodyFont = ['size' => 10, 'color' => '374151'];
 
             if ($notasData && is_array($notasData)) {
-                $camposDinamicos = CitaNotaEvolucion::obtenerPorCita($cita->id_cps);
+                $camposDinamicos = $cita->campos_dinamicos ?? $camposPorCita->get($cita->id_cps, collect());
                 
                 foreach($camposDinamicos as $campo) {
                     if (!empty(trim($campo->contenido_cno ?? ''))) {

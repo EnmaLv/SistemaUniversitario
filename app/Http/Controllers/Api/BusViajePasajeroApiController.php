@@ -166,7 +166,7 @@ class BusViajePasajeroApiController extends Controller
                 }
 
                 $viajeBloqueado->increment('total_pasajeros_vjt');
-                $totalActual = (int) $viajeBloqueado->fresh()->total_pasajeros_vjt;
+                $totalActual = (int) $viajeBloqueado->total_pasajeros_vjt;
 
                 return response()->json([
                     'success' => true,

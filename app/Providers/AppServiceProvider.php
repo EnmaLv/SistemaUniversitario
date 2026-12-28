@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Auth\CachedEloquentUserProvider;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\View;
@@ -17,6 +18,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Auth::provider('eloquent_cached', function ($app, array $config) {
+            return new CachedEloquentUserProvider($app['hash'], $config['model']);
+        });
+
         RedirectIfAuthenticated::redirectUsing(function ($request) {
             if (Auth::check()) {
                 $user = Auth::user();
@@ -86,9 +91,11 @@ class AppServiceProvider extends ServiceProvider
             return true;
         });
 
-        $mainPath = database_path('migrations');
-        $directories = glob($mainPath . '/*', GLOB_ONLYDIR);
-        $paths = array_merge([$mainPath], $directories);
-        $this->loadMigrationsFrom($paths);
+        if ($this->app->runningInConsole()) {
+            $mainPath = database_path('migrations');
+            $directories = glob($mainPath . '/*', GLOB_ONLYDIR) ?: [];
+            $paths = array_merge([$mainPath], $directories);
+            $this->loadMigrationsFrom($paths);
+        }
     }
 }

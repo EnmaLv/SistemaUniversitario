@@ -24,6 +24,19 @@ class Notification extends Model
         'read_at' => 'datetime',
     ];
 
+    protected static function booted(): void
+    {
+        $limpiar = function (self $notification): void {
+            if (! empty($notification->notifiable_id)) {
+                static::olvidarCacheUsuario($notification->notifiable_id);
+            }
+        };
+
+        static::created($limpiar);
+        static::updated($limpiar);
+        static::deleted($limpiar);
+    }
+
     public static function obtenerPorIdYUsuario($id, $userId)
     {
         return DB::table('notifications')
@@ -112,7 +125,7 @@ class Notification extends Model
             return ['unread' => 0, 'items' => collect()];
         }
 
-        return Cache::remember("notif_barra_u{$userId}", 20, function () use ($userId) {
+        return Cache::remember("notif_barra_u{$userId}", 45, function () use ($userId) {
             $items = static::obtenerNotificacionesRecientes($userId);
             $unread = $items->whereNull('read_at')->count();
 
@@ -162,32 +175,14 @@ class Notification extends Model
 
     public static function limpiarNotificacionesMensajes($userId, $targetUserId)
     {
-        try {
-            DB::beginTransaction();
-            $notifications = DB::table('notifications')
-                ->where('notifiable_id', $userId)
-                ->where('type', 'App\Notifications\NewMessageNotification')
-                ->whereNull('read_at')
-                ->get();
+        $ahora = now();
+        DB::table('notifications')
+            ->where('notifiable_id', $userId)
+            ->where('type', 'App\Notifications\NewMessageNotification')
+            ->whereNull('read_at')
+            ->whereRaw("(CASE WHEN data LIKE '{%' THEN (data::jsonb->>'sender_id') ELSE NULL END) = ?", [(string) $targetUserId])
+            ->update(['read_at' => $ahora, 'updated_at' => $ahora]);
 
-            $ids = [];
-            foreach ($notifications as $notification) {
-                $data = json_decode($notification->data, true);
-                if (($data['sender_id'] ?? null) == $targetUserId) {
-                    $ids[] = $notification->id;
-                }
-            }
-
-            if (! empty($ids)) {
-                DB::table('notifications')
-                    ->whereIn('id', $ids)
-                    ->update(['read_at' => now(), 'updated_at' => now()]);
-            }
-            DB::commit();
-            static::olvidarCacheUsuario($userId);
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+        static::olvidarCacheUsuario($userId);
     }
 }

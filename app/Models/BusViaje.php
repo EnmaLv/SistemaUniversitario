@@ -114,7 +114,8 @@ class BusViaje extends Model
     public static function listarViajes($buscar = null, $estado = null)
     {
         return self::query()
-            ->with(['vehiculo', 'ruta', 'conductor'])
+            ->with(['vehiculo.modelo.busMarca', 'ruta', 'conductor.persona'])
+            ->withCount('pasajerosRegistrados')
             ->when($buscar, fn ($q) => $q->where(fn ($sub) => $sub
                 ->whereHas('vehiculo', fn ($q2) => $q2->where('placa_vtr', 'like', "%{$buscar}%"))
                 ->orWhereHas('ruta', fn ($q2) => $q2->where('nombre_rtr', 'like', "%{$buscar}%"))))

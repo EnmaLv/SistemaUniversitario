@@ -121,7 +121,7 @@ class HomeController extends Controller
             case 'administracion':
                 if (! $user->tieneRol('paciente')) {
                     $administracionData = ['secciones' => $this->construirResumenAdministracion()];
-                    $visibleModules     = $this->construirModulosVisibles($roleName);
+                    $visibleModules     = $this->construirModulosVisibles($roleName, $user);
                     $ultimaTasa         = \Illuminate\Support\Facades\Cache::remember('home.ultima_tasa', 300, fn () => ExchangeRates::latest()->first());
                 }
                 break;
@@ -427,9 +427,16 @@ class HomeController extends Controller
         return $privilegedRole?->nombre_rol ?? $roles->first()?->nombre_rol;
     }
 
-    protected function construirModulosVisibles(?string $roleName): array
+    protected function construirModulosVisibles(?string $roleName, ?Usuario $user = null): array
     {
-        $rol             = $roleName ? Rol::where('nombre_rol', $roleName)->first() : null;
+        $rol = null;
+        if ($roleName) {
+            if ($user && $user->relationLoaded('roles')) {
+                $rol = $user->roles->firstWhere('nombre_rol', $roleName);
+            } else {
+                $rol = Rol::where('nombre_rol', $roleName)->first();
+            }
+        }
         $menuPermissions = $rol?->menu_permissions ?? [];
         $isAdministrator = $roleName && strtolower($roleName) === 'administrador';
         $isSecretaria    = $roleName && strtolower($roleName) === 'secretaria de bienestar';
@@ -488,22 +495,37 @@ class HomeController extends Controller
     {
         $renovables = collect();
 
-        if (!$user || !$user->per_id) {
+        if (! $user || ! $user->per_id || $jornadasActivas->isEmpty()) {
             return $renovables;
         }
 
-        foreach ($jornadasActivas as $jornada) {
-            $aprobadoAnterior = SolicitudBeca::where('bes_id', $jornada->bes_id)
+        $beneficioIds = $jornadasActivas->pluck('bes_id')->filter()->unique()->values()->all();
+        $jornadaIds = $jornadasActivas->pluck('id_jnb')->filter()->unique()->values()->all();
+
+        $aprobadasPrevias = empty($beneficioIds)
+            ? collect()
+            : SolicitudBeca::where('per_id', $user->per_id)
                 ->where('estado_solicitud_sob', 1)
-                ->where('laa_id', '!=', $jornada->laa_id)
-                ->where('per_id', $user->per_id)
-                ->exists();
+                ->whereIn('bes_id', $beneficioIds)
+                ->get(['bes_id', 'laa_id'])
+                ->groupBy('bes_id');
 
-            $postuladoActual = SolicitudBeca::where('jnb_id', $jornada->id_jnb)
-                ->where('per_id', $user->per_id)
-                ->exists();
+        $postuladasActuales = empty($jornadaIds)
+            ? collect()
+            : SolicitudBeca::where('per_id', $user->per_id)
+                ->whereIn('jnb_id', $jornadaIds)
+                ->pluck('jnb_id')
+                ->flip();
 
-            if ($aprobadoAnterior && !$postuladoActual) {
+        foreach ($jornadasActivas as $jornada) {
+            if ($postuladasActuales->has($jornada->id_jnb)) {
+                continue;
+            }
+
+            $aprobadoAnterior = ($aprobadasPrevias->get($jornada->bes_id) ?? collect())
+                ->contains(fn ($sol) => (int) $sol->laa_id !== (int) $jornada->laa_id);
+
+            if ($aprobadoAnterior) {
                 $renovables->push($jornada);
             }
         }

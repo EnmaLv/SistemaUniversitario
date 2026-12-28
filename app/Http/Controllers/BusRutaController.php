@@ -46,17 +46,21 @@ class BusRutaController extends Controller
         try {
             $ruta = BusRuta::crearRuta($validated);
 
+            $horarios = [];
             foreach ($validated['horarios'] as $item) {
-                $ruta->horarios()->create([
+                $horarios[] = [
                     'hora_salida_hrt' => $item['hora_salida'],
                     'tipo_viaje_hrt'  => $item['tipo_viaje'],
                     'status_id'       => BusRuta::STATUS_ACTIVO,
-                ]);
+                ];
             }
+            $ruta->horarios()->createMany($horarios);
 
+            $paradasSync = [];
             foreach ($validated['paradas'] as $index => $paradaId) {
-                $ruta->paradas()->attach($paradaId, ['orden_rpt' => $index + 1]);
+                $paradasSync[(int) $paradaId] = ['orden_rpt' => $index + 1];
             }
+            $ruta->paradas()->sync($paradasSync);
 
             DB::commit();
             return redirect()
@@ -87,18 +91,21 @@ class BusRutaController extends Controller
             BusRuta::actualizarRuta($busRuta, $validated);
 
             $busRuta->horarios()->delete();
+            $horarios = [];
             foreach ($validated['horarios'] as $item) {
-                $busRuta->horarios()->create([
+                $horarios[] = [
                     'hora_salida_hrt' => $item['hora_salida'],
                     'tipo_viaje_hrt'  => $item['tipo_viaje'],
                     'status_id'       => BusRuta::STATUS_ACTIVO,
-                ]);
+                ];
             }
+            $busRuta->horarios()->createMany($horarios);
 
-            $busRuta->paradas()->detach();
+            $paradasSync = [];
             foreach ($validated['paradas'] as $index => $paradaId) {
-                $busRuta->paradas()->attach($paradaId, ['orden_rpt' => $index + 1]);
+                $paradasSync[(int) $paradaId] = ['orden_rpt' => $index + 1];
             }
+            $busRuta->paradas()->sync($paradasSync);
 
             DB::commit();
             return redirect()

@@ -73,16 +73,19 @@ class SeccionPersonalizada extends Model
             ], 'id_hsp');
 
             if (!empty($data['segmentos_titulos'])) {
-                foreach ($data['segmentos_titulos'] as $index => $titulo) {
-                    DB::table('historia_segmento_personalizado')->insert([
+                $ahora = now();
+                $segmentosInsert = [];
+                foreach (array_values($data['segmentos_titulos']) as $index => $titulo) {
+                    $segmentosInsert[] = [
                         'hsp_id' => $seccionId,
                         'titulo_hsm' => $titulo,
                         'orden_hsm' => $index + 1,
                         'created_id' => $psicologoId,
-                        'created_at' => now(),
+                        'created_at' => $ahora,
                         'updated_at' => null,
-                    ]);
+                    ];
                 }
+                DB::table('historia_segmento_personalizado')->insert($segmentosInsert);
             }
 
             $plantilla = DB::table('seccion_plantilla_historia')

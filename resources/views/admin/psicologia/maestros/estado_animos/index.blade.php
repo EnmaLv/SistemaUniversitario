@@ -75,7 +75,9 @@
                                         default => 'bg-emerald-600',
                                     };
                                     $barWidth = ($estado->valor_esa / 10) * 100;
-                                    $enUso = \App\Models\salud\EstadoAnimo::enUsoUltimaNota($estado->id_esa);
+                                    $enUso = isset($idsEnUso)
+                                        ? in_array((int) $estado->id_esa, $idsEnUso, true)
+                                        : \App\Models\salud\EstadoAnimo::enUsoUltimaNota($estado->id_esa);
                                 @endphp
 
                                 <x-table-row :id="$estado->id_esa">

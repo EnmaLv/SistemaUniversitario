@@ -38,7 +38,7 @@ class AgendaController extends Controller
 
         $data['avances'] = DB::table('avance_sesion')->whereNull('deleted_at')->orderBy('nombre_avs', 'asc')->get();
         $data['estados_animo'] = DB::table('estado_animo')->whereNull('deleted_at')->orderBy('valor_esa', 'asc')->get();
-        $data['prioridades'] = Prioridad::obtenerParaPsicologo($user->id_use);
+        $data['prioridades'] = $data['prioridadesDisponibles'];
 
         return view('admin.psicologia.maestros.agenda.index', $data);
     }
@@ -177,6 +177,7 @@ class AgendaController extends Controller
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+        \App\Models\salud\Notification::olvidarCacheUsuario($pacienteId);
 
         // Correo al paciente
         try {
@@ -313,18 +314,15 @@ class AgendaController extends Controller
         $numSemanas = ($viewType === 'month') ? 4 : 1;
         $semanasInfo = [];
 
-        for ($i = 0; $i < $numSemanas; $i++) {
-            $currentDate = $baseDate->copy()->addWeeks($i);
-            $inicioSemana = $currentDate->copy()->startOfWeek(Carbon::MONDAY)->format('Y-m-d');
-            $finSemana = $currentDate->copy()->endOfWeek(Carbon::SUNDAY)->format('Y-m-d');
+        $inicioGlobal = $baseDate->copy()->startOfWeek(Carbon::MONDAY)->format('Y-m-d');
+        $finGlobal = $baseDate->copy()->addWeeks($numSemanas - 1)->endOfWeek(Carbon::SUNDAY)->format('Y-m-d');
 
-            $citas = Cita::with('paciente')
-                ->where('psicologo_use_id', $psicologoId)
-                ->where('estado_cita_cps', 'confirmada')
-                ->whereBetween('fecha_cps', [$inicioSemana, $finSemana])
-                ->get();
-
-            $citasCalendario = $citas->map(function($cita) {
+        $todasCitas = Cita::with('paciente.persona')
+            ->where('psicologo_use_id', $psicologoId)
+            ->where('estado_cita_cps', 'confirmada')
+            ->whereBetween('fecha_cps', [$inicioGlobal, $finGlobal])
+            ->get()
+            ->map(function ($cita) {
                 $nombres = $cita->paciente->persona->nombres_per ?? $cita->nombres ?? '';
                 $apellidos = $cita->paciente->persona->apellidos_per ?? $cita->apellidos ?? '';
 
@@ -337,6 +335,15 @@ class AgendaController extends Controller
                 $cita->fecha_cps = Carbon::parse($cita->fecha_cps);
                 return $cita;
             });
+
+        for ($i = 0; $i < $numSemanas; $i++) {
+            $currentDate = $baseDate->copy()->addWeeks($i);
+            $inicioSemana = $currentDate->copy()->startOfWeek(Carbon::MONDAY)->startOfDay();
+            $finSemana = $currentDate->copy()->endOfWeek(Carbon::SUNDAY)->endOfDay();
+
+            $citasCalendario = $todasCitas
+                ->filter(fn ($c) => $c->fecha_cps->between($inicioSemana, $finSemana))
+                ->values();
 
             $semanasInfo[] = [
                 'currentDate' => $currentDate,

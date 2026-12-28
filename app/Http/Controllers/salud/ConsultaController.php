@@ -349,7 +349,7 @@ class ConsultaController extends Controller
         return response()->json(
             Enfermedad::where('categoria_efm', Enfermedad::TIPO_FISICA)
                 ->where('status_id', 1)
-                ->where('nombre_efm', 'like', "%{$q}%")
+                ->where('nombre_efm', 'ilike', "%{$q}%")
                 ->orderBy('nombre_efm')
                 ->limit(15)
                 ->get(['id_efm', 'nombre_efm', 'codigo_efm'])
@@ -370,9 +370,9 @@ class ConsultaController extends Controller
         $q = $request->termino();
 
         $personas = Persona::deSedeActiva()->where(function ($query) use ($q) {
-            $query->where('nombres_per', 'like', "%{$q}%")
-                ->orWhere('apellidos_per', 'like', "%{$q}%")
-                ->orWhere('cedula_per', 'like', "%{$q}%");
+            $query->where('nombres_per', 'ilike', "%{$q}%")
+                ->orWhere('apellidos_per', 'ilike', "%{$q}%")
+                ->orWhere('cedula_per', 'ilike', "%{$q}%");
         })
             ->limit(10)
             ->get()

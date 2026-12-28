@@ -116,6 +116,7 @@ class MedicamentoController extends Controller
             );
 
             $productos = Producto::with('precioProducto')->get();
+            $preciosPorProducto = [];
 
             foreach ($productos as $producto) {
                 if (!$producto->precioProducto) {
@@ -131,18 +132,13 @@ class MedicamentoController extends Controller
 
                 $margen = $producto->precioProducto->margen_ppr ?? 0;
 
-                $precioBs = round(
+                $preciosPorProducto[(int) $producto->id_pdt] = round(
                     $precioUSD * (1 + $margen / 100) * $tasa->promedio_tca,
                     2
                 );
-
-                DB::table('producto')
-                    ->where('id_pdt', $producto->id_pdt)
-                    ->update([
-                        'precio_compra_pdt' => $precioBs,
-                        'updated_at'    => now()
-                    ]);
             }
+
+            $this->actualizarPreciosEnLote($preciosPorProducto);
 
             DB::commit();
 
@@ -171,7 +167,8 @@ class MedicamentoController extends Controller
      */
     public function show($id)
     {
-        $medicamento = Producto::with(['categoria', 'unidad', 'presentacion'])->findOrFail($this->buscarMedicamento($id)->id_pdt);
+        $medicamento = $this->buscarMedicamento($id);
+        $medicamento->load(['categoria', 'unidad', 'presentacion']);
 
         return view('admin.salud.maestros.medicamentos.show', compact('medicamento'));
     }
@@ -279,9 +276,9 @@ class MedicamentoController extends Controller
         }
 
         $productos = $query->get();
+        $preciosPorProducto = [];
 
         foreach ($productos as $producto) {
-
             if (!$producto->precioProducto) {
                 continue;
             }
@@ -297,17 +294,43 @@ class MedicamentoController extends Controller
 
             $margen = $producto->precioProducto->margen_ppr ?? 0;
 
-            $precioBs = round(
+            $preciosPorProducto[(int) $producto->id_pdt] = round(
                 $precioUSD * (1 + $margen / 100) * $tasa->promedio_tca,
                 2
             );
-    
-            DB::table('producto')
-                ->where('id_pdt', $producto->id_pdt)
-                ->update([
-                    'precio_compra_pdt' => $precioBs,
-                    'updated_at'    => now()
-                ]);
+        }
+
+        $this->actualizarPreciosEnLote($preciosPorProducto);
+    }
+
+    private function actualizarPreciosEnLote(array $preciosPorProducto): void
+    {
+        if (empty($preciosPorProducto)) {
+            return;
+        }
+
+        $ahora = now()->toDateTimeString();
+
+        foreach (array_chunk($preciosPorProducto, 300, true) as $lote) {
+            $cases = [];
+            $bindings = [];
+            $ids = [];
+
+            foreach ($lote as $id => $precio) {
+                $cases[] = 'WHEN ? THEN ?::numeric';
+                $bindings[] = (int) $id;
+                $bindings[] = (float) $precio;
+                $ids[] = (int) $id;
+            }
+
+            $bindings[] = $ahora;
+            $placeholders = implode(', ', array_fill(0, count($ids), '?'));
+            $bindings = array_merge($bindings, $ids);
+
+            DB::update(
+                'UPDATE producto SET precio_compra_pdt = CASE id_pdt ' . implode(' ', $cases) . " END, updated_at = ? WHERE id_pdt IN ({$placeholders})",
+                $bindings
+            );
         }
     }
 }

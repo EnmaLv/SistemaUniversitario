@@ -367,15 +367,21 @@
                     @endfor
 
                     @php
-                        try {
-                            $adminRol = \App\Models\Rol::where('nombre', 'Administrador')->first();
-                            $systemHasAdmin = $adminRol ? $adminRol->usuarios()->count() > 0 : false;
-                        } catch (\Throwable $e) {
-                            $systemHasAdmin =
-                                \App\Models\Usuario::join('perfil', 'user.id_perfil', '=', 'perfil.id_perfil')
+                        $systemHasAdmin = \Illuminate\Support\Facades\Cache::remember('auth.admin_exists', 60, function () {
+                            try {
+                                return \Illuminate\Support\Facades\DB::table('usuario_rol')
+                                    ->join('rol', 'rol.id_rol', '=', 'usuario_rol.rol_id')
+                                    ->where('rol.nombre_rol', 'Administrador')
+                                    ->whereNull('rol.deleted_at')
+                                    ->where('usuario_rol.status_id', 1)
+                                    ->whereNull('usuario_rol.deleted_at')
+                                    ->exists();
+                            } catch (\Throwable $e) {
+                                return \App\Models\Usuario::join('perfil', 'user.id_perfil', '=', 'perfil.id_perfil')
                                     ->where('perfil.nombre_perfil', 'Administrador')
-                                    ->count() > 0;
-                        }
+                                    ->exists();
+                            }
+                        });
                     @endphp
 
                     <div class="form-group" id="master-key-group"

@@ -221,7 +221,7 @@ class PasswordRecoveryController extends Controller
 
     private function esAdministrador(Usuario $user): bool
     {
-        return $user->roles()->where('nombre_rol', 'Administrador')->exists();
+        return $user->tieneRol('Administrador');
     }
 
     private function preguntas(Usuario $user): array

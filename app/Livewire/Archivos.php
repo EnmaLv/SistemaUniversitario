@@ -122,7 +122,7 @@ class Archivos extends Component
     public function render()
     {
         $archivos = Archivo::latest()
-            ->where('info_estudiantes', 'like', "%{$this->buscar}%")
+            ->where('info_estudiantes', 'ilike', "%{$this->buscar}%")
             ->get();
 
         return view('livewire.archivos', [

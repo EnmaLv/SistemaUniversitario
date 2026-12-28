@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Models\Estado;
 use App\Models\Municipio;
 use App\Models\Localidad;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\Attributes\On;
@@ -42,18 +43,21 @@ class LocalidadIndex extends Component
 
     public function render()
     {
-        $estados = Estado::where('status_id', 1)->get();
+        $estados = Cache::remember('catalogo.estados_activos', 600, function () {
+            return Estado::where('status_id', 1)->orderBy('nombre_esd')->get(['id_esd', 'nombre_esd']);
+        });
 
-        $localidades = Localidad::where('status_id', $this->filtroEstado ? 1 : 2)
+        $localidades = Localidad::with('municipio.estado')
+            ->where('status_id', $this->filtroEstado ? 1 : 2)
             ->when($this->search, function ($query) {
                 // Encapsulamos las búsquedas relacionales para que no rompan el filtro de status superior
                 $query->where(function ($q) {
-                    $q->where('nombre_par', 'like', '%' . $this->search . '%')
+                    $q->where('nombre_par', 'ilike', '%' . $this->search . '%')
                       ->orWhereHas('municipio', function ($subQ) {
-                          $subQ->where('nombre_mun', 'like', '%' . $this->search . '%');
+                          $subQ->where('nombre_mun', 'ilike', '%' . $this->search . '%');
                       })
                       ->orWhereHas('municipio.estado', function ($subQ) {
-                          $subQ->where('nombre_esd', 'like', '%' . $this->search . '%');
+                          $subQ->where('nombre_esd', 'ilike', '%' . $this->search . '%');
                       });
                 });
             })

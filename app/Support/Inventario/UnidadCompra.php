@@ -21,6 +21,9 @@ class UnidadCompra
 
     private const DISPENSACION_CONTABLE = ['pastilla', 'cápsula', 'capsula', 'tableta'];
 
+    /** @var array<int, self> */
+    private static array $cache = [];
+
     public function __construct(
         public readonly int $productoId,
         public readonly string $modo,
@@ -34,37 +37,80 @@ class UnidadCompra
     ) {
     }
 
+    public static function limpiarCache(?int $productoId = null): void
+    {
+        if ($productoId === null) {
+            self::$cache = [];
+            return;
+        }
+
+        unset(self::$cache[$productoId]);
+    }
+
+    /**
+     * Precarga en una sola consulta SQL las unidades de compra para varios productos.
+     *
+     * @param  array<int|string>  $productoIds
+     * @return array<int, self>
+     */
+    public static function precargar(array $productoIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $productoIds), fn ($id) => $id > 0)));
+        $faltantes = array_values(array_filter($ids, fn ($id) => ! isset(self::$cache[$id])));
+
+        if ($faltantes !== []) {
+            $filas = DB::table('producto')
+                ->leftJoin('categoria_producto', 'categoria_producto.id_cap', '=', 'producto.cap_id')
+                ->leftJoin('tipo_producto', 'tipo_producto.id_tpr', '=', 'categoria_producto.tpr_id')
+                ->leftJoin('unidad_medida', 'unidad_medida.id_unm', '=', 'producto.unm_id')
+                ->leftJoin('envase_primario', 'envase_primario.id_enp', '=', 'producto.enp_id')
+                ->whereIn('producto.id_pdt', $faltantes)
+                ->select(
+                    'producto.id_pdt',
+                    'producto.nombre_pdt',
+                    'producto.unm_id',
+                    'producto.enp_id',
+                    'producto.peso_contenido_pdt',
+                    'producto.unidades_presentacion_pdt',
+                    'producto.presentacion_dispensacion_pdt',
+                    'tipo_producto.nombre_tpr',
+                    'unidad_medida.nombre_unm',
+                    'unidad_medida.abreviatura_unm',
+                    'unidad_medida.factor_conversion_unm',
+                    'envase_primario.nombre_enp'
+                )
+                ->get();
+
+            foreach ($filas as $fila) {
+                self::$cache[(int) $fila->id_pdt] = static::desdeFila($fila);
+            }
+        }
+
+        $resultado = [];
+        foreach ($ids as $id) {
+            if (isset(self::$cache[$id])) {
+                $resultado[$id] = self::$cache[$id];
+            }
+        }
+
+        return $resultado;
+    }
+
     public static function de(Producto|int $producto): self
     {
         $id = $producto instanceof Producto ? (int) $producto->id_pdt : $producto;
 
-        $fila = DB::table('producto')
-            ->leftJoin('categoria_producto', 'categoria_producto.id_cap', '=', 'producto.cap_id')
-            ->leftJoin('tipo_producto', 'tipo_producto.id_tpr', '=', 'categoria_producto.tpr_id')
-            ->leftJoin('unidad_medida', 'unidad_medida.id_unm', '=', 'producto.unm_id')
-            ->leftJoin('envase_primario', 'envase_primario.id_enp', '=', 'producto.enp_id')
-            ->where('producto.id_pdt', $id)
-            ->select(
-                'producto.id_pdt',
-                'producto.nombre_pdt',
-                'producto.unm_id',
-                'producto.enp_id',
-                'producto.peso_contenido_pdt',
-                'producto.unidades_presentacion_pdt',
-                'producto.presentacion_dispensacion_pdt',
-                'tipo_producto.nombre_tpr',
-                'unidad_medida.nombre_unm',
-                'unidad_medida.abreviatura_unm',
-                'unidad_medida.factor_conversion_unm',
-                'envase_primario.nombre_enp'
-            )
-            ->first();
+        if (isset(self::$cache[$id])) {
+            return self::$cache[$id];
+        }
 
-        if (! $fila) {
+        $cargados = static::precargar([$id]);
+
+        if (! isset($cargados[$id])) {
             throw new InvalidArgumentException('El producto elegido no existe.');
         }
 
-        return static::desdeFila($fila);
+        return $cargados[$id];
     }
 
     public static function desdeFila(object $fila): self

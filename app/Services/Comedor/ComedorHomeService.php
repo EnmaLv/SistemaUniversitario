@@ -10,6 +10,7 @@ use App\Models\Receta;
 use App\Models\RecetaIngrediente;
 use App\Models\SobranteComedor;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class ComedorHomeService
@@ -70,7 +71,9 @@ class ComedorHomeService
      */
     protected function pnfsDisponibles()
     {
-        return DB::table('programa')->orderBy('nombre_prg')->get(['id_prg', 'nombre_prg']);
+        return Cache::remember('comedor.pnfs_disponibles', 600, function () {
+            return DB::table('programa')->orderBy('nombre_prg')->get(['id_prg', 'nombre_prg']);
+        });
     }
 
     /**
@@ -106,9 +109,17 @@ class ComedorHomeService
         $totalPorciones = (float) DetalleRegistroDiario::whereBetween('fecha_drc', [$fechaInicio, $fechaFin])
             ->sum('cantidad_servida_drc');
 
-        // ── Sobrantes ──
-        $sobrantes       = SobranteComedor::whereBetween('fecha_sbc', [$fechaInicio, $fechaFin])->get();
-        $totalSobrantes  = (float) $sobrantes->sum('cantidad_sobrante_sbc');
+        // ── Sobrantes (agregado en SQL) ──
+        $sobrantesAgrupados = SobranteComedor::whereBetween('fecha_sbc', [$fechaInicio, $fechaFin])
+            ->selectRaw("COALESCE(NULLIF(TRIM(motivo_sbc), ''), 'Sin motivo') AS motivo, COALESCE(SUM(cantidad_sobrante_sbc), 0) AS total")
+            ->groupByRaw("COALESCE(NULLIF(TRIM(motivo_sbc), ''), 'Sin motivo')")
+            ->orderByDesc('total')
+            ->get();
+
+        $totalSobrantes = (float) $sobrantesAgrupados->sum('total');
+        $sobrantesMotivos = $sobrantesAgrupados
+            ->mapWithKeys(fn ($s) => [$s->motivo => (float) $s->total])
+            ->toArray();
 
         // ── Recetas ──
         $totalRecetas = Receta::where('status_id', Receta::STATUS_ACTIVO)->count();
@@ -141,16 +152,17 @@ class ComedorHomeService
         // ── Top ingredientes (productos del comedor) por gramos usados en recetas ──
         $topProductos = [];
         if (!empty($productosIds)) {
-            $topProductos = RecetaIngrediente::whereIn('pdt_id', $productosIds)
-                ->where('status_id', RecetaIngrediente::STATUS_ACTIVO)
-                ->select('pdt_id', DB::raw('SUM(cantidad_convertida_rci) as total_gramos'))
-                ->groupBy('pdt_id')
+            $topProductos = RecetaIngrediente::query()
+                ->join('producto as p', 'p.id_pdt', '=', 'receta_ingrediente.pdt_id')
+                ->whereIn('receta_ingrediente.pdt_id', $productosIds)
+                ->where('receta_ingrediente.status_id', RecetaIngrediente::STATUS_ACTIVO)
+                ->select('receta_ingrediente.pdt_id', 'p.nombre_pdt', DB::raw('SUM(receta_ingrediente.cantidad_convertida_rci) as total_gramos'))
+                ->groupBy('receta_ingrediente.pdt_id', 'p.nombre_pdt')
                 ->orderByDesc('total_gramos')
                 ->take(8)
-                ->with('producto:id_pdt,nombre_pdt')
                 ->get()
                 ->mapWithKeys(function ($item) {
-                    $nombre = $item->producto->nombre_pdt ?? ('Producto #' . $item->pdt_id);
+                    $nombre = $item->nombre_pdt ?? ('Producto #' . $item->pdt_id);
                     return [$nombre => (float) $item->total_gramos];
                 })
                 ->toArray();
@@ -158,6 +170,7 @@ class ComedorHomeService
 
         // ── Top recetas por número de ingredientes ──
         $topRecetas = Receta::where('status_id', Receta::STATUS_ACTIVO)
+            ->select(['id_rct', 'nombre_rct'])
             ->withCount('recetaIngredientes')
             ->orderByDesc('receta_ingredientes_count')
             ->take(8)
@@ -254,13 +267,7 @@ class ComedorHomeService
         $resumen['flujo_semanal']   = $semanaBloques;
         $resumen['hora_pico']       = !empty($horasBloques) ? array_key_first($horasBloques) : 'N/A';
 
-        // Sobrantes por motivo
-        $sobrantesMotivos = [];
-        foreach ($sobrantes as $s) {
-            $motivo = $s->motivo_sbc ?: 'Sin motivo';
-            $sobrantesMotivos[$motivo] = ($sobrantesMotivos[$motivo] ?? 0) + (float) $s->cantidad_sobrante_sbc;
-        }
-        arsort($sobrantesMotivos);
+        // Sobrantes por motivo (precalculado en SQL)
         $resumen['sobrantes_por_motivo'] = $sobrantesMotivos;
 
         // Comparativa vs período anterior

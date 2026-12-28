@@ -10,6 +10,7 @@ use App\Support\Auditoria\CambiosPermisos;
 use App\Support\Permisos\CatalogoPermisos;
 use App\Support\Permisos\VersionPermisos;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -28,8 +29,8 @@ class RolesController extends Controller
         $query = Rol::query()->withCount('permisos');
         if ($search = $request->get('q')) {
             $query->where(function ($q) use ($search) {
-                $q->where('nombre_rol', 'like', "%{$search}%")
-                    ->orWhere('descripcion_rol', 'like', "%{$search}%");
+                $q->where('nombre_rol', 'ilike', "%{$search}%")
+                    ->orWhere('descripcion_rol', 'ilike', "%{$search}%");
             });
         }
         $roles = $query->orderBy('id_rol', 'desc')->paginate(10)->withQueryString();
@@ -38,7 +39,7 @@ class RolesController extends Controller
 
     public function create()
     {
-        $modulos = Modulo::where('status_id', 1)->orderBy('nombre_mod')->get();
+        $modulos = Cache::remember('ui.modulos_activos', 600, fn () => Modulo::where('status_id', 1)->orderBy('nombre_mod')->get(['id_mod', 'key_mod', 'nombre_mod']));
         $grupos  = CatalogoPermisos::agrupado();
 
         return view('admin.configuracion.roles.create', compact('modulos', 'grupos'));
@@ -63,6 +64,7 @@ class RolesController extends Controller
             CambiosPermisos::rol($rol, 'rol_permisos_asignados', $sincPermisos, $sincModulos);
         });
 
+        Cache::forget('catalogo.roles_lista');
         VersionPermisos::invalidar();
 
         return redirect()->route('admin.configuracion.roles.index')->with('success', 'Rol creado Exitosamente');
@@ -71,7 +73,7 @@ class RolesController extends Controller
     public function edit($id)
     {
         $rol         = Rol::with(['modulos', 'permisos'])->findOrFail($id);
-        $modulos     = Modulo::where('status_id', 1)->orderBy('nombre_mod')->get();
+        $modulos     = Cache::remember('ui.modulos_activos', 600, fn () => Modulo::where('status_id', 1)->orderBy('nombre_mod')->get(['id_mod', 'key_mod', 'nombre_mod']));
         $grupos      = CatalogoPermisos::agrupado();
         $isProtected = $this->esProtegido($rol);
 
@@ -98,11 +100,12 @@ class RolesController extends Controller
             ]);
 
             $sincModulos  = $rol->modulos()->sync($data['modulos'] ?? []);
-            $sincPermisos = $rol->permisos()->sync($rol->esSuperAdmin() ? Permiso::pluck('id')->all() : ($data['permisos'] ?? []));
+            $sincPermisos = $rol->permisos()->sync($rol->esSuperAdmin() ? Permiso::pluck('id_pmi')->all() : ($data['permisos'] ?? []));
 
             CambiosPermisos::rol($rol, 'rol_permisos_actualizados', $sincPermisos, $sincModulos);
         });
 
+        Cache::forget('catalogo.roles_lista');
         VersionPermisos::invalidar();
 
         return redirect()
@@ -120,9 +123,8 @@ class RolesController extends Controller
                 ->withErrors(['delete' => 'El rol ' . $rol->nombre_rol . ' está protegido y no puede eliminarse.']);
         }
 
-        if (Rol::tieneUsuarios($id)) {
-            $cantidad = Rol::contarUsuarios($id);
-
+        $cantidad = Rol::contarUsuarios($id);
+        if ($cantidad > 0) {
             return redirect()
                 ->route('admin.configuracion.roles.index')
                 ->with('error', "No se puede eliminar el rol porque tiene {$cantidad} usuario(s) asociado(s).")
@@ -140,6 +142,7 @@ class RolesController extends Controller
             CambiosPermisos::rol($rol, 'rol_permisos_retirados', ['detached' => $permisos], ['detached' => $modulos]);
         });
 
+        Cache::forget('catalogo.roles_lista');
         VersionPermisos::invalidar();
 
         return redirect()

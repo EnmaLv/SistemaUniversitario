@@ -21,8 +21,11 @@ class SincronizadorPermisos
         $permisosNew  = 0;
 
         DB::transaction(function () use ($catalogo, $rutas, &$creadas, &$permisosNew) {
+            $vistasExistentes = Vista::withTrashed()->get()->keyBy('key_vis');
+            $permisosExistentes = Permiso::withTrashed()->get()->keyBy(fn ($p) => $p->vis_id . ':' . $p->accion_pmi);
+
             foreach ($catalogo as $clave => $datos) {
-                $vista = Vista::firstOrNew(['key_vis' => $clave]);
+                $vista = $vistasExistentes->get($clave) ?? new Vista(['key_vis' => $clave]);
 
                 if (! $vista->exists) {
                     $creadas++;
@@ -33,10 +36,13 @@ class SincronizadorPermisos
                 if ($datos['modulo_id'] !== null || ! $vista->exists) {
                     $vista->mod_id = $datos['modulo_id'];
                 }
-                $vista->save();
+                if (! $vista->exists || $vista->isDirty()) {
+                    $vista->save();
+                }
 
                 foreach (static::accionesDeVista($clave, $rutas) as $accion) {
-                    $permiso = Permiso::firstOrNew([
+                    $llavePermiso = $vista->id_vis . ':' . $accion;
+                    $permiso = $permisosExistentes->get($llavePermiso) ?? new Permiso([
                         'vis_id'     => $vista->id_vis,
                         'accion_pmi' => $accion,
                     ]);
@@ -48,7 +54,9 @@ class SincronizadorPermisos
                     $permiso->nombre_pmi   = "{$clave}.{$accion}";
                     $permiso->etiqueta_pmi = ResolutorAccion::etiqueta($accion) . ' · ' . $vista->nombre_vis;
                     $permiso->mod_id       = $vista->mod_id;
-                    $permiso->save();
+                    if (! $permiso->exists || $permiso->isDirty()) {
+                        $permiso->save();
+                    }
                 }
             }
 
@@ -68,10 +76,16 @@ class SincronizadorPermisos
         }
 
         $superAdmins = array_map('mb_strtolower', config('permisos.roles_superadmin', []));
+        if (empty($superAdmins)) {
+            return;
+        }
 
-        Rol::all()
-            ->filter(fn ($rol) => in_array(mb_strtolower($rol->nombre_rol ?? ''), $superAdmins, true)
-                || in_array(mb_strtolower($rol->slug_rol ?? ''), $superAdmins, true))
+        Rol::query()
+            ->where(function ($q) use ($superAdmins) {
+                $q->whereIn(DB::raw('LOWER(nombre_rol)'), $superAdmins)
+                    ->orWhereIn(DB::raw('LOWER(slug_rol)'), $superAdmins);
+            })
+            ->get()
             ->each(fn ($rol) => $rol->permisos()->syncWithoutDetaching($todos));
     }
 

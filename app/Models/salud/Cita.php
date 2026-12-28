@@ -106,9 +106,9 @@ class Cita extends Model
         }
     }
 
-    public static function rangoVentanaAgenda(): array
+    public static function rangoVentanaAgenda(?object $lapso = null): array
     {
-        $lapso = self::lapsoActivo();
+        $lapso = $lapso ?? self::lapsoActivo();
         $hoy = Carbon::today();
 
         if ($lapso && !empty($lapso->fecha_inicio_laa) && !empty($lapso->fecha_fin_laa)) {
@@ -231,6 +231,7 @@ class Cita extends Model
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+            Notification::olvidarCacheUsuario($userId);
         } catch (\Throwable $e) {
             report($e);
         }
@@ -292,7 +293,7 @@ class Cita extends Model
 
     public static function obtenerEstadisticas($psicologoId, $fechaInicio, $fechaFin, $estado = null, $avanceId = null, $estadoAnimoId = null, $prioridad = null, $perfilAcademico = null, $pnf = null, bool $todosLosPsicologos = false)
     {
-        $query = self::with('paciente');
+        $query = self::with(['paciente.persona.perfil', 'paciente.persona.personaPnf.pnf']);
 
         if (!$todosLosPsicologos) {
             $query->where('psicologo_use_id', $psicologoId);
@@ -753,38 +754,36 @@ class Cita extends Model
 
     public static function evaluarPrioridadBasePaciente($userId)
     {
-        $paciente = Usuario::find($userId);
-        $resetAt = $paciente ? $paciente->infracciones_reset_at_use : null;
+        $resetAt = Usuario::where('id_use', $userId)->value('infracciones_reset_at_use');
 
-        $queryCancelaciones = self::porPaciente($userId)
-            ->where('estado_cita_cps', 'cancelada')
-            ->where('cancelado_por_cps', 'paciente');
+        $conteos = self::porPaciente($userId)
+            ->when($resetAt, fn ($q) => $q->where('updated_at', '>', $resetAt))
+            ->selectRaw("
+                COUNT(*) FILTER (WHERE estado_cita_cps = 'cancelada' AND cancelado_por_cps = 'paciente') AS cancelaciones,
+                COUNT(*) FILTER (WHERE estado_cita_cps = 'no_asistio') AS no_asistencias
+            ")
+            ->first();
 
-        if ($resetAt) $queryCancelaciones->where('updated_at', '>', $resetAt);
-        $cancelacionesPaciente = $queryCancelaciones->count();
+        $totalInfracciones = (int) ($conteos->cancelaciones ?? 0) + (int) ($conteos->no_asistencias ?? 0);
 
-        $queryNoAsistencias = self::porPaciente($userId)->where('estado_cita_cps', 'no_asistio');
-        if ($resetAt) $queryNoAsistencias->where('updated_at', '>', $resetAt);
-        $noAsistencias = $queryNoAsistencias->count();
-
-        return (($cancelacionesPaciente + $noAsistencias) >= 3) ? 'baja' : 'media';
+        return ($totalInfracciones >= 3) ? 'baja' : 'media';
     }
 
     public static function verificarUmbralInfraccionesPaciente($userId, $psicologoId = null)
     {
         $resetAt = Usuario::where('id_use', $userId)->value('infracciones_reset_at_use');
 
-        $queryCancelaciones = self::porPaciente($userId)
-            ->where('estado_cita_cps', 'cancelada')
-            ->where('cancelado_por_cps', 'paciente');
-        if ($resetAt) $queryCancelaciones->where('updated_at', '>', $resetAt);
-        $cancelacionesPaciente = $queryCancelaciones->count();
+        $conteos = self::porPaciente($userId)
+            ->when($resetAt, fn ($q) => $q->where('updated_at', '>', $resetAt))
+            ->selectRaw("
+                COUNT(*) FILTER (WHERE estado_cita_cps = 'cancelada' AND cancelado_por_cps = 'paciente') AS cancelaciones,
+                COUNT(*) FILTER (WHERE estado_cita_cps = 'no_asistio') AS no_asistencias
+            ")
+            ->first();
 
-        $queryNoAsistencias = self::porPaciente($userId)->where('estado_cita_cps', 'no_asistio');
-        if ($resetAt) $queryNoAsistencias->where('updated_at', '>', $resetAt);
-        $noAsistencias = $queryNoAsistencias->count();
+        $totalInfracciones = (int) ($conteos->cancelaciones ?? 0) + (int) ($conteos->no_asistencias ?? 0);
 
-        if (($cancelacionesPaciente + $noAsistencias) == 3) {
+        if ($totalInfracciones == 3) {
             self::notificarUsuario($userId, new \App\Notifications\PenalizacionPacienteNotification());
 
             if ($psicologoId) {
@@ -818,10 +817,15 @@ class Cita extends Model
             return;
         }
 
-        $rechazos = self::porPaciente($userId)->porPsicologo($psicologoId)->where('estado_cita_cps', 'rechazada')->count();
-        $cancelaciones = self::porPaciente($userId)->porPsicologo($psicologoId)->where('estado_cita_cps', 'cancelada')->where('cancelado_por_cps', 'psicologo')->count();
+        $conteos = self::porPaciente($userId)
+            ->porPsicologo($psicologoId)
+            ->selectRaw("
+                COUNT(*) FILTER (WHERE estado_cita_cps = 'rechazada') AS rechazos,
+                COUNT(*) FILTER (WHERE estado_cita_cps = 'cancelada' AND cancelado_por_cps = 'psicologo') AS cancelaciones
+            ")
+            ->first();
 
-        if (($rechazos + $cancelaciones) == 3) {
+        if (((int) ($conteos->rechazos ?? 0) + (int) ($conteos->cancelaciones ?? 0)) == 3) {
             $ultimaCita = self::porPaciente($userId)->porPsicologo($psicologoId)->latest('updated_at')->first();
             if ($ultimaCita) {
                 $citaModel = self::instanciarParaNotificacion($ultimaCita->id_cps);
@@ -1511,23 +1515,23 @@ class Cita extends Model
         }
     }
 
-    public static function obtenerPendientes($psicologoId, $prioridadFilter = null, $q = null, $perPage = 15)
+    public static function obtenerPendientes($psicologoId, $prioridadFilter = null, $q = null, $perPage = 15, $prioridadesPreload = null, ?array $confirmedPatientIds = null)
     {
         if (!$psicologoId) {
             return new \Illuminate\Pagination\LengthAwarePaginator([], 0, $perPage);
         }
 
-        $prioridades = Prioridad::obtenerParaPsicologo($psicologoId);
+        $prioridades = $prioridadesPreload ?? Prioridad::obtenerParaPsicologo($psicologoId);
         $validPrioridades = $prioridades->pluck('nombre_pat')->toArray();
         $orderedPrioridades = $prioridades->sortByDesc('nivel_gravedad_pat')->pluck('nombre_pat')->toArray();
 
-        $confirmedPatientIds = self::porPsicologo($psicologoId)
+        $confirmedPatientIds = $confirmedPatientIds ?? self::porPsicologo($psicologoId)
             ->confirmadas()
+            ->distinct()
             ->pluck('paciente_use_id')
-            ->unique()
             ->all();
 
-        $query = self::with('paciente')
+        $query = self::with('paciente.persona')
             ->porPsicologo($psicologoId)
             ->pendientes();
 
@@ -1587,7 +1591,7 @@ class Cita extends Model
 
     public static function obtenerHistorialPaciente($userId, $cantidad = 12, $startDate = null, $endDate = null, $prioridad = null)
     {
-        $query = self::with('psicologo')
+        $query = self::with('psicologo.persona')
             ->porPaciente($userId)
             ->whereIn('estado_cita_cps', ['realizada', 'no_asistio', 'cancelada', 'rechazada']);
 
@@ -1627,7 +1631,7 @@ class Cita extends Model
 
     public static function obtenerHistorial($psicologoId, $cantidad = 12, $startDate = null, $endDate = null, $estado = null, $avanceId = null, $estadoAnimoId = null, $prioridad = null, $tipoFiltroFecha = 'rango')
     {
-        $query = self::with('paciente')->porPsicologo($psicologoId);
+        $query = self::with('paciente.persona')->porPsicologo($psicologoId);
 
         if (!empty($startDate) || !empty($endDate)) {
             if ($tipoFiltroFecha === 'primera_cita' || $tipoFiltroFecha === 'ultima_cita') {
@@ -1743,11 +1747,22 @@ class Cita extends Model
             }
         })->count();
 
-        $inasistenciasCount = self::porPaciente($pacienteId)->porPsicologo($psicologoId)->where('estado_cita_cps', 'no_asistio')->count();
-        $pacienteCancelPreCount = self::porPaciente($pacienteId)->porPsicologo($psicologoId)->where('estado_cita_cps', 'cancelada')->where('cancelado_por_cps', 'paciente')->whereNull('confirmado_en_cps')->count();
-        $pacienteCancelPostCount = self::porPaciente($pacienteId)->porPsicologo($psicologoId)->where('estado_cita_cps', 'cancelada')->where('cancelado_por_cps', 'paciente')->whereNotNull('confirmado_en_cps')->count();
-        $psicologoCancelCount = self::porPaciente($pacienteId)->porPsicologo($psicologoId)->where('estado_cita_cps', 'cancelada')->where('cancelado_por_cps', 'psicologo')->count();
-        $rechazadasCount = self::porPaciente($pacienteId)->porPsicologo($psicologoId)->where('estado_cita_cps', 'rechazada')->count();
+        $conteos = self::porPaciente($pacienteId)
+            ->porPsicologo($psicologoId)
+            ->selectRaw("
+                COUNT(*) FILTER (WHERE estado_cita_cps = 'no_asistio') AS inasistencias,
+                COUNT(*) FILTER (WHERE estado_cita_cps = 'cancelada' AND cancelado_por_cps = 'paciente' AND confirmado_en_cps IS NULL) AS paciente_cancel_pre,
+                COUNT(*) FILTER (WHERE estado_cita_cps = 'cancelada' AND cancelado_por_cps = 'paciente' AND confirmado_en_cps IS NOT NULL) AS paciente_cancel_post,
+                COUNT(*) FILTER (WHERE estado_cita_cps = 'cancelada' AND cancelado_por_cps = 'psicologo') AS psicologo_cancel,
+                COUNT(*) FILTER (WHERE estado_cita_cps = 'rechazada') AS rechazadas
+            ")
+            ->first();
+
+        $inasistenciasCount = (int) ($conteos->inasistencias ?? 0);
+        $pacienteCancelPreCount = (int) ($conteos->paciente_cancel_pre ?? 0);
+        $pacienteCancelPostCount = (int) ($conteos->paciente_cancel_post ?? 0);
+        $psicologoCancelCount = (int) ($conteos->psicologo_cancel ?? 0);
+        $rechazadasCount = (int) ($conteos->rechazadas ?? 0);
 
         return [
             'realizadas' => $realizadasCount,
@@ -1770,7 +1785,33 @@ class Cita extends Model
             ->orderBy('hora_cps', 'desc')
             ->paginate(10);
 
-        $paginator->getCollection()->transform(function ($item) use ($pacienteId, $psicologoId) {
+        $sessionNumberMap = [];
+        if ($paginator->getCollection()->isNotEmpty()) {
+            $todasRealizadas = self::porPaciente($pacienteId)
+                ->porPsicologo($psicologoId)
+                ->realizadas()
+                ->where('status_id', 1)
+                ->orderBy('fecha_cps', 'asc')
+                ->orderBy('hora_cps', 'asc')
+                ->get(['id_cps', 'motivo_cps']);
+
+            $numero = 0;
+            foreach ($todasRealizadas as $c) {
+                $motivoDec = $c->motivo_cps;
+                try {
+                    if ($motivoDec && strlen($motivoDec) > 40 && !str_contains($motivoDec, ' ')) {
+                        $motivoDec = Crypt::decryptString($motivoDec);
+                    }
+                } catch (\Exception $e) {
+                }
+                if ($motivoDec !== 'Nota de Evolución (Manual)') {
+                    $numero++;
+                    $sessionNumberMap[$c->id_cps] = $numero;
+                }
+            }
+        }
+
+        $paginator->getCollection()->transform(function ($item) use ($sessionNumberMap) {
             $item->fecha_cps = $item->fecha_cps ? Carbon::parse($item->fecha_cps) : null;
             $item = self::desencriptarItem($item);
 
@@ -1799,25 +1840,7 @@ class Cita extends Model
                 $item->is_manual = false;
                 $item->display_title = $item->motivo_cps ?? 'Consulta General';
 
-                $item->session_number = self::porPaciente($pacienteId)
-                    ->porPsicologo($psicologoId)
-                    ->realizadas()
-                    ->where('status_id', 1)
-                    ->where(function ($q) use ($item) {
-                        $q->where('fecha_cps', '<', $item->fecha_cps->format('Y-m-d'))
-                            ->orWhere(function ($q2) use ($item) {
-                                $q2->where('fecha_cps', $item->fecha_cps->format('Y-m-d'))
-                                    ->where('hora_cps', '<=', $item->hora_cps);
-                            });
-                    })
-                    ->get(['id_cps', 'motivo_cps'])
-                    ->filter(function ($c) {
-                        try {
-                            return Crypt::decryptString($c->motivo_cps) !== 'Nota de Evolución (Manual)';
-                        } catch (\Exception $e) {
-                            return true;
-                        }
-                    })->count();
+                $item->session_number = $sessionNumberMap[$item->id_cps] ?? 0;
             }
 
             return $item;
@@ -1843,7 +1866,7 @@ class Cita extends Model
 
     public static function obtenerCitasPorRango($psicologoId, $inicio, $fin)
     {
-        return self::with('paciente')
+        return self::with('paciente.persona')
             ->porPsicologo($psicologoId)
             ->whereBetween('fecha_cps', [$inicio, $fin])
             ->orderBy('fecha_cps')
@@ -1884,7 +1907,7 @@ class Cita extends Model
 
     public static function obtenerCitasAsignadas($psicologoId)
     {
-        return self::with('paciente')
+        return self::with('paciente.persona')
             ->porPsicologo($psicologoId)
             ->confirmadas()
             ->get()
@@ -1907,7 +1930,7 @@ class Cita extends Model
 
     public static function obtenerCitasPorFecha($psicologoId, $fecha)
     {
-        return self::with('paciente')
+        return self::with('paciente.persona')
             ->porPsicologo($psicologoId)
             ->whereDate('fecha_cps', $fecha)
             ->get()
@@ -2017,17 +2040,19 @@ class Cita extends Model
             $citasCalendario = self::obtenerHistorial($psicologoId, 12, $startDate, $endDate, $estado, $avanceId, $estadoAnimoId, $prioridadHistorial, $tipoFiltroFecha);
         }
 
+        $prioridadesDisponibles = $psicologoId ? Prioridad::obtenerParaPsicologo($psicologoId) : collect();
+        $citasAsignadas = $psicologoId ? self::obtenerCitasAsignadas($psicologoId) : collect();
+        $confirmedPatientIds = $citasAsignadas->pluck('paciente_use_id')->unique()->values()->all();
+
         $prioridadFilter = trim((string) $request->input('prioridad'));
         $q = trim((string) $request->input('q'));
-        $citasPendientes = self::obtenerPendientes($psicologoId, $prioridadFilter, $q);
+        $citasPendientes = self::obtenerPendientes($psicologoId, $prioridadFilter, $q, 15, $prioridadesDisponibles, $confirmedPatientIds);
 
         $grupoActivo = $psicologoId ? GrupoHorario::obtenerActivoPorPsicologo($psicologoId) : null;
         $horarios = $grupoActivo ? Horario::obtenerPorGrupo($grupoActivo->id_gha) : collect();
 
-        $citasAsignadas = $psicologoId ? self::obtenerCitasAsignadas($psicologoId) : collect();
-        $prioridadesDisponibles = $psicologoId ? Prioridad::obtenerParaPsicologo($psicologoId) : collect();
         $lapsoActivo = self::lapsoActivo();
-        $ventanaAgenda = self::rangoVentanaAgenda();
+        $ventanaAgenda = self::rangoVentanaAgenda($lapsoActivo);
         $posposicionesPendientes = $psicologoId
             ? self::with(['paciente.persona'])
                 ->porPsicologo($psicologoId)
@@ -2083,7 +2108,7 @@ class Cita extends Model
 
     public static function obtenerCitasConfirmadasHoyPorPsicologo($psicologoId, $limit = 3)
     {
-        return self::with('paciente')
+        return self::with('paciente.persona')
             ->porPsicologo($psicologoId)
             ->confirmadas()
             ->whereDate('fecha_cps', Carbon::today())
@@ -2310,7 +2335,7 @@ class Cita extends Model
 
     public static function obtenerUltimasCitasConfirmadasPsicologo($psicologoId, $limit = 5)
     {
-        return self::with('paciente')
+        return self::with('paciente.persona')
             ->porPsicologo($psicologoId)
             ->confirmadas()
             ->latest('updated_at')
@@ -2342,19 +2367,23 @@ class Cita extends Model
 
     public static function obtenerTendenciaSemanalCitasPsicologo($psicologoId, $semanas = 4)
     {
+        $inicioTotal = Carbon::now()->subWeeks($semanas - 1)->startOfWeek();
+        $finTotal = Carbon::now()->endOfWeek();
+
+        $countsByWeek = self::porPsicologo($psicologoId)
+            ->realizadas()
+            ->whereBetween('fecha_cps', [$inicioTotal->toDateString(), $finTotal->toDateString()])
+            ->selectRaw("TO_CHAR(DATE_TRUNC('week', fecha_cps), 'YYYY-MM-DD') as semana_inicio, COUNT(*) as total")
+            ->groupByRaw("DATE_TRUNC('week', fecha_cps)")
+            ->pluck('total', 'semana_inicio');
+
         $tendencia = [];
         for ($i = $semanas - 1; $i >= 0; $i--) {
             $inicioSemana = Carbon::now()->subWeeks($i)->startOfWeek();
-            $finSemana = Carbon::now()->subWeeks($i)->endOfWeek();
-
-            $total = self::porPsicologo($psicologoId)
-                ->realizadas()
-                ->whereBetween('fecha_cps', [$inicioSemana->toDateString(), $finSemana->toDateString()])
-                ->count();
 
             $tendencia[] = [
                 'semana' => 'Sem ' . $inicioSemana->weekOfYear,
-                'total' => $total
+                'total' => (int) ($countsByWeek[$inicioSemana->toDateString()] ?? 0),
             ];
         }
         return collect($tendencia);
@@ -2362,7 +2391,7 @@ class Cita extends Model
 
     public static function obtenerCitasPendientesAntiguasPsicologo($psicologoId, $limit = 5)
     {
-        return self::with('paciente')
+        return self::with('paciente.persona')
             ->porPsicologo($psicologoId)
             ->pendientes()
             ->oldest('created_at')

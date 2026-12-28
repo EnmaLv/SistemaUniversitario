@@ -47,7 +47,8 @@ class CitaController extends Controller
             $citas = Cita::obtenerPorPaciente($user->id_use);
             $prioridades = Prioridad::obtenerParaPsicologo();
             $lapsoActivo = Cita::lapsoActivo();
-            $ventanaAgenda = Cita::rangoVentanaAgenda();
+            $ventanaAgenda = Cita::rangoVentanaAgenda($lapsoActivo);
+            \App\Models\salud\Notification::olvidarCacheUsuario($user->id_use);
 
             return view('admin.psicologia.maestros.citas.index', compact('citas', 'prioridades', 'lapsoActivo', 'ventanaAgenda'));
         }
@@ -64,7 +65,7 @@ class CitaController extends Controller
         $tieneCitaPendiente = Cita::tieneCitaActiva($user->id_use);
         $psicologos = $tieneCitaPendiente ? collect() : $user->obtenerPsicologosDisponibles();
         $lapsoActivo = Cita::lapsoActivo();
-        $ventanaAgenda = Cita::rangoVentanaAgenda();
+        $ventanaAgenda = Cita::rangoVentanaAgenda($lapsoActivo);
 
         return view('admin.psicologia.maestros.citas.create', compact('psicologos', 'tieneCitaPendiente', 'lapsoActivo', 'ventanaAgenda'));
     }
@@ -496,7 +497,7 @@ class CitaController extends Controller
 
     public function updatePriority(Request $request, $citaId)
     {
-        $cita = Cita::obtenerDetalle($citaId);
+        $cita = Cita::find($citaId);
         abort_if(!$cita, 404);
 
         /** @var Usuario $user */
@@ -606,11 +607,7 @@ class CitaController extends Controller
             $validated = $validator->validated();
 
             if (isset($validated['campos_dinamicos'])) {
-                foreach ($validated['campos_dinamicos'] as $campoId => $contenido) {
-                    if (!empty(trim($contenido))) {
-                        CitaNotaEvolucion::guardarCampo($cita->id_cps, $campoId, trim($contenido));
-                    }
-                }
+                CitaNotaEvolucion::guardarCampos($cita->id_cps, $validated['campos_dinamicos']);
                 unset($validated['campos_dinamicos']);
             }
 
@@ -676,7 +673,7 @@ class CitaController extends Controller
 
     public function reject($citaId)
     {
-        $cita = Cita::obtenerDetalle($citaId);
+        $cita = Cita::find($citaId);
         abort_if(!$cita, 404);
 
         /** @var Usuario $user */
@@ -697,7 +694,7 @@ class CitaController extends Controller
 
     public function cancel(Request $request, $citaId)
     {
-        $cita = Cita::obtenerDetalle($citaId);
+        $cita = Cita::find($citaId);
         abort_if(!$cita, 404);
 
         /** @var Usuario $user */
@@ -728,7 +725,7 @@ class CitaController extends Controller
 
     public function solicitarPosponer(Request $request, $citaId)
     {
-        $cita = Cita::obtenerDetalle($citaId);
+        $cita = Cita::find($citaId);
         abort_if(!$cita, 404);
 
         /** @var Usuario $user */
@@ -761,7 +758,7 @@ class CitaController extends Controller
 
     public function resolverPosponer(Request $request, $citaId)
     {
-        $cita = Cita::obtenerDetalle($citaId);
+        $cita = Cita::find($citaId);
         abort_if(!$cita, 404);
 
         /** @var Usuario $user */
@@ -796,7 +793,7 @@ class CitaController extends Controller
 
     public function cancelConfirmedByPsicologo(Request $request, $citaId)
     {
-        $cita = Cita::obtenerDetalle($citaId);
+        $cita = Cita::find($citaId);
         abort_if(!$cita, 404);
 
         /** @var Usuario $user */
@@ -817,7 +814,7 @@ class CitaController extends Controller
 
     public function posponer(Request $request, $citaId)
     {
-        $cita = Cita::obtenerDetalle($citaId);
+        $cita = Cita::find($citaId);
         abort_if(!$cita, 404);
 
         /** @var Usuario $user */
@@ -834,7 +831,7 @@ class CitaController extends Controller
 
     public function proponer(Request $request, $citaId)
     {
-        $cita = Cita::obtenerDetalle($citaId);
+        $cita = Cita::find($citaId);
         abort_if(!$cita, 404);
 
         /** @var Usuario $user */
@@ -858,7 +855,7 @@ class CitaController extends Controller
 
     public function quitarPropuesta(Request $request, $citaId)
     {
-        $cita = Cita::obtenerDetalle($citaId);
+        $cita = Cita::find($citaId);
         abort_if(!$cita, 404);
 
         /** @var Usuario $user */
@@ -880,7 +877,7 @@ class CitaController extends Controller
 
     public function accept(Request $request, $citaId)
     {
-        $cita = Cita::obtenerDetalle($citaId);
+        $cita = Cita::with('paciente.persona')->find($citaId);
         abort_if(!$cita, 404);
 
         /** @var Usuario $user */
@@ -895,7 +892,7 @@ class CitaController extends Controller
 
         [$isPass, $message] = Cita::confirmar($cita->id_cps, $user->id_use, $validated);
 
-        $paciente = Usuario::with('persona')->find($cita->paciente_use_id);
+        $paciente = $cita->paciente;
         $nombrePaciente = $paciente?->persona?->nombres_per ?? 'Paciente';
 
         return response()->json([
@@ -909,7 +906,7 @@ class CitaController extends Controller
 
     public function complete(Request $request, $citaId)
     {
-        $cita = Cita::obtenerDetalle($citaId);
+        $cita = Cita::find($citaId);
         abort_if(!$cita, 404);
 
         /** @var Usuario $user */
@@ -940,7 +937,7 @@ class CitaController extends Controller
 
     public function noAsistio($citaId)
     {
-        $cita = Cita::obtenerDetalle($citaId);
+        $cita = Cita::find($citaId);
         abort_if(!$cita, 404);
 
         /** @var Usuario $user */
@@ -1028,7 +1025,7 @@ class CitaController extends Controller
 
     public function enviarPropuesta($citaId)
     {
-        $cita = Cita::obtenerDetalle($citaId);
+        $cita = Cita::find($citaId);
         abort_if(!$cita, 404);
 
         /** @var Usuario $user */
@@ -1044,7 +1041,7 @@ class CitaController extends Controller
 
     public function responderPropuesta(Request $request, $citaId)
     {
-        $cita = Cita::obtenerDetalle($citaId);
+        $cita = Cita::find($citaId);
         abort_if(!$cita, 404);
 
         /** @var Usuario $user */
@@ -1083,8 +1080,8 @@ class CitaController extends Controller
         abort_if($cita->estado_cita_cps !== 'realizada', 400, 'La constancia solo se puede generar de citas realizadas.');
         abort_if($cita->motivo_cps === 'Nota de Evolución (Manual)', 400, 'No se puede generar constancia de asistencia para notas manuales.');
 
-        $paciente = Usuario::with('persona')->find($cita->paciente_use_id);
-        $psicologo = Usuario::with('persona')->find($cita->psicologo_use_id);
+        $paciente = $cita->paciente;
+        $psicologo = $cita->psicologo;
 
         if ($paciente) {
             $paciente->name = $paciente->persona->nombres_per ?? 'Paciente';
@@ -1119,7 +1116,7 @@ class CitaController extends Controller
 
     public function dismissCancelMessage(Request $request, $citaId)
     {
-        $cita = Cita::obtenerDetalle($citaId);
+        $cita = Cita::find($citaId);
         abort_if(!$cita, 404);
 
         /** @var Usuario $user */

@@ -18,7 +18,7 @@ return [
 
     'providers' => [
             'users' => [
-                'driver' => 'eloquent',
+                'driver' => 'eloquent_cached',
                 'model' => App\Models\Usuario::class,
             ],
         ],

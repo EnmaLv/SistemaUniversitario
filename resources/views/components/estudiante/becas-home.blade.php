@@ -1,10 +1,18 @@
 @php
-    $misSolicitudesBecas = collect([]);
-    if (auth()->check() && auth()->user()->tieneRol(['paciente', 'becario', 'estudiante']) && auth()->user()->per_id) {
-        $misSolicitudesBecas = \App\Models\Becas\SolicitudBeca::with('jornada.beneficio')
-            ->where('per_id', auth()->user()->per_id)
-            ->orderBy('created_at', 'desc')
-            ->get();
+    if (!isset($misSolicitudesBecas)) {
+        $misSolicitudesBecas = collect([]);
+        if (auth()->check() && auth()->user()->tieneRol(['paciente', 'becario', 'estudiante']) && auth()->user()->per_id) {
+            $misSolicitudesBecas = \App\Models\Becas\SolicitudBeca::query()
+                ->select(['id_sob', 'per_id', 'bes_id', 'jnb_id', 'estado_solicitud_sob', 'comentario_verificador_sob', 'created_at'])
+                ->with([
+                    'jornada:id_jnb,bes_id,nombre_jornada_jnb',
+                    'jornada.beneficio:id_bes,nombre_beneficio_bes',
+                ])
+                ->where('per_id', auth()->user()->per_id)
+                ->orderBy('created_at', 'desc')
+                ->limit(15)
+                ->get();
+        }
     }
 @endphp
 <div class="space-y-6">

@@ -99,9 +99,26 @@ class Conversation
             ->get(['rol.id_rol', 'rol.nombre_rol', 'rol.slug_rol']);
     }
 
-    public static function esStaffUsuario(int $userId): bool
+    public static function obtenerRolesActivosPorUsuarios(array $userIds): Collection
     {
-        $roles = self::obtenerRolesActivosUsuario($userId);
+        $ids = array_values(array_unique(array_filter(array_map('intval', $userIds))));
+        if (empty($ids)) {
+            return collect();
+        }
+
+        return DB::table('usuario_rol')
+            ->join('rol', 'usuario_rol.rol_id', '=', 'rol.id_rol')
+            ->whereIn('usuario_rol.use_id', $ids)
+            ->where('usuario_rol.status_id', 1)
+            ->whereNull('usuario_rol.deleted_at')
+            ->where('rol.status_id', 1)
+            ->whereNull('rol.deleted_at')
+            ->get(['usuario_rol.use_id', 'rol.id_rol', 'rol.nombre_rol', 'rol.slug_rol'])
+            ->groupBy('use_id');
+    }
+
+    public static function rolesSonStaff(Collection $roles): bool
+    {
         if ($roles->isEmpty()) {
             return false;
         }
@@ -120,6 +137,11 @@ class Conversation
         }
 
         return false;
+    }
+
+    public static function esStaffUsuario(int $userId): bool
+    {
+        return self::rolesSonStaff(self::obtenerRolesActivosUsuario($userId));
     }
 
     public static function esSuperAdminUsuario(int $userId): bool
@@ -188,38 +210,43 @@ class Conversation
             ->exists();
     }
 
-    public static function obtenerIdsContactosPermitidos(int $userId): array
+    public static function obtenerIdsContactosPermitidos(int $userId, ?bool $esStaff = null): array
     {
-        $esStaff = self::esStaffUsuario($userId);
+        $esStaff = $esStaff ?? self::esStaffUsuario($userId);
         $ids = collect();
 
         if (!$esStaff) {
             $psicologos = DB::table('cita_psicologica')
                 ->where('paciente_use_id', $userId)
                 ->whereNull('deleted_at')
+                ->distinct()
                 ->pluck('psicologo_use_id');
             $ids = $ids->merge($psicologos);
 
-            $convs = DB::table('conversations')
+            $convIds = DB::table('conversations')
                 ->where('es_grupo', false)
                 ->where(function ($q) use ($userId) {
                     $q->where('user_one_id', $userId)
                       ->orWhere('user_two_id', $userId);
                 })
-                ->get(['id', 'user_one_id', 'user_two_id']);
+                ->pluck('id')
+                ->all();
 
-            if ($convs->isNotEmpty()) {
-                $convIds = $convs->pluck('id')->all();
+            if (!empty($convIds)) {
                 $remitentes = DB::table('messages')
                     ->whereIn('conversation_id', $convIds)
                     ->where('sender_id', '!=', $userId)
                     ->distinct()
-                    ->pluck('sender_id');
+                    ->pluck('sender_id')
+                    ->map(fn ($id) => (int) $id)
+                    ->all();
 
-                foreach ($remitentes as $remitenteId) {
-                    $remId = (int) $remitenteId;
-                    if (self::esStaffUsuario($remId)) {
-                        $ids->push($remId);
+                if (!empty($remitentes)) {
+                    $rolesPorRemitente = self::obtenerRolesActivosPorUsuarios($remitentes);
+                    foreach ($remitentes as $remId) {
+                        if (self::rolesSonStaff($rolesPorRemitente->get($remId, collect()))) {
+                            $ids->push($remId);
+                        }
                     }
                 }
             }

@@ -26,5 +26,7 @@ class NotificationCreator
             'created_at' => now(),
             'updated_at' => null,
         ]);
+
+        Notification::olvidarCacheUsuario($this->userId);
     }
 }

@@ -64,8 +64,7 @@ class PnfController extends Controller
 
     public function destroy($id)
     {
-        $personaPnf = PersonaPnf::where('prg_id', $id)->first();
-        if ($personaPnf) {
+        if (PersonaPnf::where('prg_id', $id)->exists()) {
             return redirect()->route('admin.maestros.pnf.index')->with('error', 'El PNF tiene personas asociadas. No se puede desactivar.');
         }
 

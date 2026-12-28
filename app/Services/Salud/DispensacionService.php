@@ -69,16 +69,30 @@ class DispensacionService
             return [];
         }
 
+        $detallesPendientes = $consulta->receta->detalles->filter(fn ($d) => $d->cantidad_pendiente > 0);
+        if ($detallesPendientes->isEmpty()) {
+            return [];
+        }
+
+        $pdtIds = $detallesPendientes->pluck('pdt_id')->unique()->values()->all();
+        $lotesPorProducto = Lote::whereIn('pdt_id', $pdtIds)
+            ->where(function ($q) {
+                $q->whereNull('fecha_vencimiento_lot')
+                    ->orWhere('fecha_vencimiento_lot', '>=', now()->toDateString());
+            })
+            ->whereHas('inventarioSedeLotes', function ($q) use ($sedeId) {
+                $q->where('sed_id', $sedeId)->where('cantidad_convertida_isl', '>', 0);
+            })
+            ->with(['inventarioSedeLotes' => fn($q) => $q->where('sed_id', $sedeId)])
+            ->orderByRaw('fecha_vencimiento_lot IS NULL ASC')
+            ->orderBy('fecha_vencimiento_lot', 'asc')
+            ->orderBy('id_lot', 'asc')
+            ->get()
+            ->groupBy('pdt_id');
+
         $lotesPorDetalle = [];
-
-        foreach ($consulta->receta->detalles as $detalle) {
-            if ($detalle->cantidad_pendiente <= 0) {
-                continue;
-            }
-
-            $lotesPorDetalle[$detalle->id_drm] = $this->lotesDisponiblesQuery($detalle->pdt_id, $sedeId)
-                ->with(['inventarioSedeLotes' => fn($q) => $q->where('sed_id', $sedeId)])
-                ->get();
+        foreach ($detallesPendientes as $detalle) {
+            $lotesPorDetalle[$detalle->id_drm] = $lotesPorProducto->get($detalle->pdt_id, collect());
         }
 
         return $lotesPorDetalle;
@@ -122,10 +136,26 @@ class DispensacionService
             ->orderBy('nombre_pdt')
             ->get();
 
-        return $productos->map(function (Producto $producto) use ($sedeId) {
-            $lotes = $this->lotesDisponiblesQuery($producto->id_pdt, $sedeId)
+        $productoIds = $productos->pluck('id_pdt')->all();
+        $lotesPorProducto = !empty($productoIds)
+            ? Lote::whereIn('pdt_id', $productoIds)
+                ->where(function ($q) use ($hoy) {
+                    $q->whereNull('fecha_vencimiento_lot')
+                        ->orWhere('fecha_vencimiento_lot', '>=', $hoy);
+                })
+                ->whereHas('inventarioSedeLotes', function ($q) use ($sedeId) {
+                    $q->where('sed_id', $sedeId)->where('cantidad_convertida_isl', '>', 0);
+                })
                 ->with(['inventarioSedeLotes' => fn($q) => $q->where('sed_id', $sedeId)])
-                ->get();
+                ->orderByRaw('fecha_vencimiento_lot IS NULL ASC')
+                ->orderBy('fecha_vencimiento_lot', 'asc')
+                ->orderBy('id_lot', 'asc')
+                ->get()
+                ->groupBy('pdt_id')
+            : collect();
+
+        return $productos->map(function (Producto $producto) use ($lotesPorProducto) {
+            $lotes = $lotesPorProducto->get($producto->id_pdt, collect());
 
             $lotesJs = $lotes->map(function (Lote $lote) {
                 $vence = $lote->fecha_vencimiento_lot

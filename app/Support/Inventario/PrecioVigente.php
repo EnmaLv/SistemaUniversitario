@@ -2,6 +2,7 @@
 
 namespace App\Support\Inventario;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class PrecioVigente
@@ -35,20 +36,22 @@ class PrecioVigente
 
     public static function tasa(): ?array
     {
-        $tasa = DB::table('tasa_cambio')
-            ->whereNull('deleted_at')
-            ->where('promedio_tca', '>', 0)
-            ->orderByDesc('fecha_vigencia_tca')
-            ->orderByDesc('id_tca')
-            ->first(['promedio_tca', 'fecha_vigencia_tca']);
+        return Cache::remember('inventario.tasa_vigente', 300, function () {
+            $tasa = DB::table('tasa_cambio')
+                ->whereNull('deleted_at')
+                ->where('promedio_tca', '>', 0)
+                ->orderByDesc('fecha_vigencia_tca')
+                ->orderByDesc('id_tca')
+                ->first(['promedio_tca', 'fecha_vigencia_tca']);
 
-        if (! $tasa) {
-            return null;
-        }
+            if (! $tasa) {
+                return null;
+            }
 
-        return [
-            'valor' => (float) $tasa->promedio_tca,
-            'fecha' => $tasa->fecha_vigencia_tca,
-        ];
+            return [
+                'valor' => (float) $tasa->promedio_tca,
+                'fecha' => $tasa->fecha_vigencia_tca,
+            ];
+        });
     }
 }

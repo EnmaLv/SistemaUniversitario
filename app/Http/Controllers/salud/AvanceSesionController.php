@@ -26,12 +26,16 @@ class AvanceSesionController extends Controller
 
         $search = $request->input('search');
         $avances = AvanceSesion::obtenerPaginadoPorPsicologo(Auth::id(), $search, 6);
+        $idsEnUso = AvanceSesion::idsEnUsoUltimaNota(
+            $avances->getCollection()->filter(fn ($a) => !$a->es_sistema_avs)->pluck('id_avs')->all(),
+            (int) Auth::id()
+        );
 
         if ($request->ajax()) {
-            return view('admin.psicologia.maestros.avances_sesion.partials.table', compact('avances'))->render();
+            return view('admin.psicologia.maestros.avances_sesion.partials.table', compact('avances', 'idsEnUso'))->render();
         }
 
-        return view('admin.psicologia.maestros.avances_sesion.index', compact('avances', 'search'));
+        return view('admin.psicologia.maestros.avances_sesion.index', compact('avances', 'search', 'idsEnUso'));
     }
 
     public function create()

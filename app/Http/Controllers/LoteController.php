@@ -9,6 +9,7 @@ use App\Models\TipoProducto;
 use App\Models\Sede;
 use App\Support\Inventario\FiltroTipoProducto;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Http\Controllers\Concerns\FiltraPorModuloYTipos;
@@ -38,12 +39,20 @@ class LoteController extends Controller
                 })
                 ->get();
 
+            if ($lotesVencidos->isEmpty()) {
+                return;
+            }
+
+            $loteIds = $lotesVencidos->pluck('id_lot')->all();
+            $existenciasPorLote = DB::table('inventario_sede_lote')
+                ->whereIn('lot_id', $loteIds)
+                ->when($sede !== null, fn ($consulta) => $consulta->where('sed_id', $sede))
+                ->where('cantidad_isl', '>', 0)
+                ->get()
+                ->groupBy('lot_id');
+
             foreach ($lotesVencidos as $lote) {
-                $existencias = DB::table('inventario_sede_lote')
-                    ->where('lot_id', $lote->id_lot)
-                    ->when($sede !== null, fn ($consulta) => $consulta->where('sed_id', $sede))
-                    ->where('cantidad_isl', '>', 0)
-                    ->get();
+                $existencias = $existenciasPorLote->get($lote->id_lot, collect());
 
                 foreach ($existencias as $existencia) {
                     $servicio->salida((int) $lote->id_lot, (int) $existencia->sed_id, (float) $existencia->cantidad_isl, (float) $existencia->cantidad_convertida_isl, [
@@ -53,12 +62,18 @@ class LoteController extends Controller
                         'observacion_moi'     => 'Producto vencido – merma manual',
                     ]);
                 }
+            }
 
-                $quedaStock = DB::table('inventario_sede_lote')->where('lot_id', $lote->id_lot)->where('cantidad_isl', '>', 0)->exists();
+            $lotesConStock = DB::table('inventario_sede_lote')
+                ->whereIn('lot_id', $loteIds)
+                ->where('cantidad_isl', '>', 0)
+                ->pluck('lot_id')
+                ->unique()
+                ->all();
 
-                if (! $quedaStock) {
-                    $lote->update(['status_id' => Lote::STATUS_INACTIVO]);
-                }
+            $lotesSinStock = array_values(array_diff($loteIds, $lotesConStock));
+            if ($lotesSinStock !== []) {
+                Lote::whereIn('id_lot', $lotesSinStock)->update(['status_id' => Lote::STATUS_INACTIVO]);
             }
         });
     }
@@ -158,7 +173,7 @@ class LoteController extends Controller
 
         $hayLotesVencidosSinMerma = $this->hayLotesVencidosSinMermar($sedeId);
 
-        $sedeNombre = Sede::where('id_sed', $sedeId)->value('nombre_sed');
+        $sedeNombre = Cache::remember("sede.nombre.{$sedeId}", 600, fn () => Sede::where('id_sed', $sedeId)->value('nombre_sed'));
 
         return view('admin.movimientos.lotes.index', compact(
             'lotes',

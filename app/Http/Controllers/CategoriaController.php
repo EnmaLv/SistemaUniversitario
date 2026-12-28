@@ -71,9 +71,8 @@ class CategoriaController extends Controller
 
     public function destroy($id)
     {
-        if (Categoria::tieneProductos($id)) {
-            $cantidad = Categoria::contarProductos($id);
-
+        $cantidad = Categoria::contarProductos($id);
+        if ($cantidad > 0) {
             return redirect()
                 ->route('admin.maestros.categorias.index')
                 ->with('error', "No se puede eliminar la categoría porque tiene {$cantidad} producto(s) asociado(s).")

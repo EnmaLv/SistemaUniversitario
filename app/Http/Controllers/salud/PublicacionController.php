@@ -10,7 +10,6 @@ use App\Models\salud\Publicacion;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class PublicacionController extends Controller
@@ -145,6 +144,9 @@ class PublicacionController extends Controller
             foreach (array_chunk($notificaciones, 200) as $lote) {
                 Notification::insert($lote);
             }
+            foreach (array_unique($destinatarioIds) as $destId) {
+                Notification::olvidarCacheUsuario((int) $destId);
+            }
         }
 
         return redirect()->route('admin.psicologia.maestros.publicaciones.index')
@@ -228,10 +230,6 @@ class PublicacionController extends Controller
         $publicacion = Publicacion::findById($id);
         if (! $publicacion || empty($publicacion->acb_id)) {
             return back()->with('error', 'Esta publicación no está asociada a un taller con pre-registro.');
-        }
-
-        if (! Schema::hasTable('bloque_actividad_bienestar') || ! Schema::hasTable('inscripcion_actividad_bienestar')) {
-            return back()->with('error', 'El módulo unificado de talleres no está disponible todavía.');
         }
 
         if (! $user->per_id) {

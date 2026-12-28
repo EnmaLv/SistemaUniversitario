@@ -39,9 +39,9 @@ class SeguridadBloqueosController extends Controller
             })
             ->when($busqueda !== '', function ($q) use ($busqueda) {
                 $q->where(function ($sub) use ($busqueda) {
-                    $sub->where('username_use', 'like', "%{$busqueda}%")
-                        ->orWhereHas('persona', fn ($p) => $p->where('nombres_per', 'like', "%{$busqueda}%")
-                            ->orWhere('apellidos_per', 'like', "%{$busqueda}%"));
+                    $sub->where('username_use', 'ilike', "%{$busqueda}%")
+                        ->orWhereHas('persona', fn ($p) => $p->where('nombres_per', 'ilike', "%{$busqueda}%")
+                            ->orWhere('apellidos_per', 'ilike', "%{$busqueda}%"));
                 });
             })
             ->orderByDesc('bloqueado_en_use')

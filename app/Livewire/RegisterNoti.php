@@ -14,6 +14,7 @@ use App\Models\Lote;
 use App\Models\InventarioSedeLote;
 use App\Models\SobranteComedor;
 use App\Models\MovimientoInventario;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Exception;
 use Livewire\WithPagination;
@@ -149,26 +150,22 @@ class RegisterNoti extends Component
 
     private function recalcularSobrante()
     {
-        $registradosHoy = Registro_diario::where('fecha_comedor_rgc', date('Y-m-d'))->count();
-        $desayunoDelDia = DetalleRegistroDiario::whereDate('fecha_drc', now()->format('Y-m-d'))->get();
+        $hoy = now()->toDateString();
+        $registradosHoy = Registro_diario::where('fecha_comedor_rgc', $hoy)->count();
+        $desayunoTotal = (int) DetalleRegistroDiario::whereDate('fecha_drc', $hoy)
+            ->sum('cantidad_servida_drc');
 
-        if ($desayunoDelDia->isEmpty()) {
-            $this->sobrante = 0;
-            return;
-        }
-
-        $desayunoTotal = $desayunoDelDia->sum('cantidad_servida_drc');
-
-        $this->sobrante = $desayunoTotal - $registradosHoy;
+        $this->sobrante = max(0, $desayunoTotal - $registradosHoy);
     }
 
     private function calcularRacionesDeComida(string $tipo): array
     {
-        $servidas = (int) DetalleRegistroDiario::whereDate('created_at', now()->toDateString())
+        $hoy = now()->toDateString();
+        $servidas = (int) DetalleRegistroDiario::whereBetween('created_at', [now()->startOfDay(), now()->endOfDay()])
             ->where('tipo_comida_drc', $tipo)
             ->sum('cantidad_servida_drc');
 
-        $registradas = Registro_diario::where('fecha_comedor_rgc', now()->toDateString())
+        $registradas = Registro_diario::where('fecha_comedor_rgc', $hoy)
             ->where('tipo_comida_rgc', $tipo)
             ->count();
 
@@ -200,7 +197,7 @@ class RegisterNoti extends Component
         $this->tipoComidaActual = $tipo;
         $this->tipoComidaLabel  = $this->getVentanas()[$tipo]['label'];
 
-        $detalleComida = DetalleRegistroDiario::whereDate('created_at', now()->toDateString())
+        $detalleComida = DetalleRegistroDiario::whereBetween('created_at', [now()->startOfDay(), now()->endOfDay()])
             ->where('tipo_comida_drc', $tipo)
             ->exists();
 
@@ -408,7 +405,7 @@ class RegisterNoti extends Component
         $tipo = $this->tipoComidaActual;
 
         if ($tipo) {
-            $receta_diario = DetalleRegistroDiario::whereDate('created_at', now()->toDateString())
+            $receta_diario = DetalleRegistroDiario::whereBetween('created_at', [now()->startOfDay(), now()->endOfDay()])
                 ->where('tipo_comida_drc', $tipo)
                 ->exists();
         }
@@ -420,9 +417,11 @@ class RegisterNoti extends Component
         ];
 
         $data = Registro_diario::showData($filter);
-        $comidas = Receta::orderBy('id_rct', 'desc')
-            ->where('status_id', Receta::STATUS_ACTIVO)
-            ->get();
+        $comidas = Cache::remember('catalogo.recetas_activas', 120, function () {
+            return Receta::orderBy('id_rct', 'desc')
+                ->where('status_id', Receta::STATUS_ACTIVO)
+                ->get(['id_rct', 'nombre_rct']);
+        });
 
         return view('livewire.register-noti', [
             'data'   => $data,

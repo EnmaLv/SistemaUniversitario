@@ -51,7 +51,7 @@ class ItemsCompra extends Component
                 $q->whereIn('tpr_id', $tipos);
             })
             ->orderBy('nombre_pdt')
-            ->get();
+            ->get(['id_pdt', 'codigo_pdt', 'nombre_pdt']);
     }
 
     public function cargarDatos()
@@ -88,10 +88,14 @@ class ItemsCompra extends Component
         $julianDay = now()->format('z') + 1;
         $julian = str_pad($julianDay, 3, '0', STR_PAD_LEFT);
         $codigo = "{$julian}-{$year}-{$prodPart}";
+        $existentes = Lote::where('codigo_lote_lot', 'like', "{$codigo}%")
+            ->pluck('codigo_lote_lot')
+            ->flip();
+
         $contador = 1;
         $codigoFinal = $codigo;
 
-        while (Lote::where('codigo_lote_lot', $codigoFinal)->exists()) {
+        while ($existentes->has($codigoFinal)) {
             $codigoFinal = "{$codigo}-{$contador}";
             $contador++;
         }
@@ -229,9 +233,44 @@ class ItemsCompra extends Component
     public function render()
     {
         $unidadesDetalle = [];
+        $pdtIds = $this->compra->detalleCompras
+            ->pluck('pdt_id')
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
 
-        foreach ($this->compra->detalleCompras as $detalle) {
-            $unidadesDetalle[$detalle->id_dcm] = UnidadCompra::de((int) $detalle->pdt_id);
+        if (! empty($pdtIds)) {
+            $filasPorProducto = DB::table('producto')
+                ->leftJoin('categoria_producto', 'categoria_producto.id_cap', '=', 'producto.cap_id')
+                ->leftJoin('tipo_producto', 'tipo_producto.id_tpr', '=', 'categoria_producto.tpr_id')
+                ->leftJoin('unidad_medida', 'unidad_medida.id_unm', '=', 'producto.unm_id')
+                ->leftJoin('envase_primario', 'envase_primario.id_enp', '=', 'producto.enp_id')
+                ->whereIn('producto.id_pdt', $pdtIds)
+                ->select(
+                    'producto.id_pdt',
+                    'producto.nombre_pdt',
+                    'producto.unm_id',
+                    'producto.enp_id',
+                    'producto.peso_contenido_pdt',
+                    'producto.unidades_presentacion_pdt',
+                    'producto.presentacion_dispensacion_pdt',
+                    'tipo_producto.nombre_tpr',
+                    'unidad_medida.nombre_unm',
+                    'unidad_medida.abreviatura_unm',
+                    'unidad_medida.factor_conversion_unm',
+                    'envase_primario.nombre_enp'
+                )
+                ->get()
+                ->keyBy('id_pdt');
+
+            foreach ($this->compra->detalleCompras as $detalle) {
+                $fila = $filasPorProducto->get((int) $detalle->pdt_id);
+                if ($fila) {
+                    $unidadesDetalle[$detalle->id_dcm] = UnidadCompra::desdeFila($fila);
+                }
+            }
         }
 
         $cantidad = $this->numero($this->cantidad);

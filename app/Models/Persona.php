@@ -41,6 +41,20 @@ class Persona extends Model
 
     protected static function booted(): void
     {
+        static::saved(function (Persona $persona) {
+            $userIds = DB::table('user')->where('per_id', $persona->id_per)->pluck('id_use');
+            foreach ($userIds as $userId) {
+                Usuario::olvidarCacheHidratacion((int) $userId);
+            }
+        });
+
+        static::deleted(function (Persona $persona) {
+            $userIds = DB::table('user')->where('per_id', $persona->id_per)->pluck('id_use');
+            foreach ($userIds as $userId) {
+                Usuario::olvidarCacheHidratacion((int) $userId);
+            }
+        });
+
         static::updated(function (Persona $persona) {
             if ($persona->wasChanged('id_perfil')) {
                 CuentasComunidad::sincronizarRolBecario(

@@ -159,8 +159,9 @@ class HistoriaController extends Controller
         $historia = HistoriaClinica::iniciarHistoria($paciente->id_use, Auth::id());
 
         $citasRaw = Cita::obtenerCitasPsicologoPacienteRaw($paciente->id_use, Auth::id());
+        $idsManualesVacios = [];
         foreach ($citasRaw as $c) {
-            $cDecrypted = Cita::obtenerDetalle($c->id_cps);
+            $cDecrypted = Cita::desencriptarItem(clone $c);
             if ($cDecrypted && $cDecrypted->motivo_cps === 'Nota de Evolución (Manual)') {
                 $isEmpty = true;
                 if ($cDecrypted->notas_cps) {
@@ -182,9 +183,12 @@ class HistoriaController extends Controller
                     }
                 }
                 if ($isEmpty) {
-                    Cita::eliminarFisicamente($c->id_cps);
+                    $idsManualesVacios[] = $c->id_cps;
                 }
             }
+        }
+        if (!empty($idsManualesVacios)) {
+            Cita::withTrashed()->whereIn('id_cps', $idsManualesVacios)->forceDelete();
         }
 
         $stats = Cita::obtenerEstadisticasPaciente($paciente->id_use, Auth::id());
@@ -366,6 +370,7 @@ class HistoriaController extends Controller
         }
 
         $paciente->name = $this->nombrePaciente($paciente);
+        $psicologo = $user->obtenerUsuarioPorId($userId);
         $citasPaciente = Cita::obtenerCitasRealizadas($paciente->id_use, $userId);
 
         $zip = new ZipArchive();
@@ -379,7 +384,7 @@ class HistoriaController extends Controller
                 $numeroSesion = $citasPaciente->count() - $index;
                 $fechaStr = $cita->fecha_cps ? $cita->fecha_cps->format('Y-m-d') : 'SinFecha';
                 $fileName = "Sesion_{$numeroSesion}_{$fechaStr}.pdf";
-                $zip->addFromString($fileName, $this->generateSesionPdfContent($cita));
+                $zip->addFromString($fileName, $this->generateSesionPdfContent($cita, $paciente, $psicologo));
             }
 
             $zip->close();
@@ -461,6 +466,7 @@ class HistoriaController extends Controller
         $enfermedadesVinculadas = HistoriaClinica::obtenerEnfermedadesVinculadas($historia->id_hcl);
 
         $citasSeleccionadas = Cita::obtenerCitasRealizadas($paciente->id_use, $userId);
+        $this->adjuntarCamposDinamicos($citasSeleccionadas);
         $stats = Cita::obtenerEstadisticasPaciente($paciente->id_use, $userId);
 
         $pdf = PDF::loadView('admin.psicologia.maestros.historias.expedienteCompletoPDF', compact('paciente', 'historia', 'seccionesPersonalizadas', 'enfermedadesVinculadas', 'citasSeleccionadas', 'stats'))
@@ -488,6 +494,7 @@ class HistoriaController extends Controller
         $seccionesPersonalizadas = HistoriaClinica::obtenerSeccionesConSegmentos($historia->id_hcl);
         $enfermedadesVinculadas = HistoriaClinica::obtenerEnfermedadesVinculadas($historia->id_hcl);
         $citasSeleccionadas = Cita::obtenerCitasRealizadas($paciente->id_use, $userId);
+        $this->adjuntarCamposDinamicos($citasSeleccionadas);
         $stats = Cita::obtenerEstadisticasPaciente($paciente->id_use, $userId);
 
         $psicologo = $user->obtenerUsuarioPorId($userId);
@@ -521,6 +528,7 @@ class HistoriaController extends Controller
         $citasSeleccionadas = !empty($citasIds)
             ? $todasLasCitas->filter(fn($c) => in_array($c->id_cps, $citasIds))
             : $todasLasCitas;
+        $this->adjuntarCamposDinamicos($citasSeleccionadas);
 
         $stats = Cita::obtenerEstadisticasPaciente($paciente->id_use, $userId);
         $modoDescarga = $request->input('modo_descarga', 'unificado');
@@ -576,6 +584,7 @@ class HistoriaController extends Controller
         $citasSeleccionadas = !empty($citasIds)
             ? $todasLasCitas->filter(fn($c) => in_array($c->id_cps, $citasIds))
             : $todasLasCitas;
+        $this->adjuntarCamposDinamicos($citasSeleccionadas);
 
         $stats = Cita::obtenerEstadisticasPaciente($paciente->id_use, $userId);
 
@@ -679,14 +688,34 @@ class HistoriaController extends Controller
         return $this->buildRawPdf($headerLines);
     }
 
-    private function generateSesionPdfContent($cita): string
+    private function adjuntarCamposDinamicos($citas): void
+    {
+        $citasCol = collect($citas);
+        $cpsIds = $citasCol->pluck('id_cps')->filter()->unique()->values()->all();
+        if (empty($cpsIds)) {
+            return;
+        }
+
+        $camposPorCita = \App\Models\salud\CitaNotaEvolucion::obtenerPorCitas($cpsIds);
+
+        foreach ($citasCol as $cita) {
+            $campos = $camposPorCita->get($cita->id_cps, collect());
+            if ($cita instanceof \Illuminate\Database\Eloquent\Model) {
+                $cita->setRelation('campos_dinamicos', $campos);
+            } else {
+                $cita->campos_dinamicos = $campos;
+            }
+        }
+    }
+
+    private function generateSesionPdfContent($cita, $paciente = null, $psicologo = null): string
     {
         /** @var Usuario $user */
         $user = Auth::user();
-        $paciente = $user->obtenerUsuarioPorId($cita->paciente_use_id);
-        $psicologo = $user->obtenerUsuarioPorId($cita->psicologo_use_id);
+        $paciente = $paciente ?? $user->obtenerUsuarioPorId($cita->paciente_use_id);
+        $psicologo = $psicologo ?? $user->obtenerUsuarioPorId($cita->psicologo_use_id);
         $pacienteName = $paciente ? $paciente->name : 'Desconocido';
-        $psicologoName = $psicologo ? $psicologo->name : 'Desconocido';
+        $psicologoName = $psicologo ? $this->nombrePaciente($psicologo) : 'Desconocido';
 
         $headerLines = [
             'Psico-Guía UPTP',

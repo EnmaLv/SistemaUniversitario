@@ -33,14 +33,64 @@ class SolicitudBecaController extends Controller
 
         $jornadasActivas = JornadaBeca::where('status_id', 1)->with('beneficio')->get();
         $pendientesRenovacion = collect();
-        foreach($jornadasActivas as $jornada) {
-            $ids = $this->solicitudService->obtenerPendientesPorRenovar($jornada->id_jnb);
-            if($ids->isNotEmpty()) {
-                $personas = Persona::deSedeActiva()->estudiantes()->whereIn('id_per', $ids)->get();
-                $pendientesRenovacion->put($jornada->id_jnb, [
-                    'jornada' => $jornada,
-                    'personas' => $personas
-                ]);
+
+        if ($jornadasActivas->isNotEmpty()) {
+            $beneficioIds = $jornadasActivas->pluck('bes_id')->unique()->all();
+            $jornadaIds = $jornadasActivas->pluck('id_jnb')->all();
+
+            $aprobados = SolicitudBeca::whereIn('bes_id', $beneficioIds)
+                ->where('estado_solicitud_sob', 1)
+                ->get(['per_id', 'bes_id', 'laa_id'])
+                ->groupBy('bes_id');
+
+            $postulados = SolicitudBeca::whereIn('jnb_id', $jornadaIds)
+                ->get(['per_id', 'jnb_id'])
+                ->groupBy('jnb_id');
+
+            $idsPorJornada = [];
+            $todosIds = [];
+
+            foreach ($jornadasActivas as $jornada) {
+                $aprobadosBeneficio = ($aprobados->get($jornada->bes_id) ?? collect())
+                    ->where('laa_id', '!=', $jornada->laa_id)
+                    ->pluck('per_id')
+                    ->unique();
+                $postuladosJornada = ($postulados->get($jornada->id_jnb) ?? collect())
+                    ->pluck('per_id')
+                    ->unique();
+
+                $ids = $aprobadosBeneficio->diff($postuladosJornada)->values();
+                if ($ids->isNotEmpty()) {
+                    $idsPorJornada[$jornada->id_jnb] = $ids;
+                    foreach ($ids as $idPer) {
+                        $todosIds[$idPer] = true;
+                    }
+                }
+            }
+
+            if ($todosIds !== []) {
+                $personasPorId = Persona::deSedeActiva()
+                    ->estudiantes()
+                    ->whereIn('id_per', array_keys($todosIds))
+                    ->get()
+                    ->keyBy('id_per');
+
+                foreach ($jornadasActivas as $jornada) {
+                    if (! isset($idsPorJornada[$jornada->id_jnb])) {
+                        continue;
+                    }
+                    $personas = $idsPorJornada[$jornada->id_jnb]
+                        ->map(fn ($idPer) => $personasPorId->get($idPer))
+                        ->filter()
+                        ->values();
+
+                    if ($personas->isNotEmpty()) {
+                        $pendientesRenovacion->put($jornada->id_jnb, [
+                            'jornada'  => $jornada,
+                            'personas' => $personas,
+                        ]);
+                    }
+                }
             }
         }
 

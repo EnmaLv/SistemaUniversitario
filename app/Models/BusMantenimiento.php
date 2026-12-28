@@ -123,7 +123,7 @@ class BusMantenimiento extends Model
         $buscarLimpiado = trim((string) $buscar);
 
         return self::query()
-            ->with(['vehiculo'])
+            ->with(['vehiculo.modelo'])
             ->when($buscarLimpiado !== '', function ($q) use ($buscarLimpiado) {
                 $escaped = addcslashes(mb_strtolower($buscarLimpiado), '\\%_');
                 $patron = "%{$escaped}%";

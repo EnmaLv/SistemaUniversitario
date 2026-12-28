@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
 
 class FormatoImpresionGlobal extends Model
 {
@@ -51,19 +52,28 @@ class FormatoImpresionGlobal extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::saved(fn () => Cache::forget('formato_impresion_global.actual'));
+        static::deleted(fn () => Cache::forget('formato_impresion_global.actual'));
+        static::restored(fn () => Cache::forget('formato_impresion_global.actual'));
+    }
+
     /**
      * Obtiene la configuración global activa o la crea con valores por defecto.
      */
     public static function actual(): self
     {
         try {
-            $registro = self::where('status_id', 1)->orderBy('id_fig')->first();
+            return Cache::remember('formato_impresion_global.actual', 600, function () {
+                $registro = self::where('status_id', 1)->orderBy('id_fig')->first();
 
-            if (!$registro) {
-                $registro = self::create(self::defaults());
-            }
+                if (!$registro) {
+                    $registro = self::create(self::defaults());
+                }
 
-            return $registro;
+                return $registro;
+            });
         } catch (\Throwable $e) {
             return new self(self::defaults());
         }

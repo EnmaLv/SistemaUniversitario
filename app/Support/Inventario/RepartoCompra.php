@@ -85,7 +85,10 @@ class RepartoCompra
         $principal = (int) $sedes->firstWhere('principal', true)->id;
         $ids = $sedes->pluck('id')->all();
 
-        $lineas = $this->detalles($compraId)->map(function ($detalle) use ($ids, $principal) {
+        $detalles = $this->detalles($compraId);
+        UnidadCompra::precargar($detalles->pluck('pdt_id')->all());
+
+        $lineas = $detalles->map(function ($detalle) use ($ids, $principal) {
             $unidad = UnidadCompra::de((int) $detalle->pdt_id);
             [$cantidad, $convertida] = $this->cantidades($detalle, $unidad);
 
@@ -172,10 +175,15 @@ class RepartoCompra
             ->sortByDesc('principal')
             ->values();
 
-        $lineas = $this->detalles($compraId)->map(function ($detalle) use ($movimientos) {
+        $detalles = $this->detalles($compraId);
+        UnidadCompra::precargar($detalles->pluck('pdt_id')->all());
+
+        $movimientosPorLote = $movimientos->groupBy('lot_id');
+
+        $lineas = $detalles->map(function ($detalle) use ($movimientosPorLote) {
             $partes = [];
 
-            foreach ($movimientos->where('lot_id', $detalle->lot_id) as $mov) {
+            foreach ($movimientosPorLote->get($detalle->lot_id, []) as $mov) {
                 $sedeId = (int) $mov->sed_id;
                 $partes[$sedeId] = [
                     'cantidad'   => round(($partes[$sedeId]['cantidad'] ?? 0) + (float) $mov->cantidad_moi, 2),

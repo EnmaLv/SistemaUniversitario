@@ -182,17 +182,22 @@ class ServicioInventario
         $final = round($anterior + $deltaCantidad, 2);
         $convertidaFinal = round(max(0, (float) $existencia->cantidad_convertida_isl + $deltaConvertida), 2);
 
+        $ahora = now();
+
         DB::table('inventario_sede_lote')->where('id_isl', $existencia->id_isl)->update([
             'cantidad_isl'            => max(0, $final),
             'cantidad_convertida_isl' => $convertidaFinal,
             'updated_id'              => Auth::id(),
-            'updated_at'              => now(),
+            'updated_at'              => $ahora,
         ]);
 
-        DB::table('lote')->where('id_lot', $lote->id_lot)->update([
-            'cantidad_actual_lot' => (float) DB::table('inventario_sede_lote')->where('lot_id', $lote->id_lot)->sum('cantidad_convertida_isl'),
-            'updated_at'          => now(),
-        ]);
+        DB::statement(
+            'UPDATE lote
+             SET cantidad_actual_lot = COALESCE((SELECT SUM(cantidad_convertida_isl) FROM inventario_sede_lote WHERE lot_id = ?), 0),
+                 updated_at = ?
+             WHERE id_lot = ?',
+            [$lote->id_lot, $ahora, $lote->id_lot]
+        );
 
         $this->actualizarTotal((int) $lote->pdt_id, (int) $existencia->sed_id);
 
@@ -217,24 +222,22 @@ class ServicioInventario
 
     private function actualizarTotal(int $productoId, int $sedeId): void
     {
-        $suma = DB::table('inventario_sede_lote as existencia')
-            ->join('lote', 'lote.id_lot', '=', 'existencia.lot_id')
-            ->where('lote.pdt_id', $productoId)
-            ->where('existencia.sed_id', $sedeId)
-            ->selectRaw('COALESCE(SUM(existencia.cantidad_isl), 0) AS cantidad, COALESCE(SUM(existencia.cantidad_convertida_isl), 0) AS convertida')
-            ->first();
+        $ahora = now();
 
-        DB::table('inventario_total')->upsert(
-            [[
-                'pdt_id'                        => $productoId,
-                'sed_id'                        => $sedeId,
-                'cantidad_total_int'            => round((float) $suma->cantidad, 2),
-                'cantidad_convertida_total_int' => round((float) $suma->convertida, 2),
-                'created_at'                    => now(),
-                'updated_at'                    => now(),
-            ]],
-            ['pdt_id', 'sed_id'],
-            ['cantidad_total_int', 'cantidad_convertida_total_int', 'updated_at']
+        DB::statement(
+            'INSERT INTO inventario_total (pdt_id, sed_id, cantidad_total_int, cantidad_convertida_total_int, created_at, updated_at)
+             SELECT ?, ?,
+                    ROUND(COALESCE(SUM(existencia.cantidad_isl), 0)::numeric, 2),
+                    ROUND(COALESCE(SUM(existencia.cantidad_convertida_isl), 0)::numeric, 2),
+                    ?, ?
+             FROM inventario_sede_lote AS existencia
+             INNER JOIN lote ON lote.id_lot = existencia.lot_id
+             WHERE lote.pdt_id = ? AND existencia.sed_id = ?
+             ON CONFLICT (pdt_id, sed_id) DO UPDATE SET
+                 cantidad_total_int = EXCLUDED.cantidad_total_int,
+                 cantidad_convertida_total_int = EXCLUDED.cantidad_convertida_total_int,
+                 updated_at = EXCLUDED.updated_at',
+            [$productoId, $sedeId, $ahora, $ahora, $productoId, $sedeId]
         );
     }
 

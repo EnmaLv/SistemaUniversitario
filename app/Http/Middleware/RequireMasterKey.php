@@ -13,7 +13,9 @@ class RequireMasterKey
         if (Auth::check()) {
             $user = Auth::user();
             $isAdmin = false;
-            if (method_exists($user, 'roles')) {
+            if ($user instanceof \App\Models\Usuario) {
+                $isAdmin = $user->tieneRol('Administrador');
+            } elseif (method_exists($user, 'roles')) {
                 try {
                     $isAdmin = $user->roles()->where('nombre_rol', 'Administrador')->exists();
                 } catch (\Exception $e) {

@@ -16,7 +16,7 @@ class AuthService
         return DB::transaction(function () use ($personaData, $userData) {
             $sedeId = $this->ensureSede(); 
 
-            $isFirstUser = Usuario::count() === 0;
+            $isFirstUser = ! Usuario::query()->exists();
             $perfilNombre = $isFirstUser ? 'Administrador' : 'Usuario';
 
             $perfilObj = $this->ensurePerfil($perfilNombre);
@@ -97,7 +97,7 @@ class AuthService
 
     public function validateCredentials(string $username, string $password): ?Usuario
     {
-        $usuario = Usuario::where('username_use', $username)->first();
+        $usuario = Usuario::with(['perfil', 'roles'])->where('username_use', $username)->first();
         if (!$usuario) {
             return null;
         }
@@ -112,9 +112,9 @@ class AuthService
     public function verifyMasterKeyForUsuario(Usuario $usuario, string $masterKey): bool
     {
         try {
-            $isAdmin = $usuario->roles()->where('nombre_rol', 'Administrador')->exists();
+            $isAdmin = $usuario->tieneRol('Administrador');
         } catch (\Throwable $e) {
-            $perfil = $usuario->perfil()->first();
+            $perfil = $usuario->relationLoaded('perfil') ? $usuario->perfil : $usuario->perfil()->first();
             $isAdmin = $perfil && $perfil->nombre_perfil === 'Administrador';
         }
 
@@ -133,9 +133,9 @@ class AuthService
         }
 
         try {
-            $isAdmin = $usuario->roles()->where('nombre_rol', 'Administrador')->exists();
+            $isAdmin = $usuario->tieneRol('Administrador');
         } catch (\Throwable $e) {
-            $perfil = $usuario->perfil()->first();
+            $perfil = $usuario->relationLoaded('perfil') ? $usuario->perfil : $usuario->perfil()->first();
             $isAdmin = $perfil && $perfil->nombre_perfil === 'Administrador';
         }
 

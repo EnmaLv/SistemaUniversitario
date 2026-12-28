@@ -3,7 +3,7 @@
 namespace App\Support\Permisos;
 
 use App\Models\Vista;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 class MapaRutas
@@ -16,20 +16,22 @@ class MapaRutas
             return static::$patronesCache;
         }
 
-        $mapa = [];
-        foreach (config('menu_routes', []) as $vista => $patrones) {
-            $mapa[$vista] = (array) $patrones;
-        }
+        $clave = 'permisos.mapa_rutas_v' . VersionPermisos::actual();
 
-        if (Schema::hasTable('vista')) {
-            foreach (Vista::where('status_id', 1)->pluck('key_vis') as $clave) {
-                if (! isset($mapa[$clave])) {
-                    $mapa[$clave] = [$clave];
+        return static::$patronesCache = Cache::remember($clave, 600, function (): array {
+            $mapa = [];
+            foreach (config('menu_routes', []) as $vista => $patrones) {
+                $mapa[$vista] = (array) $patrones;
+            }
+
+            foreach (Vista::where('status_id', 1)->pluck('key_vis') as $claveVista) {
+                if (! isset($mapa[$claveVista])) {
+                    $mapa[$claveVista] = [$claveVista];
                 }
             }
-        }
 
-        return static::$patronesCache = $mapa;
+            return $mapa;
+        });
     }
 
     public static function patronesDe(string $vista): array
@@ -65,5 +67,6 @@ class MapaRutas
     public static function limpiar(): void
     {
         static::$patronesCache = null;
+        Cache::forget('permisos.mapa_rutas_v' . VersionPermisos::actual());
     }
 }

@@ -14,7 +14,7 @@ class EstadoAnimo
 
         if (!empty($busqueda)) {
             $query->where(function ($q) use ($busqueda) {
-                $q->where('nombre_esa', 'like', '%' . $busqueda . '%')
+                $q->where('nombre_esa', 'ilike', '%' . $busqueda . '%')
                   ->when(ctype_digit((string) $busqueda), fn ($s) => $s->orWhere('valor_esa', (int) $busqueda));
             });
         }
@@ -68,32 +68,35 @@ class EstadoAnimo
             ->first();
     }
 
-    public static function enUsoUltimaNota($id)
+    public static function idsEnUsoUltimaNota(array $ids): array
     {
-        $userIds = DB::table('cita_psicologica')
-            ->where('esa_id', $id)
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        if (empty($ids)) {
+            return [];
+        }
+
+        $sub = DB::table('cita_psicologica')
+            ->selectRaw('DISTINCT ON (paciente_use_id) esa_id')
             ->where('estado_cita_cps', 'realizada')
             ->where('status_id', 1)
-            ->whereNull('cita_psicologica.deleted_at')
-            ->pluck('paciente_use_id')
-            ->unique();
-            
-        foreach ($userIds as $userId) {
-            $latestCita = DB::table('cita_psicologica')
-                ->where('paciente_use_id', $userId)
-                ->where('estado_cita_cps', 'realizada')
-                ->where('status_id', 1)
-                ->whereNull('cita_psicologica.deleted_at')
-                ->orderBy('fecha_cps', 'desc')
-                ->orderBy('hora_cps', 'desc')
-                ->first();
-                
-            if ($latestCita && $latestCita->esa_id == $id) {
-                return true;
-            }
-        }
-        
-        return false;
+            ->whereNull('deleted_at')
+            ->orderBy('paciente_use_id')
+            ->orderByDesc('fecha_cps')
+            ->orderByDesc('hora_cps')
+            ->orderByDesc('id_cps');
+
+        return DB::query()
+            ->fromSub($sub, 'ultimas')
+            ->whereIn('esa_id', $ids)
+            ->distinct()
+            ->pluck('esa_id')
+            ->map(fn ($v) => (int) $v)
+            ->all();
+    }
+
+    public static function enUsoUltimaNota($id)
+    {
+        return in_array((int) $id, self::idsEnUsoUltimaNota([(int) $id]), true);
     }
 
     public static function eliminar($id)

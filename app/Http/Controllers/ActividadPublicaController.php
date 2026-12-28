@@ -14,8 +14,8 @@ use App\Support\Deportes\ServicioInscripcion;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -27,14 +27,15 @@ class ActividadPublicaController extends Controller
         $anunciosPublicos = collect();
 
         try {
-            if (Schema::hasTable('actividad_bienestar') && Schema::hasTable('bloque_actividad_bienestar')) {
-                $hoy = Carbon::today()->toDateString();
-                $personaId = Auth::check() ? Auth::user()?->per_id : null;
-
-                $actividadesPublicas = ActividadBienestar::query()
+            $hoy = Carbon::today()->toDateString();
+            $datosPublicos = Cache::remember('landing.datos_publicos.' . $hoy, 30, function () use ($hoy) {
+                $actividades = ActividadBienestar::query()
                     ->todasLasSedes()
                     ->publicadasHomepage()
                     ->where('fecha_fin_acb', '>=', $hoy)
+                    ->whereHas('bloques', fn ($q) => $q->todasLasSedes()
+                        ->where('estado_bab', BloqueActividadBienestar::ESTADO_ACTIVO)
+                        ->where('status_id', 1))
                     ->with([
                         'modulo',
                         'tipoActividad',
@@ -51,42 +52,48 @@ class ActividadPublicaController extends Controller
                     ->orderBy('fecha_inicio_acb')
                     ->orderByDesc('id_acb')
                     ->limit(12)
-                    ->get()
-                    ->filter(fn (ActividadBienestar $act) => $act->bloques->isNotEmpty())
-                    ->values();
+                    ->get();
 
-                if ($personaId && $actividadesPublicas->isNotEmpty() && Schema::hasTable('inscripcion_actividad_bienestar')) {
-                    $bloquesIds = $actividadesPublicas->flatMap(fn ($a) => $a->bloques->pluck('id_bab'))->all();
-                    $inscritas = DB::table('inscripcion_actividad_bienestar')
-                        ->whereIn('bab_id', $bloquesIds ?: [0])
-                        ->where('per_id', $personaId)
-                        ->where('estado_iab', '!=', InscripcionActividadBienestar::ESTADO_RETIRADO)
-                        ->whereNull('deleted_at')
-                        ->pluck('bab_id')
-                        ->flip();
-
-                    foreach ($actividadesPublicas as $act) {
-                        foreach ($act->bloques as $bloque) {
-                            $bloque->setAttribute('usuario_ya_inscrito', $inscritas->has($bloque->id_bab));
-                        }
-                    }
-                }
-            }
-
-            if (Schema::hasTable('publicaciones')) {
-                $consultaAnuncios = Publicacion::query()
+                $anuncios = Publicacion::query()
                     ->activas()
                     ->with('psicologo.persona')
-                    ->where('alcance', 'todos');
-
-                if (Schema::hasColumn('publicaciones', 'publicar_homepage')) {
-                    $consultaAnuncios->where('publicar_homepage', 1);
-                }
-
-                $anunciosPublicos = $consultaAnuncios
+                    ->where('alcance', 'todos')
+                    ->where('publicar_homepage', 1)
                     ->latest('created_at')
                     ->limit(6)
                     ->get();
+
+                return [
+                    'actividadesPublicas' => $actividades,
+                    'anunciosPublicos'    => $anuncios,
+                ];
+            });
+
+            $actividadesPublicas = $datosPublicos['actividadesPublicas'];
+            $anunciosPublicos = $datosPublicos['anunciosPublicos'];
+
+            $personaId = Auth::check() ? Auth::user()?->per_id : null;
+            if ($personaId && $actividadesPublicas->isNotEmpty()) {
+                $bloquesIds = $actividadesPublicas->flatMap(fn ($a) => $a->bloques->pluck('id_bab'))->all();
+                $inscritas = DB::table('inscripcion_actividad_bienestar')
+                    ->whereIn('bab_id', $bloquesIds ?: [0])
+                    ->where('per_id', $personaId)
+                    ->where('estado_iab', '!=', InscripcionActividadBienestar::ESTADO_RETIRADO)
+                    ->whereNull('deleted_at')
+                    ->pluck('bab_id')
+                    ->flip();
+
+                foreach ($actividadesPublicas as $act) {
+                    foreach ($act->bloques as $bloque) {
+                        $bloque->setAttribute('usuario_ya_inscrito', $inscritas->has($bloque->id_bab));
+                    }
+                }
+            } elseif ($actividadesPublicas->isNotEmpty()) {
+                foreach ($actividadesPublicas as $act) {
+                    foreach ($act->bloques as $bloque) {
+                        $bloque->setAttribute('usuario_ya_inscrito', false);
+                    }
+                }
             }
         } catch (\Throwable $e) {
             report($e);
@@ -345,20 +352,12 @@ class ActividadPublicaController extends Controller
 
     public function imagenPublicacion(int $id)
     {
-        if (! Schema::hasTable('publicaciones')) {
-            abort(404);
-        }
-
-        $consulta = Publicacion::query()
+        $publicacion = Publicacion::query()
             ->activas()
             ->where('id', $id)
-            ->where('alcance', 'todos');
-
-        if (Schema::hasColumn('publicaciones', 'publicar_homepage')) {
-            $consulta->where('publicar_homepage', 1);
-        }
-
-        $publicacion = $consulta->first();
+            ->where('alcance', 'todos')
+            ->where('publicar_homepage', 1)
+            ->first();
 
         if (! $publicacion || empty($publicacion->media_path)) {
             abort(404);

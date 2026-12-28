@@ -20,7 +20,7 @@ class BuscadorEstudiante extends Component
 
     public function pickStudent(int $id)
     {
-        $student = Persona::find($id);
+        $student = Persona::select(['id_per', 'id_per as per_id', 'nombres_per', 'apellidos_per', 'cedula_per'])->find($id);
         if ($student) {
             $this->selectedId = $student->per_id;
             $this->selectedLabel = $student->nombres_per . ' ' . $student->apellidos_per . ' — C.I. ' . $student->cedula_per;
@@ -37,14 +37,15 @@ class BuscadorEstudiante extends Component
 
     public function getEstudiantesProperty()
     {
-        $query = Persona::estudiantes();
+        $query = Persona::estudiantes()
+            ->select(['id_per', 'id_per as per_id', 'nombres_per', 'apellidos_per', 'cedula_per']);
 
         if (strlen($this->search) >= 1) {
             $s = $this->search;
             $query->where(function ($q) use ($s) {
-                $q->where('cedula_per', 'like', "%{$s}%")
-                  ->orWhere('nombres_per', 'like', "%{$s}%")
-                  ->orWhere('apellidos_per', 'like', "%{$s}%");
+                $q->where('cedula_per', 'ilike', "%{$s}%")
+                  ->orWhere('nombres_per', 'ilike', "%{$s}%")
+                  ->orWhere('apellidos_per', 'ilike', "%{$s}%");
             });
         }
 

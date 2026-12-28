@@ -12,6 +12,8 @@ use App\Support\Auditoria\Bitacora;
 use App\Support\Auditoria\CambiosPermisos;
 use App\Support\Seguridad\Bloqueos;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class EmpleosController extends Controller
@@ -24,8 +26,8 @@ class EmpleosController extends Controller
 
     public function index(Request $request)
     {
-        $perfiles = Perfil::pluck('nombre_perfil', 'id_perfil')->toArray();
-        $roles    = Rol::orderBy('nombre_rol')->get();
+        $perfiles = Cache::remember('catalogo.perfiles_lista', 600, fn () => Perfil::pluck('nombre_perfil', 'id_perfil')->toArray());
+        $roles    = Cache::remember('catalogo.roles_lista', 300, fn () => Rol::orderBy('nombre_rol')->get(['id_rol', 'nombre_rol', 'slug_rol']));
         $perfilesEmpleado = array_values(array_filter([
             Perfil::idPorNombre(Perfil::USUARIO),
             Perfil::idPorNombre(Perfil::DOCENTE),
@@ -40,11 +42,11 @@ class EmpleosController extends Controller
             $search = trim($request->input('search'));
 
             $query->where(function ($q) use ($search) {
-                $q->where('username_use', 'like', "%{$search}%")
+                $q->where('username_use', 'ilike', "%{$search}%")
                 ->orWhereHas('persona', function ($q2) use ($search) {
-                    $q2->where('nombres_per', 'like', "%{$search}%")
-                        ->orWhere('apellidos_per', 'like', "%{$search}%")
-                        ->orWhere('cedula_per', 'like', "%{$search}%");
+                    $q2->where('nombres_per', 'ilike', "%{$search}%")
+                        ->orWhere('apellidos_per', 'ilike', "%{$search}%")
+                        ->orWhere('cedula_per', 'ilike', "%{$search}%");
                 });
             });
         }
@@ -71,13 +73,16 @@ class EmpleosController extends Controller
     public function edit($id)
     {
         $usuario = Usuario::with(['persona', 'perfil', 'roles'])->findOrFail($id);
-        $roles = Rol::orderBy('nombre_rol')->get();
+        $roles = Cache::remember('catalogo.roles_lista', 300, fn () => Rol::orderBy('nombre_rol')->get(['id_rol', 'nombre_rol', 'slug_rol']));
 
-        $otherAdminExists = false;
-        $adminRol = Rol::where('nombre_rol', 'Administrador')->first();
-        if ($adminRol) {
-            $otherAdminExists = $adminRol->usuarios()->where('user.id_use', '!=', $usuario->id_use)->exists();
-        }
+        $otherAdminExists = DB::table('usuario_rol')
+            ->join('rol', 'rol.id_rol', '=', 'usuario_rol.rol_id')
+            ->where('rol.nombre_rol', 'Administrador')
+            ->whereNull('rol.deleted_at')
+            ->where('usuario_rol.status_id', 1)
+            ->whereNull('usuario_rol.deleted_at')
+            ->where('usuario_rol.use_id', '!=', $usuario->id_use)
+            ->exists();
 
         return view('admin.configuracion.empleados.edit', compact('usuario', 'roles', 'otherAdminExists'));
     }
@@ -109,6 +114,8 @@ class EmpleosController extends Controller
         $usuario->roles()->detach();
         CambiosPermisos::rolesUsuario($usuario, ['detached' => $rolesPrevios], 'roles_usuario_retirados');
         $usuario->delete();
+        \App\Support\Permisos\VersionPermisos::invalidar();
+        Cache::forget('auth.admin_exists');
 
         return redirect()->route('admin.configuracion.empleados.index')->with('success', 'Empleado eliminado Exitosamente');
     }
@@ -185,7 +192,7 @@ class EmpleosController extends Controller
         $newRoleIds = $request->has('role') ? ($role ? [$role] : []) : null;
 
         if (is_array($newRoleIds) && !Auth::user()->esSuperAdmin()) {
-            $otorgaSuperAdmin = Rol::whereIn('id_rol', $newRoleIds)->get()->contains(fn ($rol) => $rol->esSuperAdmin());
+            $otorgaSuperAdmin = !empty($newRoleIds) && Rol::whereIn('id_rol', $newRoleIds)->get(['id_rol', 'nombre_rol', 'slug_rol'])->contains(fn ($rol) => $rol->esSuperAdmin());
             $quitaSuperAdmin = $usuario->roles->contains(fn ($rol) => $rol->esSuperAdmin());
             abort_if($otorgaSuperAdmin || $quitaSuperAdmin, 403, 'Solo un superadministrador puede otorgar o retirar roles de superadministrador.');
         }
@@ -194,9 +201,8 @@ class EmpleosController extends Controller
         if ($adminRol) {
             $hadAdminBefore = $usuario->roles->contains('id_rol', $adminRol->id_rol);
             $willHaveAdmin = is_array($newRoleIds) ? in_array($adminRol->id_rol, $newRoleIds) : $hadAdminBefore;
-            $adminCount = $adminRol->usuarios()->count();
 
-            if ($hadAdminBefore && !$willHaveAdmin && $adminCount <= 1) {
+            if ($hadAdminBefore && !$willHaveAdmin && $adminRol->usuarios()->count() <= 1) {
                 return back()->withErrors(['role' => 'No se puede quitar el rol de Administrador: existe sólo un Administrador activo.']);
             }
 

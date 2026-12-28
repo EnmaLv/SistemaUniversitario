@@ -33,6 +33,7 @@ class EstadisticasExportService
     public function pdf(array $data, string $periodo, string $tipoReporte, array $filtros): Response
     {
         ini_set('memory_limit', '512M');
+        $this->precargarRelacionesReporte($data['consultas'] ?? null, $tipoReporte);
 
         $pdf = Pdf::loadView('pdf.salud.pdf', array_merge([
             'consultas'   => $data['consultas'],
@@ -50,6 +51,7 @@ class EstadisticasExportService
 
     public function word(array $data, string $periodo, string $tipoReporte, array $filtros): BinaryFileResponse
     {
+        $this->precargarRelacionesReporte($data['consultas'] ?? null, $tipoReporte);
         $tempFile = SaludEstadisticasWordExport::generate(
             $data['consultas'],
             $data['resumen'],
@@ -67,6 +69,7 @@ class EstadisticasExportService
 
      public function excel(array $data, string $periodo, string $tipoReporte, array $filtros): BinaryFileResponse
     {
+        $this->precargarRelacionesReporte($data['consultas'] ?? null, $tipoReporte);
         // 1. Llamamos al método 'construir' de tu ListadoSaludService
         $listadoService = app(\App\Services\Salud\ListadoSaludService::class);
         $reporte = $listadoService->construir($tipoReporte, $data['consultas']);
@@ -95,6 +98,14 @@ class EstadisticasExportService
         return response()
             ->download($rutaArchivo, $reporte['archivo'] . '_' . now()->format('Ymd_His') . '.xlsx')
             ->deleteFileAfterSend(true);
+    }
+
+    private function precargarRelacionesReporte($consultas, string $tipoReporte): void
+    {
+        $relaciones = ListadoSaludService::RELACIONES[$tipoReporte] ?? [];
+        if (!empty($relaciones) && $consultas instanceof \Illuminate\Database\Eloquent\Collection && $consultas->isNotEmpty()) {
+            $consultas->loadMissing($relaciones);
+        }
     }
 
     private function nombreConsultorio($consultorioId): ?string

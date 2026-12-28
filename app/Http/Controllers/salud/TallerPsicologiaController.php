@@ -15,8 +15,8 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class TallerPsicologiaController extends Controller
@@ -30,17 +30,19 @@ class TallerPsicologiaController extends Controller
 
     private function modIdPsicologia(): ?int
     {
-        $id = DB::table('modulo')
-            ->whereRaw('LOWER(key_mod) = ?', ['psicologia'])
-            ->whereNull('deleted_at')
-            ->value('id_mod');
+        $id = Cache::remember('mod_id_psicologia', 3600, function () {
+            return DB::table('modulo')
+                ->whereRaw('LOWER(key_mod) = ?', ['psicologia'])
+                ->whereNull('deleted_at')
+                ->value('id_mod');
+        });
 
         return $id ? (int) $id : null;
     }
 
     private function tiposTallerPsicologia(?int $modId)
     {
-        if (! Schema::hasTable('tipo_actividad_bienestar') || ! $modId) {
+        if (! $modId) {
             return collect();
         }
 
@@ -198,6 +200,9 @@ class TallerPsicologiaController extends Controller
             foreach (array_chunk($notificaciones, 200) as $lote) {
                 Notification::insert($lote);
             }
+            foreach (array_unique($destinatarioIds) as $destId) {
+                Notification::olvidarCacheUsuario((int) $destId);
+            }
         }
     }
 
@@ -214,7 +219,7 @@ class TallerPsicologiaController extends Controller
         $talleres = collect();
         $tipos = collect();
 
-        if ($modId && Schema::hasTable('actividad_bienestar')) {
+        if ($modId) {
             $query = DB::table('actividad_bienestar as acb')
                 ->leftJoin('tipo_actividad_bienestar as tab', 'tab.id_tab', '=', 'acb.tab_id')
                 ->leftJoin('lapso_academico as laa', 'laa.id_laa', '=', 'acb.laa_id')
@@ -476,14 +481,12 @@ class TallerPsicologiaController extends Controller
                     ->orderBy('per.apellidos_per')
                     ->get();
 
-                if (Schema::hasTable('preinscripcion_externa_actividad')) {
-                    $preinscripcionesExternas = \App\Models\Bienestar\PreinscripcionExternaActividad::query()
-                        ->todasLasSedes()
-                        ->where('acb_id', $taller->id_acb)
-                        ->orderByRaw("CASE estado_pea WHEN 'pendiente' THEN 0 WHEN 'confirmada' THEN 1 ELSE 2 END")
-                        ->orderByDesc('id_pea')
-                        ->get();
-                }
+                $preinscripcionesExternas = \App\Models\Bienestar\PreinscripcionExternaActividad::query()
+                    ->todasLasSedes()
+                    ->where('acb_id', $taller->id_acb)
+                    ->orderByRaw("CASE estado_pea WHEN 'pendiente' THEN 0 WHEN 'confirmada' THEN 1 ELSE 2 END")
+                    ->orderByDesc('id_pea')
+                    ->get();
 
                 $asistencias = DB::table('asistencia_actividad_bienestar as aab')
                     ->join('sesion_actividad_bienestar as sab', 'sab.id_sab', '=', 'aab.sab_id')
@@ -1020,7 +1023,7 @@ class TallerPsicologiaController extends Controller
         $asistencias = collect();
         $talleresLista = collect();
 
-        if ($modId && Schema::hasTable('asistencia_actividad_bienestar')) {
+        if ($modId) {
             $talleresLista = DB::table('actividad_bienestar')
                 ->where('mod_id', $modId)
                 ->where('status_id', 1)

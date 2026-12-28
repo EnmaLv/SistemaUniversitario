@@ -115,7 +115,15 @@ class TorneoDeportivoController extends Controller
                 ->keyBy('per_id')
             : collect();
 
-        return view('admin.deportes.torneos.show', compact('torneo', 'programas', 'universidades', 'participantes', 'externosPorPersona'));
+        $sesionAbiertaHoy = $torneo->horario
+            ? \App\Models\Deporte\SesionAsistencia::query()->todasLasSedes()
+                ->where('bab_id', $torneo->horario->id_bab)
+                ->where('cerrada_sab', false)
+                ->orderByDesc('fecha_sab')
+                ->first()
+            : null;
+
+        return view('admin.deportes.torneos.show', compact('torneo', 'programas', 'universidades', 'participantes', 'externosPorPersona', 'sesionAbiertaHoy'));
     }
 
     public function edit(TorneoDeportivo $torneo)
@@ -279,21 +287,68 @@ class TorneoDeportivoController extends Controller
 
         $agregados = [];
         $problemas = [];
+        $cedulas = array_values(array_unique(ServicioInscripcion::separarCedulas($validado['cedula'])));
 
-        foreach (array_unique(ServicioInscripcion::separarCedulas($validado['cedula'])) as $cedula) {
-            try {
-                $persona = ServicioInscripcion::personaPorCedula($cedula);
-            } catch (ValidationException $e) {
-                $problemas[] = collect($e->errors())->flatten()->first();
+        $variantesBusqueda = [];
+        foreach ($cedulas as $cedula) {
+            $norm = \App\Support\Cuentas\Cedula::normalizar($cedula);
+            if ($norm !== null) {
+                $variantesBusqueda[] = $norm;
+                $variantesBusqueda[] = 'V' . $norm;
+                $variantesBusqueda[] = 'V-' . $norm;
+                $variantesBusqueda[] = 'E' . $norm;
+                $variantesBusqueda[] = 'E-' . $norm;
+            }
+        }
+
+        $personasPorCedula = [];
+        if ($variantesBusqueda !== []) {
+            $personas = \App\Models\Persona::query()
+                ->whereIn('cedula_per', array_values(array_unique($variantesBusqueda)))
+                ->orderBy('id_per')
+                ->get();
+
+            foreach ($personas as $p) {
+                $norm = \App\Support\Cuentas\Cedula::normalizar($p->cedula_per);
+                if ($norm !== null && ! isset($personasPorCedula[$norm])) {
+                    $personasPorCedula[$norm] = $p;
+                }
+            }
+        }
+
+        $personaIds = collect($personasPorCedula)->pluck('id_per')->unique()->values()->all();
+
+        $yaEnTorneoPorPersona = $personaIds !== []
+            ? IntegranteEquipo::query()
+                ->with('equipo')
+                ->whereIn('per_id', $personaIds)
+                ->whereHas('equipo', fn ($q) => $q->where('tde_id', $equipo->tde_id))
+                ->get()
+                ->keyBy('per_id')
+            : collect();
+
+        $retiradosPorPersona = $personaIds !== []
+            ? IntegranteEquipo::query()
+                ->onlyTrashed()
+                ->where('etd_id', $equipo->id_etd)
+                ->whereIn('per_id', $personaIds)
+                ->get()
+                ->keyBy('per_id')
+            : collect();
+
+        foreach ($cedulas as $cedula) {
+            $norm = \App\Support\Cuentas\Cedula::normalizar($cedula);
+            $persona = $norm !== null ? ($personasPorCedula[$norm] ?? null) : null;
+
+            if (! $persona) {
+                $problemas[] = $norm === null
+                    ? 'La cédula "' . $cedula . '" no tiene un formato válido (6 a 10 dígitos).'
+                    : 'No hay ninguna persona registrada con la cédula ' . $norm . '.';
 
                 continue;
             }
 
-            $yaEnTorneo = IntegranteEquipo::query()
-                ->with('equipo')
-                ->where('per_id', $persona->id_per)
-                ->whereHas('equipo', fn ($q) => $q->where('tde_id', $equipo->tde_id))
-                ->first();
+            $yaEnTorneo = $yaEnTorneoPorPersona->get($persona->id_per);
 
             if ($yaEnTorneo) {
                 $problemas[] = ServicioInscripcion::nombre($persona) . ' ya integra el equipo "' . ($yaEnTorneo->equipo?->nombre_equipo_etd ?? 'otro') . '" de este torneo.';
@@ -301,7 +356,7 @@ class TorneoDeportivoController extends Controller
                 continue;
             }
 
-            $retirado = IntegranteEquipo::query()->onlyTrashed()->where('etd_id', $equipo->id_etd)->where('per_id', $persona->id_per)->first();
+            $retirado = $retiradosPorPersona->get($persona->id_per);
 
             if ($retirado) {
                 $retirado->restore();

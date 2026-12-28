@@ -9,6 +9,8 @@ use App\Services\AuthService;
 use App\Support\Auditoria\CambiosPermisos;
 use App\Models\ConfiguracionSistema;
 use Illuminate\Foundation\Auth\RegistersUsers;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Http\Request;
@@ -35,7 +37,7 @@ class RegisterController extends Controller
             if (!auth()->check() || !$this->isAdmin(auth()->user())) {
                 abort(403, 'Acceso restringido');
             }
-            $roles = Rol::all();
+            $roles = Rol::orderBy('nombre_rol')->get(['id_rol', 'nombre_rol', 'slug_rol']);
         }
 
         return view('auth.register', compact('roles'));
@@ -62,23 +64,34 @@ class RegisterController extends Controller
         return $this->traitRegister($request);
     }
 
-    private function adminExists()
+    private function adminExists(): bool
     {
-        try {
-            $adminRol = Rol::where('nombre_rol', 'Administrador')->first();
-            $adminCount = $adminRol ? $adminRol->usuarios()->count() : 0;
-        } catch (\Throwable $e) {
-            $adminCount = Usuario::join('perfil', 'user.id_perfil', '=', 'perfil.id_perfil')
-                ->where('perfil.nombre_perfil', 'Administrador')
-                ->count();
-        }
-
-        return ($adminCount > 0);
+        return (bool) Cache::remember('auth.admin_exists', 60, function (): bool {
+            try {
+                return DB::table('usuario_rol')
+                    ->join('rol', 'rol.id_rol', '=', 'usuario_rol.rol_id')
+                    ->where('rol.nombre_rol', 'Administrador')
+                    ->whereNull('rol.deleted_at')
+                    ->where('usuario_rol.status_id', 1)
+                    ->whereNull('usuario_rol.deleted_at')
+                    ->exists();
+            } catch (\Throwable $e) {
+                return Usuario::join('perfil', 'user.id_perfil', '=', 'perfil.id_perfil')
+                    ->where('perfil.nombre_perfil', 'Administrador')
+                    ->exists();
+            }
+        });
     }
 
-    private function isAdmin($user)
+    private function isAdmin($user): bool
     {
-        if (!$user) return false;
+        if (! $user) {
+            return false;
+        }
+
+        if ($user instanceof Usuario) {
+            return $user->tieneRol(['Administrador', 'administrador']);
+        }
 
         try {
             return $user->roles()
@@ -155,10 +168,7 @@ class RegisterController extends Controller
         $usuario = $authService->register($personaData, $userData);
 
         try {
-            $adminRol = Rol::where('nombre_rol', 'Administrador')->first();
-            $adminCount = $adminRol ? $adminRol->usuarios()->count() : 0;
-
-            if ($adminCount === 0) {
+            if (! $this->adminExists()) {
                 $assignRol = Rol::firstOrCreate(
                     ['nombre_rol' => 'Administrador'],
                     ['descripcion_rol' => 'Rol por defecto Administrador', 'slug_rol' => 'administrador']
@@ -169,6 +179,7 @@ class RegisterController extends Controller
 
             if ($assignRol) {
                 CambiosPermisos::rolesUsuario($usuario, $usuario->roles()->sync([$assignRol->id_rol]), 'roles_usuario_registro');
+                Cache::forget('auth.admin_exists');
             }
 
             if ($assignRol && $assignRol->nombre_rol === 'Administrador' && !empty($data['master_key_use'])) {

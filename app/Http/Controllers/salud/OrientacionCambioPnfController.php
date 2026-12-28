@@ -108,7 +108,7 @@ class OrientacionCambioPnfController extends Controller
 
         $tieneCitaActiva = Cita::tieneCitaActiva($user->id_use);
         $lapsoActivo = Cita::lapsoActivo();
-        $ventanaAgenda = Cita::rangoVentanaAgenda();
+        $ventanaAgenda = Cita::rangoVentanaAgenda($lapsoActivo);
         $psicologos = $tieneCitaActiva ? collect() : $user->obtenerPsicologosDisponibles();
 
         $ocpExistente = null;

@@ -28,8 +28,8 @@ class JornadaBecaController extends Controller
 
     public function create()
     {
-        $beneficios = Beneficio::activos()->get();
-        $lapsos     = Lapso::all();
+        $beneficios = Beneficio::activos()->get(['id_bes', 'nombre_beneficio_bes']);
+        $lapsos     = Lapso::orderBy('codigo_laa')->get(['id_laa', 'codigo_laa', 'es_actual_laa']);
 
         $criteriosPorBeneficio = $this->mapaCriteriosPorBeneficio();
 
@@ -70,8 +70,8 @@ class JornadaBecaController extends Controller
     public function edit(int $id)
     {
         $jornada    = JornadaBeca::with('criterios.pregunta')->findOrFail($id);
-        $beneficios = Beneficio::activos()->get();
-        $lapsos     = Lapso::all();
+        $beneficios = Beneficio::activos()->get(['id_bes', 'nombre_beneficio_bes']);
+        $lapsos     = Lapso::orderBy('codigo_laa')->get(['id_laa', 'codigo_laa', 'es_actual_laa']);
 
         $criteriosPorBeneficio = $this->mapaCriteriosPorBeneficio();
 

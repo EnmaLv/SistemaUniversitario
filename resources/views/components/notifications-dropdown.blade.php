@@ -2,8 +2,9 @@
     $moduloActivo = strtolower(session('modulo_activo', 'general'));
     $esPsicologia = in_array($moduloActivo, ['psicologia', 'psicología', 'salud']);
 
-    $unreadCount = \App\Models\salud\Notification::obtenerConteoNoLeidas(auth()->id());
-    $allNotifications = \App\Models\salud\Notification::obtenerNotificacionesRecientes(auth()->id());
+    $resumenNotif = \App\Models\salud\Notification::obtenerResumenBarra(auth()->id());
+    $unreadCount = $resumenNotif['unread'] ?? 0;
+    $allNotifications = $resumenNotif['items'] ?? collect();
 
     $dropdownBg = $esPsicologia ? 'bg-slate-900/95 border-indigo-900/60' : 'bg-[#352728]/95 border-[#5c2028]';
     $btnHover = $esPsicologia ? 'hover:bg-indigo-600/20' : 'hover:bg-[#623739]';

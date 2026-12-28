@@ -27,6 +27,9 @@ class ImportadorPersonas
 
     private ?array $pnfs = null;
 
+    /** @var array<string, int|null> */
+    private array $perfilesCache = [];
+
     public function importar(string $rutaAbsoluta, int $idSede): array
     {
         if (Perfil::idEstudiante() === null) {
@@ -350,7 +353,11 @@ class ImportadorPersonas
             return [null, "Perfil no válido: «{$texto}» (valores aceptados: estudiante, docente, obrero, administrativo, comunidad universitaria)"];
         }
 
-        $id = Perfil::idPorNombre($nombre);
+        if (! array_key_exists($nombre, $this->perfilesCache)) {
+            $this->perfilesCache[$nombre] = Perfil::idPorNombre($nombre);
+        }
+
+        $id = $this->perfilesCache[$nombre];
 
         return $id === null
             ? [null, "El perfil {$nombre} no está registrado en el sistema"]

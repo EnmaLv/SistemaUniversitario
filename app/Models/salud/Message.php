@@ -18,19 +18,11 @@ class Message
 
     public static function marcarLeidos($conversationId, $senderId)
     {
-        try {
-            DB::beginTransaction();
-            $res = DB::table('messages')
-                ->where('conversation_id', $conversationId)
-                ->where('sender_id', $senderId)
-                ->whereNull('read_at')
-                ->update(['read_at' => now()]);
-            DB::commit();
-            return $res;
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+        return DB::table('messages')
+            ->where('conversation_id', $conversationId)
+            ->where('sender_id', $senderId)
+            ->whereNull('read_at')
+            ->update(['read_at' => now()]);
     }
 
     public static function crearMensaje($conversationId, $senderId, $body)

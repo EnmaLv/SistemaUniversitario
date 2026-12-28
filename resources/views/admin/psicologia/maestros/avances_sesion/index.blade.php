@@ -74,7 +74,9 @@
                                         default => 'bg-rose-500',
                                     };
                                     $barWidth = ($avance->valor_avs / 10) * 100;
-                                    $enUso = !$avance->es_sistema_avs && \App\Models\salud\AvanceSesion::enUsoUltimaNota($avance->id_avs, Auth::id());
+                                    $enUso = !$avance->es_sistema_avs && (isset($idsEnUso)
+                                        ? in_array((int) $avance->id_avs, $idsEnUso, true)
+                                        : \App\Models\salud\AvanceSesion::enUsoUltimaNota($avance->id_avs, Auth::id()));
                                 @endphp
 
                                 <x-table-row :id="$avance->id_avs">

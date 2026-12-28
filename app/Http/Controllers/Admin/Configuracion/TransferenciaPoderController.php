@@ -189,12 +189,7 @@ class TransferenciaPoderController extends Controller
         $usuario = Auth::user();
 
         $esTitular = $usuario instanceof Usuario
-            && $usuario->roles()
-                ->where(function ($query) {
-                    $query->where('nombre_rol', 'Administrador')
-                        ->orWhere('slug_rol', 'administrador');
-                })
-                ->exists();
+            && $usuario->tieneRol(['Administrador', 'administrador']);
 
         if (! $esTitular) {
             abort(403, 'Solo un Administrador titular puede transferir su cargo.');

@@ -24,17 +24,14 @@ class DeporteHomeService
         $hoy = Carbon::today();
         $sedeId = SedeActiva::id();
 
-        $prestamosActivos = PrestamoDeportivo::query()
+        $prestamosPendientes = PrestamoDeportivo::query()
             ->with(['persona', 'producto', 'detalles.producto'])
-            ->where('estado_prd', PrestamoDeportivo::ESTADO_ACTIVO)
+            ->whereIn('estado_prd', [PrestamoDeportivo::ESTADO_ACTIVO, PrestamoDeportivo::ESTADO_VENCIDO])
             ->orderBy('fecha_devolucion_esperada_prd')
             ->get();
 
-        $prestamosVencidos = PrestamoDeportivo::query()
-            ->with(['persona', 'producto', 'detalles.producto'])
-            ->where('estado_prd', PrestamoDeportivo::ESTADO_VENCIDO)
-            ->orderBy('fecha_devolucion_esperada_prd')
-            ->get();
+        $prestamosActivos = $prestamosPendientes->where('estado_prd', PrestamoDeportivo::ESTADO_ACTIVO)->values();
+        $prestamosVencidos = $prestamosPendientes->where('estado_prd', PrestamoDeportivo::ESTADO_VENCIDO)->values();
 
         $sanciones = SancionDeportiva::query()
             ->with(['persona', 'prestamo.producto', 'prestamo.detalles.producto'])

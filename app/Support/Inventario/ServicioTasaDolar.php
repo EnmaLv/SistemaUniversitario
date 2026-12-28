@@ -3,7 +3,6 @@
 namespace App\Support\Inventario;
 
 use App\Models\ExchangeRates;
-use App\Models\Producto;
 use App\Support\Seguridad\MensajeError;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -145,6 +144,7 @@ class ServicioTasaDolar
                 );
 
                 static::recalcularPrecios($tasa);
+                Cache::forget('inventario.tasa_vigente');
 
                 return $tasa;
             });
@@ -159,33 +159,32 @@ class ServicioTasaDolar
 
     protected static function recalcularPrecios(ExchangeRates $tasa): void
     {
-        $productos = Producto::with('precioProducto')->get();
-
-        foreach ($productos as $producto) {
-            if (! $producto->precioProducto) {
-                continue;
-            }
-
-            $precioUSD = $producto->precioProducto->precio_usd_ppr
-                ?? $producto->precioProducto->costo_usd_ppr;
-
-            if (! $precioUSD || $precioUSD <= 0) {
-                continue;
-            }
-
-            $margen = $producto->precioProducto->margen_ppr ?? 0;
-
-            $precioBs = round(
-                $precioUSD * (1 + $margen / 100) * $tasa->promedio_tca,
-                2
-            );
-
-            DB::table('producto')
-                ->where('id_pdt', $producto->id_pdt)
-                ->update([
-                    'precio_compra_pdt' => $precioBs,
-                    'updated_at'        => now(),
-                ]);
+        $promedio = (float) $tasa->promedio_tca;
+        if ($promedio <= 0) {
+            return;
         }
+
+        DB::statement(
+            'UPDATE producto AS p
+             SET precio_compra_pdt = ROUND(
+                     (COALESCE(pp.precio_usd_ppr, pp.costo_usd_ppr) * (1 + COALESCE(pp.margen_ppr, 0) / 100.0) * ?)::numeric,
+                     2
+                 ),
+                 updated_at = ?
+             FROM (
+                 SELECT DISTINCT ON (pdt_id)
+                     pdt_id,
+                     precio_usd_ppr,
+                     costo_usd_ppr,
+                     margen_ppr
+                 FROM precio_producto
+                 WHERE deleted_at IS NULL
+                 ORDER BY pdt_id, id_ppr DESC
+             ) AS pp
+             WHERE p.id_pdt = pp.pdt_id
+               AND p.deleted_at IS NULL
+               AND COALESCE(pp.precio_usd_ppr, pp.costo_usd_ppr, 0) > 0',
+            [$promedio, now()]
+        );
     }
 }

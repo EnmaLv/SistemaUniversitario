@@ -13,7 +13,7 @@ class MunicipioController extends Controller
         $estados = Estado::where('status_id', 1)
             ->orderBy('nombre_esd', 'asc')
             ->get();
-        $municipios = Municipio::orderBy('nombre_mun', 'asc')->get();
+        $municipios = Municipio::with('estado')->orderBy('nombre_mun', 'asc')->get();
         return view('admin.municipio.index', compact('municipios', 'estados'));
     }
 

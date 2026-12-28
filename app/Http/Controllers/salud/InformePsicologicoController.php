@@ -231,6 +231,7 @@ class InformePsicologicoController extends Controller
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+            \App\Models\salud\Notification::olvidarCacheUsuario($psicologoId);
         } catch (\Throwable $e) {
             report($e);
         }

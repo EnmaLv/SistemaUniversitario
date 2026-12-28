@@ -252,8 +252,19 @@ class Consulta extends Model
      */
     public function tieneDispensaciones(): bool
     {
+        if (!$this->relationLoaded('receta')) {
+            $this->load('receta');
+        }
+
         if (!$this->receta) {
             return false;
+        }
+
+        if ($this->receta->relationLoaded('detalles')) {
+            $todosCargados = $this->receta->detalles->every(fn ($d) => $d->relationLoaded('dispensaciones'));
+            if ($todosCargados) {
+                return $this->receta->detalles->contains(fn ($d) => $d->dispensaciones->isNotEmpty());
+            }
         }
 
         return Dispensacion::where('rme_id', $this->receta->id_rme)->exists();
@@ -370,9 +381,9 @@ class Consulta extends Model
         }
 
         return $query->whereHas('paciente', function ($q) use ($buscar) {
-            $q->where('nombres_per', 'like', "%{$buscar}%")
-                ->orWhere('apellidos_per', 'like', "%{$buscar}%")
-                ->orWhere('cedula_per', 'like', "%{$buscar}%");
+            $q->where('nombres_per', 'ilike', "%{$buscar}%")
+                ->orWhere('apellidos_per', 'ilike', "%{$buscar}%")
+                ->orWhere('cedula_per', 'ilike', "%{$buscar}%");
         });
     }
 

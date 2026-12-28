@@ -181,8 +181,10 @@ class Compra extends Model
     {
         return \App\Support\Sedes\SedeActiva::filtrar(DB::table('compra'), 'compra.sed_id')
             ->join('proveedor', 'proveedor.id_prv', '=', 'compra.prv_id')
+            ->leftJoin('sede', 'sede.id_sed', '=', 'compra.sed_id')
             ->select(
                 'compra.*',
+                'sede.nombre_sed AS sede_nombre',
                 'proveedor.nombre_contacto_prv AS proveedor_nombre',
                 'proveedor.empresa_prv AS proveedor_empresa',
                 'proveedor.id_prv AS proveedor_id',
@@ -230,19 +232,24 @@ class Compra extends Model
         try {
             $detalles = DB::table('detalle_compra')
                 ->where('cmp_id', $id)
-                ->get();
+                ->get(['id_dcm', 'lot_id']);
 
-            foreach ($detalles as $detalle) {
+            $lotIds = $detalles->pluck('lot_id')->filter()->unique()->values()->all();
+
+            if ($lotIds !== []) {
                 $usoLote = DB::table('inventario_sede_lote')
-                    ->where('lot_id', $detalle->lot_id)
+                    ->whereIn('lot_id', $lotIds)
                     ->exists();
 
                 if ($usoLote) {
                     throw new \Exception('No se puede eliminar la compra porque uno de sus lotes está siendo utilizado en el inventario.');
                 }
 
-                DB::table('lote')->where('id_lot', $detalle->lot_id)->delete();
-                DB::table('detalle_compra')->where('id_dcm', $detalle->id_dcm)->delete();
+                DB::table('lote')->whereIn('id_lot', $lotIds)->delete();
+            }
+
+            if ($detalles->isNotEmpty()) {
+                DB::table('detalle_compra')->where('cmp_id', $id)->delete();
             }
 
             DB::table('compra')->where('id_cmp', $id)->delete();

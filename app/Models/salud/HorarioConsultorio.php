@@ -125,18 +125,23 @@ class HorarioConsultorio extends Model
     {
         $rolesPermitidos = [4, 5];
 
-        return RolUsuario::with(['usuario.persona', 'rol'])
+        $rolesUsuarios = RolUsuario::with(['usuario.persona', 'rol'])
             ->whereIn('rol_id', $rolesPermitidos)
-            ->get()
-            ->map(function ($ru) {
-                // Obtenemos la relación persona desde el usuario
-                $persona = $ru->usuario->persona ?? null;
+            ->get();
 
-                // Consultar el consultorio asignado a este rol en los horarios
-                $horario = self::with('consultorio')
-                    ->where('usr_id', $ru->id_usr)
-                    ->where('status_id', self::STATUS_ACTIVO)
-                    ->first();
+        $usrIds = $rolesUsuarios->pluck('id_usr')->filter()->unique()->values()->all();
+        $horariosPorUsr = !empty($usrIds)
+            ? self::with('consultorio')
+                ->whereIn('usr_id', $usrIds)
+                ->where('status_id', self::STATUS_ACTIVO)
+                ->get()
+                ->keyBy('usr_id')
+            : collect();
+
+        return $rolesUsuarios
+            ->map(function ($ru) use ($horariosPorUsr) {
+                $persona = $ru->usuario->persona ?? null;
+                $horario = $horariosPorUsr->get($ru->id_usr);
 
                 return (object) [
                     'per_id'      => $persona?->id_per, // ID necesario para la validación

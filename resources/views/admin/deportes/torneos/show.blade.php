@@ -8,13 +8,7 @@
     $abrirModalDelegacion = $errors->hasAny(['uni_id', 'nueva_universidad_nombre', 'nueva_universidad_siglas', 'lider_delegacion_etd', 'archivo'])
         || old('_origen_form') === 'delegacion';
     $coordinadorNombre = trim(($torneo->coordinador?->persona?->nombres_per ?? '') . ' ' . ($torneo->coordinador?->persona?->apellidos_per ?? '')) ?: '—';
-    $sesionAbiertaHoy = $horario
-        ? \App\Models\Deporte\SesionAsistencia::query()->todasLasSedes()
-            ->where('bab_id', $horario->id_bab)
-            ->where('cerrada_sab', false)
-            ->orderByDesc('fecha_sab')
-            ->first()
-        : null;
+    $sesionAbiertaHoy = $sesionAbiertaHoy ?? null;
     $aplicaHoy = $horario && $actividadTorneo && $actividadTorneo->estaActiva() && $actividadTorneo->aplicaEnFecha(\Carbon\Carbon::today());
 @endphp
 <x-app-layout>

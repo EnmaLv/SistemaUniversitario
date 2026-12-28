@@ -135,6 +135,14 @@ class BloqueActividadBienestar extends Model
 
     public function cuposOcupados(): int
     {
+        if (array_key_exists('inscritos_count', $this->attributes)) {
+            return (int) $this->attributes['inscritos_count'];
+        }
+
+        if (array_key_exists('inscripciones_vigentes_count', $this->attributes)) {
+            return (int) $this->attributes['inscripciones_vigentes_count'];
+        }
+
         return $this->inscripcionesVigentes()->count();
     }
 

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Traits\RegistraAutoria;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -52,17 +53,30 @@ class Perfil extends Model
 
     protected $fillable = ['nombre_perfil', 'status_id'];
 
+    private const CLAVE_CACHE_IDS = 'catalogo.perfil_ids_por_nombre';
+
     private static ?array $cacheIds = null;
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => self::limpiarCache());
+        static::deleted(fn () => self::limpiarCache());
+        static::restored(fn () => self::limpiarCache());
+    }
 
     public static function idsPorNombre(): array
     {
         if (self::$cacheIds === null) {
-            self::$cacheIds = [];
+            self::$cacheIds = Cache::remember(self::CLAVE_CACHE_IDS, 600, function (): array {
+                $mapa = [];
 
-            foreach (DB::table('perfil')->whereNull('deleted_at')->orderBy('id_perfil')->get(['id_perfil', 'nombre_perfil']) as $perfil) {
-                $clave = self::normalizar($perfil->nombre_perfil);
-                self::$cacheIds[$clave] ??= (int) $perfil->id_perfil;
-            }
+                foreach (DB::table('perfil')->whereNull('deleted_at')->orderBy('id_perfil')->get(['id_perfil', 'nombre_perfil']) as $perfil) {
+                    $clave = self::normalizar($perfil->nombre_perfil);
+                    $mapa[$clave] ??= (int) $perfil->id_perfil;
+                }
+
+                return $mapa;
+            });
         }
 
         return self::$cacheIds;
@@ -131,6 +145,7 @@ class Perfil extends Model
     public static function limpiarCache(): void
     {
         self::$cacheIds = null;
+        Cache::forget(self::CLAVE_CACHE_IDS);
     }
 
     public static function normalizar(string $nombre): string

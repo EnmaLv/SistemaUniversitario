@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use App\Support\Auditoria\Bitacora;
 use App\Support\Seguridad\Bloqueos;
 use App\Support\Seguridad\ProteccionLogin;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class AuthApiController extends Controller
@@ -162,50 +163,46 @@ class AuthApiController extends Controller
         ];
 
         if ($usuario->esSuperAdmin()) {
-            return DB::table('modulo')
-                ->where('status_id', 1)
-                ->whereNull('deleted_at')
-                ->select($columnas)
-                ->get()
-                ->toArray();
+            return Cache::remember('api.modulos_activos', 600, function () use ($columnas) {
+                return DB::table('modulo')
+                    ->where('status_id', 1)
+                    ->whereNull('deleted_at')
+                    ->select($columnas)
+                    ->get()
+                    ->toArray();
+            });
         }
 
-        $roleIds = DB::table('usuario_rol')
-            ->join('rol', 'rol.id_rol', '=', 'usuario_rol.rol_id')
-            ->where('usuario_rol.use_id', $usuario->id_use)
-            ->where('usuario_rol.status_id', 1)
-            ->whereNull('usuario_rol.deleted_at')
-            ->where('rol.status_id', 1)
-            ->whereNull('rol.deleted_at')
-            ->pluck('usuario_rol.rol_id')
-            ->toArray();
+        $userId = (int) $usuario->id_use;
 
-        $porRol = empty($roleIds)
-            ? collect()
-            : DB::table('rol_modulo')
-                ->join('modulo', 'modulo.id_mod', '=', 'rol_modulo.mod_id')
-                ->whereIn('rol_modulo.rol_id', $roleIds)
-                ->where('rol_modulo.status_id', 1)
-                ->whereNull('rol_modulo.deleted_at')
-                ->where('modulo.status_id', 1)
-                ->whereNull('modulo.deleted_at')
-                ->select($columnas)
-                ->get();
-
-        $extra = DB::table('usuario_modulo')
-            ->join('modulo', 'modulo.id_mod', '=', 'usuario_modulo.mod_id')
-            ->where('usuario_modulo.use_id', $usuario->id_use)
-            ->where('usuario_modulo.status_id', 1)
-            ->whereNull('usuario_modulo.deleted_at')
+        return DB::table('modulo')
             ->where('modulo.status_id', 1)
             ->whereNull('modulo.deleted_at')
+            ->where(function ($q) use ($userId) {
+                $q->whereExists(function ($sub) use ($userId) {
+                    $sub->select(DB::raw(1))
+                        ->from('rol_modulo')
+                        ->join('usuario_rol', 'usuario_rol.rol_id', '=', 'rol_modulo.rol_id')
+                        ->join('rol', 'rol.id_rol', '=', 'usuario_rol.rol_id')
+                        ->whereColumn('rol_modulo.mod_id', 'modulo.id_mod')
+                        ->where('usuario_rol.use_id', $userId)
+                        ->where('usuario_rol.status_id', 1)
+                        ->whereNull('usuario_rol.deleted_at')
+                        ->where('rol.status_id', 1)
+                        ->whereNull('rol.deleted_at')
+                        ->where('rol_modulo.status_id', 1)
+                        ->whereNull('rol_modulo.deleted_at');
+                })->orWhereExists(function ($sub) use ($userId) {
+                    $sub->select(DB::raw(1))
+                        ->from('usuario_modulo')
+                        ->whereColumn('usuario_modulo.mod_id', 'modulo.id_mod')
+                        ->where('usuario_modulo.use_id', $userId)
+                        ->where('usuario_modulo.status_id', 1)
+                        ->whereNull('usuario_modulo.deleted_at');
+                });
+            })
             ->select($columnas)
-            ->get();
-
-        return $porRol
-            ->merge($extra)
-            ->unique('id')
-            ->values()
+            ->get()
             ->toArray();
     }
 }

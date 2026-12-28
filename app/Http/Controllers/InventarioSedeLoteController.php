@@ -22,12 +22,19 @@ class InventarioSedeLoteController extends Controller
 
         $sedes = Sede::withCount('inventarioSedeLotes')->get();
 
-        foreach ($sedes as $sede) {
-            $sede->totalInventarioSedeLotes = FiltroTipoProducto::aplicarPorLote(
-                InventarioSedeLote::where('sed_id', $sede->id_sed),
+        $totalesPorSede = $sedes->isEmpty()
+            ? collect()
+            : FiltroTipoProducto::aplicarPorLote(
+                InventarioSedeLote::query()->whereIn('sed_id', $sedes->pluck('id_sed')),
                 $tipoProducto,
                 'inventario_sede_lote.lot_id'
-            )->sum('cantidad_isl');
+            )
+                ->selectRaw('sed_id, COALESCE(SUM(cantidad_isl), 0) AS total')
+                ->groupBy('sed_id')
+                ->pluck('total', 'sed_id');
+
+        foreach ($sedes as $sede) {
+            $sede->totalInventarioSedeLotes = (float) ($totalesPorSede[$sede->id_sed] ?? 0);
         }
 
         return view('admin.movimientos.sedes_lotes.index', compact('sedes', 'tipoProducto', 'tiposProducto'));

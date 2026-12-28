@@ -21,16 +21,25 @@ class BecasHomeService
         $fechaFin    = $filtros['end_date']   ?? Carbon::now()->toDateString();
 
         $solicitudes = $this->consultarSolicitudes($filtros, $fechaInicio, $fechaFin);
-        $resumen     = $this->calcularResumen($solicitudes, $fechaInicio, $fechaFin);
+        $beneficios  = Beneficio::orderBy('nombre_beneficio_bes')->get([
+            'id_bes',
+            'nombre_beneficio_bes',
+            'status_id',
+            'cupones_disponibles_bes',
+            'cupones_ocupados_bes',
+        ]);
+        $jornadas    = JornadaBeca::orderBy('nombre_jornada_jnb')->get(['id_jnb', 'nombre_jornada_jnb', 'status_id']);
+        $lapsos      = Lapso::orderBy('codigo_laa')->get(['id_laa', 'codigo_laa']);
+        $resumen     = $this->calcularResumen($solicitudes, $fechaInicio, $fechaFin, $beneficios, $jornadas);
 
         return [
             'fechaInicio' => $fechaInicio,
             'fechaFin'    => $fechaFin,
             'solicitudes' => $solicitudes,
             'resumen'     => $resumen,
-            'beneficios'  => Beneficio::orderBy('nombre_beneficio_bes')->get(['id_bes', 'nombre_beneficio_bes']),
-            'jornadas'    => JornadaBeca::orderBy('nombre_jornada_jnb')->get(['id_jnb', 'nombre_jornada_jnb']),
-            'lapsos'      => Lapso::orderBy('codigo_laa')->get(['id_laa', 'codigo_laa']),
+            'beneficios'  => $beneficios,
+            'jornadas'    => $jornadas,
+            'lapsos'      => $lapsos,
         ];
     }
 
@@ -70,8 +79,18 @@ class BecasHomeService
     /**
      * Toda la lógica de cálculo del resumen.
      */
-    protected function calcularResumen($solicitudes, $fechaInicio, $fechaFin): array
+    protected function calcularResumen($solicitudes, $fechaInicio, $fechaFin, $beneficios = null, $jornadas = null): array
     {
+        $beneficios ??= Beneficio::orderBy('nombre_beneficio_bes')->get([
+            'id_bes',
+            'nombre_beneficio_bes',
+            'status_id',
+            'cupones_disponibles_bes',
+            'cupones_ocupados_bes',
+        ]);
+        $jornadas ??= JornadaBeca::get(['id_jnb', 'status_id']);
+        $beneficiosActivos = $beneficios->where('status_id', 1);
+
         $resumen = [
             'total_solicitudes'       => $solicitudes->count(),
             'pendientes'              => 0,
@@ -79,10 +98,10 @@ class BecasHomeService
             'rechazadas'              => 0,
             'tasa_aprobacion'         => 0,
             'tasa_rechazo'            => 0,
-            'jornadas_activas'        => JornadaBeca::where('status_id', 1)->count(),
-            'beneficios_activos'      => Beneficio::where('status_id', 1)->count(),
-            'cupones_disponibles'     => (int) Beneficio::sum('cupones_disponibles_bes'),
-            'cupones_ocupados'        => (int) Beneficio::sum('cupones_ocupados_bes'),
+            'jornadas_activas'        => $jornadas->where('status_id', 1)->count(),
+            'beneficios_activos'      => $beneficiosActivos->count(),
+            'cupones_disponibles'     => (int) $beneficios->sum('cupones_disponibles_bes'),
+            'cupones_ocupados'        => (int) $beneficios->sum('cupones_ocupados_bes'),
             'becas_asignadas_activas' => BecaAsignada::where('estado_bfa', 'activa')->count(),
             'tiempo_promedio_verif'   => 0,
             'solicitudes_nuevas'      => 0,
@@ -197,9 +216,7 @@ class BecasHomeService
         }
 
         // Cupones por beneficio
-        $resumen['cupones_por_beneficio'] = Beneficio::where('status_id', 1)
-            ->orderBy('nombre_beneficio_bes')
-            ->get(['nombre_beneficio_bes', 'cupones_disponibles_bes', 'cupones_ocupados_bes'])
+        $resumen['cupones_por_beneficio'] = $beneficiosActivos
             ->mapWithKeys(fn ($b) => [
                 $b->nombre_beneficio_bes => [
                     'disponibles' => (int) $b->cupones_disponibles_bes,

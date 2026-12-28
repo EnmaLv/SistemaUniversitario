@@ -188,7 +188,8 @@ class ProductoController extends Controller
 
     public function show($id)
     {
-        $producto = Producto::with(['categoria', 'unidad'])->findOrFail($this->buscarPermitido($id)->id_pdt);
+        $producto = $this->buscarPermitido($id);
+        $producto->load(['categoria', 'unidad', 'presentacion', 'precioProducto']);
 
         return view('admin.maestros.productos.show', compact('producto'));
     }
@@ -248,11 +249,9 @@ class ProductoController extends Controller
     public function destroy($id)
     {
         $id = $this->buscarPermitido($id)->id_pdt;
+        $cantidad = Producto::cantidadEnAcarigua($id);
 
-        if (Producto::tieneInventarioEnAcarigua($id)) {
-
-            $cantidad = Producto::cantidadEnAcarigua($id);
-
+        if ($cantidad > 0) {
             return redirect()
                 ->route('admin.maestros.productos.index')
                 ->with(
