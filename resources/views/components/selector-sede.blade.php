@@ -6,11 +6,13 @@
     if (! app()->bound('ui.sedes_activas')) {
         app()->instance(
             'ui.sedes_activas',
-            \Illuminate\Support\Facades\DB::table('sede')
-                ->where('status_id', 1)
-                ->whereNull('deleted_at')
-                ->orderBy('nombre_sed')
-                ->get(['id_sed', 'nombre_sed'])
+            \Illuminate\Support\Facades\Cache::remember('ui.sedes_activas', 600, function () {
+                return \Illuminate\Support\Facades\DB::table('sede')
+                    ->where('status_id', 1)
+                    ->whereNull('deleted_at')
+                    ->orderBy('nombre_sed')
+                    ->get(['id_sed', 'nombre_sed']);
+            })
         );
     }
 

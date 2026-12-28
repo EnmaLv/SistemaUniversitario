@@ -131,46 +131,51 @@ class Usuario extends Authenticatable
             return $this->permisosEfectivosCache;
         }
 
-        $hoy = now()->toDateString();
+        $version = \App\Support\Permisos\VersionPermisos::actual();
+        $cacheKey = "permisos_efectivos_u{$this->id_use}_v{$version}_" . now()->toDateString();
 
-        $deRol = DB::table('usuario_rol')
-            ->join('rol', 'rol.id_rol', '=', 'usuario_rol.rol_id')
-            ->join('rol_permiso', 'rol_permiso.rol_id', '=', 'rol.id_rol')
-            ->join('permiso', 'permiso.id_pmi', '=', 'rol_permiso.pmi_id')
-            ->join('vista', 'vista.id_vis', '=', 'permiso.vis_id')
-            ->where('usuario_rol.use_id', $this->id_use)
-            ->where('usuario_rol.status_id', 1)
-            ->whereNull('usuario_rol.deleted_at')
-            ->where('rol.status_id', 1)
-            ->whereNull('rol.deleted_at')
-            ->where('permiso.status_id', true)
-            ->where('vista.status_id', true)
-            ->pluck('permiso.nombre_pmi')
-            ->all();
+        return $this->permisosEfectivosCache = \Illuminate\Support\Facades\Cache::remember($cacheKey, 300, function () {
+            $hoy = now()->toDateString();
 
-        $directos = DB::table('usuario_permiso')
-            ->join('permiso', 'permiso.id_pmi', '=', 'usuario_permiso.pmi_id')
-            ->join('vista', 'vista.id_vis', '=', 'permiso.vis_id')
-            ->where('usuario_permiso.use_id', $this->id_use)
-            ->where('usuario_permiso.status_id', 1)
-            ->whereNull('usuario_permiso.deleted_at')
-            ->where('permiso.status_id', true)
-            ->where('vista.status_id', true)
-            ->where(fn($q) => $q->whereNull('usuario_permiso.fecha_inicio_usp')->orWhere('usuario_permiso.fecha_inicio_usp', '<=', $hoy))
-            ->where(fn($q) => $q->whereNull('usuario_permiso.fecha_fin_usp')->orWhere('usuario_permiso.fecha_fin_usp', '>=', $hoy))
-            ->get(['permiso.nombre_pmi', 'usuario_permiso.tipo_usp']);
+            $deRol = DB::table('usuario_rol')
+                ->join('rol', 'rol.id_rol', '=', 'usuario_rol.rol_id')
+                ->join('rol_permiso', 'rol_permiso.rol_id', '=', 'rol.id_rol')
+                ->join('permiso', 'permiso.id_pmi', '=', 'rol_permiso.pmi_id')
+                ->join('vista', 'vista.id_vis', '=', 'permiso.vis_id')
+                ->where('usuario_rol.use_id', $this->id_use)
+                ->where('usuario_rol.status_id', 1)
+                ->whereNull('usuario_rol.deleted_at')
+                ->where('rol.status_id', 1)
+                ->whereNull('rol.deleted_at')
+                ->where('permiso.status_id', true)
+                ->where('vista.status_id', true)
+                ->pluck('permiso.nombre_pmi')
+                ->all();
 
-        $efectivos = array_fill_keys($deRol, true);
+            $directos = DB::table('usuario_permiso')
+                ->join('permiso', 'permiso.id_pmi', '=', 'usuario_permiso.pmi_id')
+                ->join('vista', 'vista.id_vis', '=', 'permiso.vis_id')
+                ->where('usuario_permiso.use_id', $this->id_use)
+                ->where('usuario_permiso.status_id', 1)
+                ->whereNull('usuario_permiso.deleted_at')
+                ->where('permiso.status_id', true)
+                ->where('vista.status_id', true)
+                ->where(fn($q) => $q->whereNull('usuario_permiso.fecha_inicio_usp')->orWhere('usuario_permiso.fecha_inicio_usp', '<=', $hoy))
+                ->where(fn($q) => $q->whereNull('usuario_permiso.fecha_fin_usp')->orWhere('usuario_permiso.fecha_fin_usp', '>=', $hoy))
+                ->get(['permiso.nombre_pmi', 'usuario_permiso.tipo_usp']);
 
-        foreach ($directos->where('tipo_usp', 'grant') as $directo) {
-            $efectivos[$directo->nombre_pmi] = true;
-        }
+            $efectivos = array_fill_keys($deRol, true);
 
-        foreach ($directos->where('tipo_usp', 'revoke') as $directo) {
-            unset($efectivos[$directo->nombre_pmi]);
-        }
+            foreach ($directos->where('tipo_usp', 'grant') as $directo) {
+                $efectivos[$directo->nombre_pmi] = true;
+            }
 
-        return $this->permisosEfectivosCache = $efectivos;
+            foreach ($directos->where('tipo_usp', 'revoke') as $directo) {
+                unset($efectivos[$directo->nombre_pmi]);
+            }
+
+            return $efectivos;
+        });
     }
 
     public function puede(string $vista, string $accion = 'ver'): bool
@@ -486,44 +491,35 @@ class Usuario extends Authenticatable
 
     public static function contarMensajesNoLeidos($userId)
     {
-        $directIds = DB::table('conversations')
-            ->where(function ($q) {
-                if (\Illuminate\Support\Facades\Schema::hasColumn('conversations', 'es_grupo')) {
-                    $q->where('es_grupo', false);
-                }
-            })
-            ->where(function ($q) use ($userId) {
-                $q->where('user_one_id', $userId)->orWhere('user_two_id', $userId);
-            })
-            ->pluck('id');
-
-        $noLeidosDirectos = $directIds->isEmpty()
-            ? 0
-            : DB::table('messages')
-                ->whereIn('conversation_id', $directIds)
-                ->where('sender_id', '!=', $userId)
-                ->whereNull('read_at')
-                ->count();
-
-        $noLeidosGrupos = 0;
-        if (\Illuminate\Support\Facades\Schema::hasTable('conversation_participants')) {
-            $grupos = DB::table('conversation_participants')
-                ->join('conversations', 'conversations.id', '=', 'conversation_participants.conversation_id')
-                ->where('conversation_participants.use_id', $userId)
-                ->where('conversations.es_grupo', true)
-                ->get(['conversations.id', 'conversation_participants.ultimo_leido_at']);
-
-            foreach ($grupos as $grupo) {
-                $desde = $grupo->ultimo_leido_at ?: '1970-01-01 00:00:00';
-                $noLeidosGrupos += DB::table('messages')
-                    ->where('conversation_id', $grupo->id)
-                    ->where('sender_id', '!=', $userId)
-                    ->where('created_at', '>', $desde)
-                    ->count();
-            }
+        if (! $userId) {
+            return 0;
         }
 
-        return $noLeidosDirectos + $noLeidosGrupos;
+        return (int) \Illuminate\Support\Facades\Cache::remember("chat_unread_u{$userId}", 10, function () use ($userId) {
+            $row = DB::selectOne(
+                "SELECT
+                    (SELECT COUNT(*)
+                     FROM messages m
+                     INNER JOIN conversations c ON c.id = m.conversation_id
+                     WHERE c.es_grupo = false
+                       AND (c.user_one_id = ? OR c.user_two_id = ?)
+                       AND m.sender_id <> ?
+                       AND m.read_at IS NULL)
+                    +
+                    (SELECT COUNT(*)
+                     FROM messages m
+                     INNER JOIN conversation_participants cp ON cp.conversation_id = m.conversation_id
+                     INNER JOIN conversations c ON c.id = cp.conversation_id
+                     WHERE c.es_grupo = true
+                       AND cp.use_id = ?
+                       AND m.sender_id <> ?
+                       AND m.created_at > COALESCE(cp.ultimo_leido_at, '1970-01-01 00:00:00'))
+                    AS total",
+                [$userId, $userId, $userId, $userId, $userId]
+            );
+
+            return (int) ($row->total ?? 0);
+        });
     }
 
     public static function obtenerPsicologosDisponibles()

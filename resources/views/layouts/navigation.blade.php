@@ -16,8 +16,10 @@
     $unreadDotBg = 'bg-red-500';
     $primaryIconBg = 'bg-red-500/20';
     $primaryIconColor = 'text-red-400';
-    $unreadCount = \App\Models\salud\Notification::obtenerConteoNoLeidas(auth()->id());
-    $allNotifications = \App\Models\salud\Notification::obtenerNotificacionesRecientes(auth()->id());
+    Auth::user()?->loadMissing(['persona', 'roles']);
+    $resumenNotif = \App\Models\salud\Notification::obtenerResumenBarra(auth()->id());
+    $unreadCount = $resumenNotif['unread'];
+    $allNotifications = $resumenNotif['items'];
 @endphp
 
 <style>

@@ -28,7 +28,9 @@ class ModuloController extends Controller
 
         $moduloKey = $request->input('modulo');
 
-        $modulo = Modulo::where('key_mod', $moduloKey)->where('status_id', 1)->first();
+        $modulo = \Illuminate\Support\Facades\Cache::remember('ui.modulos_activos', 600, function () {
+            return Modulo::where('status_id', 1)->orderBy('nombre_mod')->get(['id_mod', 'key_mod', 'nombre_mod']);
+        })->firstWhere('key_mod', $moduloKey);
         if (! $modulo) {
             return redirect()->back()->with('error', 'Módulo no válido.');
         }

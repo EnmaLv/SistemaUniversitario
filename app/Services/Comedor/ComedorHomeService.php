@@ -78,16 +78,17 @@ class ComedorHomeService
      */
     protected function productosDelComedor(): array
     {
-        $comedor = Modulo::where('key_mod', 'comedor')->first();
-        if (!$comedor) {
-            return [];
-        }
-
-        return Producto::whereHas('categoria', function ($q) use ($comedor) {
-            $q->whereHas('tipoProducto', function ($t) use ($comedor) {
-                $t->where('mod_id', $comedor->id_mod);
-            });
-        })->pluck('id_pdt')->toArray();
+        return \Illuminate\Support\Facades\Cache::remember('comedor.productos_ids', 600, function () {
+            return DB::table('producto as p')
+                ->join('categoria_producto as c', 'c.id_cap', '=', 'p.cap_id')
+                ->join('tipo_producto as tp', 'tp.id_tpr', '=', 'c.tpr_id')
+                ->join('modulo as m', 'm.id_mod', '=', 'tp.mod_id')
+                ->where('m.key_mod', 'comedor')
+                ->whereNull('p.deleted_at')
+                ->pluck('p.id_pdt')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+        });
     }
 
     /**

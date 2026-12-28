@@ -2,8 +2,9 @@
 
 namespace App\Models\salud;
 
-use Illuminate\Database\Eloquent\Model;
 use App\Models\Usuario;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class Notification extends Model
@@ -31,6 +32,41 @@ class Notification extends Model
             ->first();
     }
 
+    /**
+     * Mapa cacheado (1 sola consulta cada 10 min) de nombres largos -> cortos de psicólogos.
+     */
+    protected static function mapaNombresPsicologos(): array
+    {
+        return Cache::remember('psicologos_nombres_cortos', 600, function () {
+            $filas = DB::table('user as u')
+                ->join('persona as p', 'p.id_per', '=', 'u.per_id')
+                ->join('usuario_rol as ur', 'ur.use_id', '=', 'u.id_use')
+                ->join('rol as r', 'r.id_rol', '=', 'ur.rol_id')
+                ->whereRaw("LOWER(COALESCE(r.slug_rol, '')) = 'psicologo' OR LOWER(COALESCE(r.nombre_rol, '')) LIKE '%psicolog%'")
+                ->whereNull('r.deleted_at')
+                ->select('p.nombres_per', 'p.apellidos_per')
+                ->distinct()
+                ->get();
+
+            $replacements = [];
+            foreach ($filas as $psi) {
+                $nombres = trim((string) ($psi->nombres_per ?? ''));
+                $apellidos = trim((string) ($psi->apellidos_per ?? ''));
+                $fullName = trim($nombres . ' ' . $apellidos);
+                if ($fullName !== '') {
+                    $firstName = explode(' ', $nombres)[0] ?? '';
+                    $firstLastName = explode(' ', $apellidos)[0] ?? '';
+                    $shortName = trim($firstName . ' ' . $firstLastName);
+                    if ($shortName !== '' && $shortName !== $fullName) {
+                        $replacements[$fullName] = $shortName;
+                    }
+                }
+            }
+
+            return $replacements;
+        });
+    }
+
     public static function obtenerNotificacionesRecientes($userId)
     {
         $fechaLimite = now()->subMonth();
@@ -39,45 +75,59 @@ class Notification extends Model
             ->where('notifiable_type', Usuario::class)
             ->where('notifiable_id', $userId)
             ->where('created_at', '>=', $fechaLimite)
-            ->orderBy('created_at', 'desc')
+            ->orderByDesc('created_at')
+            ->limit(40)
             ->get();
 
-        $psicologos = Usuario::all()->filter(fn($usuario) => $usuario->tieneRol('psicologo'));
-
-        $replacements = [];
-        foreach ($psicologos as $psi) {
-            $nombres = trim($psi->persona->nombres_per ?? '');
-            $apellidos = trim($psi->persona->apellidos_per ?? '');
-            $fullName = trim($nombres . ' ' . $apellidos);
-            if ($fullName) {
-                $firstName = explode(' ', $nombres)[0] ?? '';
-                $firstLastName = explode(' ', $apellidos)[0] ?? '';
-                $shortName = trim($firstName . ' ' . $firstLastName);
-                $replacements[$fullName] = $shortName;
-            }
+        if ($notificaciones->isEmpty()) {
+            return $notificaciones;
         }
+
+        $replacements = static::mapaNombresPsicologos();
 
         return $notificaciones->map(function ($notif) use ($replacements) {
             $data = is_string($notif->data) ? json_decode($notif->data, true) : $notif->data;
 
-            if (is_array($data)) {
+            if (is_array($data) && ! empty($replacements)) {
                 if (isset($data['body'])) {
-                    foreach ($replacements as $full => $short) {
-                        $data['body'] = str_replace($full, $short, $data['body']);
-                    }
+                    $data['body'] = strtr((string) $data['body'], $replacements);
                 }
-                if (isset($data['psicologo_name'])) {
-                    foreach ($replacements as $full => $short) {
-                        if ($data['psicologo_name'] === $full) {
-                            $data['psicologo_name'] = $short;
-                        }
-                    }
+                if (isset($data['psicologo_name']) && isset($replacements[$data['psicologo_name']])) {
+                    $data['psicologo_name'] = $replacements[$data['psicologo_name']];
                 }
             }
 
             $notif->data = $data;
+
             return $notif;
         });
+    }
+
+    /**
+     * Devuelve en 1 sola consulta las notificaciones recientes y el conteo de no leídas para la barra superior.
+     */
+    public static function obtenerResumenBarra($userId): array
+    {
+        if (! $userId) {
+            return ['unread' => 0, 'items' => collect()];
+        }
+
+        return Cache::remember("notif_barra_u{$userId}", 20, function () use ($userId) {
+            $items = static::obtenerNotificacionesRecientes($userId);
+            $unread = $items->whereNull('read_at')->count();
+
+            return [
+                'unread' => $unread,
+                'items' => $items,
+            ];
+        });
+    }
+
+    public static function olvidarCacheUsuario($userId): void
+    {
+        if ($userId) {
+            Cache::forget("notif_barra_u{$userId}");
+        }
     }
 
     public static function obtenerConteoNoLeidas($userId)
@@ -92,15 +142,22 @@ class Notification extends Model
 
     public static function marcarComoLeida($id)
     {
-        return DB::table('notifications')->where('id', $id)->update(['read_at' => now()]);
+        $userId = DB::table('notifications')->where('id', $id)->value('notifiable_id');
+        $res = DB::table('notifications')->where('id', $id)->update(['read_at' => now()]);
+        static::olvidarCacheUsuario($userId);
+
+        return $res;
     }
 
     public static function marcarTodasComoLeidas($userId)
     {
-        return DB::table('notifications')
+        $res = DB::table('notifications')
             ->where('notifiable_id', $userId)
             ->whereNull('read_at')
             ->update(['read_at' => now()]);
+        static::olvidarCacheUsuario($userId);
+
+        return $res;
     }
 
     public static function limpiarNotificacionesMensajes($userId, $targetUserId)
@@ -113,15 +170,21 @@ class Notification extends Model
                 ->whereNull('read_at')
                 ->get();
 
+            $ids = [];
             foreach ($notifications as $notification) {
                 $data = json_decode($notification->data, true);
                 if (($data['sender_id'] ?? null) == $targetUserId) {
-                    DB::table('notifications')
-                        ->where('id', $notification->id)
-                        ->update(['read_at' => now(), 'updated_at' => now()]);
+                    $ids[] = $notification->id;
                 }
             }
+
+            if (! empty($ids)) {
+                DB::table('notifications')
+                    ->whereIn('id', $ids)
+                    ->update(['read_at' => now(), 'updated_at' => now()]);
+            }
             DB::commit();
+            static::olvidarCacheUsuario($userId);
         } catch (\Exception $e) {
             DB::rollBack();
             throw $e;

@@ -77,26 +77,28 @@ class HomeController extends Controller
         $ultimaTasa          = null;
         $resumenGeneral      = null;
 
+        $sedeCacheKey = (string) (\App\Support\Sedes\SedeActiva::id() ?? 'all');
+
         switch ($moduloActivo) {
             case 'comedor':
                 if (! $user->tieneRol('paciente')) {
-                    $comedorData = $this->comedorService->getDashboardData();
+                    $comedorData = \Illuminate\Support\Facades\Cache::remember("home.comedor.s{$sedeCacheKey}", 45, fn () => $this->comedorService->getDashboardData());
                 }
                 break;
 
             case 'salud':
-                $saludData = $this->saludService->getDashboardData();
+                $saludData = \Illuminate\Support\Facades\Cache::remember("home.salud.s{$sedeCacheKey}", 45, fn () => $this->saludService->getDashboardData());
                 break;
 
             case 'transporte':
                 if (! $user->tieneRol('paciente')) {
-                    $transporteData = $this->transporteService->getDashboardData();
+                    $transporteData = \Illuminate\Support\Facades\Cache::remember("home.transporte.s{$sedeCacheKey}", 45, fn () => $this->transporteService->getDashboardData());
                 }
                 break;
 
             case 'psicologia':
                 if ($user->tieneRol(['administrador', 'secretaria de bienestar'])) {
-                    $psicologiaAdminData = $this->construirPsicologiaAdminData();
+                    $psicologiaAdminData = \Illuminate\Support\Facades\Cache::remember("home.psico_admin.s{$sedeCacheKey}", 45, fn () => $this->construirPsicologiaAdminData());
                 } else {
                     $psicologiaData = $this->psicologiaService->getPacienteData();
                 }
@@ -112,7 +114,7 @@ class HomeController extends Controller
                         ->get();
                     $jornadasRenovables = $this->obtenerJornadasRenovables($user, $jornadasActivas);
                 } else {
-                    $becasData = $this->becasService->getDashboardData();
+                    $becasData = \Illuminate\Support\Facades\Cache::remember("home.becas.s{$sedeCacheKey}", 45, fn () => $this->becasService->getDashboardData());
                 }
                 break;
 
@@ -120,12 +122,12 @@ class HomeController extends Controller
                 if (! $user->tieneRol('paciente')) {
                     $administracionData = ['secciones' => $this->construirResumenAdministracion()];
                     $visibleModules     = $this->construirModulosVisibles($roleName);
-                    $ultimaTasa         = ExchangeRates::latest()->first();
+                    $ultimaTasa         = \Illuminate\Support\Facades\Cache::remember('home.ultima_tasa', 300, fn () => ExchangeRates::latest()->first());
                 }
                 break;
 
             case 'deporte':
-                $deportesData = app(\App\Services\Deporte\DeporteHomeService::class)->datos();
+                $deportesData = \Illuminate\Support\Facades\Cache::remember("home.deporte.s{$sedeCacheKey}", 45, fn () => app(\App\Services\Deporte\DeporteHomeService::class)->datos());
                 break;
 
             default:

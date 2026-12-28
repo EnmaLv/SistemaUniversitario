@@ -22,10 +22,11 @@
     $fallbackConf = ['icon' => 'fas fa-cubes', 'label' => 'Módulo'];
 
     $modulosDisponibles = !$moduloActivo
-        ? \App\Models\Modulo::where('status_id', 1)
-            ->whereIn('key_mod', $modulosPermitidos)
-            ->orderBy('nombre_mod')
-            ->get()
+        ? \Illuminate\Support\Facades\Cache::remember('ui.modulos_activos', 600, function () {
+            return \App\Models\Modulo::where('status_id', 1)
+                ->orderBy('nombre_mod')
+                ->get(['id_mod', 'key_mod', 'nombre_mod']);
+        })->whereIn('key_mod', $modulosPermitidos)->values()
         : collect();
 @endphp
 
