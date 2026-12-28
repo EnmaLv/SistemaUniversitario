@@ -30,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
             CerrarSesionPorInactividad::class,
             VerificarUsuarioBloqueado::class,
             \App\Http\Middleware\EstablecerSedeActiva::class,
+            \App\Http\Middleware\SincronizarModuloActivo::class,
             \App\Http\Middleware\ExigirCambioPassword::class,
             RegistrarActividad::class,
         ]);

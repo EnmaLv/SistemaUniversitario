@@ -118,25 +118,24 @@ class ComedorHomeService
         $lotesPorVencer = 0;
         $lotesVigentes  = 0;
 
-        if (!empty($productosIds)) {
-            $lotes = Lote::whereIn('pdt_id', $productosIds)
+        if (! empty($productosIds)) {
+            $hoyStr    = $hoy->toDateString();
+            $limiteStr = $limite->toDateString();
+            $statsLotes = DB::table('lote')
+                ->whereIn('pdt_id', $productosIds)
                 ->where('status_id', 1)
-                ->get(['id_lot', 'fecha_vencimiento_lot']);
+                ->whereNull('deleted_at')
+                ->selectRaw(
+                    "COUNT(*) FILTER (WHERE fecha_vencimiento_lot IS NOT NULL AND fecha_vencimiento_lot <= ?) AS vencidos,
+                     COUNT(*) FILTER (WHERE fecha_vencimiento_lot IS NOT NULL AND fecha_vencimiento_lot > ? AND fecha_vencimiento_lot <= ?) AS por_vencer,
+                     COUNT(*) FILTER (WHERE fecha_vencimiento_lot IS NULL OR fecha_vencimiento_lot > ?) AS vigentes",
+                    [$hoyStr, $hoyStr, $limiteStr, $limiteStr]
+                )
+                ->first();
 
-            foreach ($lotes as $lote) {
-                if (!$lote->fecha_vencimiento_lot) {
-                    $lotesVigentes++;
-                    continue;
-                }
-                $fecha = Carbon::parse($lote->fecha_vencimiento_lot);
-                if ($fecha->lte($hoy)) {
-                    $lotesVencidos++;
-                } elseif ($fecha->lte($limite)) {
-                    $lotesPorVencer++;
-                } else {
-                    $lotesVigentes++;
-                }
-            }
+            $lotesVencidos  = (int) ($statsLotes->vencidos ?? 0);
+            $lotesPorVencer = (int) ($statsLotes->por_vencer ?? 0);
+            $lotesVigentes  = (int) ($statsLotes->vigentes ?? 0);
         }
 
         // ── Top ingredientes (productos del comedor) por gramos usados en recetas ──

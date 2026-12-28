@@ -42,7 +42,7 @@ class LoginController extends Controller
             return back()->withInput($request->only('email'))->withErrors(['email' => $resultado['mensaje']]);
         }
 
-        $perfil = $usuario->perfil()->first();
+        $perfil = $usuario->relationLoaded('perfil') ? $usuario->perfil : $usuario->perfil()->first();
         if ($perfil && $perfil->nombre_perfil === 'Administrador') {
             $request->session()->regenerate();
             session(['pending_admin_id' => $usuario->id_use]);

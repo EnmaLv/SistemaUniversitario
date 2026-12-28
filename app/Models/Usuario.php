@@ -92,22 +92,29 @@ class Usuario extends Authenticatable
         }
 
         if (\App\Support\Cuentas\Cedula::esCorreo($identificador)) {
-            return self::whereRaw('LOWER(username_use) = ?', [mb_strtolower($identificador)])->first();
+            return self::with(['perfil', 'persona', 'roles'])
+                ->whereRaw('LOWER(username_use) = ?', [mb_strtolower($identificador)])
+                ->first();
         }
 
         $cedula = \App\Support\Cuentas\Cedula::normalizar($identificador);
 
         if ($cedula === null) {
-            return self::where('username_use', $identificador)->first();
+            return self::with(['perfil', 'persona', 'roles'])
+                ->where('username_use', $identificador)
+                ->first();
         }
 
-        $usuario = self::where('username_use', $cedula)->first();
+        $usuario = self::with(['perfil', 'persona', 'roles'])
+            ->where('username_use', $cedula)
+            ->first();
 
         if ($usuario) {
             return $usuario;
         }
 
-        $porPersona = self::whereHas('persona', fn($consulta) => $consulta->where('cedula_per', $cedula))
+        $porPersona = self::with(['perfil', 'persona', 'roles'])
+            ->whereHas('persona', fn($consulta) => $consulta->where('cedula_per', $cedula))
             ->limit(2)
             ->get();
 
@@ -228,7 +235,9 @@ class Usuario extends Authenticatable
     public function vistasVisibles(): array
     {
         if ($this->esSuperAdmin()) {
-            return DB::table('vista')->where('status_id', 1)->whereNull('deleted_at')->pluck('key_vis')->all();
+            return \Illuminate\Support\Facades\Cache::remember('ui.vistas_activas', 600, function () {
+                return DB::table('vista')->where('status_id', 1)->whereNull('deleted_at')->pluck('key_vis')->all();
+            });
         }
 
         return collect(array_keys($this->permisosEfectivos()))

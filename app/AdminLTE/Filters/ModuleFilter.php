@@ -131,11 +131,13 @@ class ModuleFilter implements FilterInterface
             ->all();
 
         if ($esAdmin) {
-            $permitidos = DB::table($modulesTable)
-                ->where('status_id', 1)
-                ->whereNull('deleted_at')
-                ->pluck('key_mod')
-                ->toArray();
+            $permitidos = \Illuminate\Support\Facades\Cache::remember('ui.modulos_activos', 600, function () use ($modulesTable) {
+                return DB::table($modulesTable)
+                    ->where('status_id', 1)
+                    ->whereNull('deleted_at')
+                    ->orderBy('nombre_mod')
+                    ->get(['id_mod', 'key_mod', 'nombre_mod']);
+            })->pluck('key_mod')->all();
         } else {
             $deRol = empty($roleIds) ? [] : DB::table('rol_modulo')
                 ->join($modulesTable, $modulesTable . '.id_mod', '=', 'rol_modulo.mod_id')

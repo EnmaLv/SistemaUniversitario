@@ -96,7 +96,19 @@ class SedeActiva
         $clave = (int) $usuario->getKey();
 
         if (! array_key_exists($clave, static::$sedePorUsuario)) {
-            $sede = DB::table('persona')->where('id_per', $usuario->per_id)->value('sed_id');
+            if ($usuario->relationLoaded('persona') && $usuario->persona) {
+                $sede = $usuario->persona->sed_id;
+            } elseif (
+                app()->bound('session')
+                && session()->isStarted()
+                && (int) session('sede_inicializada_para') === $clave
+                && session()->has(static::CLAVE_SESION_USUARIO)
+            ) {
+                $sede = session(static::CLAVE_SESION_USUARIO);
+            } else {
+                $sede = DB::table('persona')->where('id_per', $usuario->per_id)->value('sed_id');
+            }
+
             static::$sedePorUsuario[$clave] = $sede === null ? null : (int) $sede;
         }
 
@@ -110,6 +122,18 @@ class SedeActiva
 
     private static function existe($sedeId): bool
     {
-        return $sedeId !== null && $sedeId !== '' && DB::table('sede')->where('id_sed', (int) $sedeId)->exists();
+        if ($sedeId === null || $sedeId === '') {
+            return false;
+        }
+
+        $sedes = \Illuminate\Support\Facades\Cache::remember('ui.sedes_activas', 600, function () {
+            return DB::table('sede')
+                ->where('status_id', 1)
+                ->whereNull('deleted_at')
+                ->orderBy('nombre_sed')
+                ->get(['id_sed', 'nombre_sed']);
+        });
+
+        return $sedes->contains('id_sed', (int) $sedeId);
     }
 }

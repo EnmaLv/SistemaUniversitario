@@ -49,9 +49,14 @@ return [
             'chat.contacts',
             'chat.fetch',
             'chat.mensajes',
+            'chat.resumen_no_leidos',
+            'chat.buscarUsuarios',
+            'chat.grupos.mensajes',
             'notifications.*',
             'media.*',
             'seguridad.sesion.estado',
+            'login',
+            'admin.master_key.verify',
         ],
 
         'paths' => [

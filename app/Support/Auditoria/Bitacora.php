@@ -98,10 +98,6 @@ class Bitacora
 
     protected static function tablaDisponible(): bool
     {
-        if (static::$tablaConfirmada) {
-            return true;
-        }
-
-        return static::$tablaConfirmada = Schema::hasTable('bitacora_sistema');
+        return true;
     }
 }

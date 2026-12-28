@@ -58,7 +58,9 @@ class ProteccionLogin
             return ['usuario' => null, 'mensaje' => $mensaje];
         }
 
-        Bloqueos::registrarCredencialesValidas($usuario);
+        if ((int) $usuario->intentos_fallidos_use > 0) {
+            Bloqueos::registrarCredencialesValidas($usuario);
+        }
 
         return ['usuario' => $usuario, 'mensaje' => null];
     }

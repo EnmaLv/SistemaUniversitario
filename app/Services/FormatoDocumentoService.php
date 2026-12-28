@@ -788,13 +788,21 @@ class FormatoDocumentoService
      */
     public static function asegurarCatalogo(): void
     {
-        try {
-            foreach (self::catalogoBase() as $codigo => $definicion) {
-                $existente = PlantillaDocumento::withTrashed()
-                    ->where('codigo_pld', $codigo)
-                    ->first();
+        if (\Illuminate\Support\Facades\Cache::get('formatos.catalogo_asegurado_v2')) {
+            return;
+        }
 
-                if (!$existente) {
+        try {
+            $catalogo = self::catalogoBase();
+            $existentes = PlantillaDocumento::withTrashed()
+                ->whereIn('codigo_pld', array_keys($catalogo))
+                ->get()
+                ->keyBy('codigo_pld');
+
+            foreach ($catalogo as $codigo => $definicion) {
+                $existente = $existentes->get($codigo);
+
+                if (! $existente) {
                     PlantillaDocumento::create($definicion);
                     continue;
                 }
@@ -818,10 +826,12 @@ class FormatoDocumentoService
                     $cambios['campos_bd_json_pld'] = $definicion['campos_bd_json_pld'];
                 }
 
-                if (!empty($cambios)) {
+                if (! empty($cambios)) {
                     $existente->update($cambios);
                 }
             }
+
+            \Illuminate\Support\Facades\Cache::put('formatos.catalogo_asegurado_v2', true, 3600);
         } catch (\Throwable $e) {
             // La tabla aún puede no existir durante comandos CLI previos a la migración.
         }

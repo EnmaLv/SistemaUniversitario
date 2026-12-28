@@ -32,7 +32,7 @@ class AdminMasterKeyController extends Controller
             return redirect()->route('login')->withErrors(['email' => 'La sesión expiró. Inicia sesión de nuevo.']);
         }
 
-        $user = Usuario::find($id);
+        $user = Usuario::with(['persona', 'roles'])->find($id);
         if (!$user) {
             session()->forget('pending_admin_id');
             return redirect()->route('login')->withErrors(['email' => Bloqueos::MENSAJE_GENERICO]);
@@ -45,15 +45,14 @@ class AdminMasterKeyController extends Controller
 
         if ($user->verifyMasterKey($request->input('master_key_use'))) {
             session()->forget('pending_admin_id');
-            Auth::loginUsingId($user->id_use ?? $user->id);
+            Auth::login($user);
             $request->session()->regenerate();
             session(['ultima_actividad' => time()]);
 
             Bloqueos::registrarLoginExitoso($user, $request);
             \App\Support\Sedes\SedeActiva::inicializar($user);
             session(['sede_inicializada_para' => (int) $user->getKey()]);
-            Bitacora::registrar(accion: 'llave_maestra_correcta', modulo: 'autenticacion', observacion: 'Inicio de sesión de administrador', usuario: $user);
-            Bitacora::registrar(accion: 'login_exitoso', modulo: 'autenticacion', usuario: $user);
+            Bitacora::registrar(accion: 'login_exitoso', modulo: 'autenticacion', observacion: 'Inicio de sesión de administrador (llave maestra válida)', usuario: $user);
 
             $destino = (new \App\AdminLTE\Filters\ModuleFilter())->resolveInitialRoute($user->id_use ?? $user->id);
             return redirect()->intended($destino);
